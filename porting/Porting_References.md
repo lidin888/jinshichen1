@@ -8,3 +8,5 @@
 # Chinese code porting into pc and andriod based on old openpilot
 ~/openpilot
 
+# Sunnypilot porting into rk3588 and rknn
+~/sunnypilot-pc
