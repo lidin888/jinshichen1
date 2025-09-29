@@ -1,13 +1,7 @@
 #!/usr/bin/env python3
 import os
-from openpilot.system.hardware import TICI, RK3588
-os.environ['DEV'] = 'QCOM' if TICI else 'LLVM'
+from openpilot.system.hardware import RK3588
 USBGPU = "USBGPU" in os.environ
-if USBGPU:
-  os.environ['DEV'] = 'AMD'
-  os.environ['AMD_IFACE'] = 'USB'
-from tinygrad.tensor import Tensor
-from tinygrad.dtype import dtypes
 import time
 import pickle
 import numpy as np
@@ -29,15 +23,12 @@ from openpilot.selfdrive.modeld.parse_model_outputs import Parser
 from openpilot.selfdrive.modeld.fill_model_msg import fill_model_msg, fill_pose_msg, PublishState
 from openpilot.selfdrive.modeld.constants import ModelConstants, Plan
 from openpilot.selfdrive.modeld.models.commonmodel_pyx import DrivingModelFrame, CLContext
-from openpilot.selfdrive.modeld.runners.tinygrad_helpers import qcom_tensor_from_opencl_address
 from dragonpilot.selfdrive.controls.lib.road_edge_detector import RoadEdgeDetector
 
 
 PROCESS_NAME = "selfdrive.modeld.modeld"
 SEND_RAW_PRED = os.getenv('SEND_RAW_PRED')
 
-VISION_PKL_PATH = Path(__file__).parent / 'models/driving_vision_tinygrad.pkl'
-POLICY_PKL_PATH = Path(__file__).parent / 'models/driving_policy_tinygrad.pkl'
 VISION_METADATA_PATH = Path(__file__).parent / 'models/driving_vision_metadata.pkl'
 POLICY_METADATA_PATH = Path(__file__).parent / 'models/driving_policy_metadata.pkl'
 
@@ -89,23 +80,16 @@ class ModelState:
   prev_desire: np.ndarray  # for tracking the rising edge of the pulse
 
   def __init__(self, context: CLContext):
-    # Initialize RKNN runner for RK3588 - sunnypilot-pc pattern
-    self.use_rknn = RK3588 and VISION_RKNN_PATH.exists()
-    self.rknn_runner = None
+    if not RK3588:
+      raise RuntimeError("modeld requires RK3588 hardware")
 
-    if self.use_rknn:
-      try:
-        from openpilot.selfdrive.modeld.runners.rknn_runner import RKNNRunner
-        # Use combined model following sunnypilot-pc pattern
-        if VISION_RKNN_PATH.exists():
-          self.rknn_runner = RKNNRunner(str(VISION_RKNN_PATH), use_npu_cores="all")
-          print("✅ RK3588 NPU acceleration enabled")
-        else:
-          print("⚠️ RKNN models not found, falling back to CPU")
-          self.use_rknn = False
-      except Exception as e:
-        print(f"⚠️ RKNN initialization failed: {e}, falling back to CPU")
-        self.use_rknn = False
+    if not VISION_RKNN_PATH.exists():
+      raise FileNotFoundError(f"Missing RKNN model: {VISION_RKNN_PATH}")
+    if not POLICY_RKNN_PATH.exists():
+      raise FileNotFoundError(f"Missing RKNN model: {POLICY_RKNN_PATH}")
+
+    self.vision_rknn_runner = None
+    self.policy_rknn_runner = None
     with open(VISION_METADATA_PATH, 'rb') as f:
       vision_metadata = pickle.load(f)
       self.vision_input_shapes =  vision_metadata['input_shapes']
@@ -118,6 +102,15 @@ class ModelState:
       self.policy_input_shapes =  policy_metadata['input_shapes']
       self.policy_output_slices = policy_metadata['output_slices']
       policy_output_size = policy_metadata['output_shapes']['outputs'][1]
+
+    from openpilot.selfdrive.modeld.runners.rknn_runner import RKNNRunner
+    try:
+      self.vision_rknn_runner = RKNNRunner(str(VISION_RKNN_PATH), use_npu_cores="all", input_keys=self.vision_input_names)
+      self.policy_rknn_runner = RKNNRunner(str(POLICY_RKNN_PATH), use_npu_cores="all", input_keys=list(self.policy_input_shapes.keys()))
+      print("✅ RK3588 NPU acceleration enabled (vision + policy)")
+    except Exception:
+      cloudlog.exception("RKNN initialization failed")
+      raise
 
     self.frames = {name: DrivingModelFrame(context, ModelConstants.TEMPORAL_SKIP) for name in self.vision_input_names}
     self.prev_desire = np.zeros(ModelConstants.DESIRE_LEN, dtype=np.float32)
@@ -136,22 +129,9 @@ class ModelState:
       'features_buffer': np.zeros((1, ModelConstants.INPUT_HISTORY_BUFFER_LEN,  ModelConstants.FEATURE_LEN), dtype=np.float32),
     }
 
-    # img buffers are managed in openCL transform code
-    self.vision_inputs: dict[str, Tensor] = {}
     self.vision_output = np.zeros(vision_output_size, dtype=np.float32)
-    self.policy_inputs = {k: Tensor(v, device='NPY').realize() for k,v in self.numpy_inputs.items()}
     self.policy_output = np.zeros(policy_output_size, dtype=np.float32)
     self.parser = Parser()
-
-    # Load tinygrad models only if not using RKNN - sunnypilot-pc pattern
-    if not self.use_rknn:
-      with open(VISION_PKL_PATH, "rb") as f:
-        self.vision_run = pickle.load(f)
-
-      with open(POLICY_PKL_PATH, "rb") as f:
-        self.policy_run = pickle.load(f)
-    else:
-      print("📦 Using RKNN models, skipping tinygrad model loading")
 
   def slice_outputs(self, model_outputs: np.ndarray, output_slices: dict[str, slice]) -> dict[str, np.ndarray]:
     parsed_model_outputs = {k: model_outputs[np.newaxis, v] for k,v in output_slices.items()}
@@ -172,51 +152,29 @@ class ModelState:
     self.numpy_inputs['lateral_control_params'][:] = inputs['lateral_control_params']
     imgs_cl = {name: self.frames[name].prepare(bufs[name], transforms[name].flatten()) for name in self.vision_input_names}
 
-    if TICI and not USBGPU:
-      # The imgs tensors are backed by opencl memory, only need init once
-      for key in imgs_cl:
-        if key not in self.vision_inputs:
-          self.vision_inputs[key] = qcom_tensor_from_opencl_address(imgs_cl[key].mem_address, self.vision_input_shapes[key], dtype=dtypes.uint8)
-    else:
-      for key in imgs_cl:
-        frame_input = self.frames[key].buffer_from_cl(imgs_cl[key]).reshape(self.vision_input_shapes[key])
-        self.vision_inputs[key] = Tensor(frame_input, dtype=dtypes.uint8).realize()
-
     if prepare_only:
       return None
 
-    # Use RKNN inference on RK3588, tinygrad elsewhere - sunnypilot-pc pattern
-    if self.use_rknn and self.rknn_runner:
-      try:
-        # Prepare inputs for RKNN - sunnypilot-pc pattern
-        rknn_inputs = self.rknn_runner.prepare_inputs(imgs_cl, self.numpy_inputs, self.frames, self.vision_input_shapes)
+    if self.vision_rknn_runner is None or self.policy_rknn_runner is None:
+      raise RuntimeError("RKNN runners not initialized; RK3588 modeld cannot continue")
 
-        # Run NPU inference - sunnypilot-pc pattern
-        combined_output = self.rknn_runner.run_inference(rknn_inputs)
+    try:
+      vision_inputs_np = self.vision_rknn_runner.prepare_inputs(imgs_cl=imgs_cl,
+                                                                frames=self.frames,
+                                                                input_shapes=self.vision_input_shapes)
+      self.vision_output = self.vision_rknn_runner.run_inference(vision_inputs_np)
 
-        # Split combined output back to vision and policy parts
-        vision_output_size = len(self.vision_output)
-        self.vision_output = combined_output[:vision_output_size]
-        self.policy_output = combined_output[vision_output_size:]
-
-        print("🚀 NPU inference complete")
-      except Exception as e:
-        print(f"❌ RKNN inference failed: {e}, falling back to CPU")
-        # Fallback to tinygrad
-        self.vision_output = self.vision_run(**self.vision_inputs).contiguous().realize().uop.base.buffer.numpy()
-    else:
-      # Standard tinygrad inference
-      self.vision_output = self.vision_run(**self.vision_inputs).contiguous().realize().uop.base.buffer.numpy()
+      policy_inputs_np = self.policy_rknn_runner.prepare_inputs(numpy_inputs=self.numpy_inputs)
+      self.policy_output = self.policy_rknn_runner.run_inference(policy_inputs_np)
+    except Exception:
+      cloudlog.exception("RKNN inference failure")
+      raise
 
     vision_outputs_dict = self.parser.parse_vision_outputs(self.slice_outputs(self.vision_output, self.vision_output_slices))
 
     self.full_features_buffer[0,:-1] = self.full_features_buffer[0,1:]
     self.full_features_buffer[0,-1] = vision_outputs_dict['hidden_state'][0, :]
     self.numpy_inputs['features_buffer'][:] = self.full_features_buffer[0, self.temporal_idxs]
-
-    # Policy inference - skip if using RKNN (already handled in combined model)
-    if not (self.use_rknn and self.rknn_runner):
-      self.policy_output = self.policy_run(**self.policy_inputs).contiguous().realize().uop.base.buffer.numpy()
 
     policy_outputs_dict = self.parser.parse_policy_outputs(self.slice_outputs(self.policy_output, self.policy_output_slices))
 

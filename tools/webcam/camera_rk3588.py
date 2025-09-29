@@ -61,16 +61,15 @@ class RK3588Camera:
     def _configure_ox03c10_sensor(self):
         """Configure OX03C10 sensor with optimal settings for RK3588"""
         try:
-            # Set pixel format - try RAW12 first (native OX03C10), fallback to others
+            # Prefer NV12 for zero-copy VisionIPC publishing, then fall back through raw formats
             formats_to_try = [
-                # Raw formats (preferred for OX03C10)
-                cv2.VideoWriter_fourcc('R', 'G', '1', '2'),  # RG12 - 12-bit Bayer
-                cv2.VideoWriter_fourcc('B', 'G', '1', '2'),  # BG12 - 12-bit Bayer
-                cv2.VideoWriter_fourcc('G', 'R', 'B', 'G'),  # GRBG - Bayer pattern
-                cv2.VideoWriter_fourcc('R', 'G', 'G', 'B'),  # RGGB - Bayer pattern
-                # Fallback formats
-                cv2.VideoWriter_fourcc('Y', 'U', 'Y', 'V'),  # YUYV
-                cv2.VideoWriter_fourcc('M', 'J', 'P', 'G'),  # MJPG
+                cv2.VideoWriter_fourcc('N', 'V', '1', '2'),  # Native NV12
+                cv2.VideoWriter_fourcc('R', 'G', '1', '2'),  # RAW12
+                cv2.VideoWriter_fourcc('B', 'G', '1', '2'),
+                cv2.VideoWriter_fourcc('G', 'R', 'B', 'G'),
+                cv2.VideoWriter_fourcc('R', 'G', 'G', 'B'),
+                cv2.VideoWriter_fourcc('Y', 'U', 'Y', 'V'),
+                cv2.VideoWriter_fourcc('M', 'J', 'P', 'G'),
             ]
 
             format_set = False
@@ -82,6 +81,8 @@ class RK3588Camera:
                     print(f"✅ {self.cam_id} format: {format_name}")
                     format_set = True
                     self.current_format = format_name
+                    if format_name == 'NV12':
+                        self.cap.set(cv2.CAP_PROP_CONVERT_RGB, 0)
                     break
 
             if not format_set:
@@ -122,12 +123,9 @@ class RK3588Camera:
             # CSI camera specific optimizations
             try:
                 # Disable auto exposure/white balance for consistent performance
-                self.cap.set(cv2.CAP_PROP_AUTO_EXPOSURE, 0.25)  # Manual exposure
-                self.cap.set(cv2.CAP_PROP_AUTO_WB, 0)           # Manual white balance
-
-                # Set exposure time for outdoor driving (adjust as needed)
-                self.cap.set(cv2.CAP_PROP_EXPOSURE, -6)  # Shorter exposure for bright conditions
-
+                self.cap.set(cv2.CAP_PROP_AUTO_EXPOSURE, 0.25)
+                self.cap.set(cv2.CAP_PROP_AUTO_WB, 0)
+                self.cap.set(cv2.CAP_PROP_EXPOSURE, -6)
                 print(f"✅ {self.cam_id} CSI optimizations applied")
             except Exception as e:
                 print(f"⚠️ {self.cam_id} CSI optimization warning: {e}")
@@ -235,16 +233,20 @@ class RK3588Camera:
                         break
                     continue
 
-                error_count = 0  # Reset error count on successful read
+                error_count = 0
                 frame_count += 1
 
                 try:
-                    # Process raw frame if needed
-                    processed_frame = self._process_raw_frame(frame)
+                    if self.current_format == 'NV12' and len(frame.shape) == 2:
+                        expected_len = int(self.H * self.W * 3 / 2)
+                        nv12_bytes = frame.tobytes()
+                        if len(nv12_bytes) != expected_len:
+                            raise ValueError(f"unexpected NV12 buffer length {len(nv12_bytes)} (expected {expected_len})")
+                        yield nv12_bytes
+                        continue
 
-                    # Ensure frame is in BGR format for conversion
+                    processed_frame = self._process_raw_frame(frame)
                     if len(processed_frame.shape) == 3 and processed_frame.shape[2] == 3:
-                        # Convert BGR to NV12 for openpilot pipeline
                         nv12_data = self._bgr_to_nv12(processed_frame)
                         yield nv12_data
                     else:
@@ -255,8 +257,7 @@ class RK3588Camera:
                     print(f"❌ {self.cam_id}: Frame processing error: {e}")
                     continue
 
-                # Debug info every 100 frames
-                if frame_count % 100 == 0:
+                if frame_count % 200 == 0:
                     print(f"📊 {self.cam_id}: {frame_count} frames captured")
 
         except KeyboardInterrupt:
