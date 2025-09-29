@@ -119,6 +119,10 @@ class MouseState:
 
 class GuiApplication:
   def __init__(self, width: int, height: int):
+    # RK3588 resolution override - minimal change, maximum compatibility
+    if HARDWARE.get_device_type() == "rk3588":
+        width, height = 1600, 600
+
     self._fonts: dict[FontWeight, rl.Font] = {}
     self._width = width
     self._height = height
