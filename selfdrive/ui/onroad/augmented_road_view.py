@@ -9,15 +9,16 @@ from openpilot.selfdrive.ui.onroad.driver_state import DriverStateRenderer
 from openpilot.selfdrive.ui.onroad.hud_renderer import HudRenderer
 from openpilot.selfdrive.ui.onroad.model_renderer import ModelRenderer
 from openpilot.selfdrive.ui.onroad.cameraview import CameraView
+from openpilot.selfdrive.ui.onroad.rear_camera_overlay import RearCameraOverlay
 from openpilot.system.ui.lib.application import gui_app
-from openpilot.common.transformations.camera import DEVICE_CAMERAS, DeviceCameraConfig, view_frame_from_device_frame
+from openpilot.common.transformations.camera import DEVICE_CAMERAS, DeviceCameraConfig, view_frame_from_device_frame, get_device_camera_config
 from openpilot.common.transformations.orientation import rot_from_euler
 
 OpState = log.SelfdriveState.OpenpilotState
 CALIBRATED = log.LiveCalibrationData.Status.calibrated
 ROAD_CAM = VisionStreamType.VISION_STREAM_ROAD
 WIDE_CAM = VisionStreamType.VISION_STREAM_WIDE_ROAD
-DEFAULT_DEVICE_CAMERA = DEVICE_CAMERAS["tici", "ar0231"]
+DEFAULT_DEVICE_CAMERA = get_device_camera_config()
 
 BORDER_COLORS = {
   UIStatus.DISENGAGED: rl.Color(0x17, 0x33, 0x49, 0xC8),   # Blue for disengaged state
@@ -48,6 +49,10 @@ class AugmentedRoadView(CameraView):
     self._hud_renderer = HudRenderer()
     self.alert_renderer = AlertRenderer()
     self.driver_state_renderer = DriverStateRenderer()
+
+    # Rear camera overlays
+    self.rear_camera_left = RearCameraOverlay('left')
+    self.rear_camera_right = RearCameraOverlay('right')
 
     # Callbacks
     self._click_callback: Callable | None = None
@@ -94,8 +99,31 @@ class AugmentedRoadView(CameraView):
     if not self.alert_renderer.render(self._content_rect):
       self.driver_state_renderer.render(self._content_rect)
 
-    # Custom UI extension point - add custom overlays here
-    # Use self._content_rect for positioning within camera bounds
+    # Custom UI extension point - rear camera overlays
+    left_blinker = ui_state.sm['carState'].leftBlinker
+    right_blinker = ui_state.sm['carState'].rightBlinker
+
+    # Update visibility
+    self.rear_camera_left.update_visibility(left_blinker)
+    self.rear_camera_right.update_visibility(right_blinker)
+
+    # Render left overlay (20px from left, 120px from top)
+    if left_blinker:
+      overlay_rect = rl.Rectangle(
+        self._content_rect.x + 20,   # 20px from left
+        self._content_rect.y + 120,  # 120px from top
+        640, 360
+      )
+      self.rear_camera_left.render(overlay_rect)
+
+    # Render right overlay (20px from right, 120px from top)
+    if right_blinker:
+      overlay_rect = rl.Rectangle(
+        self._content_rect.x + self._content_rect.width - 640 - 20,  # 20px from right
+        self._content_rect.y + 120,  # 120px from top
+        640, 360
+      )
+      self.rear_camera_right.render(overlay_rect)
 
     # End clipping region
     rl.end_scissor_mode()

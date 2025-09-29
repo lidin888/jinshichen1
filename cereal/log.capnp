@@ -2559,6 +2559,8 @@ struct Event {
     roadCameraState @2 :FrameData;
     driverCameraState @70: FrameData;
     wideRoadCameraState @74: FrameData;
+    rearLeftCameraState @150: FrameData;
+    rearRightCameraState @151: FrameData;
     roadEncodeIdx @15 :EncodeIndex;
     driverEncodeIdx @76 :EncodeIndex;
     wideRoadEncodeIdx @77 :EncodeIndex;
