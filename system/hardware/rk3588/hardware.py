@@ -82,6 +82,47 @@ class RK3588Hardware(HardwareBase):
     def get_modem_temperatures(self):
         return []
 
+    def get_thermal_config(self):
+        """Get RK3588 thermal configuration - lubancat proven pattern"""
+        from openpilot.system.hardware.base import ThermalConfig, ThermalZone
+
+        # RK3588 thermal zones based on lubancat analysis and automotive requirements
+        # These match the thermal monitoring in optimization.py
+        cpu_zones = [
+            ThermalZone("cpu", scale=1000.0),      # CPU thermal zone
+            ThermalZone("big-cpu", scale=1000.0),  # A76 cores if separate
+        ]
+
+        gpu_zones = [
+            ThermalZone("gpu", scale=1000.0),      # GPU thermal zone
+        ]
+
+        # RK3588-specific zones for NPU and other components
+        # Using generic thermal zone discovery as fallback
+        return ThermalConfig(
+            cpu=cpu_zones,
+            gpu=gpu_zones,
+            # Note: NPU temperature monitoring handled via optimization.py
+            # Memory thermal zone if available
+            memory=ThermalZone("ddr", scale=1000.0) if self._thermal_zone_exists("ddr") else None,
+        )
+
+    def _thermal_zone_exists(self, zone_name: str) -> bool:
+        """Check if thermal zone exists - lubancat verification pattern"""
+        import os
+        try:
+            for zone_dir in os.listdir("/sys/devices/virtual/thermal"):
+                if not zone_dir.startswith("thermal_zone"):
+                    continue
+                type_path = f"/sys/devices/virtual/thermal/{zone_dir}/type"
+                if os.path.exists(type_path):
+                    with open(type_path) as f:
+                        if f.read().strip() == zone_name:
+                            return True
+            return False
+        except:
+            return False
+
     def _detect_rk3588_variant(self) -> str:
         """Detect specific RK3588 variant - lubancat pattern"""
         try:
