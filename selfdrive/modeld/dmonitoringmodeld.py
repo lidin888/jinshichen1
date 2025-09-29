@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
 import os
+from openpilot.system.hardware import RK3588
 import math
 import time
 import ctypes
@@ -61,6 +62,9 @@ class ModelState:
   output: np.ndarray
 
   def __init__(self, cl_ctx):
+    if not RK3588:
+      raise RuntimeError("dmonitoringmodeld requires RK3588 hardware")
+
     assert ctypes.sizeof(DMonitoringModelResult) == OUTPUT_SIZE * ctypes.sizeof(ctypes.c_float)
 
     self.frame = MonitoringModelFrame(cl_ctx)
@@ -72,6 +76,14 @@ class ModelState:
       raise FileNotFoundError(f"Missing RKNN model: {MODEL_RKNN_PATH}")
 
     self.rknn_runner = RKNNRunner(str(MODEL_RKNN_PATH), use_npu_cores="all", input_keys=['input_img', 'calib'])
+
+  def __del__(self):
+    """Cleanup RKNN resources to prevent leaks"""
+    try:
+      if hasattr(self, 'rknn_runner') and self.rknn_runner:
+        self.rknn_runner.release()
+    except Exception:
+      pass  # Best effort cleanup
 
   def run(self, buf: VisionBuf, calib: np.ndarray, transform: np.ndarray) -> tuple[np.ndarray, float]:
     self.numpy_inputs['calib'][0,:] = calib
@@ -160,7 +172,12 @@ def main():
 
   cloudlog.warning("connecting to driver stream")
   vipc_client = VisionIpcClient("camerad", VisionStreamType.VISION_STREAM_DRIVER, True, cl_context)
+  # Connect to VisionIPC with timeout
+  VIPC_TIMEOUT_SEC = 30
+  connect_start = time.monotonic()
   while not vipc_client.connect(False):
+    if time.monotonic() - connect_start > VIPC_TIMEOUT_SEC:
+      raise TimeoutError(f"Failed to connect to driver monitoring camera after {VIPC_TIMEOUT_SEC}s - check camerad is running")
     time.sleep(0.1)
   assert vipc_client.is_connected()
   cloudlog.warning(f"connected with buffer size: {vipc_client.buffer_len}")

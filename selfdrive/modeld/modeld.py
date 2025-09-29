@@ -1,7 +1,6 @@
 #!/usr/bin/env python3
 import os
 from openpilot.system.hardware import RK3588
-USBGPU = "USBGPU" in os.environ
 import time
 import pickle
 import numpy as np
@@ -133,6 +132,16 @@ class ModelState:
     self.policy_output = np.zeros(policy_output_size, dtype=np.float32)
     self.parser = Parser()
 
+  def __del__(self):
+    """Cleanup RKNN resources to prevent leaks"""
+    try:
+      if hasattr(self, 'vision_rknn_runner') and self.vision_rknn_runner:
+        self.vision_rknn_runner.release()
+      if hasattr(self, 'policy_rknn_runner') and self.policy_rknn_runner:
+        self.policy_rknn_runner.release()
+    except Exception:
+      pass  # Best effort cleanup
+
   def slice_outputs(self, model_outputs: np.ndarray, output_slices: dict[str, slice]) -> dict[str, np.ndarray]:
     parsed_model_outputs = {k: model_outputs[np.newaxis, v] for k,v in output_slices.items()}
     return parsed_model_outputs
@@ -192,11 +201,7 @@ class ModelState:
 
 def main(demo=False):
   cloudlog.warning("modeld init")
-
-  if not USBGPU:
-    # USB GPU currently saturates a core so can't do this yet,
-    # also need to move the aux USB interrupts for good timings
-    config_realtime_process(7, 54)
+  config_realtime_process(7, 54)
 
   st = time.monotonic()
   cloudlog.warning("setting up CL context")
@@ -219,9 +224,20 @@ def main(demo=False):
   vipc_client_extra = VisionIpcClient("camerad", VisionStreamType.VISION_STREAM_WIDE_ROAD, False, cl_context)
   cloudlog.warning(f"vision stream set up, main_wide_camera: {main_wide_camera}, use_extra_client: {use_extra_client}")
 
+  # Connect to VisionIPC with timeout
+  VIPC_TIMEOUT_SEC = 30
+  connect_start = time.monotonic()
   while not vipc_client_main.connect(False):
+    if time.monotonic() - connect_start > VIPC_TIMEOUT_SEC:
+      raise TimeoutError(f"Failed to connect to main camera after {VIPC_TIMEOUT_SEC}s - check camerad is running")
     time.sleep(0.1)
+
+  connect_start = time.monotonic()
   while use_extra_client and not vipc_client_extra.connect(False):
+    if time.monotonic() - connect_start > VIPC_TIMEOUT_SEC:
+      cloudlog.warning(f"Failed to connect to extra camera after {VIPC_TIMEOUT_SEC}s - disabling extra camera")
+      use_extra_client = False
+      break
     time.sleep(0.1)
 
   cloudlog.warning(f"connected main cam with buffer size: {vipc_client_main.buffer_len} ({vipc_client_main.width} x {vipc_client_main.height})")

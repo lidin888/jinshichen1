@@ -115,6 +115,10 @@ class RKNNRunner:
             if frame is None or shape is None:
                 continue
             img_data = frame.buffer_from_cl(imgs_cl[key])
+            # Validate buffer size matches shape before reshape
+            expected_size = int(np.prod(shape))
+            if img_data.size != expected_size:
+                raise ValueError(f"Shape mismatch for {key}: buffer size {img_data.size} != shape {shape} (expected {expected_size})")
             inputs[key] = img_data.reshape(shape).astype(np.uint8, copy=False)
 
         # Add numpy inputs
@@ -150,8 +154,13 @@ class RKNNRunner:
             if not model_outputs or len(model_outputs) == 0:
                 raise RuntimeError("RKNN inference returned empty results")
 
+            # Validate output dimensions
+            output = model_outputs[0]
+            if output.size == 0:
+                raise RuntimeError("RKNN inference returned zero-size output")
+
             # Return flattened output - sunnypilot-pc exact pattern
-            return model_outputs[0].flatten()
+            return output.flatten()
 
         except Exception as e:
             print(f"❌ RKNN inference failed: {e}")
@@ -195,8 +204,8 @@ class RKNNRunner:
         for _ in range(3):
             try:
                 self.run_inference(inputs)
-            except:
-                pass
+            except Exception:
+                pass  # Warmup failures are non-fatal
 
         # Benchmark runs
         times = []
