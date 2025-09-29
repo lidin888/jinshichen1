@@ -192,7 +192,7 @@ env = Environment(
   LIBPATH=libpath + [
     "#msgq_repo",
     "#third_party",
-    "#selfdrive/pandad",
+    "#selfdrive/socketcan",
     "#common",
     "#rednose/helpers",
   ],
@@ -327,8 +327,8 @@ messaging = [socketmaster, msgq, 'capnp', 'kj',]
 Export('messaging')
 
 
-# Build other submodules
-SConscript(['panda/SConscript'])
+# Build SocketCAN replacement
+SConscript(['selfdrive/socketcan/SConscript'])
 
 # Build rednose library
 SConscript(['rednose/SConscript'])
