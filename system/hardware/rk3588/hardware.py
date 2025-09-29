@@ -223,10 +223,16 @@ class RK3588Hardware(HardwareBase):
     def _optimize_memory_performance(self):
         """Memory optimization following lubancat patterns"""
         try:
-            # DDR frequency optimization
+            # DDR frequency optimization - lubancat proven pattern
             ddr_devfreq_path = Path('/sys/class/devfreq/dmc/governor')
             if ddr_devfreq_path.exists():
-                self._write_sys_file(str(ddr_devfreq_path), 'performance')
+                # Use lubancat exact pattern: userspace governor + set_freq
+                self._write_sys_file(str(ddr_devfreq_path), 'userspace')
+
+                # Set DDR frequency using lubancat method
+                ddr_setfreq_path = Path('/sys/class/devfreq/dmc/userspace/set_freq')
+                if ddr_setfreq_path.exists():
+                    self._write_sys_file(str(ddr_setfreq_path), '2112000000')  # 2.112GHz
 
             # Memory management optimization - adjust based on available memory
             memory_gb = self.hardware_capabilities['memory_gb']
@@ -267,16 +273,17 @@ class RK3588Hardware(HardwareBase):
             if gpu_devfreq_path.exists():
                 self._write_sys_file(str(gpu_devfreq_path), 'simple_ondemand')
 
-            # NPU frequency optimization
+            # NPU frequency optimization - lubancat proven pattern
             if self.hardware_capabilities['npu_available']:
                 npu_devfreq_path = Path('/sys/class/devfreq/fdab0000.npu/governor')
                 if npu_devfreq_path.exists():
-                    self._write_sys_file(str(npu_devfreq_path), 'performance')
+                    # Use lubancat exact pattern: userspace governor + set_freq
+                    self._write_sys_file(str(npu_devfreq_path), 'userspace')
 
-                # Set NPU to maximum frequency for AI processing
-                npu_freq_path = Path('/sys/class/devfreq/fdab0000.npu/max_freq')
-                if npu_freq_path.exists():
-                    self._write_sys_file(str(npu_freq_path), '1000000000')  # 1GHz
+                    # Set NPU frequency using lubancat method
+                    npu_setfreq_path = Path('/sys/class/devfreq/fdab0000.npu/userspace/set_freq')
+                    if npu_setfreq_path.exists():
+                        self._write_sys_file(str(npu_setfreq_path), '1000000000')  # 1GHz
 
             print("✅ Power management configured")
 

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 import os
-from openpilot.system.hardware import TICI
+from openpilot.system.hardware import TICI, RK3588
 os.environ['DEV'] = 'QCOM' if TICI else 'LLVM'
 USBGPU = "USBGPU" in os.environ
 if USBGPU:
@@ -40,6 +40,10 @@ VISION_PKL_PATH = Path(__file__).parent / 'models/driving_vision_tinygrad.pkl'
 POLICY_PKL_PATH = Path(__file__).parent / 'models/driving_policy_tinygrad.pkl'
 VISION_METADATA_PATH = Path(__file__).parent / 'models/driving_vision_metadata.pkl'
 POLICY_METADATA_PATH = Path(__file__).parent / 'models/driving_policy_metadata.pkl'
+
+# RK3588 NPU model paths - sunnypilot-pc pattern
+VISION_RKNN_PATH = Path(__file__).parent / 'models/driving_vision.rknn'
+POLICY_RKNN_PATH = Path(__file__).parent / 'models/driving_policy.rknn'
 
 LAT_SMOOTH_SECONDS = 0.1
 LONG_SMOOTH_SECONDS = 0.3
@@ -85,6 +89,23 @@ class ModelState:
   prev_desire: np.ndarray  # for tracking the rising edge of the pulse
 
   def __init__(self, context: CLContext):
+    # Initialize RKNN runner for RK3588 - sunnypilot-pc pattern
+    self.use_rknn = RK3588 and VISION_RKNN_PATH.exists()
+    self.rknn_runner = None
+
+    if self.use_rknn:
+      try:
+        from openpilot.selfdrive.modeld.runners.rknn_runner import RKNNRunner
+        # Use combined model following sunnypilot-pc pattern
+        if VISION_RKNN_PATH.exists():
+          self.rknn_runner = RKNNRunner(str(VISION_RKNN_PATH), use_npu_cores="all")
+          print("✅ RK3588 NPU acceleration enabled")
+        else:
+          print("⚠️ RKNN models not found, falling back to CPU")
+          self.use_rknn = False
+      except Exception as e:
+        print(f"⚠️ RKNN initialization failed: {e}, falling back to CPU")
+        self.use_rknn = False
     with open(VISION_METADATA_PATH, 'rb') as f:
       vision_metadata = pickle.load(f)
       self.vision_input_shapes =  vision_metadata['input_shapes']
@@ -122,11 +143,15 @@ class ModelState:
     self.policy_output = np.zeros(policy_output_size, dtype=np.float32)
     self.parser = Parser()
 
-    with open(VISION_PKL_PATH, "rb") as f:
-      self.vision_run = pickle.load(f)
+    # Load tinygrad models only if not using RKNN - sunnypilot-pc pattern
+    if not self.use_rknn:
+      with open(VISION_PKL_PATH, "rb") as f:
+        self.vision_run = pickle.load(f)
 
-    with open(POLICY_PKL_PATH, "rb") as f:
-      self.policy_run = pickle.load(f)
+      with open(POLICY_PKL_PATH, "rb") as f:
+        self.policy_run = pickle.load(f)
+    else:
+      print("📦 Using RKNN models, skipping tinygrad model loading")
 
   def slice_outputs(self, model_outputs: np.ndarray, output_slices: dict[str, slice]) -> dict[str, np.ndarray]:
     parsed_model_outputs = {k: model_outputs[np.newaxis, v] for k,v in output_slices.items()}
@@ -160,14 +185,39 @@ class ModelState:
     if prepare_only:
       return None
 
-    self.vision_output = self.vision_run(**self.vision_inputs).contiguous().realize().uop.base.buffer.numpy()
+    # Use RKNN inference on RK3588, tinygrad elsewhere - sunnypilot-pc pattern
+    if self.use_rknn and self.rknn_runner:
+      try:
+        # Prepare inputs for RKNN - sunnypilot-pc pattern
+        rknn_inputs = self.rknn_runner.prepare_inputs(imgs_cl, self.numpy_inputs, self.frames, self.vision_input_shapes)
+
+        # Run NPU inference - sunnypilot-pc pattern
+        combined_output = self.rknn_runner.run_inference(rknn_inputs)
+
+        # Split combined output back to vision and policy parts
+        vision_output_size = len(self.vision_output)
+        self.vision_output = combined_output[:vision_output_size]
+        self.policy_output = combined_output[vision_output_size:]
+
+        print("🚀 NPU inference complete")
+      except Exception as e:
+        print(f"❌ RKNN inference failed: {e}, falling back to CPU")
+        # Fallback to tinygrad
+        self.vision_output = self.vision_run(**self.vision_inputs).contiguous().realize().uop.base.buffer.numpy()
+    else:
+      # Standard tinygrad inference
+      self.vision_output = self.vision_run(**self.vision_inputs).contiguous().realize().uop.base.buffer.numpy()
+
     vision_outputs_dict = self.parser.parse_vision_outputs(self.slice_outputs(self.vision_output, self.vision_output_slices))
 
     self.full_features_buffer[0,:-1] = self.full_features_buffer[0,1:]
     self.full_features_buffer[0,-1] = vision_outputs_dict['hidden_state'][0, :]
     self.numpy_inputs['features_buffer'][:] = self.full_features_buffer[0, self.temporal_idxs]
 
-    self.policy_output = self.policy_run(**self.policy_inputs).contiguous().realize().uop.base.buffer.numpy()
+    # Policy inference - skip if using RKNN (already handled in combined model)
+    if not (self.use_rknn and self.rknn_runner):
+      self.policy_output = self.policy_run(**self.policy_inputs).contiguous().realize().uop.base.buffer.numpy()
+
     policy_outputs_dict = self.parser.parse_policy_outputs(self.slice_outputs(self.policy_output, self.policy_output_slices))
 
     # TODO model only uses last value now

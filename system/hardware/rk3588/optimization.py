@@ -133,15 +133,16 @@ class RK3588SystemOptimizer:
             "echo 1 > /sys/devices/system/cpu/cpu6/cpuidle/state1/disable 2>/dev/null || true",
             "echo 1 > /sys/devices/system/cpu/cpu7/cpuidle/state1/disable 2>/dev/null || true",
 
-            # NPU frequency optimization
-            "echo performance > /sys/class/devfreq/fdab0000.npu/governor 2>/dev/null || true",
-            "echo 1000000000 > /sys/class/devfreq/fdab0000.npu/max_freq 2>/dev/null || true",
+            # NPU frequency optimization - lubancat proven pattern
+            "echo userspace > /sys/class/devfreq/fdab0000.npu/governor 2>/dev/null || true",
+            "echo 1000000000 > /sys/class/devfreq/fdab0000.npu/userspace/set_freq 2>/dev/null || true",
 
             # GPU frequency optimization
             "echo simple_ondemand > /sys/class/devfreq/fb000000.gpu/governor 2>/dev/null || true",
 
-            # DDR frequency optimization
-            "echo performance > /sys/class/devfreq/dmc/governor 2>/dev/null || true"
+            # DDR frequency optimization - lubancat proven pattern
+            "echo userspace > /sys/class/devfreq/dmc/governor 2>/dev/null || true",
+            "echo 2112000000 > /sys/class/devfreq/dmc/userspace/set_freq 2>/dev/null || true"
         ]
 
         self._execute_optimization_commands(commands, "Real-time optimizations")
