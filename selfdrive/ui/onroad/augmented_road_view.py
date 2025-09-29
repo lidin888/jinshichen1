@@ -4,12 +4,13 @@ from collections.abc import Callable
 from cereal import log
 from msgq.visionipc import VisionStreamType
 from openpilot.selfdrive.ui.ui_state import ui_state, UIStatus, UI_BORDER_SIZE
+from openpilot.system.swaglog import cloudlog
 from openpilot.selfdrive.ui.onroad.alert_renderer import AlertRenderer
 from openpilot.selfdrive.ui.onroad.driver_state import DriverStateRenderer
 from openpilot.selfdrive.ui.onroad.hud_renderer import HudRenderer
 from openpilot.selfdrive.ui.onroad.model_renderer import ModelRenderer
 from openpilot.selfdrive.ui.onroad.cameraview import CameraView
-from openpilot.selfdrive.ui.onroad.rear_camera_overlay import RearCameraOverlay
+from openpilot.selfdrive.ui.onroad.rear_camera_overlay_fixed import RearCameraOverlay
 from openpilot.system.ui.lib.application import gui_app
 from openpilot.common.transformations.camera import DEVICE_CAMERAS, DeviceCameraConfig, view_frame_from_device_frame, get_device_camera_config
 from openpilot.common.transformations.orientation import rot_from_euler
@@ -99,31 +100,52 @@ class AugmentedRoadView(CameraView):
     if not self.alert_renderer.render(self._content_rect):
       self.driver_state_renderer.render(self._content_rect)
 
-    # Custom UI extension point - rear camera overlays
-    left_blinker = ui_state.sm['carState'].leftBlinker
-    right_blinker = ui_state.sm['carState'].rightBlinker
+    # Custom UI extension point - rear camera overlays with error handling
+    try:
+      left_blinker = ui_state.sm['carState'].leftBlinker
+      right_blinker = ui_state.sm['carState'].rightBlinker
 
-    # Update visibility
-    self.rear_camera_left.update_visibility(left_blinker)
-    self.rear_camera_right.update_visibility(right_blinker)
+      # Update visibility
+      self.rear_camera_left.update_visibility(left_blinker)
+      self.rear_camera_right.update_visibility(right_blinker)
 
-    # Render left overlay (20px from left, 120px from top)
-    if left_blinker:
-      overlay_rect = rl.Rectangle(
-        self._content_rect.x + 20,   # 20px from left
-        self._content_rect.y + 120,  # 120px from top
-        640, 360
-      )
-      self.rear_camera_left.render(overlay_rect)
+      # CRITICAL FIX #10: Responsive overlay sizing
+      # Calculate overlay size as percentage of screen (max 640x360)
+      overlay_w = min(640, int(self._content_rect.width * 0.35))  # Max 35% width
+      overlay_h = int(overlay_w * 9 / 16)  # Maintain 16:9 aspect
+      margin_side = 20
+      margin_top = 120
 
-    # Render right overlay (20px from right, 120px from top)
-    if right_blinker:
-      overlay_rect = rl.Rectangle(
-        self._content_rect.x + self._content_rect.width - 640 - 20,  # 20px from right
-        self._content_rect.y + 120,  # 120px from top
-        640, 360
-      )
-      self.rear_camera_right.render(overlay_rect)
+      # CRITICAL FIX #9: Error handling for overlay renders
+      # Render left overlay
+      if left_blinker:
+        try:
+          overlay_rect = rl.Rectangle(
+            self._content_rect.x + margin_side,
+            self._content_rect.y + margin_top,
+            overlay_w, overlay_h
+          )
+          self.rear_camera_left.render(overlay_rect)
+        except Exception as e:
+          cloudlog.error(f"Rear left camera render error: {e}")
+          self.rear_camera_left.visible = False
+
+      # Render right overlay
+      if right_blinker:
+        try:
+          overlay_rect = rl.Rectangle(
+            self._content_rect.x + self._content_rect.width - overlay_w - margin_side,
+            self._content_rect.y + margin_top,
+            overlay_w, overlay_h
+          )
+          self.rear_camera_right.render(overlay_rect)
+        except Exception as e:
+          cloudlog.error(f"Rear right camera render error: {e}")
+          self.rear_camera_right.visible = False
+
+    except Exception as e:
+      # Catch-all to prevent UI crash from overlay bugs
+      cloudlog.error(f"Rear camera overlay error: {e}")
 
     # End clipping region
     rl.end_scissor_mode()
