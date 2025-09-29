@@ -73,6 +73,23 @@ DEVICE_CAMERAS = {
 prods = itertools.product(('tici', 'tizi', 'mici'), (('ar0231', _ar_ox_config), ('ox03c10', _ar_ox_config), ('os04c10', _os_config)))
 DEVICE_CAMERAS.update({(d, c[0]): c[1] for d, c in prods})
 
+def get_device_camera_config() -> DeviceCameraConfig:
+  """Get camera config for current hardware platform"""
+  from openpilot.system.hardware import HARDWARE
+  device_type = HARDWARE.get_device_type()
+
+  # Try to get sensor-specific config (will be set once camerad starts)
+  # Fall back to device default
+  if device_type in ("tici", "tizi", "mici"):
+    return DEVICE_CAMERAS.get((device_type, "ar0231"), _ar_ox_config)
+  elif device_type == "rk3588":
+    return DEVICE_CAMERAS.get((device_type, "ox03c10"), _ar_ox_config)
+  elif device_type == "neo":
+    return DEVICE_CAMERAS.get((device_type, "unknown"), _neo_config)
+  else:
+    # PC/simulator
+    return _ar_ox_config
+
 # device/mesh : x->forward, y-> right, z->down
 # view : x->right, y->down, z->forward
 device_frame_from_view_frame = np.array([

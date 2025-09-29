@@ -106,8 +106,8 @@ class UIState:
     if self.sm.updated["wideRoadCameraState"]:
       cam_state = self.sm["wideRoadCameraState"]
 
-      # Scale factor based on sensor type
-      scale = 6.0 if cam_state.sensor == 'ar0231' else 1.0
+      # Scale factor based on sensor type (ar0231=TICI, ox03c10=RK3588)
+      scale = 6.0 if cam_state.sensor in ('ar0231', 'ox03c10') else 1.0
       self.light_sensor = max(100.0 - scale * cam_state.exposureValPercent, 0.0)
     elif not self.sm.alive["wideRoadCameraState"] or not self.sm.valid["wideRoadCameraState"]:
       self.light_sensor = -1

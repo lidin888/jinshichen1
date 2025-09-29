@@ -9,7 +9,8 @@ import pygame
 
 import cereal.messaging as messaging
 from openpilot.common.basedir import BASEDIR
-from openpilot.common.transformations.camera import DEVICE_CAMERAS
+from openpilot.common.transformations.camera import DEVICE_CAMERAS, get_device_camera_config
+from openpilot.system.hardware import HARDWARE
 from openpilot.tools.replay.lib.ui_helpers import (UP,
                                          BLACK, GREEN,
                                          YELLOW, Calibration,
@@ -120,7 +121,10 @@ def ui_thread(addr):
 
     sm.update(0)
 
-    camera = DEVICE_CAMERAS[("tici", str(sm['roadCameraState'].sensor))]
+    # Use deviceType from deviceState if available, fallback to current platform
+    device_type = str(sm['deviceState'].deviceType) if sm.seen['deviceState'] else HARDWARE.get_device_type()
+    sensor = str(sm['roadCameraState'].sensor)
+    camera = DEVICE_CAMERAS.get((device_type, sensor), get_device_camera_config())
 
     imgff = np.frombuffer(yuv_img_raw.data, dtype=np.uint8).reshape((len(yuv_img_raw.data) // vipc_client.stride, vipc_client.stride))
     num_px = vipc_client.width * vipc_client.height

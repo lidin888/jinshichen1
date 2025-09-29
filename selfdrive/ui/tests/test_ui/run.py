@@ -272,7 +272,7 @@ def create_screenshots():
     if all(DATA.values()):
       break
 
-  cam = DEVICE_CAMERAS[("tici", "ar0231")]
+  cam = get_device_camera_config()
 
   frames_cache = f'{DEFAULT_CACHE_DIR}/ui_frames'
   if os.path.isfile(frames_cache):

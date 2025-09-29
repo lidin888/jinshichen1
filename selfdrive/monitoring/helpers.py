@@ -103,7 +103,7 @@ class DriverBlink:
 
 # model output refers to center of undistorted+leveled image
 EFL = 598.0 # focal length in K
-cam = DEVICE_CAMERAS[("tici", "ar0231")] # corrected image has same size as raw
+cam = get_device_camera_config() # platform-specific camera config
 W, H = (cam.dcam.width, cam.dcam.height)  # corrected image has same size as raw
 
 def face_orientation_from_net(angles_desc, pos_desc, rpy_calib):
