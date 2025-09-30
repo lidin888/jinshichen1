@@ -89,7 +89,15 @@ procs = [
   PythonProcess("dmonitoringmodeld", "selfdrive.modeld.dmonitoringmodeld", driverview, enabled=(WEBCAM or not PC) and not os.getenv("LITE")),
 
   PythonProcess("sensord", "system.sensord.sensord", only_onroad, enabled=not PC),
+
+  # UI processes - C++ UI (keep running for now)
   NativeProcess("ui", "selfdrive/ui", ["./ui"], always_run, watchdog_max_dt=(5 if not PC else None)),
+
+  # PyQt5 UI (Phase 5: Parallel testing)
+  PythonProcess("pyqt5_ui", "selfdrive.ui.pyqt5.main", always_run,
+                enabled=True,  # Enable for parallel testing
+                watchdog_max_dt=5),
+
   PythonProcess("beepd", "dragonpilot.selfdrive.ui.beepd", only_onroad, enabled=(Params().get_bool("dp_device_beep") and os.getenv("LITE"))),
   PythonProcess("locationd", "selfdrive.locationd.locationd", only_onroad),
   # REMOVED: Old STM32 pandad - replaced with SocketCAN
