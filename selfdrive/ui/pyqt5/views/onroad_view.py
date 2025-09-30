@@ -8,17 +8,19 @@ from PyQt5.QtCore import Qt
 from msgq.visionipc import VisionStreamType
 
 from openpilot.selfdrive.ui.pyqt5.widgets.camera.vision_camera import VisionCameraWidget
+from openpilot.selfdrive.ui.pyqt5.widgets.model_renderer import ModelRenderer
 
 
 class OnroadView(QWidget):
     """Simple onroad driving view"""
 
-    def __init__(self, parent=None):
+    def __init__(self, cereal_bridge=None, parent=None):
         super().__init__(parent)
+        self.cereal_bridge = cereal_bridge
         self._setup_ui()
 
     def _setup_ui(self):
-        """Setup UI - just camera for now"""
+        """Setup UI - camera + model overlay"""
         # Main layout
         layout = QVBoxLayout(self)
         layout.setContentsMargins(0, 0, 0, 0)
@@ -28,11 +30,27 @@ class OnroadView(QWidget):
         self.camera = VisionCameraWidget(VisionStreamType.VISION_STREAM_ROAD)
         layout.addWidget(self.camera)
 
-        # TODO Phase 4B: Add model overlay on top
+        # Model overlay (stacked on top of camera)
+        self.model_renderer = ModelRenderer(self)
+        self.model_renderer.setGeometry(0, 0, 1024, 600)
+        self.model_renderer.raise_()  # Bring to front
+
+        # Connect to cereal bridge
+        if self.cereal_bridge:
+            self.cereal_bridge.model_updated.connect(
+                self.model_renderer.on_model_updated
+            )
+            self.cereal_bridge.calibration_updated.connect(
+                self.model_renderer.on_calibration_updated
+            )
+            self.cereal_bridge.radar_updated.connect(
+                self.model_renderer.on_radar_updated
+            )
+
         # TODO Phase 4C: Add corner rear camera overlays
         # TODO Phase 4D: Add HUD elements
 
-        print("✅ OnroadView initialized with road camera")
+        print("✅ OnroadView initialized with camera + model overlay")
 
     def cleanup(self):
         """Cleanup resources"""

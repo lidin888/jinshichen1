@@ -47,8 +47,11 @@ class MainWindow(QMainWindow):
         # Import here to avoid circular imports
         from openpilot.selfdrive.ui.pyqt5.views.onroad_view import OnroadView
 
-        # Create onroad view (road camera)
-        self.onroad_view = OnroadView(self)
+        # Create onroad view (road camera + model overlay)
+        self.onroad_view = OnroadView(
+            cereal_bridge=self.cereal_bridge,
+            parent=self
+        )
         self.setCentralWidget(self.onroad_view)
 
         # Border overlays (copied from nagasware) - stack on top
