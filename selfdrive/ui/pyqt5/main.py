@@ -88,6 +88,19 @@ class MainWindow(QMainWindow):
 
 def main():
     """Application entry point"""
+    # Set CPU affinity to A76 core 7 (big core for performance)
+    import os
+    try:
+        # RK3588 CPU layout:
+        # Core 0-3: Cortex-A55 (little cores)
+        # Core 4-5: Cortex-A76 (big cores)
+        # Core 6-7: Cortex-A76 (big cores)
+        # Set to core 7 (A76 big core)
+        os.sched_setaffinity(0, {7})
+        print(f"✅ PyQt5 UI pinned to CPU core 7 (A76)")
+    except Exception as e:
+        print(f"⚠️  Could not set CPU affinity: {e}")
+
     # Qt environment
     os.environ['QT_QPA_PLATFORM'] = 'eglfs'  # Direct rendering (no X11)
     os.environ['QT_QPA_EGLFS_INTEGRATION'] = 'eglfs_kms'
