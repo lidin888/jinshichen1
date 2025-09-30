@@ -8,55 +8,138 @@
 
 ## Core Concept
 
-**Legacy System (NPU Core 0 + CPU Core 0) remains UNCHANGED as fallback**
+**Four-Core Architecture with Clear Separation:**
+- **CPU Core 0:** Legacy autonomous driving system (UNCHANGED)
+- **CPU Core 1:** Camera perception pipeline (stereo + wide + side)
+- **CPU Core 2:** Multi-camera fusion system (occupancy + trajectory)
+- **CPU Core 3:** User interface + navigation system (PyQt5 + Mapbox/Valhalla)
 
-New multi-camera system runs in parallel:
-- **NPU Core 1 + 2:** Run perception models (stereo, wide, side cameras)
-- **CPU Core 1-3:** Perform tracking, fusion, and trajectory planning
-- **Final Output:** Adjust legacy trajectory using multi-camera awareness
+**Design Philosophy:**
+1. Legacy system remains untouched (safety fallback)
+2. New systems run in parallel with independent failure modes
+3. Clean core boundaries prevent resource contention
+4. User interface isolated from safety-critical processing
 
 ```
-┌─────────────────────────────────────────────────────────────┐
-│                     SYSTEM ARCHITECTURE                     │
-├─────────────────────────────────────────────────────────────┤
-│                                                             │
-│  LEGACY (UNCHANGED - FALLBACK):                            │
-│  ═══════════════════════════════                            │
-│  NPU Core 0 → Vision + Policy → modelV2                    │
-│  CPU Core 0 → controlsd → carControl                       │
-│                       ↓                                     │
-│                  Base Trajectory                            │
-│                       ↓                                     │
-│  ─────────────────────────────────────────────────────     │
-│                                                             │
-│  NEW MULTI-CAMERA SYSTEM:                                  │
-│  ════════════════════════                                   │
-│  NPU Core 1 → Stereo + Wide models                         │
-│  NPU Core 2 → Side L+R models                              │
-│       ↓           ↓                                         │
-│  CPU Core 1   CPU Core 2                                   │
-│  (stereod)    (sided)                                      │
-│       ↓           ↓                                         │
-│  stereoDepth  sideDepth                                    │
-│       └───────────┘                                         │
-│            ↓                                                │
-│       CPU Core 3                                            │
-│       (fusiond)                                             │
-│            ↓                                                │
-│    fusionTrajectory                                         │
-│            ↓                                                │
-│  ─────────────────────────────────────────────────────     │
-│                       ↓                                     │
-│  BLENDING (CPU Core 0 - controlsd):                        │
-│  ════════════════════════════════════                       │
-│  if fusion.valid:                                           │
-│      trajectory = fusion.adjustedCurvature                 │
-│  else:                                                      │
-│      trajectory = modelV2.desiredCurvature (FALLBACK)      │
-│                                                             │
-│  → clip_curvature() → carControl → Car                     │
-│                                                             │
-└─────────────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────────────────────┐
+│                        RK3588 SYSTEM ARCHITECTURE                           │
+│                     (4 CPU Cores + 3 NPU Cores)                             │
+└─────────────────────────────────────────────────────────────────────────────┘
+
+         ┌──────────────────────────────────────────────────────────┐
+         │            5 CAMERAS @ 20Hz (NV12 streams)           │
+         ├──────────────────────────────────────────────────────┤
+         │  Stereo L+R  │  Wide Front  │  Side Left  │ Side Right│
+         └──┬───────┬───┴──────┬───────┴──────┬──────┴──────┬────┘
+            │       │          │              │             │
+            │       │          │              └──────┬──────┘
+            │       └──────────┼─────────────────────┼───────┐
+            │                  │                     │       │
+         ┌──▼──────┐    ┌──────▼───────────┐   ┌────▼───────▼────┐
+         │  NPU 0  │    │     NPU 1        │   │     NPU 2       │
+         │(Legacy) │    │  (Front Cams)    │   │  (Side Cams)    │
+         │         │    │                  │   │                 │
+         │ Vision+ │    │ HITNet (L+R)     │   │ Depth-Anything  │
+         │ Policy  │    │ + YOLO (Wide)    │   │ + YOLO (L+R)    │
+         │         │    │ + SegFormer      │   │                 │
+         │ 45ms    │    │ 48ms             │   │ 48ms            │
+         │ 95% TOPS│    │ 47% TOPS         │   │ 45% TOPS        │
+         └────┬────┘    └────┬─────────────┘   └────┬────────────┘
+              │              │                      │
+              │ (Stereo L    │                      │
+              │  only)       │                      │
+    ┌───────────▼───────────────▼─────────────▼──────────────────────────┐
+    │                    CPU CORE ALLOCATION                              │
+    ├─────────────────────────────────────────────────────────────────────┤
+    │                                                                     │
+    │ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ │
+    │ ┃ CORE 0: LEGACY SYSTEM (70% load) - UNCHANGED                  ┃ │
+    │ ┃ ═══════════════════════════════════════════════                ┃ │
+    │ ┃                                                                ┃ │
+    │ ┃  NPU 0 Results → controlsd → Trajectory Planning              ┃ │
+    │ ┃                          ↓                                     ┃ │
+    │ ┃                    plannerd → Path Optimization               ┃ │
+    │ ┃                          ↓                                     ┃ │
+    │ ┃                    radard → Radar Fusion                      ┃ │
+    │ ┃                          ↓                                     ┃ │
+    │ ┃                  BASE TRAJECTORY → carControl                 ┃ │
+    │ ┃                                                                ┃ │
+    │ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ │
+    │                                                                     │
+    │ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ │
+    │ ┃ CORE 1: CAMERA PIPELINE (85% load) - NEW                      ┃ │
+    │ ┃ ═══════════════════════════════════════                        ┃ │
+    │ ┃                                                                ┃ │
+    │ ┃  stereod (45%):                  sided (40%):                 ┃ │
+    │ ┃  • NPU 1 → HITNet depth          • NPU 2 → Depth-Anything    ┃ │
+    │ ┃  • YOLO wide tracking            • YOLO L+R tracking          ┃ │
+    │ ┃  • Road segmentation             • Blind spot detection       ┃ │
+    │ ┃  • Traffic light detection                                    ┃ │
+    │ ┃         ↓                               ↓                      ┃ │
+    │ ┃    stereoDepth msg             sideDepth msg                  ┃ │
+    │ ┃         └───────────────┬───────────────┘                     ┃ │
+    │ ┃                         ↓                                      ┃ │
+    │ ┃                   To Core 2 (fusiond)                         ┃ │
+    │ ┃                                                                ┃ │
+    │ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ │
+    │                                                                     │
+    │ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ │
+    │ ┃ CORE 2: FUSION SYSTEM (88% load) - NEW                        ┃ │
+    │ ┃ ════════════════════════════════════                           ┃ │
+    │ ┃                                                                ┃ │
+    │ ┃  fusiond @ 20Hz (50ms deadline, 44ms used):                   ┃ │
+    │ ┃  ┌─────────────────────────────────────────────┐              ┃ │
+    │ ┃  │ 1. Cross-camera correlation        (5ms)    │              ┃ │
+    │ ┃  │ 2. Position estimation             (6ms)    │              ┃ │
+    │ ┃  │ 3. Occupancy grid fusion          (16ms)    │              ┃ │
+    │ ┃  │ 4. Costmap generation             (11ms)    │              ┃ │
+    │ ┃  │ 5. Trajectory validation           (2ms)    │              ┃ │
+    │ ┃  │ 6. Message publish                 (4ms)    │              ┃ │
+    │ ┃  └─────────────────────────────────────────────┘              ┃ │
+    │ ┃                         ↓                                      ┃ │
+    │ ┃                fusionTrajectory msg                           ┃ │
+    │ ┃                         ↓                                      ┃ │
+    │ ┃              To Core 0 (controlsd blend)                      ┃ │
+    │ ┃                                                                ┃ │
+    │ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ │
+    │                                                                     │
+    │ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ │
+    │ ┃ CORE 3: GUI + NAVIGATION (peak 64%) - NEW                     ┃ │
+    │ ┃ ════════════════════════════════════════                       ┃ │
+    │ ┃                                                                ┃ │
+    │ ┃  PyQt5 UI @ 15Hz (15%):          Navigation (peak 49%):       ┃ │
+    │ ┃  • Camera view (VisionIPC)        • Mapbox GL vector tiles    ┃ │
+    │ ┃  • Model overlay (lanes)          • Valhalla routing          ┃ │
+    │ ┃  • HUD (speed, cruise)            • OSM offline data          ┃ │
+    │ ┃  • Alerts (borders)               • GPS position              ┃ │
+    │ ┃  • Settings (offroad)                                         ┃ │
+    │ ┃                                                                ┃ │
+    │ ┃  Controllable GC:                                             ┃ │
+    │ ┃  • Disabled automatic GC                                      ┃ │
+    │ ┃  • Manual Gen-0 when car stopped                              ┃ │
+    │ ┃  • Adaptive based on nav pressure                             ┃ │
+    │ ┃                                                                ┃ │
+    │ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ │
+    │                                                                     │
+    └─────────────────────────────────────────────────────────────────────┘
+
+    ┌───────────────────────────────────────────────────────────────────┐
+    │                    TRAJECTORY BLENDING (Core 0)                   │
+    ├───────────────────────────────────────────────────────────────────┤
+    │                                                                   │
+    │  Input: BASE trajectory (modelV2) + FUSION trajectory (fusiond)  │
+    │         ↓                                                         │
+    │  Decision Logic:                                                  │
+    │    if fusion.valid and fusion.confidence > 0.5:                  │
+    │        trajectory = fusion.adjustedCurvature                     │
+    │    else:                                                          │
+    │        trajectory = modelV2.desiredCurvature (FALLBACK)          │
+    │         ↓                                                         │
+    │  Safety Rate Limiting: clip_curvature()                          │
+    │         ↓                                                         │
+    │  Output: carControl → Vehicle CAN bus                            │
+    │                                                                   │
+    └───────────────────────────────────────────────────────────────────┘
 ```
 
 **Key Principle:** Legacy system always generates base trajectory. New system validates and adjusts. If new system fails, legacy trajectory used directly (safe degradation).
@@ -75,16 +158,20 @@ New multi-camera system runs in parallel:
 
 **System Bottleneck:** Time (94% avg) not TOPS (62% avg)
 
-### CPU Cores (4× BIG A76 @ 2.4GHz)
+### CPU Cores (4× Cortex-A76 @ 2.4GHz)
 
-| Core | Process | Responsibility | Load | Status |
-|------|---------|----------------|------|--------|
-| **0** | controlsd<br>plannerd<br>radard | Legacy control system<br>(FALLBACK) | 70% | UNCHANGED |
-| **1** | stereod | Front camera processing:<br>• Stereo depth post-process<br>• Wide YOLO tracking<br>• Road segmentation<br>• Traffic lights | 45% | NEW |
-| **2** | sided | Side camera processing:<br>• Side depth post-process<br>• Side YOLO tracking (L+R)<br>• Blind spot monitoring | 40% | NEW |
-| **3** | fusiond | Multi-camera fusion:<br>• Occupancy grid fusion<br>• Costmap generation<br>• Trajectory adjustment | 88% | NEW |
+| Core | Pinned Processes | Responsibility | Peak Load | Safety Critical | Status |
+|------|------------------|----------------|-----------|-----------------|--------|
+| **0** | controlsd<br>plannerd<br>radard<br>+ trajectory blend | **LEGACY SYSTEM**<br>• Vision model inference<br>• Trajectory planning<br>• Radar processing<br>• Fusion blend logic | 70% | ✅ YES | UNCHANGED |
+| **1** | stereod<br>sided | **CAMERA PIPELINE**<br>• Stereo depth (NPU 1)<br>• Wide YOLO tracking<br>• Side L+R depth (NPU 2)<br>• Blind spot detection<br>• Traffic light detection | 85% | ⚠️ NO | NEW |
+| **2** | fusiond | **FUSION SYSTEM**<br>• Cross-camera correlation<br>• Occupancy grid (125×60)<br>• Costmap generation<br>• Trajectory validation<br>• RT priority (SCHED_FIFO) | 88% | ⚠️ SEMI | NEW |
+| **3** | pyqt5_ui<br>mapbox_nav<br>valhalla | **GUI + NAVIGATION**<br>• PyQt5 @ 15Hz<br>• Mapbox GL tiles<br>• Valhalla routing<br>• OSM offline data<br>• Controllable GC | 64% | ❌ NO | NEW |
 
-**Clean Boundaries:** Each core has distinct responsibility, no cross-core processing.
+**Core Allocation Strategy:**
+- **Core 0:** Isolated for safety-critical control (NO sharing)
+- **Core 1:** Combined camera processing (stereod + sided merged for efficiency)
+- **Core 2:** Real-time fusion with SCHED_FIFO priority (6ms timing margin)
+- **Core 3:** User-facing services with adaptive GC management
 
 ---
 
@@ -93,157 +180,167 @@ New multi-camera system runs in parallel:
 ### 5 Active Cameras @ 20Hz
 
 ```
-                    ┌─────────────────┐
-                    │   Wide Camera   │ ← 120° FOV, YOLOv8n + SegFormer
-                    │    (Front)      │
-                    └────────┬────────┘
+                    ┌─────────────────────────────────┐
+                    │   Wide Camera (Front)           │
+                    │   OX03C10 + 1.7mm lens          │
+                    │   120° FOV, 1920×1080           │
+                    │   YOLOv8n + SegFormer           │
+                    └────────┬────────────────────────┘
                              │
         ┌────────────────────┼────────────────────┐
         │                    │                    │
-   ┌────┴────┐          ┌────┴────┐         ┌────┴────┐
-   │ Stereo  │          │   Car   │         │ Stereo  │
-   │  Left   │          │         │         │  Right  │
-   └─────────┘          └─────────┘         └─────────┘
-        │                                         │
-        └─────────────► HITNet ◄─────────────────┘
-              (Metric depth, ±10cm, 120mm baseline)
+   ┌────┴────────────┐  ┌────┴────┐  ┌──────────┴─────┐
+   │ Road Camera     │  │   Car   │  │ Stereo Right   │
+   │ OX03C10 + 8mm   │  │         │  │ IMX415 + 3.95mm│
+   │ 50° FOV (narrow)│  │         │  │ 90° FOV        │
+   │ Legacy vision   │  │         │  │ HITNet pair    │
+   └────┬────────────┘  └─────────┘  └────┬───────────┘
+        │                                   │
+        │ ◄───── 120mm baseline ────────► │
+        │                                   │
+   ┌────┴─────────────────────────────────┴────┐
+   │ Stereo Left (shared with Road Camera)     │
+   │ IMX415 + 3.95mm, 90° FOV                  │
+   │ • Legacy: OX03C10 input (512×256)         │
+   │ • New: IMX415 input for HITNet (480×270)  │
+   └───────────────────────────────────────────┘
 
-   ┌─────────┐                             ┌─────────┐
-   │  Side   │                             │  Side   │
-   │  Left   │                             │  Right  │
-   │ Camera  │                             │ Camera  │
-   └─────────┘                             └─────────┘
-       │                                       │
-       └─► Depth-Anything + YOLO              └─► Depth-Anything + YOLO
-           (Blind spot, ±50cm)                    (Blind spot, ±50cm)
+   ┌─────────────┐                     ┌─────────────┐
+   │  Side Left  │                     │ Side Right  │
+   │  AHD Signal │                     │ AHD Signal  │
+   │  640×360    │                     │  640×360    │
+   │  90° FOV    │                     │  90° FOV    │
+   └──────┬──────┘                     └──────┬──────┘
+          │                                   │
+          └─► Depth-Anything + YOLO          └─► Depth-Anything + YOLO
+              (Blind spot, ±50cm)                 (Blind spot, ±50cm)
 ```
+
+### Hardware Specifications
+
+| Camera | Sensor | Lens | Interface | Resolution | FOV | Frame Rate | Purpose |
+|--------|--------|------|-----------|------------|-----|------------|---------|
+| **Road (Legacy)** | OX03C10 | 8mm | MIPI CSI | 1920×1080 → 512×256 | 50° | 20 FPS | Legacy vision + policy models |
+| **Wide (Front)** | OX03C10 | 1.7mm | MIPI CSI | 1920×1080 → 256×256 | 120° | 20 FPS | Object detection + road segmentation |
+| **Stereo Left** | IMX415 | 3.95mm | MIPI CSI | 1920×1080 → 480×270 | 90° | 20 FPS | HITNet stereo depth (shared with Road for legacy) |
+| **Stereo Right** | IMX415 | 3.95mm | MIPI CSI | 1920×1080 → 480×270 | 90° | 20 FPS | HITNet stereo depth pair |
+| **Side Left** | Unknown | Unknown | AHD analog | 640×360 | 90° | 15 FPS | Blind spot monitoring (USB capture) |
+| **Side Right** | Unknown | Unknown | AHD analog | 640×360 | 90° | 15 FPS | Blind spot monitoring (USB capture) |
+
+**Key Design Notes:**
+1. **Dual Usage of Road/Stereo Left:**
+   - OX03C10 (8mm narrow) feeds legacy NPU Core 0
+   - IMX415 (3.95mm wide) feeds new NPU Core 1 for HITNet
+   - Same physical mounting position, different sensors/optics
+
+2. **Stereo Baseline:** 120mm separation between Stereo Left + Right (IMX415 pair)
+
+3. **AHD Side Cameras:**
+   - Analog video signal (not MIPI)
+   - Captured via USB video devices (`/dev/video2`, `/dev/video3`)
+   - Lower resolution but adequate for blind spot detection
 
 ### Coverage & Uncertainty
 
-| Camera | FOV | Depth Method | Range | Uncertainty | Purpose |
-|--------|-----|-------------|-------|-------------|---------|
-| Stereo | 90° front | HITNet (metric) | 1-50m | ±10cm | Accurate obstacle detection |
-| Wide | 120° front | Monocular + SegFormer | 5-100m | ±80cm | 360° object detection + road |
-| Side L+R | 90° lateral | Depth-Anything (relative→metric) | 0.5-10m | ±50cm | Blind spot monitoring |
+| Camera | FOV | Depth Method | Range | Uncertainty | Calibration Quality |
+|--------|-----|-------------|-------|-------------|---------------------|
+| **Road (Legacy)** | 50° narrow | Vision model (monocular) | 10-100m | ±2m | ✅ Well-calibrated |
+| **Wide** | 120° | SegFormer + monocular | 5-100m | ±80cm | ⚠️ Moderate |
+| **Stereo L+R** | 90° | HITNet (metric) | 1-50m | ±10cm | ✅ Well-calibrated (120mm baseline) |
+| **Side L+R** | 90° lateral | Depth-Anything (relative→metric) | 0.5-10m | ±50cm | ⚠️ Poor (analog signal degradation) |
 
 **Calibration Status:**
-- ✅ Stereo: Well-calibrated (120mm baseline, known extrinsics)
-- ⚠️ Wide: Moderate calibration (shared with stereo left)
-- ⚠️ Side: Poor pitch/yaw calibration → Use wide uncertainty margins
+- ✅ **Road (OX03C10):** Factory calibrated for legacy vision model
+- ✅ **Stereo (IMX415 pair):** Well-calibrated extrinsics, known 120mm baseline
+- ⚠️ **Wide (OX03C10):** Moderate calibration, shared mounting with legacy road camera
+- ⚠️ **Side (AHD):** Poor pitch/yaw calibration due to aftermarket installation + analog signal quality
 
 ---
 
 ## Perception Pipeline
 
-### NPU Core 0: Legacy (UNCHANGED)
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│                        PERCEPTION DATA FLOW                             │
+└─────────────────────────────────────────────────────────────────────────┘
 
-**Input:** Stereo Left 512×256×3 RGB
-**Models:**
-1. Vision Model → 512D features + road edges (35ms, 1.5 TOPS)
-2. Policy Model → Desired curvature + acceleration (10ms, 0.4 TOPS)
+    CAMERAS (20Hz NV12 streams)
+         │
+         ├─────► NPU 0 (Legacy Vision) ────► CPU Core 0 ────► modelV2
+         │       • Single stereo left           controlsd      trajectory
+         │       • 512×256 RGB                  plannerd
+         │       • Vision + Policy models       radard
+         │       • 45ms / 1.9 TOPS             (70% load)
+         │
+         ├─────► NPU 1 (Front Cameras) ────► CPU Core 1 ────► stereoDepth
+         │       • Stereo L+R 480×270           stereod        wideObjects
+         │       • Wide 256×256                 (45% load)     roadSegment
+         │       • HITNet + YOLO + SegFormer                   trafficLights
+         │       • 48ms / 0.95 TOPS
+         │
+         └─────► NPU 2 (Side Cameras) ─────► CPU Core 1 ────► sideDepth
+                 • Side L+R 256×256            sided
+                 • Depth-Anything + YOLO       (40% load)
+                 • 48ms / 0.9 TOPS
 
-**Output:** `modelV2` @ 20Hz (base trajectory)
+         ┌───────────────────────────────────────────┐
+         │  CPU Core 2: FUSION (88% load, RT)       │
+         │  ═══════════════════════════════════       │
+         │                                           │
+         │  Input: modelV2 + stereoDepth +          │
+         │         wideObjects + sideDepth +        │
+         │         carState                         │
+         │         ↓                                 │
+         │  1. Cross-camera correlation (5ms)       │
+         │  2. Position estimation (6ms)            │
+         │  3. Occupancy grid 125×60 (16ms)        │
+         │  4. Costmap generation (11ms)            │
+         │  5. Trajectory validation (2ms)          │
+         │  6. Message publish (4ms)                │
+         │         ↓                                 │
+         │  Output: fusionTrajectory                │
+         │          (adjusted curvature)            │
+         └───────────────┬───────────────────────────┘
+                         │
+                         ▼
+         ┌───────────────────────────────────────────┐
+         │  CPU Core 0: TRAJECTORY BLEND             │
+         │  ════════════════════════════              │
+         │                                           │
+         │  if fusion.valid:                        │
+         │      trajectory = fusion.adjusted        │
+         │  else:                                    │
+         │      trajectory = modelV2.base           │
+         │         ↓                                 │
+         │  clip_curvature() safety limits          │
+         │         ↓                                 │
+         │  carControl → CAN bus                    │
+         └───────────────────────────────────────────┘
 
-**Status:** ✅ Keep completely isolated, no modifications
-
----
-
-### NPU Core 1: Front Cameras
-
-**Inputs:**
-- Stereo L+R: 480×270×3 × 2
-- Wide: 256×256×3
-
-**Models:**
-1. **HITNet Stereo** → Disparity map 480×270 (20ms, 0.6 TOPS)
-2. **YOLOv8n Wide** → Bboxes + classes (12ms, 0.2 TOPS)
-3. **SegFormer-b0** → Road segmentation (10ms, 0.15 TOPS)
-4. **EfficientNet-b1** → Traffic light classification (6ms, 0.05 TOPS)
-
-**CPU Core 1 Post-Processing (stereod):**
-- Disparity → metric depth conversion (8ms)
-- YOLO NMS + ByteTrack-wide (9ms)
-- Road segmentation + edge extraction (3ms)
-- Traffic light two-stage logic (4ms)
-- Message publishing (3ms)
-
-**Outputs:** `stereoDepth`, `wideObjects`, `roadSegmentation`, `trafficLights` @ 20Hz
-
----
-
-### NPU Core 2: Side Cameras
-
-**Inputs:**
-- Side Left: 256×256×3
-- Side Right: 256×256×3
-
-**Models:**
-1. **Depth-Anything LEFT** → Relative depth [0-1] (12ms, 0.25 TOPS)
-2. **YOLOv8n LEFT** → Bboxes + classes (12ms, 0.2 TOPS)
-3. **Depth-Anything RIGHT** → Relative depth [0-1] (12ms, 0.25 TOPS)
-4. **YOLOv8n RIGHT** → Bboxes + classes (12ms, 0.2 TOPS)
-
-**CPU Core 2 Post-Processing (sided):**
-- Depth relative→metric conversion (6ms)
-- YOLO NMS + ByteTrack (L+R) (8ms)
-- Blind spot validation (2ms)
-- Message publishing (4ms)
-
-**Outputs:** `sideDepth` (left + right) @ 20Hz
-
-**Note:** Both side cameras always active (no blinker switching)
-
----
-
-### CPU Core 3: Multi-Camera Fusion (fusiond)
-
-**Inputs:**
-- `modelV2` (legacy trajectory)
-- `stereoDepth` (accurate obstacles)
-- `wideObjects` (360° awareness)
-- `sideDepth` (blind spots)
-- `carState` (velocity, blinker)
-
-**Processing Pipeline:**
-1. **Cross-Camera Correlation** (5ms)
-   - Match objects across cameras using position + velocity
-   - Side cameras use rough correlation (±1m lateral uncertainty due to poor calibration)
-
-2. **Position Estimation** (6ms)
-   - Fuse stereo (±10cm) + wide (±80cm) + side (±50cm)
-   - Weight by confidence: stereo > side > wide
-
-3. **Occupancy Grid Fusion** (16ms)
-   - Grid: 125×60 cells @ 20cm resolution (25m × 12m)
-   - 4 layers: occupancy [0-1], confidence [0-1], uncertainty [m], velocity [m/s]
-
-4. **Costmap Generation** (11ms)
-   - Inflate obstacles by uncertainty:
-     - Stereo: ±50cm inflation
-     - Wide: ±80cm inflation
-     - Side: ±100cm inflation (wider due to poor calibration)
-   - Result: Cost [0-255] per cell
-
-5. **Trajectory Validation & Adjustment** (2ms)
-   ```python
-   # Check legacy trajectory against costmap
-   if path_cost > SAFE_THRESHOLD:
-       # Adjust curvature/acceleration
-
-   if lane_change_intended and not blind_spot_clear:
-       # Block lane change
-
-   if lateral_clearance < MIN_SAFE:
-       # Limit curvature
-   ```
-
-6. **Message Publishing** (4ms)
-
-**Output:** `fusionTrajectory` @ 20Hz
-- Adjusted curvature
-- Adjusted acceleration
-- Adjustment reason (enum)
-- Confidence [0-1]
+         ┌───────────────────────────────────────────┐
+         │  CPU Core 3: USER INTERFACE (64% peak)    │
+         │  ═══════════════════════════════════       │
+         │                                           │
+         │  PyQt5 UI @ 15Hz:                        │
+         │  • VisionIPC camera view                 │
+         │  • Model overlay (lanes, path)           │
+         │  • HUD (speed, cruise, lead)             │
+         │  • Border alerts (collision warnings)    │
+         │  • Settings (offroad mode)               │
+         │                                           │
+         │  Navigation (peak 49%):                  │
+         │  • Mapbox GL vector tiles                │
+         │  • Valhalla offline routing              │
+         │  • OSM tile cache (mmap)                 │
+         │  • GPS position @ 1Hz                    │
+         │                                           │
+         │  Controllable GC:                        │
+         │  • Disabled automatic GC                 │
+         │  • Manual Gen-0 when vEgo < 0.1         │
+         │  • Adaptive interval (2-10s)             │
+         │  • Pressure tracking (nav tiles)         │
+         └───────────────────────────────────────────┘
+```
 
 ---
 
