@@ -4,7 +4,7 @@
 **Goal:** Consolidate ALL legacy autonomous driving processes to single A76 core (Core 4) and dedicated NPU Core 0.
 
 **Status:** 🔄 Ready for Implementation
-**Risk Level:** 🟢 LOW-MEDIUM (80% core saturation)
+**Risk Level:** 🟡 MEDIUM-HIGH (90% core saturation, 5 RT processes)
 **Estimated Time:** 2-3 hours
 **Date:** 2025-09-30
 
@@ -20,7 +20,9 @@ This keeps cores 5-7 (A76) completely free for future multi-camera fusion archit
 
 **Note:** radard excluded (no radar hardware in this system).
 
-**Trade-off:** Core 4 will run at ~80% load (moderate risk) but reserves 3 full A76 cores for future expansion.
+**Trade-off:** Core 4 will run at ~90% load with **5 RT processes** (high risk) but reserves 3 full A76 cores for future expansion.
+
+**Critical Decision:** Disable dmonitoringmodeld to free NPU cores 1-2 for future fusion system.
 
 ---
 
@@ -41,12 +43,16 @@ This keeps cores 5-7 (A76) completely free for future multi-camera fusion archit
 | Process | Current Core | Priority | File:Line |
 |---------|--------------|----------|-----------|
 | **controlsd** | 4 (A76) ✅ | CTRL_HIGH (53) | controlsd.py:232 |
+| **selfdrived** | 4 (A76) ✅ | CTRL_HIGH (53) | selfdrived.py:538 |
+| **card** | 4 (A76) ✅ | CTRL_HIGH (53) | card.py:310 |
 | **plannerd** | 5 (A76) ❌ | CTRL_LOW (51) | plannerd.py:12 |
 | **modeld** | 7 (A76) ❌ | 54 | modeld.py:204 |
 
-**Finding:** controlsd already on Core 4. Need to move plannerd (5→4), modeld (7→4).
+**Finding:** Core 4 already has **3 processes** (controlsd, selfdrived, card). Adding plannerd + modeld = **5 total RT processes** on single core.
 
-**Note:** radard not included (camera-only system, no radar hardware).
+**Notes:**
+- radard excluded (camera-only system, no radar hardware)
+- dmonitoringmodeld will be disabled (driver monitoring not needed, NPU cores reserved for fusion)
 
 ### NPU Core Allocation (from modeld.py:107-108)
 
@@ -56,6 +62,17 @@ self.policy_rknn_runner = RKNNRunner(str(POLICY_RKNN_PATH), use_npu_cores="all",
 ```
 
 **Problem:** `use_npu_cores="all"` means legacy models can run on ANY NPU core (0,1,2), conflicting with future multi-camera NPU work on cores 1-2.
+
+### Driver Monitoring (dmonitoringmodeld)
+
+**Current:** Line 89 in process_config.py - enabled by default
+**Location:** dmonitoringmodeld.py:167 uses `config_realtime_process(7, 5)`
+**NPU Usage:** dmonitoringmodeld.py:78 uses `use_npu_cores="all"` - **CONFLICTS WITH PHASE 1 GOAL**
+
+**Decision:** DISABLE dmonitoringmodeld completely
+- Not needed for autonomous operation (driver monitoring optional)
+- NPU cores 1-2 reserved for future multi-camera fusion system
+- Cannot afford NPU contention
 
 ---
 
@@ -74,10 +91,12 @@ self.policy_rknn_runner = RKNNRunner(str(POLICY_RKNN_PATH), use_npu_cores="all",
 │                                                             │
 │  CPU Core 4 (A76 - DEDICATED):                             │
 │  ═══════════════════════════════                            │
+│  • modeld      → RT priority 54 (~40% CPU) [highest]      │
 │  • controlsd   → RT priority 53 (~25% CPU)                │
-│  • plannerd    → RT priority 51 (~15% CPU)                │
-│  • modeld      → RT priority 54 (~40% CPU coordination)   │
-│  • TOTAL LOAD: ~80% ✅ MODERATE                           │
+│  • selfdrived  → RT priority 53 (~5% CPU)                 │
+│  • card        → RT priority 53 (~5% CPU)                 │
+│  • plannerd    → RT priority 51 (~15% CPU) [lowest]      │
+│  • TOTAL LOAD: ~90% ⚠️ HIGH (5 RT processes)              │
 │                                                             │
 │  CPU Cores 5-7 (A76 - RESERVED):                           │
 │  ═══════════════════════════════                            │
@@ -142,15 +161,32 @@ config_realtime_process(4, Priority.CTRL_LOW)
 
 ---
 
-### Change 4: Verify controlsd (NO CHANGE NEEDED)
+### Change 4: Disable dmonitoringmodeld
 
-**File:** `/home/vcar/nagaspilot/selfdrive/controls/controlsd.py`
+**File:** `/home/vcar/nagaspilot/system/manager/process_config.py`
 
-**Line 232:**
+**Line 89:**
 ```python
-# Already correct - no change needed
-config_realtime_process(4, Priority.CTRL_HIGH)
+# BEFORE:
+PythonProcess("dmonitoringmodeld", "selfdrive.modeld.dmonitoringmodeld", driverview, enabled=(WEBCAM or not PC) and not os.getenv("LITE")),
+
+# AFTER:
+# PHASE 1: Disable driver monitoring - NPU cores 1-2 reserved for fusion system
+PythonProcess("dmonitoringmodeld", "selfdrive.modeld.dmonitoringmodeld", driverview, enabled=False),
 ```
+
+**Reason:** dmonitoringmodeld uses `use_npu_cores="all"`, which conflicts with reserving NPU cores 1-2 for future multi-camera work. Driver monitoring not essential for autonomous operation.
+
+---
+
+### Change 5: Verify controlsd/selfdrived/card (NO CHANGES NEEDED)
+
+**Files:**
+- `selfdrive/controls/controlsd.py:232` → Core 4 ✅
+- `selfdrive/selfdrived/selfdrived.py:538` → Core 4 ✅
+- `selfdrive/car/card.py:310` → Core 4 ✅
+
+All already correctly pinned to Core 4. No changes required.
 
 ---
 
@@ -167,7 +203,8 @@ config_realtime_process(4, Priority.CTRL_HIGH)
 - [ ] **Change 1** (10 min): modeld.py NPU pinning (lines 107-108)
 - [ ] **Change 2** (10 min): modeld.py CPU Core 4 (line 204)
 - [ ] **Change 3** (10 min): plannerd.py Core 4 (line 12)
-- [ ] **Change 4** (5 min): Verify controlsd.py (line 232) - no change
+- [ ] **Change 4** (5 min): Disable dmonitoringmodeld (process_config.py:89)
+- [ ] **Change 5** (5 min): Verify controlsd/selfdrived/card already on Core 4
 - [ ] **Build** (15 min): `scons -j8`
 
 ---
@@ -187,41 +224,60 @@ watch -n 1 'cat /sys/kernel/debug/rknpu/load'
 
 ### Test 2: Verify CPU Core 4 Consolidation
 ```bash
-# Check all legacy processes pinned to Core 4
-ps aux | grep -E 'modeld|controlsd|plannerd' | awk '{print $2}' | while read pid; do
+# Check all 5 processes pinned to Core 4
+ps aux | grep -E 'modeld|controlsd|plannerd|selfdrived|card' | awk '{print $2}' | while read pid; do
     echo "$(ps -p $pid -o comm=): $(taskset -cp $pid | awk '{print $NF}')"
 done
 
-# EXPECTED OUTPUT:
+# EXPECTED OUTPUT (5 processes):
 # modeld: 4
 # controlsd: 4
 # plannerd: 4
+# selfdrived: 4
+# card: 4
 ```
 
 ### Test 3: Monitor Core 4 Load
 ```bash
-# Monitor Core 4 CPU usage (should be 75-85%)
+# Monitor Core 4 CPU usage (should be 85-95%)
 mpstat -P 4 1
 
-# HEALTHY: 80% average with 20% margin for bursts
+# WARNING: 90% average with 5 RT processes - monitor for latency spikes
 ```
 
 ### Test 4: Verify RT Priorities
 ```bash
-ps -eLo pid,class,rtprio,comm | grep -E 'modeld|controlsd|plannerd'
+ps -eLo pid,class,rtprio,comm | grep -E 'modeld|controlsd|plannerd|selfdrived|card'
 
-# EXPECTED:
-# xxxx FF 54 modeld       (highest priority)
+# EXPECTED (5 processes, priority order):
+# xxxx FF 54 modeld       (highest priority - must never be blocked)
 # yyyy FF 53 controlsd    (CTRL_HIGH)
-# zzzz FF 51 plannerd     (CTRL_LOW)
+# zzzz FF 53 selfdrived   (CTRL_HIGH)
+# aaaa FF 53 card         (CTRL_HIGH)
+# bbbb FF 51 plannerd     (CTRL_LOW - lowest priority)
 ```
 
-### Test 5: Functional Regression Test
+### Test 5: Verify dmonitoringmodeld Disabled
+```bash
+# Check that dmonitoringmodeld is NOT running
+ps aux | grep dmonitoringmodeld
+
+# EXPECTED: No process found (should only see the grep itself)
+
+# Verify NPU cores 1-2 are idle
+watch -n 1 'cat /sys/kernel/debug/rknpu/load'
+# EXPECTED:
+# NPU Core 0: 90-95% (legacy vision + policy)
+# NPU Core 1: 0%      (reserved for future)
+# NPU Core 2: 0%      (reserved for future)
+```
+
+### Test 6: Functional Regression Test
 ```bash
 # 10-minute test drive
 # Compare metrics vs baseline:
-# - modeld latency: ≤50ms (no regression)
-# - controlsd latency: ≤10ms (no regression)
+# - modeld latency: ≤50ms (CRITICAL - may degrade on single NPU core)
+# - controlsd latency: ≤10ms (watch for spikes due to 5 RT processes)
 # - No frame drops
 # - No control lag
 ```
@@ -230,23 +286,31 @@ ps -eLo pid,class,rtprio,comm | grep -E 'modeld|controlsd|plannerd'
 
 ## Risk Assessment
 
-### Core 4 Saturation Risk (LOW-MEDIUM)
+### Core 4 Saturation Risk (MEDIUM-HIGH)
 
-**Load Breakdown:**
-- controlsd: ~25% CPU
-- plannerd: ~15% CPU
-- modeld coordination: ~40% CPU
-- **TOTAL: ~80%** ✅
+**Load Breakdown (5 RT processes):**
+- modeld: ~40% CPU (highest priority 54)
+- controlsd: ~25% CPU (priority 53)
+- selfdrived: ~5% CPU (priority 53)
+- card: ~5% CPU (priority 53)
+- plannerd: ~15% CPU (priority 51)
+- **TOTAL: ~90%** ⚠️
+
+**Additional Risk - Context Switching:**
+- 5 RT processes on single core adds scheduling overhead
+- Even if total CPU <90%, worst-case latency may spike
+- SCHED_FIFO guarantees priority order but not zero overhead
 
 **Mitigation:**
 - RT priorities ensure critical processes preempt others
-- Priority 54 (modeld) > 53 (controlsd) > 51 (plannerd)
-- 20% margin for bursts (healthy)
+- Priority hierarchy: 54 (modeld) > 53 (controlsd/selfdrived/card) > 51 (plannerd)
+- ~10% margin for bursts (tight but acceptable)
 
 **Rollback Triggers:**
-- Core 4 sustained >90% for >30 seconds
+- Core 4 sustained >95% for >30 seconds
 - controlsd latency >15ms (10ms + 50% margin)
 - modeld frame drops >5%
+- Any priority inversion detected
 
 ---
 
@@ -260,21 +324,24 @@ systemctl restart nagaspilot
 ```
 
 **When to Rollback:**
-1. Core 4 overload (>90% sustained)
-2. Control latency spike (>15ms)
-3. NPU inference failures
-4. System instability (crashes, hangs)
+1. Core 4 overload (>95% sustained for >30s)
+2. Control latency spike (controlsd >15ms)
+3. NPU inference failures or timeout
+4. modeld latency >50ms (NPU single-core degradation)
+5. System instability (crashes, hangs, watchdog resets)
 
 ---
 
 ## Success Criteria
 
 ✅ NPU Core 0 isolated (cores 1-2 at 0%)
-✅ All 3 legacy processes on Core 4 (modeld, controlsd, plannerd)
+✅ dmonitoringmodeld disabled and not running
+✅ All 5 legacy processes on Core 4 (modeld, controlsd, selfdrived, card, plannerd)
 ✅ Cores 5-7 completely free (<5% load)
-✅ Core 4 load 75-85% (healthy range with 20% margin)
-✅ No functional regression (latency, stability)
-✅ 30-minute stable test drive
+✅ Core 4 load 85-95% (acceptable with 5-10% margin)
+✅ modeld latency ≤50ms (NPU single-core performance verified)
+✅ controlsd latency ≤10ms (no priority inversion)
+✅ 30-minute stable test drive with no crashes
 
 ---
 
@@ -285,9 +352,14 @@ systemctl restart nagaspilot
 | `selfdrive/modeld/modeld.py` | 107-108 | `use_npu_cores="all"` → `"0"` |
 | `selfdrive/modeld/modeld.py` | 204 | `config_realtime_process(7, 54)` → `(4, 54)` |
 | `selfdrive/controls/plannerd.py` | 12 | `config_realtime_process(5, ...)` → `(4, ...)` |
+| `system/manager/process_config.py` | 89 | `enabled=(WEBCAM...)` → `enabled=False` |
 | `selfdrive/controls/controlsd.py` | 232 | **NO CHANGE** (already Core 4) |
+| `selfdrive/selfdrived/selfdrived.py` | 538 | **NO CHANGE** (already Core 4) |
+| `selfdrive/car/card.py` | 310 | **NO CHANGE** (already Core 4) |
 
-**Total:** 4 line changes across 2 files (radard excluded - no radar hardware)
+**Total:** 5 line changes across 3 files
+- 4 changes (NPU pinning, CPU consolidation, dmonitor disable)
+- 3 verifications (controlsd, selfdrived, card already correct)
 
 ---
 
@@ -299,7 +371,45 @@ systemctl restart nagaspilot
 
 ---
 
-**Document Status:** ✅ Ready for Implementation
-**Risk Accepted:** Core 4 at 80% load (healthy 20% margin)
-**Camera-Only System:** No radar hardware, radard excluded
-**Next Action:** Execute implementation checklist
+**Document Status:** ⚠️ VALIDATION REQUIRED BEFORE IMPLEMENTATION
+**Risk Accepted:** Core 4 at 90% load with 5 RT processes (10% margin)
+**Camera-Only System:** No radar/driver monitoring (radard, dmonitoringmodeld excluded)
+
+## ⚠️ CRITICAL PRE-IMPLEMENTATION VALIDATION
+
+**MUST COMPLETE BEFORE MAKING ANY CODE CHANGES:**
+
+### Validation 1: NPU Single-Core Performance (BLOCKER)
+```bash
+# Test if NPU Core 0 alone can maintain <50ms inference
+# Modify modeld.py temporarily to use_npu_cores="0"
+# Run for 5 minutes and measure:
+# - Average inference time
+# - P95 inference time
+# - P99 inference time
+# Expected: All values <50ms
+# If >50ms: PHASE 1 BLOCKED - need alternative approach
+```
+
+### Validation 2: Current Core 4 Load Baseline
+```bash
+# Before making ANY changes, profile current Core 4 load
+mpstat -P 4 1 300  # Monitor for 5 minutes during driving
+
+# Record baseline:
+# - Average load with 3 processes (controlsd, selfdrived, card)
+# - Peak load during heavy traffic
+# - If already >60%, adding 2 more processes = HIGH RISK
+```
+
+### Validation 3: RT Process Scheduling Overhead
+```bash
+# Measure controlsd latency with current 3 RT processes
+# Compare to latency with 5 RT processes (after Phase 1)
+# If latency increases >20%, context switching overhead too high
+```
+
+**Next Action:** Execute validation tests. DO NOT proceed to implementation until:
+1. NPU single-core <50ms confirmed
+2. Core 4 baseline measured and has >30% headroom
+3. RT scheduling overhead quantified
