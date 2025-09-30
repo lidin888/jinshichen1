@@ -10,6 +10,7 @@ from msgq.visionipc import VisionStreamType
 from openpilot.selfdrive.ui.pyqt5.widgets.camera.vision_camera import VisionCameraWidget
 from openpilot.selfdrive.ui.pyqt5.widgets.camera.rear_camera_overlay import RearCameraOverlay
 from openpilot.selfdrive.ui.pyqt5.widgets.model_renderer import ModelRenderer
+from openpilot.selfdrive.ui.pyqt5.widgets.hud_renderer import HudRenderer
 
 
 class OnroadView(QWidget):
@@ -56,8 +57,14 @@ class OnroadView(QWidget):
         self.rear_left_overlay.raise_()
         self.rear_right_overlay.raise_()
 
+        # HUD overlay (speed, cruise, alerts)
+        self.hud_renderer = HudRenderer(self)
+        self.hud_renderer.setGeometry(0, 0, 1024, 600)
+        self.hud_renderer.raise_()  # On top of everything
+
         # Connect to cereal bridge
         if self.cereal_bridge:
+            # Model renderer
             self.cereal_bridge.model_updated.connect(
                 self.model_renderer.on_model_updated
             )
@@ -67,14 +74,19 @@ class OnroadView(QWidget):
             self.cereal_bridge.radar_updated.connect(
                 self.model_renderer.on_radar_updated
             )
-            # Connect blinker signals
+            # HUD renderer
+            self.cereal_bridge.car_state_updated.connect(
+                self.hud_renderer.on_car_state_updated
+            )
+            self.cereal_bridge.controls_updated.connect(
+                self.hud_renderer.on_controls_updated
+            )
+            # Blinker control for corner cameras
             self.cereal_bridge.car_state_updated.connect(
                 self._on_car_state_updated
             )
 
-        # TODO Phase 4D: Add HUD elements
-
-        print("✅ OnroadView initialized with camera + model + corner cameras")
+        print("✅ OnroadView initialized with all overlays")
 
     @pyqtSlot(object)
     def _on_car_state_updated(self, car_state):
