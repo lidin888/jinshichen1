@@ -24,7 +24,7 @@ class MainWindow(QMainWindow):
     def __init__(self):
         super().__init__()
         self.setWindowTitle("nagaspilot PyQt5 UI")
-        self.setFixedSize(1600, 600)
+        self.setFixedSize(1024, 600)  # 1024x600 automotive display
 
         # Initialize bridges
         self.cereal_bridge = CerealBridge(update_rate_hz=30)
@@ -58,11 +58,11 @@ class MainWindow(QMainWindow):
             'right': BorderOverlay('right', parent=self)
         }
 
-        # Position overlays for 1600x600 display
-        self.border_overlays['top'].setGeometry(0, 0, 1600, 50)
-        self.border_overlays['bottom'].setGeometry(0, 550, 1600, 50)
+        # Position overlays for 1024x600 display
+        self.border_overlays['top'].setGeometry(0, 0, 1024, 50)
+        self.border_overlays['bottom'].setGeometry(0, 550, 1024, 50)
         self.border_overlays['left'].setGeometry(0, 0, 50, 600)
-        self.border_overlays['right'].setGeometry(1550, 0, 50, 600)
+        self.border_overlays['right'].setGeometry(974, 0, 50, 600)
 
     def safe_gc(self):
         """Manual GC when safe (car stopped)"""

@@ -82,41 +82,59 @@ selfdrive/ui/pyqt5/
 **Current:** 1600x600 (copied from nagasware)
 **Target:** 1024x600 (your display)
 
+**Layout Design:** FULLSCREEN CAMERA SWITCHING (simplified from nagasware)
+
+**Behavior:**
+- **Normal:** Road camera fullscreen (1024x600)
+- **Left blinker:** Rear-left camera **REPLACES** screen (1024x600)
+- **Right blinker:** Rear-right camera **REPLACES** screen (1024x600)
+- **No blinker:** Back to road camera
+
 **Files to Update:**
 ```
 selfdrive/ui/pyqt5/main.py:27           → self.setFixedSize(1024, 600)
 selfdrive/ui/pyqt5/main.py:62-65        → border overlay positions
-selfdrive/ui/pyqt5/config/display.yaml  → all panel dimensions
+selfdrive/ui/pyqt5/config/display.yaml  → fullscreen layout (no panels!)
 ```
 
-**Panel Layout for 1024x600:**
+**Simplified Config:**
 ```yaml
-# Option B - Center-focused (RECOMMENDED)
-panels:
-  left:   200px (x=0)     # Info strip
-  center: 600px (x=212)   # Main camera (keep nagasware size)
-  right:  200px (x=824)   # Info strip
-# Total: 1000px + 24px margins = 1024px
+display:
+  width: 1024
+  height: 600
+  fullscreen_camera: true  # Single camera at a time
+
+# NO PANELS - just camera switching based on blinker state
 ```
 
 ### 4.2 Next Steps After Resolution Fix
 
-1. **Camera Widget** (1 day)
+1. **Camera Widget** (0.5 day)
    - Create `widgets/camera/vision_camera.py`
    - Use VisionIPC thread from Phase 2
    - Zero-copy EGL texture binding
-   - Integrate in center panel
+   - Single fullscreen widget
 
-2. **Model Overlay** (1 day)
+2. **Camera Switcher Logic** (0.5 day)
+   - Listen to carState.leftBlinker / rightBlinker
+   - Switch VisionIPC stream on blinker change:
+     - Normal: VISION_STREAM_ROAD
+     - Left: VISION_STREAM_REAR_LEFT
+     - Right: VISION_STREAM_REAR_RIGHT
+   - Simple QStackedWidget with 3 camera instances
+
+3. **Model Overlay** (1 day)
    - Create `widgets/model_renderer.py`
    - Connect to CerealBridge modelV2 signal
    - QPainter lane lines + path
-   - Stack over camera widget
+   - Only show on ROAD camera (hide on rear cameras)
 
-3. **Onroad View Integration** (1 day)
-   - Update `views/onroad_view.py` for 1024x600
-   - Add camera + model overlay
-   - Test with live data
+4. **Border Alerts** (0.5 day)
+   - Keep nagasware BorderOverlay
+   - Connect to collision warnings
+   - Works on all camera views
+
+**MUCH SIMPLER than nagasware's 3-panel approach!**
 
 ---
 

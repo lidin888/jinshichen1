@@ -1,29 +1,23 @@
 display:
-  width: 1600
+  width: 1024
   height: 600
-  top_bar_height: 50
-  bottom_bar_height: 50
-  content_height: 500
+  fullscreen_camera: true
 
-panels:
-  left:
-    width: 400
-    height: 500
+# Fullscreen camera switching - no panels
+# Normal: road camera
+# Left blinker: rear-left camera replaces screen
+# Right blinker: rear-right camera replaces screen
+
+camera:
+  fullscreen:
+    width: 1024
+    height: 600
     x: 0
-    y: 50
-  center:
-    width: 800
-    height: 500
-    x: 400
-    y: 50
-  right:
-    width: 400
-    height: 500
-    x: 1200
-    y: 50
+    y: 0
 
 timing:
   target_fps: 30
+  camera_switch_delay_ms: 100  # Debounce blinker
   fast: 100
   medium: 500
   slow: 1000
