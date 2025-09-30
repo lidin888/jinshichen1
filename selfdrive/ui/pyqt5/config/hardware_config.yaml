@@ -1,0 +1,287 @@
+# Hardware Configuration
+# Consolidated hardware settings for all components
+
+version: "3.0.0"
+last_updated: "2025-08-18"
+description: "Unified hardware configuration"
+
+# Hardware detection and management
+hardware:
+  # Auto-detection settings
+  auto_detect: true
+  detection_timeout: 30  # seconds
+  retry_attempts: 3
+  
+  # Platform-specific settings
+  platform:
+    target: "auto"  # auto, rk3588, hostpc, raspberry_pi
+    override: null  # Force specific platform
+    
+  # Camera configuration
+  camera:
+    enabled: true
+    auto_detect: true
+    
+    # Camera devices
+    devices:
+      front:
+        device_path: "/dev/video0"
+        resolution: [1920, 1080]
+        fps: 30
+        format: "MJPG"
+        enabled: true
+        
+      rear:
+        device_path: "/dev/video1"
+        resolution: [1280, 720]
+        fps: 30
+        format: "MJPG"
+        enabled: false
+        
+      left:
+        device_path: "/dev/video2"
+        resolution: [1280, 720]
+        fps: 30
+        format: "MJPG"
+        enabled: false
+        
+      right:
+        device_path: "/dev/video3"
+        resolution: [1280, 720]
+        fps: 30
+        format: "MJPG"
+        enabled: false
+    
+    # Camera processing
+    processing:
+      hardware_acceleration: true
+      gpu_backend: "auto"  # auto, gles, opencl
+      cpu_fallback: true
+      
+    # Recording settings
+    recording:
+      enabled: false
+      format: "mp4"
+      quality: "high"
+      max_file_size: "1GB"
+      storage_path: "./recordings"
+      
+  # GPS configuration
+  gps:
+    enabled: true
+    device_path: "/dev/ttyUSB0"
+    baud_rate: 9600
+    update_rate: 1  # Hz
+    timeout: 5  # seconds
+    
+    # GPS processing
+    filtering:
+      enabled: true
+      min_accuracy: 10  # meters
+      speed_smoothing: true
+      position_smoothing: true
+      
+  # Display configuration
+  display:
+    # Primary display
+    primary:
+      width: 1600
+      height: 600
+      refresh_rate: 60
+      color_depth: 24
+      
+    # GPU acceleration
+    gpu:
+      enabled: true
+      driver: "auto"  # auto, mesa, proprietary
+      memory_limit: "256MB"
+      vsync: true
+      
+  # Audio configuration
+  audio:
+    enabled: true
+    
+    # Audio devices
+    output:
+      device: "default"
+      volume: 0.8
+      sample_rate: 44100
+      channels: 2
+      
+    input:
+      device: "default"
+      enabled: false
+      sample_rate: 16000
+      channels: 1
+      
+  # Sensors configuration
+  sensors:
+    # Accelerometer
+    accelerometer:
+      enabled: false
+      device_path: "/dev/iio:device0"
+      sample_rate: 100  # Hz
+      range: 16  # g
+      
+    # Gyroscope
+    gyroscope:
+      enabled: false
+      device_path: "/dev/iio:device1"
+      sample_rate: 100  # Hz
+      range: 2000  # degrees/second
+      
+    # Magnetometer/Compass
+    magnetometer:
+      enabled: false
+      device_path: "/dev/iio:device2"
+      sample_rate: 10  # Hz
+      calibration_required: true
+      
+  # Network interfaces
+  network:
+    # WiFi configuration
+    wifi:
+      enabled: true
+      auto_connect: true
+      interface: "wlan0"
+      scan_interval: 30  # seconds
+      
+    # Ethernet configuration
+    ethernet:
+      enabled: true
+      interface: "eth0"
+      dhcp: true
+      
+    # Cellular configuration (if available)
+    cellular:
+      enabled: false
+      interface: "ppp0"
+      apn: ""
+      
+  # Storage configuration
+  storage:
+    # Primary storage
+    primary:
+      type: "ssd"  # ssd, emmc, sd
+      mount_point: "/"
+      min_free_space: "1GB"
+      
+    # External storage
+    external:
+      auto_mount: true
+      mount_point: "/media"
+      supported_formats: ["ext4", "ntfs", "fat32"]
+      
+  # Power management
+  power:
+    # Battery monitoring (if applicable)
+    battery:
+      enabled: false
+      low_battery_threshold: 20  # percent
+      critical_battery_threshold: 5  # percent
+      
+    # Power states
+    states:
+      idle_timeout: 300  # seconds
+      sleep_enabled: false
+      hibernate_enabled: false
+      
+  # Thermal management
+  thermal:
+    enabled: true
+    monitoring_interval: 10  # seconds
+    
+    # Temperature thresholds
+    thresholds:
+      warning: 70  # Celsius
+      critical: 85  # Celsius
+      shutdown: 95  # Celsius
+      
+    # Cooling control
+    cooling:
+      fan_control: "auto"
+      thermal_throttling: true
+      
+  # Hardware-specific optimizations
+  optimizations:
+    # RK3588-specific settings
+    rk3588:
+      rga_acceleration: true
+      npu_enabled: false
+      vpu_enabled: true
+      
+    # x86/AMD64-specific settings
+    x86_64:
+      intel_vaapi: true
+      nvidia_cuda: false
+      amd_rocm: false
+      
+  # Mock/simulation mode (for development/testing)
+  mock:
+    enabled: false
+    simulate_all_devices: false
+    
+    # Mock device settings
+    devices:
+      camera:
+        use_test_images: true
+        image_directory: "src/ui/resources/test_assets/images"
+        
+      gps:
+        simulate_movement: true
+        start_position: [40.7128, -74.0060]  # NYC
+        route_file: "src/ui/resources/test_assets/gps_routes/default_route.json"
+        
+      sensors:
+        generate_realistic_data: true
+        noise_level: 0.1
+        
+# Performance monitoring
+monitoring:
+  enabled: true
+  
+  # Metrics collection
+  metrics:
+    cpu_usage: true
+    memory_usage: true
+    gpu_usage: true
+    temperature: true
+    disk_usage: true
+    network_usage: true
+    
+  # Monitoring intervals
+  intervals:
+    fast: 1000   # milliseconds
+    medium: 5000
+    slow: 30000
+    
+  # Alerting
+  alerts:
+    enabled: true
+    high_cpu_threshold: 80  # percent
+    high_memory_threshold: 80  # percent
+    high_temperature_threshold: 75  # Celsius
+    low_disk_space_threshold: 10  # percent
+    
+# Hardware diagnostics
+diagnostics:
+  enabled: true
+  
+  # Startup tests
+  startup_tests:
+    camera_detection: true
+    gps_detection: true
+    display_test: true
+    audio_test: false
+    sensor_test: false
+    
+  # Periodic tests
+  periodic_tests:
+    enabled: false
+    interval: 3600  # seconds (1 hour)
+    
+  # Test results
+  results:
+    log_results: true
+    save_to_file: true
+    results_file: "./logs/hardware_diagnostics.log"

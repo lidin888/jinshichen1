@@ -1,0 +1,330 @@
+# Default OBD2 Chinese Vehicle Configuration
+# This file contains default settings for OBD2 data extraction from Chinese vehicles
+# Author: Auto-generated for NAGASWARE OBD2 Integration
+# Date: 2025-08-19
+
+# OBD2 System Configuration
+obd2:
+  # Hardware Interface (IMPORTANT: Use can1 only - can0 reserved for ROS2)
+  interface: "can1"           # CAN interface name - MUST be can1
+  bitrate: 500000            # 500kbps standard automotive CAN
+  timeout: 1.0               # Response timeout in seconds
+  
+  # Protocol Configuration
+  default_protocol: "j1979"  # Default to standard OBD2
+  protocol_priority:         # Protocol selection priority order
+    - "mode22"               # Chinese vendor-specific first
+    - "j1979"                # Standard OBD2 second
+    - "uds"                  # UDS for advanced features
+    - "iso_tp"               # Multi-frame support
+  
+  # Vehicle Detection
+  auto_detect_vehicle: true  # Automatically detect Chinese vehicle
+  detection_timeout: 5.0     # Timeout for auto-detection
+  fallback_to_generic: true  # Use generic profile if detection fails
+  
+  # Data Polling Configuration
+  polling:
+    enabled: true            # Enable background polling
+    default_rate: 1.0        # Default polling rate (Hz)
+    max_concurrent_pids: 10  # Maximum PIDs to poll simultaneously
+    retry_count: 3           # Number of retries on PID failure
+    retry_delay: 0.5         # Delay between retries (seconds)
+
+# CAN Bus Configuration (can1 shared with TC275)
+can:
+  interface: "can1"          # EXCLUSIVE: PyQt5 uses can1 only
+  bitrate: 500000           # Standard automotive CAN bitrate
+  timeout: 1.0              # Response timeout
+  
+  # Standard OBD2 CAN IDs
+  standard_ids:
+    request_id: 0x7E0        # Standard OBD2 request ID
+    response_id: 0x7E8       # Standard OBD2 response ID
+    broadcast_id: 0x7DF      # OBD2 broadcast request ID
+  
+  # Chinese Vehicle Extended IDs (examples)
+  extended_ids:
+    byd_request: 0x18DA10F1  # BYD specific request ID
+    byd_response: 0x18DAF110 # BYD specific response ID
+    nio_request: 0x18DA11F1  # NIO specific request ID
+    nio_response: 0x18DAF111 # NIO specific response ID
+  
+  # Resource Sharing (with TC275 flash operations)
+  resource_sharing:
+    enable_coordination: true # Enable CAN bus coordination
+    priority_level: 5         # OBD2 priority (TC275 flash = 10)
+    preemption_timeout: 2.0   # Timeout when preempted
+    resume_delay: 1.0         # Delay before resuming after preemption
+
+# Chinese Vehicle Support
+chinese_vehicles:
+  # Manufacturer Support
+  enable_vendor_pids: true   # Enable vendor-specific PIDs
+  fallback_to_standard: true # Fallback to standard OBD2 if vendor fails
+  auto_detect_manufacturer: true # Auto-detect Chinese manufacturer
+  
+  # Supported Manufacturers
+  supported_manufacturers:
+    BYD:
+      models: ["Han", "Tang", "Yuan Plus", "Dolphin", "Seal"]
+      default_protocol: "mode22"
+      vendor_did_range: [0x1000, 0x1FFF]  # BYD DID range
+      
+    NIO:
+      models: ["ES8", "ES6", "EC6", "ET7", "ET5"]
+      default_protocol: "uds"
+      vendor_did_range: [0x2000, 0x2FFF]  # NIO DID range
+      
+    Xpeng:
+      models: ["P7", "P5", "G3", "G9"] 
+      default_protocol: "mode22"
+      vendor_did_range: [0x3000, 0x3FFF]  # Xpeng DID range
+      
+    "Li Auto":
+      models: ["One", "L9", "L8", "L7"]
+      default_protocol: "mode22"
+      vendor_did_range: [0x4000, 0x4FFF]  # Li Auto DID range
+  
+  # Chinese EV Specific Features
+  ev_features:
+    battery_monitoring: true  # Enable battery monitoring PIDs
+    motor_monitoring: true    # Enable motor monitoring PIDs
+    charging_monitoring: true # Enable charging status monitoring
+    thermal_monitoring: true  # Enable thermal monitoring
+
+# Standard OBD2 PIDs (Mode 01)
+standard_pids:
+  # Engine/Powertrain PIDs
+  0x0C:
+    name: "engine_rpm"
+    unit: "rpm"
+    formula: "((A*256)+B)/4"
+    polling_group: "high_frequency"
+    
+  0x0D:
+    name: "vehicle_speed"
+    unit: "km/h" 
+    formula: "A"
+    polling_group: "high_frequency"
+    
+  0x05:
+    name: "coolant_temp"
+    unit: "°C"
+    formula: "A-40"
+    polling_group: "medium_frequency"
+    
+  0x0F:
+    name: "intake_temp"
+    unit: "°C"
+    formula: "A-40"
+    polling_group: "medium_frequency"
+    
+  0x2F:
+    name: "fuel_level"
+    unit: "%"
+    formula: "(A*100)/255"
+    polling_group: "low_frequency"
+
+# Chinese Vendor-Specific DIDs (Mode 22 examples)
+chinese_vendor_dids:
+  # BYD Specific DIDs
+  byd_dids:
+    0x1001:
+      name: "battery_soc"
+      unit: "%"
+      scale: 0.4
+      offset: 0
+      polling_group: "high_frequency"
+      
+    0x1002:
+      name: "battery_voltage"
+      unit: "V"
+      scale: 0.1
+      offset: 0
+      polling_group: "medium_frequency"
+      
+    0x1003:
+      name: "battery_current"
+      unit: "A"
+      scale: 0.1
+      offset: -3200
+      polling_group: "medium_frequency"
+      
+    0x1004:
+      name: "battery_temp_min"
+      unit: "°C"
+      scale: 1
+      offset: -40
+      polling_group: "medium_frequency"
+      
+    0x1005:
+      name: "battery_temp_max"
+      unit: "°C"
+      scale: 1
+      offset: -40
+      polling_group: "medium_frequency"
+      
+    0x1006:
+      name: "motor_rpm"
+      unit: "rpm"
+      scale: 1
+      offset: 0
+      polling_group: "high_frequency"
+      
+    0x1007:
+      name: "motor_torque"
+      unit: "Nm"
+      scale: 0.1
+      offset: 0
+      polling_group: "high_frequency"
+      
+    0x1008:
+      name: "charging_status"
+      unit: "enum"
+      values:
+        0: "not_charging"
+        1: "ac_charging"
+        2: "dc_charging"
+      polling_group: "low_frequency"
+
+# Polling Groups Configuration
+polling_groups:
+  high_frequency:
+    rate: 10.0              # 10 Hz for critical driving data
+    pids:
+      - "vehicle_speed"
+      - "battery_soc"
+      - "motor_rpm"
+      - "motor_torque"
+    
+  medium_frequency:
+    rate: 1.0               # 1 Hz for important monitoring
+    pids:
+      - "battery_voltage"
+      - "battery_current"
+      - "battery_temp_min"
+      - "battery_temp_max"
+      - "coolant_temp"
+    
+  low_frequency:
+    rate: 0.1               # 0.1 Hz for status information
+    pids:
+      - "charging_status"
+      - "fuel_level"
+
+# Data Processing Configuration
+data_processing:
+  # Value Filtering
+  filtering:
+    enable_outlier_detection: true
+    outlier_threshold: 3.0    # Standard deviations
+    smoothing_window: 5       # Moving average window
+    
+  # Data Validation
+  validation:
+    enable_range_checking: true
+    enable_rate_limiting: true
+    max_change_rate: 0.1      # Max change per second (normalized)
+  
+  # Caching
+  caching:
+    enable_data_cache: true
+    cache_duration: 30.0      # Seconds to cache data
+    max_cache_size: 1000      # Maximum cached values
+
+# Error Handling Configuration  
+error_handling:
+  # Critical Errors (stop operation)
+  critical_errors:
+    - "CAN_INTERFACE_ERROR"
+    - "VEHICLE_NOT_RESPONDING"
+    - "INVALID_VEHICLE_PROFILE"
+    
+  # Recoverable Errors (retry/fallback)
+  recoverable_errors:
+    - "PID_NOT_SUPPORTED"
+    - "TIMEOUT"
+    - "INVALID_RESPONSE"
+    - "CAN_BUS_BUSY"
+    
+  # Recovery Configuration
+  error_recovery:
+    max_retries: 3
+    retry_delay: 1.0          # seconds
+    fallback_timeout: 10.0    # seconds
+    enable_protocol_fallback: true
+
+# Logging Configuration
+logging:
+  level: "INFO"             # DEBUG, INFO, WARNING, ERROR
+  file_path: "/tmp/obd2_chinese_vehicles.log"
+  max_file_size: 10485760   # 10MB
+  backup_count: 5
+  
+  # OBD2-specific logging
+  obd2_logging:
+    log_can_frames: false   # Set to true for detailed CAN debugging
+    log_pid_requests: true  # Log PID requests and responses
+    log_vehicle_data: true  # Log decoded vehicle data
+    log_protocol_fallback: true # Log protocol fallback events
+    log_vendor_dids: true   # Log vendor-specific DID operations
+
+# GUI Integration Settings
+gui:
+  # Display Updates
+  display_update_rate: 0.2  # 5Hz GUI updates
+  status_refresh_rate: 1.0  # 1Hz status updates
+  
+  # Visual Settings
+  enable_real_time_graphs: true
+  graph_history_duration: 300  # 5 minutes of history
+  enable_diagnostic_alerts: true
+  
+  # Chinese Vehicle UI
+  chinese_ui:
+    show_battery_details: true
+    show_motor_details: true
+    show_charging_status: true
+    enable_chinese_units: false  # Use metric units
+    
+# Development and Testing
+development:
+  simulation_mode: false    # Set to true for testing without hardware
+  mock_vehicle_data: false  # Use mock Chinese vehicle responses
+  debug_mode: false        # Enable additional debug output
+  test_mode: false         # Enable test-specific behaviors
+  
+  # Testing Configuration
+  test_vehicle:
+    manufacturer: "BYD"
+    model: "Han"
+    simulate_all_pids: true
+    mock_response_delay: 0.05 # 50ms simulated delay
+
+# Hardware Compatibility
+hardware:
+  # CAN Interface Requirements
+  required_interfaces: ["can1"]  # Only can1 supported
+  forbidden_interfaces: ["can0"] # can0 reserved for ROS2
+  
+  # Performance Requirements
+  min_bitrate: 500000       # Minimum CAN bitrate
+  max_latency: 100          # Maximum acceptable latency (ms)
+  
+  # Chinese Vehicle Compatibility
+  chinese_compatibility:
+    support_extended_ids: true
+    support_multi_frame: true
+    support_uds: true
+    enable_vendor_extensions: true
+
+# Security Configuration
+security:
+  # Access Control
+  restrict_write_access: true  # Only read operations allowed
+  enable_pid_whitelist: false  # Allow all PIDs (disable for security)
+  
+  # Data Privacy
+  log_sensitive_data: false    # Don't log VIN/sensitive PIDs
+  anonymize_vehicle_data: false # Keep raw data for debugging

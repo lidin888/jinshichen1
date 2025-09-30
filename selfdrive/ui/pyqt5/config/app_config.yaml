@@ -1,0 +1,351 @@
+# Simplified Unified Configuration for Nagasware Automotive UI
+# Single source of truth for all system settings
+version: "3.0.0"
+last_updated: "2025-08-09"
+
+# Core display settings
+display:
+  width: 1600
+  height: 600
+  top_bar: 50
+  bottom_bar: 50
+  adas_render_height: 450
+  
+  # Panel layout (left, center, right) with 25px gaps
+  panels:
+    left: { width: 500, height: 500, x: 25, y: 0 }
+    center: { width: 500, height: 500, x: 550, y: 0 }
+    right: { width: 500, height: 500, x: 1075, y: 0 }
+
+# UI components and paths
+ui:
+  base_dir: "ui"
+  files:
+    vehicle_speed: "vehicle_speed_panel_zen.ui"
+    perspective_stream: "perspective_stream_overlay_zen.ui"
+    center_overlay: "center_overlay_zen.ui"
+
+# Data sources - simplified paths
+data:
+  shared_dir: "shared"
+  runtime_data: "shared/unified_runtime_data.yaml"  # Single data source
+
+# Update intervals (milliseconds) - centralized timing
+timing:
+  fast: 100        # Critical updates (ADAS, safety)
+  medium: 500      # UI updates
+  slow: 2000       # Info displays
+  very_slow: 5000  # System status
+
+# Overlay configuration (generic border alerts)
+overlays:
+  border:
+    enabled_on_onroad: true
+    update_interval: 100         # ms, polling of shared state file
+    blink_interval_ms: 300       # ms, shared blink cadence
+    top_bottom_height: 50        # px
+    side_width: 50               # px
+    default_mode: "blink"        # 'blink' or 'solid'
+    default_color: "#FF0000"     # hex color for warning gradient
+
+# OnRoad mode configuration
+onroad:
+  available_streams: ["nav_map", "rear_camera", "trip_stats", "vehicle_speed", "none"]
+  default_left: "none"
+  default_right: "none"
+  
+  # Component update rates
+  updates:
+    center_view: 100      # ADAS graphics (fast)
+    vehicle_speed: 200    # Speed display (fast)
+    cameras: 500          # Camera feeds (medium)
+    navigation: 1000      # Nav updates (medium)
+    trip_stats: 2000      # Statistics (slow)
+
+# OffRoad mode configuration
+offroad:
+  pages:
+    dvr: { enabled: true, title: "DVR/Recording", update: 5000 }
+    device: { enabled: true, title: "Device", update: 5000 }
+    network: { enabled: true, title: "WiFi", update: 3000 }
+    software: { enabled: true, title: "Software", update: 10000 }
+    driver: { enabled: true, title: "Driver", update: 1000 }
+    lateral: { enabled: true, title: "Steering", update: 2000 }
+    cruise: { enabled: true, title: "Cruise", update: 2000 }
+    map: { enabled: true, title: "Navigation", update: 5000 }
+    info:
+      enabled: true
+      title: "Information"
+      update: 5000
+      message: "Hello World !"
+  
+  menu:
+    columns: 8
+    button_size: { width: 180, height: 100 }
+    spacing: 20
+
+# System performance and monitoring
+system:
+  monitoring: true
+  memory_check_interval: 30
+  max_memory_mb: 512
+  consistency_checks: true
+  platform:
+    target: "auto"   # auto | rk3588 | hostpc
+  
+  # Error handling
+  fallback_ui: true
+  retry_attempts: 3
+  timeout_seconds: 10
+
+# Advanced settings (simplified)
+advanced:
+  # ADAS rendering
+  adas:
+    perspective_height: 4.0
+    perspective_pitch: 27.5
+    yaw_deg: 0.0
+    focal_length_px: 420.0
+    view_distance_m: 120.0
+    view_width_m: 16.0
+    # Intersection and view parameters
+    lateral_view_min: -16.0      # Lateral view extent (left) in meters
+    lateral_view_max: 16.0       # Lateral view extent (right) in meters
+    intersection_y_position: 5.0     # Y position of intersection center
+    # Adaptive intersection angles (degrees)
+    intersection_angles:
+      left_turn_angle: 90        # Left turn angle in degrees (90 = perpendicular)
+      right_turn_angle: 90       # Right turn angle in degrees (90 = perpendicular)
+      turn_radius: 8.0           # Turn radius in meters for smooth curves
+      approach_distance: 20.0    # Distance before intersection where turn lanes start
+    pos_x_m: 0.0
+    pos_y_m: -8.0
+    min_y_screen: 50.0
+    horizon_ratio: 0.42
+    pixels_per_meter: 10.0
+    lane_width: 3.7
+    rendering: # New subsection for rendering parameters
+      backend: auto   # auto | cpu | gpu
+      gpu:
+        prefer: auto  # auto | gles | opencl
+      ego_car:
+        width: 1.8
+        length: 4.5
+        height: 1.4
+        y_offset: 10.0 # Offset from camera's pos_y_m
+        color: [0, 0, 255, 255] # RGBA for brush
+        border_color: [0, 0, 255] # RGB for pen
+        border_thickness: 2
+      lanes:
+        lane_color: [255, 255, 255] # RGB for lane pen (WHITE)
+        lane_thickness: 8           # Thick lane lines
+        edge_color: [255, 0, 0]     # RGB for edge pen (RED)
+        edge_thickness: 12          # Thick road edges
+        turn_90_color: [0, 255, 255] # RGB for 90-degree turn lanes (CYAN)
+        turn_90_thickness: 10       # Extra thick turn lanes
+        lane_line_width_m: 0.1
+        road_edge_margin_m: 0.6     # Distance from outermost lane to road edge
+      occupancy_grid:
+        occupied_color: [100, 100, 100, 255]
+        free_space_color: [200, 200, 200, 255]
+      tracked_objects:
+        color: [255, 255, 0, 255] # RGBA for brush (opaque yellow)
+        border_thickness: 2 # Keep border thickness, but color will be derived
+        render_mode: 'mesh'
+        mesh:
+          max_distance_m: 90
+          max_objects: 8
+          yaw_offset_deg: 0
+        cone_color: [255, 165, 0, 255] # Opaque orange
+        person_color: [255, 0, 0, 255] # Opaque red
+        unknown_color: [255, 255, 255, 255] # Opaque white
+    lod:
+      thresholds:
+        ultra: [0, 15]
+        high: [15, 35]
+        medium: [35, 75]
+        low: [75, 150]
+        minimal: [150, 300]
+      hysteresis_m: 5.0   # stickiness around band edges
+      type_modifiers:
+        emergency: 0.7
+        bus: 0.8
+        truck: 0.8
+        motorcycle: 1.3
+    presets:
+      preset_1:
+        height_m: 1.2
+        pitch_deg: 5.0
+        pos_y_m: 0.0
+        focal_length_px: 600.0
+      preset_2:
+        height_m: 2.0
+        pitch_deg: 8.0
+        pos_y_m: -5.0
+        focal_length_px: 500.0
+      preset_3:
+        height_m: 8.0
+        pitch_deg: 20.0
+        pos_y_m: -15.0
+        focal_length_px: 400.0
+      preset_4:
+        height_m: 25.0
+        pitch_deg: 35.0
+        pos_y_m: -20.0
+        focal_length_px: 350.0
+      preset_5:
+        height_m: 50.0
+        pitch_deg: 60.0
+        pos_y_m: 0.0
+        focal_length_px: 300.0
+      preset_6:
+        height_m: 75.0
+        pitch_deg: 80.0
+        pos_y_m: 20.0
+        focal_length_px: 280.0
+      preset_7:
+        height_m: 100.0
+        pitch_deg: 87.0
+        pos_y_m: 50.0
+        focal_length_px: 250.0
+        view_distance_m: 200.0
+        view_width_m: 24.0
+      preset_8:
+        height_m: 150.0
+        pitch_deg: 87.0
+        pos_y_m: 100.0
+        focal_length_px: 200.0
+        view_distance_m: 300.0
+        view_width_m: 25.0
+      preset_9:
+        height_m: 200.0
+        pitch_deg: 87.0
+        pos_y_m: 150.0
+        focal_length_px: 150.0
+        view_distance_m: 400.0
+        view_width_m: 30.0
+      preset_0:
+        height_m: 300.0
+        pitch_deg: 87.0
+        pos_y_m: 200.0
+        focal_length_px: 100.0
+        view_distance_m: 500.0
+        view_width_m: 40.0
+      preset_V:
+        height_m: 100.0
+        pitch_deg: 87.0
+        pos_y_m: 50.0
+        focal_length_px: 250.0
+        view_distance_m: 200.0
+        view_width_m: 24.0
+  
+  # Vehicle trajectory
+  trajectory:
+    vehicle_width: 1.8
+    max_time: 20.0
+    points: 60
+    default_color: "Green (Tesla)"
+  
+  # Language and themes
+  language: "English"
+  available_languages: ["English", "Thai"]
+  theme: "dark"
+  
+# Development and debugging
+debug:
+  developer_mode: false
+  logging_level: "INFO"
+  performance_profiling: false
+
+# Development bypass configuration - comprehensive control for all processes
+development:
+  # Master development mode toggle
+  enabled: true                               # Enable all development bypasses
+  
+  # Authentication and security bypasses
+  security:
+    bypass_imei_validation: true              # Skip IMEI checks entirely
+    bypass_device_registration: true          # Skip device registration with server
+    bypass_license_verification: true         # Skip license file validation
+    bypass_hardware_binding: true            # Skip hardware fingerprint checks
+    bypass_online_auth: true                 # Skip online authentication service
+    bypass_encryption: true                  # Skip source code encryption/decryption
+    bypass_integrity_checks: true            # Skip file integrity verification
+    
+    # UI Authentication Controls
+    disable_hardware_id_ui: true             # Remove hardware ID sections from UI
+    disable_github_auth_ui: true             # Remove GitHub authentication from software page
+    disable_license_ui: true                 # Remove license management UI
+    disable_security_warnings: true          # Suppress security-related warnings
+    
+  # Bootloader process bypasses
+  bootloader:
+    bypass_network_setup: false              # Skip network configuration requirement
+    bypass_recovery_mode: false              # Skip recovery mode checks
+    bypass_update_verification: false        # Skip update signature verification
+    bypass_system_installation: false        # Skip system-level installation to ~/.bootloader
+    skip_daemon_start: false                 # Skip starting bootloader daemon
+    mock_systemd_service: false              # Mock systemd service without actual installation
+    
+  # Installation process bypasses
+  installation:
+    skip_plain_source_cleanup: false         # Keep unencrypted source after installation
+    skip_temporary_directory_cleanup: false  # Keep temporary installation files
+    skip_binary_compilation: false           # Skip optional binary compilation
+    mock_device_side_encryption: false       # Mock encryption without actual implementation
+    allow_plain_source_execution: false      # Allow running from unencrypted source
+    
+  # Runtime bypasses
+  runtime:
+    skip_startup_validation: false           # Skip startup authentication checks
+    skip_continuous_monitoring: false        # Skip runtime security monitoring
+    bypass_hardware_change_detection: false  # Skip hardware change detection
+    mock_memory_execution: false             # Mock secure memory execution
+    allow_file_system_execution: false       # Allow normal filesystem execution
+    
+  # Project management bypasses
+  project:
+    skip_project_reset_protection: false     # Allow project reset without bootloader survival
+    bypass_installation_verification: false  # Skip verifying installed files
+    mock_project_isolation: false            # Mock project sandboxing
+    allow_direct_source_access: false        # Allow direct access to source files
+    
+  # Cloud/server bypasses (AWS S3/MQTT)
+  cloud:
+    bypass_s3_authentication: true           # Skip AWS S3 authentication
+    bypass_mqtt_authorization: true          # Skip MQTT broker authorization
+    mock_cloud_services: true                # Use local mock instead of cloud services
+    skip_device_heartbeat: true              # Skip periodic device check-in
+    bypass_server_certificate_validation: true   # Skip SSL/TLS certificate validation
+    bypass_github_auth: true                 # Skip GitHub authentication
+    
+  # Git/Version Control Configuration
+  git:
+    enable_update_checks: false               # Enable/disable git fetch operations
+    enable_remote_operations: false          # Enable/disable git pull/push operations
+    enable_branch_switching: false           # Enable/disable git checkout operations
+    offline_mode: true                       # Force offline mode (no network git operations)
+    
+  # Testing and debugging features
+  testing:
+    enable_test_data_generation: false       # Generate test IMEI/device data
+    mock_external_dependencies: false        # Mock all external service calls
+    enable_verbose_logging: false            # Enable detailed debug logging
+    create_debug_dump_files: false           # Create debug files for troubleshooting
+    simulate_offline_mode: false             # Force offline mode for testing
+    
+  # File system and path overrides
+  filesystem:
+    override_bootloader_path: ""             # Override ~/.bootloader path (empty = use default)
+    override_project_path: ""                # Override nagasware project path
+    override_license_path: ""                # Override license file path
+    override_config_path: ""                 # Override configuration directory
+    use_temp_directories: false              # Use temporary directories for all operations
+    
+  # Timing and interval overrides (for faster development cycles)
+  timing:
+    reduce_auth_timeouts: false              # Reduce authentication timeouts
+    faster_update_intervals: false           # Use faster update check intervals
+    skip_startup_delays: false               # Skip intentional startup delays
+    accelerate_monitoring: false             # Accelerate all monitoring intervals
+    instant_recovery_mode: false             # Skip delays in recovery operations

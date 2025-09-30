@@ -1,0 +1,7 @@
+# Recording Settings Configuration
+# Auto-generated settings for camera recording status
+
+version: 1.0.0
+last_updated: '2025-08-11T10:53:17.853340'
+recording_enabled: true
+description: User settings for camera recording status

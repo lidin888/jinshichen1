@@ -1,0 +1,38 @@
+display:
+  width: 1600
+  height: 600
+  top_bar_height: 50
+  bottom_bar_height: 50
+  content_height: 500
+
+panels:
+  left:
+    width: 400
+    height: 500
+    x: 0
+    y: 50
+  center:
+    width: 800
+    height: 500
+    x: 400
+    y: 50
+  right:
+    width: 400
+    height: 500
+    x: 1200
+    y: 50
+
+timing:
+  target_fps: 30
+  fast: 100
+  medium: 500
+  slow: 1000
+
+overlays:
+  border:
+    top_bottom_height: 50
+    side_width: 50
+    default_color: '#FF0000'
+    default_mode: 'blink'
+    blink_interval_ms: 300
+    update_interval: 100

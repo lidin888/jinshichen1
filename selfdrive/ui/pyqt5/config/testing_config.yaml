@@ -1,0 +1,321 @@
+# Nagasware Testing Configuration
+# Centralized configuration for all testing scenarios and UI validation
+version: "1.0.0"
+last_updated: "2025-08-10"
+
+# Testing environment control
+environment:
+  testing_mode_env_var: "NAGASWARE_TESTING_MODE"
+  backup_production_data: true
+  restore_after_test: true
+  isolated_data_dir: "testing_data"
+  log_level: "DEBUG"
+  
+# Data isolation settings - prevents corruption of production data
+data_isolation:
+  # Separate directory for test data
+  test_shared_dir: "../shared_testing"
+  backup_dir: "../shared_backup"
+  
+  # Override paths when in testing mode
+  override_paths:
+    collision_state: "testing_data/onroad_collision_state.yaml"
+    blinker_state: "testing_data/onroad_blinker_state.yaml" 
+    lane_data: "testing_data/onroad_lane_data.yaml"
+    trajectory_data: "testing_data/onroad_trajectory_data.yaml"
+    object_tracking: "testing_data/onroad_object_tracking.yaml"
+    runtime_data: "testing_data/unified_runtime_data.yaml"
+
+# Animation test scenarios
+animation_scenarios:
+  highway_curve_left:
+    description: "Highway left curve with realistic vehicle dynamics"
+    duration: 30
+    frame_rate: 20
+    features:
+      - lane_curvature
+      - trajectory_planning
+      - object_tracking
+    validation:
+      - lane_boundaries_within_limits
+      - trajectory_smoothness
+      - collision_detection
+      
+  highway_curve_right:
+    description: "Highway right curve with traffic simulation"
+    duration: 25
+    frame_rate: 20
+    features:
+      - lane_curvature
+      - traffic_objects
+      - blind_spot_detection
+    validation:
+      - curve_rendering_accuracy
+      - object_positions_valid
+      - safety_zones_active
+      
+  lane_change_left:
+    description: "Left lane change maneuver with blinker activation"
+    duration: 20
+    frame_rate: 20
+    features:
+      - blinker_animation
+      - trajectory_smoothing
+      - lane_change_physics
+    validation:
+      - blinker_sync_with_trajectory
+      - lane_change_completion
+      - speed_maintenance
+      
+  lane_change_right:
+    description: "Right lane change with collision avoidance"
+    duration: 20
+    frame_rate: 20
+    features:
+      - collision_detection
+      - emergency_braking
+      - trajectory_correction
+    validation:
+      - collision_warnings_triggered
+      - trajectory_deviation_limits
+      - braking_response_time
+
+# UI component testing
+ui_testing:
+  # Components to test in isolation
+  components:
+    onroad_view:
+      test_modes:
+        - normal_driving
+        - collision_warning
+        - lane_change
+        - parking_mode
+      validation_checks:
+        - overlays_visible
+        - data_updates_realtime
+        - gesture_responses
+        - mode_transitions
+        
+    offroad_view:
+      test_modes:
+        - settings_navigation
+        - parameter_changes
+        - system_status
+      validation_checks:
+        - page_loading
+        - setting_persistence
+        - validation_errors
+        
+    overlays:
+      top_overlay:
+        - status_icons_update
+        - time_display_accuracy
+        - adas_status_indicators
+      bottom_overlay:
+        - vehicle_speed_display
+        - system_information
+        - version_display
+      collision_overlays:
+        - blink_timing_accuracy
+        - color_transitions
+        - visibility_states
+
+# Road rendering and trajectory testing
+road_rendering_tests:
+  trajectory_validation:
+    description: "Comprehensive trajectory object validation"
+    test_categories:
+      - trajectory_point_validation
+      - trajectory_smoothness
+      - vehicle_width_rendering
+      - confidence_mapping
+      - fallback_generation
+    performance_targets:
+      max_transform_time_ms: 0.1
+      max_update_latency_ms: 10
+      
+  rendering_pipeline:
+    description: "Graphics rendering and visual validation"
+    test_categories:
+      - adas_scene_setup
+      - lane_rendering_perspective
+      - object_rendering_scaling
+      - ego_vehicle_positioning
+    visual_validation:
+      - trajectory_width_accuracy
+      - lane_convergence_correct
+      - object_scale_perspective
+      
+  projection_engine:
+    description: "Camera projection accuracy testing"
+    test_categories:
+      - bev_to_screen_transform
+      - screen_to_ground_ray
+      - vanishing_point_calculation
+      - camera_parameter_updates
+    accuracy_thresholds:
+      coordinate_tolerance_px: 2.0
+      roundtrip_error_m: 0.5
+      
+  data_integration:
+    description: "ROS2 data pipeline and integration testing"
+    test_categories:
+      - file_reading_validation
+      - data_update_signals
+      - trajectory_data_processing
+      - vision_data_integration
+    data_validation:
+      - structure_integrity
+      - timing_synchronization
+      - error_recovery
+
+# Integration testing scenarios  
+integration_tests:
+  full_system:
+    description: "End-to-end system testing with all components"
+    duration: 60
+    test_sequence:
+      - startup_initialization
+      - onroad_mode_activation
+      - animation_data_loading
+      - ui_responsiveness
+      - mode_switching
+      - shutdown_cleanup
+    success_criteria:
+      - no_memory_leaks
+      - smooth_animations
+      - data_consistency
+      - proper_cleanup
+      
+  data_pipeline:
+    description: "Test data flow from animation to UI rendering"
+    duration: 30
+    test_sequence:
+      - animation_data_generation
+      - file_system_updates
+      - ui_data_consumption
+      - render_pipeline_validation
+    success_criteria:
+      - data_integrity_maintained
+      - update_frequency_correct
+      - no_dropped_frames
+      - error_handling_robust
+      
+  road_rendering_pipeline:
+    description: "Complete road rendering and trajectory system testing"
+    duration: 45
+    test_sequence:
+      - trajectory_data_generation
+      - camera_projection_setup
+      - rendering_pipeline_execution
+      - visual_validation_checks
+      - performance_benchmarking
+    success_criteria:
+      - trajectory_accuracy_validated
+      - rendering_performance_adequate
+      - visual_output_correct
+      - integration_seamless
+
+# Safety and validation rules
+safety_validation:
+  # Critical safety checks that must pass
+  mandatory_checks:
+    - collision_warnings_functional
+    - emergency_braking_responsive
+    - lane_boundaries_respected
+    - trajectory_within_physics_limits
+    - blinker_synchronization_accurate
+    
+  # Performance thresholds
+  performance_thresholds:
+    max_render_time_ms: 16  # 60 FPS requirement
+    max_memory_usage_mb: 512
+    max_data_update_lag_ms: 50
+    min_animation_smoothness: 0.95
+    
+  # Error tolerance levels
+  tolerance_levels:
+    trajectory_deviation_m: 0.1
+    speed_accuracy_percent: 2.0
+    timing_accuracy_ms: 10
+    position_accuracy_m: 0.05
+
+# Test execution settings
+execution:
+  # Parallel test execution
+  parallel_execution: false  # Start with sequential for safety
+  max_concurrent_tests: 1
+  
+  # Test isolation
+  cleanup_between_tests: true
+  reset_ui_state: true
+  clear_log_files: false
+  
+  # Reporting
+  generate_reports: true
+  report_formats: ["html", "json", "yaml"]
+  screenshot_on_failure: true
+  video_recording: false  # Enable for detailed debugging
+  
+  # Test repetition for reliability
+  repeat_critical_tests: 3
+  failure_retry_count: 2
+  
+# Mock and simulation settings
+simulation:
+  # Mock external dependencies
+  mock_ros2_interface: true
+  mock_camera_feeds: true
+  mock_vehicle_can_bus: true
+  mock_gps_data: true
+  
+  # Simulation parameters
+  vehicle_physics_model: "basic_kinematic"
+  weather_conditions: "clear"
+  road_surface: "dry_asphalt"
+  traffic_density: "medium"
+
+# Development and debugging
+development:
+  # Debug visualization
+  show_debug_overlays: true
+  highlight_test_areas: true
+  display_performance_metrics: true
+  
+  # Development shortcuts
+  skip_lengthy_tests: false
+  fast_animation_speed: false
+  reduced_validation: false
+  
+  # Integration with development tools
+  enable_profiling: true
+  memory_tracking: true
+  timing_analysis: true
+  
+# Continuous integration settings  
+ci_cd:
+  # Automated testing triggers
+  test_on_commit: true
+  test_on_pull_request: true
+  nightly_full_test: true
+  
+  # Test selection for CI
+  smoke_tests: ["startup_test", "basic_rendering", "data_loading"]
+  regression_tests: ["all_animation_scenarios", "ui_components"]
+  performance_tests: ["memory_usage", "render_performance"]
+  
+  # Failure handling
+  fail_fast: false
+  notify_on_failure: true
+  auto_rollback: false
+
+# Documentation and reporting
+documentation:
+  auto_generate_test_docs: true
+  update_readme_on_changes: true
+  generate_api_docs: false
+  
+  # Test coverage requirements
+  min_code_coverage: 70
+  min_ui_coverage: 60
+  critical_path_coverage: 95

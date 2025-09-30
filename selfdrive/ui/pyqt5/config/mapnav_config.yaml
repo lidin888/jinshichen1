@@ -1,0 +1,171 @@
+# MapNav Configuration
+# Navigation system configuration for automotive display
+
+version: "1.0.0"
+last_updated: "2025-01-17"
+description: "MapNav navigation system configuration for automotive display"
+
+# Navigation system settings
+mapnav:
+  # Layout configuration
+  layout:
+    window_width: 1600
+    window_height: 600
+    map_width: 1000
+    control_panel_width: 540
+    
+  # MapBox configuration
+  mapbox:
+    # MapBox API key (set via environment variable MAPBOX_API_KEY)
+    api_key: "${MAPBOX_API_KEY}"
+    style: "mapbox://styles/mapbox/dark-v10"
+    offline_tiles: true
+    max_zoom: 18
+    min_zoom: 3
+    
+    # MapBox GL JS library path
+    library_path: "../submodules/tools/mapbox-gl-js/dist/mapbox-gl.js"
+    css_path: "../submodules/tools/mapbox-gl-js/dist/mapbox-gl.css"
+    
+  # OpenStreetMap configuration
+  osm:
+    # OSM data sources
+    data_sources:
+      - "https://download.geofabrik.de/north-america/us-latest.osm.pbf"
+      - "https://download.geofabrik.de/europe-latest.osm.pbf"
+    
+    # Cache settings
+    cache_size: "2GB"
+    cache_path: "src/ui/resources/navigation/tiles/"
+    update_interval: "weekly"
+    
+    # Offline mode settings
+    offline_fallback: true
+    preload_radius: 50  # km
+    
+  # Navigation settings
+  navigation:
+    # Voice guidance
+    voice_guidance: true
+    voice_language: "en-US"
+    voice_volume: 0.8
+    
+    # Route preferences
+    default_route_type: "fastest"  # fastest, shortest, avoid_traffic
+    avoid_tolls: false
+    avoid_highways: false
+    
+    # Display settings
+    auto_zoom: true
+    follow_heading: true
+    show_traffic: true
+    show_poi: true
+    
+    # Navigation instructions
+    instruction_distance: 500  # meters
+    recalculate_threshold: 100  # meters off route
+    
+  # Points of Interest (POI) categories
+  poi_categories:
+    - name: "Gas Stations"
+      icon: "⛽"
+      osm_tags: ["amenity=fuel"]
+      search_radius: 5000  # meters
+      
+    - name: "Parking"
+      icon: "🅿️"
+      osm_tags: ["amenity=parking"]
+      search_radius: 2000
+      
+    - name: "Restaurants"
+      icon: "🍽️"
+      osm_tags: ["amenity=restaurant", "amenity=fast_food"]
+      search_radius: 3000
+      
+    - name: "Hotels"
+      icon: "🏨"
+      osm_tags: ["tourism=hotel"]
+      search_radius: 10000
+      
+    - name: "Hospitals"
+      icon: "🏥"
+      osm_tags: ["amenity=hospital"]
+      search_radius: 20000
+      
+  # Quick destinations
+  quick_destinations:
+    home:
+      name: "Home"
+      latitude: null
+      longitude: null
+      icon: "🏠"
+      
+    work:
+      name: "Work"
+      latitude: null
+      longitude: null
+      icon: "🏢"
+      
+  # UI theme (matching existing zen design)
+  theme:
+    # Colors (matching existing design)
+    primary_color: "#64B5F6"      # Blue accent
+    background_color: "rgba(20, 20, 20, 0.95)"
+    surface_color: "rgba(40, 40, 40, 0.3)"
+    text_color: "#E0E0E0"
+    border_color: "rgba(158, 158, 158, 0.2)"
+    
+    # Border radius for zen design
+    border_radius: 15
+    button_radius: 12
+    
+    # Transparency values
+    panel_opacity: 0.9
+    overlay_opacity: 0.8
+    
+  # Performance settings
+  performance:
+    # Rendering
+    fps_limit: 60
+    gpu_acceleration: true
+    
+    # Memory management
+    max_cache_entries: 1000
+    gc_interval: 300  # seconds
+    
+    # Network timeouts
+    api_timeout: 10  # seconds
+    tile_timeout: 5   # seconds
+    
+  # Safety settings
+  safety:
+    # Prevent interaction while driving
+    driving_mode_restrictions: true
+    speed_threshold: 10  # km/h
+    
+    # Emergency features
+    emergency_contacts: []
+    emergency_message: "Emergency assistance needed"
+    
+  # Integration settings
+  integration:
+    # ROS2 integration (if available)
+    ros2_enabled: false
+    gps_topic: "/gps/fix"
+    velocity_topic: "/vehicle/velocity"
+    
+    # Hardware integration
+    gps_device: "/dev/ttyUSB0"
+    compass_enabled: true
+    
+  # Logging and debugging
+  logging:
+    level: "INFO"  # DEBUG, INFO, WARNING, ERROR
+    log_file: "./logs/mapnav.log"
+    max_log_size: "10MB"
+    log_rotation: 5
+    
+    # Debug features
+    show_debug_info: false
+    log_api_requests: false
+    log_route_calculations: true

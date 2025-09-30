@@ -1,0 +1,95 @@
+#!/usr/bin/env python3
+"""
+nagaspilot PyQt5 UI - Main Entry Point
+Based on nagasware architecture with cereal/VisionIPC integration
+"""
+import sys
+import os
+import gc
+from PyQt5.QtWidgets import QApplication, QMainWindow
+from PyQt5.QtCore import Qt, QTimer
+
+# Configure Python GC for real-time performance
+gc.set_threshold(50000, 10, 10)  # Less frequent GC
+gc.disable()  # Manual GC only
+
+# Local imports
+from openpilot.selfdrive.ui.pyqt5.bridge.cereal_bridge import CerealBridge
+from openpilot.selfdrive.ui.pyqt5.widgets.overlays.border_overlay import BorderOverlay
+
+
+class MainWindow(QMainWindow):
+    """Main PyQt5 UI Window"""
+
+    def __init__(self):
+        super().__init__()
+        self.setWindowTitle("nagaspilot PyQt5 UI")
+        self.setFixedSize(1600, 600)
+
+        # Initialize bridges
+        self.cereal_bridge = CerealBridge(update_rate_hz=30)
+
+        # Create UI
+        self._setup_ui()
+
+        # Start bridges
+        self.cereal_bridge.start()
+
+        # GC timer (manual collection when safe)
+        self.gc_timer = QTimer()
+        self.gc_timer.timeout.connect(self.safe_gc)
+        self.gc_timer.start(10000)  # Every 10 seconds
+
+        print("✅ PyQt5 UI initialized")
+
+    def _setup_ui(self):
+        """Setup UI structure"""
+        # TODO: Add views in Phase 4
+
+        # Border overlays (copied from nagasware)
+        self._setup_border_overlays()
+
+    def _setup_border_overlays(self):
+        """Create border alert overlays"""
+        self.border_overlays = {
+            'top': BorderOverlay('top', parent=self, blink_interval_ms=300),
+            'bottom': BorderOverlay('bottom', parent=self),
+            'left': BorderOverlay('left', parent=self),
+            'right': BorderOverlay('right', parent=self)
+        }
+
+        # Position overlays for 1600x600 display
+        self.border_overlays['top'].setGeometry(0, 0, 1600, 50)
+        self.border_overlays['bottom'].setGeometry(0, 550, 1600, 50)
+        self.border_overlays['left'].setGeometry(0, 0, 50, 600)
+        self.border_overlays['right'].setGeometry(1550, 0, 50, 600)
+
+    def safe_gc(self):
+        """Manual GC when safe (car stopped)"""
+        car_state = self.cereal_bridge.get_data('carState')
+        if hasattr(car_state, 'vEgo') and car_state.vEgo < 0.1:
+            gc.collect(0)  # Gen-0 only (fast, ~1-5ms)
+
+    def closeEvent(self, event):
+        """Cleanup on exit"""
+        self.cereal_bridge.stop()
+        super().closeEvent(event)
+
+
+def main():
+    """Application entry point"""
+    # Qt environment
+    os.environ['QT_QPA_PLATFORM'] = 'eglfs'  # Direct rendering (no X11)
+    os.environ['QT_QPA_EGLFS_INTEGRATION'] = 'eglfs_kms'
+
+    app = QApplication(sys.argv)
+    app.setApplicationName("nagaspilot PyQt5")
+
+    window = MainWindow()
+    window.show()
+
+    return app.exec_()
+
+
+if __name__ == '__main__':
+    sys.exit(main())
