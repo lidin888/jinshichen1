@@ -9,10 +9,10 @@
 ## Core Concept
 
 **Four-Core Architecture with Clear Separation:**
-- **CPU Core 0:** Legacy autonomous driving system (UNCHANGED)
-- **CPU Core 1:** Camera perception pipeline (stereo + wide + side)
-- **CPU Core 2:** Multi-camera fusion system (occupancy + trajectory)
-- **CPU Core 3:** User interface + navigation system (PyQt5 + Mapbox/Valhalla)
+- **CPU Core 4 (A76):** Legacy autonomous driving system (UNCHANGED)
+- **CPU Core 5 (A76):** Camera perception pipeline (stereo + wide + side)
+- **CPU Core 6 (A76):** Multi-camera fusion system (occupancy + trajectory)
+- **CPU Core 7 (A76):** User interface + navigation system (PyQt5 + Mapbox/Valhalla)
 
 **Design Philosophy:**
 1. Legacy system remains untouched (safety fallback)
@@ -53,7 +53,7 @@
     ├─────────────────────────────────────────────────────────────────────┤
     │                                                                     │
     │ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ │
-    │ ┃ CORE 0: LEGACY SYSTEM (70% load) - UNCHANGED                  ┃ │
+    │ ┃ CORE 4 (A76): LEGACY SYSTEM (70% load) - UNCHANGED            ┃ │
     │ ┃ ═══════════════════════════════════════════════                ┃ │
     │ ┃                                                                ┃ │
     │ ┃  NPU 0 Results → controlsd → Trajectory Planning              ┃ │
@@ -67,7 +67,7 @@
     │ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ │
     │                                                                     │
     │ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ │
-    │ ┃ CORE 1: CAMERA PIPELINE (85% load) - NEW                      ┃ │
+    │ ┃ CORE 5 (A76): CAMERA PIPELINE (85% load) - NEW                ┃ │
     │ ┃ ═══════════════════════════════════════                        ┃ │
     │ ┃                                                                ┃ │
     │ ┃  stereod (45%):                  sided (40%):                 ┃ │
@@ -79,12 +79,12 @@
     │ ┃    stereoDepth msg             sideDepth msg                  ┃ │
     │ ┃         └───────────────┬───────────────┘                     ┃ │
     │ ┃                         ↓                                      ┃ │
-    │ ┃                   To Core 2 (fusiond)                         ┃ │
+    │ ┃                   To Core 6 (fusiond)                         ┃ │
     │ ┃                                                                ┃ │
     │ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ │
     │                                                                     │
     │ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ │
-    │ ┃ CORE 2: FUSION SYSTEM (88% load) - NEW                        ┃ │
+    │ ┃ CORE 6 (A76): FUSION SYSTEM (88% load) - NEW                  ┃ │
     │ ┃ ════════════════════════════════════                           ┃ │
     │ ┃                                                                ┃ │
     │ ┃  fusiond @ 20Hz (50ms deadline, 44ms used):                   ┃ │
@@ -99,12 +99,12 @@
     │ ┃                         ↓                                      ┃ │
     │ ┃                fusionTrajectory msg                           ┃ │
     │ ┃                         ↓                                      ┃ │
-    │ ┃              To Core 0 (controlsd blend)                      ┃ │
+    │ ┃              To Core 4 (controlsd blend)                      ┃ │
     │ ┃                                                                ┃ │
     │ ┗━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┛ │
     │                                                                     │
     │ ┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┓ │
-    │ ┃ CORE 3: GUI + NAVIGATION (peak 64%) - NEW                     ┃ │
+    │ ┃ CORE 7 (A76): GUI + NAVIGATION (peak 64%) - NEW               ┃ │
     │ ┃ ════════════════════════════════════════                       ┃ │
     │ ┃                                                                ┃ │
     │ ┃  PyQt5 UI @ 15Hz (15%):          Navigation (peak 49%):       ┃ │
@@ -160,18 +160,20 @@
 
 ### CPU Cores (4× Cortex-A76 @ 2.4GHz)
 
-| Core | Pinned Processes | Responsibility | Peak Load | Safety Critical | Status |
-|------|------------------|----------------|-----------|-----------------|--------|
-| **0** | controlsd<br>plannerd<br>radard<br>+ trajectory blend | **LEGACY SYSTEM**<br>• Vision model inference<br>• Trajectory planning<br>• Radar processing<br>• Fusion blend logic | 70% | ✅ YES | UNCHANGED |
-| **1** | stereod<br>sided | **CAMERA PIPELINE**<br>• Stereo depth (NPU 1)<br>• Wide YOLO tracking<br>• Side L+R depth (NPU 2)<br>• Blind spot detection<br>• Traffic light detection | 85% | ⚠️ NO | NEW |
-| **2** | fusiond | **FUSION SYSTEM**<br>• Cross-camera correlation<br>• Occupancy grid (125×60)<br>• Costmap generation<br>• Trajectory validation<br>• RT priority (SCHED_FIFO) | 88% | ⚠️ SEMI | NEW |
-| **3** | pyqt5_ui<br>mapbox_nav<br>valhalla | **GUI + NAVIGATION**<br>• PyQt5 @ 15Hz<br>• Mapbox GL tiles<br>• Valhalla routing<br>• OSM offline data<br>• Controllable GC | 64% | ❌ NO | NEW |
+**Note:** RK3588 has Linux CPU IDs 0-3 (A55 LITTLE) and 4-7 (A76 BIG). This document uses A76 cores 4-7 only.
+
+| Linux Core | Pinned Processes | Responsibility | Peak Load | Safety Critical | Status |
+|------------|------------------|----------------|-----------|-----------------|--------|
+| **4** | controlsd<br>plannerd<br>radard<br>+ trajectory blend | **LEGACY SYSTEM**<br>• Vision model inference<br>• Trajectory planning<br>• Radar processing<br>• Fusion blend logic | 70% | ✅ YES | UNCHANGED |
+| **5** | stereod<br>sided | **CAMERA PIPELINE**<br>• Stereo depth (NPU 1)<br>• Wide YOLO tracking<br>• Side L+R depth (NPU 2)<br>• Blind spot detection<br>• Traffic light detection | 85% | ⚠️ NO | NEW |
+| **6** | fusiond | **FUSION SYSTEM**<br>• Cross-camera correlation<br>• Occupancy grid (125×60)<br>• Costmap generation<br>• Trajectory validation<br>• RT priority (SCHED_FIFO) | 88% | ⚠️ SEMI | NEW |
+| **7** | pyqt5_ui<br>mapbox_nav<br>valhalla | **GUI + NAVIGATION**<br>• PyQt5 @ 15Hz<br>• Mapbox GL tiles<br>• Valhalla routing<br>• OSM offline data<br>• Controllable GC | 64% | ❌ NO | NEW |
 
 **Core Allocation Strategy:**
-- **Core 0:** Isolated for safety-critical control (NO sharing)
-- **Core 1:** Combined camera processing (stereod + sided merged for efficiency)
-- **Core 2:** Real-time fusion with SCHED_FIFO priority (6ms timing margin)
-- **Core 3:** User-facing services with adaptive GC management
+- **Core 4:** Isolated for safety-critical control (NO sharing)
+- **Core 5:** Combined camera processing (stereod + sided merged for efficiency)
+- **Core 6:** Real-time fusion with SCHED_FIFO priority (6ms timing margin)
+- **Core 7:** User-facing services with adaptive GC management
 
 ---
 
@@ -266,25 +268,25 @@
 
     CAMERAS (20Hz NV12 streams)
          │
-         ├─────► NPU 0 (Legacy Vision) ────► CPU Core 0 ────► modelV2
-         │       • Single stereo left           controlsd      trajectory
+         ├─────► NPU 0 (Legacy Vision) ────► CPU Core 4 (A76) ────► modelV2
+         │       • Single stereo left           controlsd          trajectory
          │       • 512×256 RGB                  plannerd
          │       • Vision + Policy models       radard
          │       • 45ms / 1.9 TOPS             (70% load)
          │
-         ├─────► NPU 1 (Front Cameras) ────► CPU Core 1 ────► stereoDepth
-         │       • Stereo L+R 480×270           stereod        wideObjects
-         │       • Wide 256×256                 (45% load)     roadSegment
-         │       • HITNet + YOLO + SegFormer                   trafficLights
+         ├─────► NPU 1 (Front Cameras) ────► CPU Core 5 (A76) ────► stereoDepth
+         │       • Stereo L+R 480×270           stereod              wideObjects
+         │       • Wide 256×256                 (45% load)           roadSegment
+         │       • HITNet + YOLO + SegFormer                         trafficLights
          │       • 48ms / 0.95 TOPS
          │
-         └─────► NPU 2 (Side Cameras) ─────► CPU Core 1 ────► sideDepth
+         └─────► NPU 2 (Side Cameras) ─────► CPU Core 5 (A76) ────► sideDepth
                  • Side L+R 256×256            sided
                  • Depth-Anything + YOLO       (40% load)
                  • 48ms / 0.9 TOPS
 
          ┌───────────────────────────────────────────┐
-         │  CPU Core 2: FUSION (88% load, RT)       │
+         │  CPU Core 6 (A76): FUSION (88% load, RT) │
          │  ═══════════════════════════════════       │
          │                                           │
          │  Input: modelV2 + stereoDepth +          │
@@ -304,7 +306,7 @@
                          │
                          ▼
          ┌───────────────────────────────────────────┐
-         │  CPU Core 0: TRAJECTORY BLEND             │
+         │  CPU Core 4 (A76): TRAJECTORY BLEND       │
          │  ════════════════════════════              │
          │                                           │
          │  if fusion.valid:                        │
@@ -318,7 +320,7 @@
          └───────────────────────────────────────────┘
 
          ┌───────────────────────────────────────────┐
-         │  CPU Core 3: USER INTERFACE (64% peak)    │
+         │  CPU Core 7 (A76): USER INTERFACE (64%)   │
          │  ═══════════════════════════════════       │
          │                                           │
          │  PyQt5 UI @ 15Hz:                        │
