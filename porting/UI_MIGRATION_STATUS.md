@@ -77,64 +77,73 @@ selfdrive/ui/pyqt5/
 
 **Goal:** Add camera widgets and model overlay with live data
 
-### 4.1 Resolution Update Required (FIRST)
+### 4.1 Design: Keep Existing Openpilot Style ✅
 
-**Current:** 1600x600 (copied from nagasware)
-**Target:** 1024x600 (your display)
+**SIMPLE APPROACH - No Fancy Stuff:**
 
-**Layout Design:** FULLSCREEN CAMERA SWITCHING (simplified from nagasware)
+**Offroad View:** Settings/configuration (copy C++ UI style)
+**Onroad View:** Driving display with corner overlays
 
-**Behavior:**
-- **Normal:** Road camera fullscreen (1024x600)
-- **Left blinker:** Rear-left camera **REPLACES** screen (1024x600)
-- **Right blinker:** Rear-right camera **REPLACES** screen (1024x600)
-- **No blinker:** Back to road camera
-
-**Files to Update:**
 ```
-selfdrive/ui/pyqt5/main.py:27           → self.setFixedSize(1024, 600)
-selfdrive/ui/pyqt5/main.py:62-65        → border overlay positions
-selfdrive/ui/pyqt5/config/display.yaml  → fullscreen layout (no panels!)
-```
-
-**Simplified Config:**
-```yaml
-display:
-  width: 1024
-  height: 600
-  fullscreen_camera: true  # Single camera at a time
-
-# NO PANELS - just camera switching based on blinker state
+┌──────────────────────────────────────────────────────┐
+│ [Rear-L]                              [Rear-R]      │ ← NEW: Corner overlays
+│  250x150                               250x150       │   (only when blinker on)
+│                                                      │
+│              Road Camera Fullscreen                  │
+│                    1024x600                          │
+│                                                      │
+│          [Lane Lines] [Path] [Lead Car]              │ ← Model overlay
+│          [Speed: 45mph] [Cruise: SET]                │ ← HUD
+│          [Alert Messages]                            │
+└──────────────────────────────────────────────────────┘
 ```
 
-### 4.2 Next Steps After Resolution Fix
+**What We're Copying from Existing UI:**
+- ✅ Onroad/Offroad structure (already exists in PyQt5 skeleton)
+- ✅ HUD layout (speed, cruise, alerts)
+- ✅ Model overlay style (lane lines, path)
+- ✅ Same look and feel as C++ UI
 
-1. **Camera Widget** (0.5 day)
-   - Create `widgets/camera/vision_camera.py`
-   - Use VisionIPC thread from Phase 2
-   - Zero-copy EGL texture binding
-   - Single fullscreen widget
+**What We're Adding (Only New Feature):**
+- 🆕 Corner camera overlays (250x150 in corners)
+  - Left blinker → rear-left camera in top-left
+  - Right blinker → rear-right camera in top-right
+  - Auto-hide when blinker off
 
-2. **Camera Switcher Logic** (0.5 day)
-   - Listen to carState.leftBlinker / rightBlinker
-   - Switch VisionIPC stream on blinker change:
-     - Normal: VISION_STREAM_ROAD
-     - Left: VISION_STREAM_REAR_LEFT
-     - Right: VISION_STREAM_REAR_RIGHT
-   - Simple QStackedWidget with 3 camera instances
+### 4.2 Implementation Plan (Keep It Simple - Copy Existing Style)
 
-3. **Model Overlay** (1 day)
-   - Create `widgets/model_renderer.py`
-   - Connect to CerealBridge modelV2 signal
-   - QPainter lane lines + path
-   - Only show on ROAD camera (hide on rear cameras)
+**Phase 4A: Basic Camera View (1 day)**
+- Create `VisionCameraWidget` (fullscreen road camera)
+- Use VisionIPC thread from Phase 2 (already working)
+- Copy layout from existing C++ UI
+- Test: Road camera displays at 20 FPS
 
-4. **Border Alerts** (0.5 day)
-   - Keep nagasware BorderOverlay
-   - Connect to collision warnings
-   - Works on all camera views
+**Phase 4B: Model Overlay (1 day)**
+- Port model renderer from existing Raylib UI code
+- Lane lines, path, lead car (QPainter)
+- Same visual style as C++ UI
+- Test: Lane lines show correctly
 
-**MUCH SIMPLER than nagasware's 3-panel approach!**
+**Phase 4C: Corner Camera Overlays (1 day) - ONLY NEW FEATURE**
+- Create `RearCameraOverlay` widget (250x150)
+- Position: top-left (left blinker), top-right (right blinker)
+- Listen to carState.leftBlinker / rightBlinker
+- VisionIPC rear camera streams
+- Test: Shows on blinker, hides when off
+
+**Phase 4D: HUD Elements (0.5 day)**
+- Speed, cruise control, alerts
+- Copy C++ UI style exactly
+- Simple text rendering
+- Test: HUD updates correctly
+
+**Total Phase 4: 3.5 days**
+
+**GOLDEN RULE:**
+✅ Copy existing openpilot UI style
+✅ Only add corner overlays (new feature)
+❌ No fancy nagasware features
+❌ No complex layouts
 
 ---
 
@@ -142,9 +151,10 @@ display:
 
 | Issue | Impact | Status |
 |-------|--------|--------|
-| Resolution hardcoded to 1600x600 | 🔴 BLOCKER | Fix in progress |
+| Resolution hardcoded to 1600x600 | ✅ FIXED | Done (1024x600) |
 | No camera widgets yet | 🟡 Phase 4 | Next task |
 | Model overlay missing | 🟡 Phase 4 | Next task |
+| Corner overlays not implemented | 🟡 Phase 4 | Next task |
 | C++ UI still active | 🟢 Expected | Disable in Phase 6 |
 
 ---
