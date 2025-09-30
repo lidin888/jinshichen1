@@ -44,9 +44,14 @@ class MainWindow(QMainWindow):
 
     def _setup_ui(self):
         """Setup UI structure"""
-        # TODO: Add views in Phase 4
+        # Import here to avoid circular imports
+        from openpilot.selfdrive.ui.pyqt5.views.onroad_view import OnroadView
 
-        # Border overlays (copied from nagasware)
+        # Create onroad view (road camera)
+        self.onroad_view = OnroadView(self)
+        self.setCentralWidget(self.onroad_view)
+
+        # Border overlays (copied from nagasware) - stack on top
         self._setup_border_overlays()
 
     def _setup_border_overlays(self):
@@ -73,6 +78,8 @@ class MainWindow(QMainWindow):
     def closeEvent(self, event):
         """Cleanup on exit"""
         self.cereal_bridge.stop()
+        if hasattr(self, 'onroad_view'):
+            self.onroad_view.cleanup()
         super().closeEvent(event)
 
 
