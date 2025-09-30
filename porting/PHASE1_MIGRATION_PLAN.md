@@ -1,93 +1,89 @@
-# Phase 1: Legacy System Core Isolation
-**RK3588 CPU Core 0 + NPU Core 0 Migration Plan**
+# Phase 1: Legacy System Consolidation to Core 4
+**RK3588 CPU Core 4 (A76) + NPU Core 0 Isolation**
 
-**Goal:** Pin legacy autonomous driving system to dedicated CPU/NPU cores for isolation and performance guarantee.
+**Goal:** Consolidate ALL legacy autonomous driving processes to single A76 core (Core 4) and dedicated NPU Core 0.
 
 **Status:** 🔄 Ready for Implementation
-**Risk Level:** 🟢 LOW (no functional changes, only resource allocation)
-**Estimated Time:** 1-2 days
+**Risk Level:** 🟡 MEDIUM (90% core saturation)
+**Estimated Time:** 2-3 hours
 **Date:** 2025-09-30
 
 ---
 
 ## Executive Summary
 
-Phase 1 isolates the existing nagaspilot legacy system (modeld, controlsd, plannerd, radard) to:
-- **NPU Core 0**: Vision + Policy RKNN models
-- **CPU Core 0**: Control processes (controlsd, plannerd, radard)
+Phase 1 consolidates the existing nagaspilot legacy system (modeld, controlsd, plannerd, radard) to:
+- **NPU Core 0**: Vision + Policy RKNN models (isolated from future multi-camera NPU work)
+- **CPU Core 4 (A76)**: ALL control processes on single big core
 
-This creates a clean baseline for adding new multi-camera systems in future phases without disrupting proven control logic.
+This keeps cores 5-7 (A76) completely free for future multi-camera fusion architecture (Phases 2-4).
+
+**Trade-off:** Core 4 will run at ~90% load (high risk) but reserves 3 full A76 cores for future expansion.
+
+---
+
+## RK3588 Core Architecture
+
+**8 Total Cores:**
+- **Cores 0-3:** Cortex-A55 (LITTLE) @ 1.8GHz → Background services only
+- **Cores 4-7:** Cortex-A76 (BIG) @ 2.4GHz → Autonomous driving workloads
+
+**Phase 1 Strategy:** Use ONLY Core 4 for all legacy, keep 5-7 free.
 
 ---
 
 ## Current State Analysis
 
-### Existing Processes (from `/home/vcar/nagaspilot/system/manager/process_config.py`)
+### CPU Core Allocation (from codebase inspection)
+
+| Process | Current Core | Priority | File:Line |
+|---------|--------------|----------|-----------|
+| **controlsd** | 4 (A76) ✅ | CTRL_HIGH (53) | controlsd.py:232 |
+| **plannerd** | 5 (A76) ❌ | CTRL_LOW (51) | plannerd.py:12 |
+| **radard** | 5 (A76) ❌ | CTRL_LOW (51) | radard.py:256 |
+| **modeld** | 7 (A76) ❌ | 54 | modeld.py:204 |
+
+**Finding:** controlsd already on Core 4. Need to move plannerd (5→4), radard (5→4), modeld (7→4).
+
+### NPU Core Allocation (from modeld.py:107-108)
 
 ```python
-# Line 88: modeld - Vision + Policy models on NPU
-PythonProcess("modeld", "selfdrive.modeld.modeld", only_onroad)
-
-# Line 89: Driver monitoring (separate from legacy system)
-PythonProcess("dmonitoringmodeld", "selfdrive.modeld.dmonitoringmodeld", driverview)
-
-# Line 101: Control system
-PythonProcess("controlsd", "selfdrive.controls.controlsd", and_(not_joystick, iscar))
-
-# Line 102: Path planning
-PythonProcess("plannerd", "selfdrive.controls.plannerd", only_onroad)
-
-# Line 103: Radar fusion
-PythonProcess("radard", "selfdrive.controls.radard", radar)
-```
-
-### Current NPU Usage (from `/home/vcar/nagaspilot/selfdrive/modeld/modeld.py:107-108`)
-
-```python
-# Line 107: Vision model - uses ALL NPU cores (not isolated!)
 self.vision_rknn_runner = RKNNRunner(str(VISION_RKNN_PATH), use_npu_cores="all", ...)
-
-# Line 108: Policy model - uses ALL NPU cores (not isolated!)
 self.policy_rknn_runner = RKNNRunner(str(POLICY_RKNN_PATH), use_npu_cores="all", ...)
 ```
 
-**Problem:** `use_npu_cores="all"` means models can run on ANY of the 3 NPU cores (0, 1, 2). This will conflict with future multi-camera systems.
-
-### Current CPU Usage (from `/home/vcar/nagaspilot/selfdrive/controls/controlsd.py:9`)
-
-```python
-# Line 9: Imports realtime utilities but DOES NOT USE THEM
-from openpilot.common.realtime import config_realtime_process, Priority, Ratekeeper
-```
-
-**Problem:** No `config_realtime_process()` call = no CPU affinity = processes can migrate between cores.
+**Problem:** `use_npu_cores="all"` means legacy models can run on ANY NPU core (0,1,2), conflicting with future multi-camera NPU work on cores 1-2.
 
 ---
 
-## Migration Design
-
-### Target Architecture
+## Target Architecture
 
 ```
-┌─────────────────────────────────────────────────────┐
-│          LEGACY SYSTEM (ISOLATED)                   │
-├─────────────────────────────────────────────────────┤
-│                                                     │
-│  NPU Core 0 (DEDICATED):                           │
-│  ═══════════════════════                            │
-│  • driving_vision.rknn (35ms, 1.5 TOPS)           │
-│  • driving_policy.rknn (10ms, 0.4 TOPS)           │
-│  • Total: 45ms/50ms (90% time, 95% TOPS)          │
-│                                                     │
-│  CPU Core 0 (DEDICATED):                           │
-│  ═══════════════════════                            │
-│  • controlsd   → Trajectory control                │
-│  • plannerd    → Path planning                     │
-│  • radard      → Radar fusion                      │
-│  • Priority: SCHED_FIFO 53 (RT)                    │
-│  • Load: ~70%                                       │
-│                                                     │
-└─────────────────────────────────────────────────────┘
+┌─────────────────────────────────────────────────────────────┐
+│        LEGACY SYSTEM (FULLY CONSOLIDATED)                   │
+├─────────────────────────────────────────────────────────────┤
+│                                                             │
+│  NPU Core 0 (DEDICATED):                                   │
+│  ═══════════════════════                                    │
+│  • driving_vision.rknn (35ms, 1.5 TOPS)                   │
+│  • driving_policy.rknn (10ms, 0.4 TOPS)                   │
+│  • Total: 45ms/50ms (90% time, 95% TOPS)                  │
+│                                                             │
+│  CPU Core 4 (A76 - DEDICATED):                             │
+│  ═══════════════════════════════                            │
+│  • controlsd   → RT priority 53 (~25% CPU)                │
+│  • plannerd    → RT priority 51 (~15% CPU)                │
+│  • radard      → RT priority 51 (~10% CPU)                │
+│  • modeld      → RT priority 54 (~40% CPU coordination)   │
+│  • TOTAL LOAD: ~90% ⚠️ HIGH SATURATION                    │
+│                                                             │
+│  CPU Cores 5-7 (A76 - RESERVED):                           │
+│  ═══════════════════════════════                            │
+│  • Core 5: Future camera pipeline (Phase 2)               │
+│  • Core 6: Future fusion system (Phase 3)                 │
+│  • Core 7: Future GUI + navigation (Phase 4)              │
+│                                                             │
+└─────────────────────────────────────────────────────────────┘
 ```
 
 ---
@@ -98,87 +94,76 @@ from openpilot.common.realtime import config_realtime_process, Priority, Ratekee
 
 **File:** `/home/vcar/nagaspilot/selfdrive/modeld/modeld.py`
 
-**Before (Lines 107-108):**
+**Lines 107-108:**
 ```python
+# BEFORE:
 self.vision_rknn_runner = RKNNRunner(str(VISION_RKNN_PATH), use_npu_cores="all", ...)
 self.policy_rknn_runner = RKNNRunner(str(POLICY_RKNN_PATH), use_npu_cores="all", ...)
-```
 
-**After:**
-```python
-# PHASE 1: Pin legacy models to NPU Core 0 for isolation
+# AFTER:
+# PHASE 1: Pin legacy models to NPU Core 0 (reserve cores 1-2 for future multi-camera)
 self.vision_rknn_runner = RKNNRunner(str(VISION_RKNN_PATH), use_npu_cores="0", ...)
 self.policy_rknn_runner = RKNNRunner(str(POLICY_RKNN_PATH), use_npu_cores="0", ...)
 ```
 
-**Verification:** Check `/home/vcar/nagaspilot/selfdrive/modeld/runners/rknn_runner.py:76-81` - Core mask parsing supports `"0"` → `RKNNLite.NPU_CORE_0`
-
 ---
 
-### Change 2: Pin controlsd to CPU Core 0
+### Change 2: Move modeld to Core 4
 
-**File:** `/home/vcar/nagaspilot/selfdrive/controls/controlsd.py`
+**File:** `/home/vcar/nagaspilot/selfdrive/modeld/modeld.py`
 
-**Location:** After line 9 (imports), add to `Controls.__init__()` method (around line 30)
-
-**Add:**
+**Line 204:**
 ```python
-class Controls:
-  def __init__(self) -> None:
-    # PHASE 1: Pin controlsd to CPU Core 0 with RT priority
-    config_realtime_process([0], Priority.CTRL_HIGH)  # Core 0, priority 53
+# BEFORE:
+config_realtime_process(7, 54)
 
-    self.params = Params()
-    # ... rest of __init__ unchanged
+# AFTER:
+# PHASE 1: Consolidate to Core 4 with legacy control processes
+config_realtime_process(4, 54)
 ```
 
-**Verification:** `config_realtime_process()` exists at `/home/vcar/nagaspilot/common/realtime.py:36-41`
-
 ---
 
-### Change 3: Pin plannerd to CPU Core 0
+### Change 3: Move plannerd to Core 4
 
 **File:** `/home/vcar/nagaspilot/selfdrive/controls/plannerd.py`
 
-**Location:** In `main()` function, after `messaging` imports (around line 10-15)
-
-**Find:**
+**Line 12:**
 ```python
-def main():
-  cloudlog.info("plannerd is starting")
-  # ... existing code
-```
+# BEFORE:
+config_realtime_process(5, Priority.CTRL_LOW)
 
-**Add (after cloudlog line):**
-```python
-def main():
-  cloudlog.info("plannerd is starting")
-
-  # PHASE 1: Pin plannerd to CPU Core 0
-  from openpilot.common.realtime import set_core_affinity
-  set_core_affinity([0])
-
-  # ... rest unchanged
+# AFTER:
+# PHASE 1: Consolidate to Core 4 with controlsd/radard
+config_realtime_process(4, Priority.CTRL_LOW)
 ```
 
 ---
 
-### Change 4: Pin radard to CPU Core 0
+### Change 4: Move radard to Core 4
 
 **File:** `/home/vcar/nagaspilot/selfdrive/controls/radard.py`
 
-**Location:** In `main()` function, similar to plannerd
-
-**Add:**
+**Line 256:**
 ```python
-def main():
-  cloudlog.info("radard is starting")
+# BEFORE:
+config_realtime_process(5, Priority.CTRL_LOW)
 
-  # PHASE 1: Pin radard to CPU Core 0
-  from openpilot.common.realtime import set_core_affinity
-  set_core_affinity([0])
+# AFTER:
+# PHASE 1: Consolidate to Core 4 with controlsd/plannerd
+config_realtime_process(4, Priority.CTRL_LOW)
+```
 
-  # ... rest unchanged
+---
+
+### Change 5: Verify controlsd (NO CHANGE NEEDED)
+
+**File:** `/home/vcar/nagaspilot/selfdrive/controls/controlsd.py`
+
+**Line 232:**
+```python
+# Already correct - no change needed
+config_realtime_process(4, Priority.CTRL_HIGH)
 ```
 
 ---
@@ -187,150 +172,152 @@ def main():
 
 ### Pre-Implementation
 
-- [x] Verify `config_realtime_process()` exists in `common/realtime.py`
-- [x] Verify `RKNNRunner` supports `use_npu_cores="0"` parameter
-- [x] Verify `Priority.CTRL_HIGH` is defined (line 28 in realtime.py)
-- [ ] Backup current codebase: `git stash save "pre-phase1-backup"`
-- [ ] Create branch: `git checkout -b phase1-core-isolation`
+- [ ] Backup codebase: `git stash save "pre-phase1-core4-consolidation"`
+- [ ] Create branch: `git checkout -b phase1-core4-consolidation`
+- [ ] Verify test environment available
 
-### Implementation (90 minutes)
+### Implementation (60 minutes)
 
-- [ ] **Step 1** (15 min): Modify `modeld.py` lines 107-108
-  - Change `use_npu_cores="all"` → `use_npu_cores="0"`
-  - Add comment: `# PHASE 1: Pin to NPU Core 0`
+- [ ] **Change 1** (10 min): modeld.py NPU pinning (lines 107-108)
+- [ ] **Change 2** (10 min): modeld.py CPU Core 4 (line 204)
+- [ ] **Change 3** (10 min): plannerd.py Core 4 (line 12)
+- [ ] **Change 4** (10 min): radard.py Core 4 (line 256)
+- [ ] **Change 5** (5 min): Verify controlsd.py (line 232) - no change
+- [ ] **Build** (15 min): `scons -j8`
 
-- [ ] **Step 2** (15 min): Modify `controlsd.py`
-  - Add `config_realtime_process([0], Priority.CTRL_HIGH)` in `__init__`
-  - Add comment: `# PHASE 1: Pin to CPU Core 0 with RT priority`
+---
 
-- [ ] **Step 3** (15 min): Modify `plannerd.py`
-  - Add `set_core_affinity([0])` in `main()`
-  - Add import: `from openpilot.common.realtime import set_core_affinity`
+## Validation Tests
 
-- [ ] **Step 4** (15 min): Modify `radard.py`
-  - Add `set_core_affinity([0])` in `main()`
-  - Add import: `from openpilot.common.realtime import set_core_affinity`
-
-- [ ] **Step 5** (30 min): Testing
-  - Build and test on RK3588 hardware
-  - Verify no functional regressions
-
-### Validation Tests
-
-#### Test 1: Verify NPU Core 0 Isolation
+### Test 1: Verify NPU Core 0 Isolation
 ```bash
-# Run nagaspilot, then check NPU usage
-ssh vcar@rk3588
+# After starting nagaspilot, monitor NPU usage
 watch -n 1 'cat /sys/kernel/debug/rknpu/load'
 
-# Expected output:
+# EXPECTED:
 # NPU Core 0: 90-95% (vision + policy)
-# NPU Core 1: 0%
-# NPU Core 2: 0%
+# NPU Core 1: 0%      (reserved for future)
+# NPU Core 2: 0%      (reserved for future)
 ```
 
-#### Test 2: Verify CPU Core 0 Affinity
+### Test 2: Verify CPU Core 4 Consolidation
 ```bash
-# Check process CPU affinity
-ps aux | grep -E 'controlsd|plannerd|radard' | awk '{print $2}' | while read pid; do
-    echo "PID $pid: $(taskset -cp $pid)"
+# Check all legacy processes pinned to Core 4
+ps aux | grep -E 'modeld|controlsd|plannerd|radard' | awk '{print $2}' | while read pid; do
+    echo "$(ps -p $pid -o comm=): $(taskset -cp $pid | awk '{print $NF}')"
 done
 
-# Expected output:
-# PID xxxx: 0  (controlsd on CPU 0)
-# PID yyyy: 0  (plannerd on CPU 0)
-# PID zzzz: 0  (radard on CPU 0)
+# EXPECTED OUTPUT:
+# modeld: 4
+# controlsd: 4
+# plannerd: 4
+# radard: 4
 ```
 
-#### Test 3: Verify RT Priority
+### Test 3: Monitor Core 4 Load
 ```bash
-# Check scheduling policy and priority
-ps -eLo pid,tid,class,rtprio,comm | grep -E 'controlsd|plannerd|radard'
+# Monitor Core 4 CPU usage (should be 85-95%)
+mpstat -P 4 1
 
-# Expected output:
-# PID   TID   CLS RTPRIO CMD
-# xxxx  xxxx  FF  53     controlsd  (FF = SCHED_FIFO, 53 = Priority.CTRL_HIGH)
+# WARNING: If sustained >95%, system may experience latency spikes
 ```
 
-#### Test 4: Performance Regression Test
+### Test 4: Verify RT Priorities
 ```bash
-# Record 5 minutes of driving
-# Compare with baseline metrics:
-# - modeld latency: should be ≤ 50ms (same as before)
-# - controlsd latency: should be ≤ 10ms (same as before)
-# - CPU Core 0 load: should be ~70% (same as before)
+ps -eLo pid,class,rtprio,comm | grep -E 'modeld|controlsd|plannerd|radard'
+
+# EXPECTED:
+# xxxx FF 54 modeld       (highest priority)
+# yyyy FF 53 controlsd    (CTRL_HIGH)
+# zzzz FF 51 plannerd     (CTRL_LOW)
+# aaaa FF 51 radard       (CTRL_LOW)
 ```
+
+### Test 5: Functional Regression Test
+```bash
+# 10-minute test drive
+# Compare metrics vs baseline:
+# - modeld latency: ≤50ms (no regression)
+# - controlsd latency: ≤10ms (no regression)
+# - No frame drops
+# - No control lag
+```
+
+---
+
+## Risk Assessment
+
+### Core 4 Saturation Risk (HIGH)
+
+**Load Breakdown:**
+- controlsd: ~25% CPU
+- plannerd: ~15% CPU
+- radard: ~10% CPU
+- modeld coordination: ~40% CPU
+- **TOTAL: ~90%** ⚠️
+
+**Mitigation:**
+- RT priorities ensure critical processes preempt others
+- Priority 54 (modeld) > 53 (controlsd) > 51 (plannerd/radard)
+- 10% margin for bursts
+
+**Rollback Triggers:**
+- Core 4 sustained >95% for >30 seconds
+- controlsd latency >15ms (10ms + 50% margin)
+- modeld frame drops >5%
 
 ---
 
 ## Rollback Plan
 
-If issues arise:
-
 ```bash
-# Immediate rollback
-git stash  # Save work-in-progress
-git checkout main  # Return to previous working state
-systemctl restart nagaspilot  # Restart with old code
+# Immediate rollback if issues occur
+git stash  # Save changes if needed
+git checkout C3L  # Return to main branch
+systemctl restart nagaspilot
 ```
 
-**Rollback Triggers:**
-- NPU Core 0 overload (>98% sustained)
-- CPU Core 0 overload (>95% sustained)
-- controlsd latency spike (>15ms)
-- modeld frame drops (>5% missed frames)
+**When to Rollback:**
+1. Core 4 overload (>95% sustained)
+2. Control latency spike (>15ms)
+3. NPU inference failures
+4. System instability (crashes, hangs)
 
 ---
 
 ## Success Criteria
 
-- ✅ NPU Core 0 isolated: cores 1 & 2 show 0% load
-- ✅ CPU Core 0 affinity confirmed: all legacy processes pinned
-- ✅ RT priority active: controlsd has SCHED_FIFO 53
-- ✅ No performance regression: same latency as baseline
-- ✅ System stability: 30+ minute drive with no crashes
-
----
-
-## Risks & Mitigation
-
-| Risk | Likelihood | Impact | Mitigation |
-|------|------------|--------|------------|
-| NPU Core 0 overload | Low | High | Core 0 currently at 90%, has 10% margin |
-| CPU Core 0 overload | Low | High | Core 0 currently at 70%, has 30% margin |
-| RT priority conflicts | Low | Medium | Priority 53 matches existing design |
-| Unexpected latency | Low | High | Comprehensive latency monitoring during test |
-
----
-
-## Future Phases
-
-**Phase 1 (This Plan):** Isolate legacy to Core 0
-**Phase 2:** Add camera pipeline to Core 1 (stereod + sided)
-**Phase 3:** Add fusion system to Core 2 (fusiond)
-**Phase 4:** Add GUI + navigation to Core 3 (pyqt5_ui + mapbox)
+✅ NPU Core 0 isolated (cores 1-2 at 0%)
+✅ All 4 legacy processes on Core 4
+✅ Cores 5-7 completely free (<5% load)
+✅ Core 4 load 85-90% (acceptable range)
+✅ No functional regression (latency, stability)
+✅ 30-minute stable test drive
 
 ---
 
 ## Files Modified
 
-1. `/home/vcar/nagaspilot/selfdrive/modeld/modeld.py` (lines 107-108)
-2. `/home/vcar/nagaspilot/selfdrive/controls/controlsd.py` (add to `__init__`)
-3. `/home/vcar/nagaspilot/selfdrive/controls/plannerd.py` (add to `main()`)
-4. `/home/vcar/nagaspilot/selfdrive/controls/radard.py` (add to `main()`)
+| File | Line(s) | Change |
+|------|---------|--------|
+| `selfdrive/modeld/modeld.py` | 107-108 | `use_npu_cores="all"` → `"0"` |
+| `selfdrive/modeld/modeld.py` | 204 | `config_realtime_process(7, 54)` → `(4, 54)` |
+| `selfdrive/controls/plannerd.py` | 12 | `config_realtime_process(5, ...)` → `(4, ...)` |
+| `selfdrive/controls/radard.py` | 256 | `config_realtime_process(5, ...)` → `(4, ...)` |
+| `selfdrive/controls/controlsd.py` | 232 | **NO CHANGE** (already Core 4) |
 
-**Total Lines Changed:** ~12 lines across 4 files
+**Total:** 5 line changes across 3 files
 
 ---
 
-## References
+## Next Steps After Phase 1
 
-- NPU Core Pinning API: `/home/vcar/nagaspilot/selfdrive/modeld/runners/rknn_runner.py:76-95`
-- CPU Core Affinity API: `/home/vcar/nagaspilot/common/realtime.py:31-41`
-- RKNN Core Masks: `/home/vcar/lubancat/.../rknn_api.h:202-211`
-- Existing Priority Levels: `/home/vcar/nagaspilot/common/realtime.py:20-28`
+**Phase 2:** Implement camera pipeline (stereod + sided) on Core 5
+**Phase 3:** Implement fusion system (fusiond) on Core 6
+**Phase 4:** Implement PyQt5 UI + navigation on Core 7
 
 ---
 
 **Document Status:** ✅ Ready for Implementation
-**Next Action:** Create git branch and begin Step 1
+**Risk Accepted:** Core 4 at 90% load for clean separation
+**Next Action:** Execute implementation checklist
