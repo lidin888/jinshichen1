@@ -36,6 +36,7 @@ class Controls:
     self.CI = interfaces[self.CP.carFingerprint](self.CP)
 
     self.sm = messaging.SubMaster(['liveParameters', 'liveTorqueParameters', 'modelV2', 'selfdriveState',
+                                   'enhancedTrajectory',
                                    'liveCalibration', 'livePose', 'longitudinalPlan', 'carState', 'carOutput',
                                    'driverMonitoringState', 'onroadEvents', 'driverAssistance'], poll='selfdriveState')
     self.pm = messaging.PubMaster(['carControl', 'controlsState', 'dpControlsState'])
@@ -43,6 +44,11 @@ class Controls:
     self.steer_limited_by_controls = False
     self.curvature = 0.0
     self.desired_curvature = 0.0
+
+    # Enhanced trajectory integration state
+    self.curvature_adj_filtered = 0.0
+    self.enhanced_trajectory_timeout = 0
+    self.MAX_ENHANCED_TIMEOUT = 5  # frames (~100ms at 50Hz)
 
     self.pose_calibrator = PoseCalibrator()
     self.calibrated_pose: Pose | None = None
@@ -120,7 +126,9 @@ class Controls:
 
     # Steering PID loop and lateral MPC
     # Reset desired curvature to current to avoid violating the limits on engage
-    new_desired_curvature = model_v2.action.desiredCurvature if CC.latActive else self.curvature
+    base_curvature = model_v2.action.desiredCurvature
+    adjusted_curvature = self._apply_enhanced_trajectory(base_curvature, CC.latActive)
+    new_desired_curvature = adjusted_curvature if CC.latActive else self.curvature
     self.desired_curvature, curvature_limited = clip_curvature(CS.vEgo, self.desired_curvature, new_desired_curvature, lp.roll)
 
     actuators.curvature = self.desired_curvature
@@ -140,6 +148,74 @@ class Controls:
         setattr(actuators, p, 0.0)
 
     return CC, lac_log
+
+  def _apply_enhanced_trajectory(self, base_curvature: float, lat_active: bool) -> float:
+    """
+    Apply multi-object collision avoidance adjustments to base curvature.
+
+    Integrates enhancedTrajectory from stard.py with full fallback to modelV2.
+    Falls back if: not available, stale, or no objects detected.
+
+    Args:
+      base_curvature: Desired curvature from modelV2.action.desiredCurvature
+      lat_active: Whether lateral control is active
+
+    Returns:
+      Adjusted curvature with collision avoidance, or base_curvature on fallback
+    """
+    # Fallback 1: Lateral control not active
+    if not lat_active:
+      self.curvature_adj_filtered = 0.0  # Reset filter
+      return base_curvature
+
+    # Fallback 2: enhancedTrajectory not available
+    if not self.sm.updated['enhancedTrajectory']:
+      self.enhanced_trajectory_timeout += 1
+      # After timeout, reset filter gradually
+      if self.enhanced_trajectory_timeout > self.MAX_ENHANCED_TIMEOUT:
+        self.curvature_adj_filtered *= 0.9  # Fade out over ~10 frames
+      return base_curvature
+
+    # Reset timeout on successful update
+    self.enhanced_trajectory_timeout = 0
+    enhanced = self.sm['enhancedTrajectory']
+
+    # Fallback 3: No objects detected
+    if enhanced.numObjectsConsidered == 0:
+      # Gradually fade out adjustment
+      self.curvature_adj_filtered *= 0.8
+      return base_curvature + self.curvature_adj_filtered
+
+    # Fallback 4: No lateral adjustments available
+    if not enhanced.lateralAdjustment or len(enhanced.lateralAdjustment) == 0:
+      self.curvature_adj_filtered *= 0.8
+      return base_curvature + self.curvature_adj_filtered
+
+    # Get lateral adjustment at current position (first point in trajectory)
+    lat_adj = enhanced.lateralAdjustment[0]
+
+    # Convert lateral offset (meters) to curvature change (rad/m)
+    # Using geometric approximation: κ_adj ≈ 2 * y_offset / lookahead²
+    LOOKAHEAD = 50.0  # meters (typical MPC horizon)
+    MAX_CURVATURE_ADJ = 0.01  # rad/m (safety limit, ~1.0m lateral at 50m)
+
+    raw_curvature_adj = 2.0 * lat_adj / (LOOKAHEAD * LOOKAHEAD)
+    raw_curvature_adj = max(min(raw_curvature_adj, MAX_CURVATURE_ADJ), -MAX_CURVATURE_ADJ)
+
+    # Apply low-pass filter for smooth transitions
+    # Prevents jerky steering from rapid object detection changes
+    FILTER_ALPHA = 0.3  # 30% new, 70% old (adjust for responsiveness vs smoothness)
+    self.curvature_adj_filtered = (
+        (1.0 - FILTER_ALPHA) * self.curvature_adj_filtered +
+        FILTER_ALPHA * raw_curvature_adj
+    )
+
+    # Log for debugging (every second at 20Hz)
+    if self.sm.frame % 20 == 0 and enhanced.numObjectsConsidered > 0:
+      cloudlog.info(f"Enhanced trajectory: objects={enhanced.numObjectsConsidered}, "
+                    f"lat_adj={lat_adj:.3f}m, curv_adj={self.curvature_adj_filtered:.5f}rad/m")
+
+    return base_curvature + self.curvature_adj_filtered
 
   def publish(self, CC, lac_log):
     CS = self.sm['carState']

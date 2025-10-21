@@ -190,10 +190,13 @@ class LongitudinalPlanner:
     if force_slow_decel:
       v_cruise = 0.0
 
+    # Apply enhanced trajectory speed adjustment for multi-object collision avoidance
+    v_cruise_adjusted = self._apply_enhanced_speed_adjustment(v_cruise, v_ego, sm)
+
     self.aem.set_personality(v_ego, sm['selfdriveState'].personality)
     self.mpc.set_weights(prev_accel_constraint, personality=self.aem.personality)
     self.mpc.set_cur_state(self.v_desired_filter.x, self.a_desired)
-    self.mpc.update(sm['radarState'], v_cruise, x, v, a, j, personality=self.aem.personality)
+    self.mpc.update(sm['radarState'], v_cruise_adjusted, x, v, a, j, personality=self.aem.personality)
 
     self.v_desired_trajectory = np.interp(CONTROL_N_T_IDX, T_IDXS_MPC, self.mpc.v_solution)
     self.a_desired_trajectory = np.interp(CONTROL_N_T_IDX, T_IDXS_MPC, self.mpc.a_solution)
@@ -232,6 +235,59 @@ class LongitudinalPlanner:
       accel_clip[idx] = np.clip(accel_clip[idx], self.prev_accel_clip[idx] - 0.05, self.prev_accel_clip[idx] + 0.05)
     self.output_a_target = np.clip(output_a_target, accel_clip[0], accel_clip[1])
     self.prev_accel_clip = accel_clip
+
+  def _apply_enhanced_speed_adjustment(self, v_cruise: float, v_ego: float, sm) -> float:
+    """
+    Apply speed reduction for multi-object collision avoidance.
+
+    Reduces target cruise speed when enhancedTrajectory detects imminent collisions.
+    Falls back to original v_cruise if not available or no objects detected.
+
+    Args:
+      v_cruise: Target cruise speed from user setting
+      v_ego: Current vehicle speed
+      sm: SubMaster with enhancedTrajectory
+
+    Returns:
+      Adjusted cruise speed (reduced if collision detected)
+    """
+    # Fallback 1: enhancedTrajectory not available
+    if not sm.updated.get('enhancedTrajectory', False):
+      return v_cruise
+
+    enhanced = sm.get('enhancedTrajectory', None)
+    if enhanced is None:
+      return v_cruise
+
+    # Fallback 2: No objects detected
+    if enhanced.numObjectsConsidered == 0:
+      return v_cruise
+
+    # Fallback 3: No speed adjustments available
+    if not enhanced.speedAdjustment or len(enhanced.speedAdjustment) == 0:
+      return v_cruise
+
+    # Get speed adjustment at current position (first point)
+    speed_adj = enhanced.speedAdjustment[0]
+
+    # Safety: Only apply if slowing down (never speed up above user setting)
+    if speed_adj >= 0:
+      return v_cruise
+
+    # Limit maximum speed reduction for safety
+    MAX_SPEED_REDUCTION = 3.0  # m/s (~10 km/h)
+    speed_adj = max(speed_adj, -MAX_SPEED_REDUCTION)
+
+    # Apply adjustment
+    v_cruise_adjusted = max(v_cruise + speed_adj, 0.0)
+
+    # Log significant adjustments (every second at 20Hz)
+    if abs(speed_adj) > 0.5 and sm.frame % 20 == 0:
+      cloudlog.info(f"Enhanced speed adjustment: objects={enhanced.numObjectsConsidered}, "
+                    f"reduction={-speed_adj:.1f}m/s, "
+                    f"v_cruise={v_cruise:.1f}→{v_cruise_adjusted:.1f}m/s")
+
+    return v_cruise_adjusted
 
   def publish(self, sm, pm):
     plan_send = messaging.new_message('longitudinalPlan')

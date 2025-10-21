@@ -771,6 +771,121 @@ struct RadarState @0x9a185389d6fdd05f {
   radarErrorsDEPRECATED @12 :List(Car.RadarData.ErrorDEPRECATED);
 }
 
+# ******* multi-camera object tracking @ 20hz *******
+
+struct CameraObject @0xf3d1e4a9b2c5d6e7 {
+  trackId @0 :UInt64;
+  dRel @1 :Float32;
+  yRel @2 :Float32;
+  vRel @3 :Float32;
+  prob @4 :Float32;
+  x @5 :List(Float32);
+  y @6 :List(Float32);
+  v @7 :List(Float32);
+  xStd @8 :Float32;
+  yStd @9 :Float32;
+  vStd @10 :Float32;
+}
+
+struct StereoCameraObjects @0xa1b2c3d4e5f67890 {
+  objects @0 :List(CameraObject);
+}
+
+struct LeftCameraObjects @0xb2c3d4e5f6789012 {
+  objects @0 :List(CameraObject);
+  viewDirection @1 :ViewDirection;
+
+  enum ViewDirection {
+    forward @0;
+    rearward @1;
+  }
+}
+
+struct RightCameraObjects @0xc3d4e5f678901234 {
+  objects @0 :List(CameraObject);
+  viewDirection @1 :ViewDirection;
+
+  enum ViewDirection {
+    forward @0;
+    rearward @1;
+  }
+}
+
+struct FrontCameraObjects @0xd4e5f67890123456 {
+  objects @0 :List(CameraObject);
+}
+
+struct FusedObjects @0xe5f678901234567a {
+  mdMonoTime @0 :UInt64;
+  carStateMonoTime @1 :UInt64;
+  objects @2 :List(FusedObject);
+
+  struct FusedObject {
+    trackId @0 :UInt64;
+    dRel @1 :Float32;
+    yRel @2 :Float32;
+    vRel @3 :Float32;
+    vLead @4 :Float32;
+    vLeadK @5 :Float32;
+    aLeadK @6 :Float32;
+    status @7 :Bool;
+    measured @8 :Bool;
+    cameraSources @9 :List(Text);
+    viewDirection @10 :Text;
+    extrapolated @11 :Bool;
+    aRel @12 :Float32;
+    prob @13 :Float32;
+    stationary @14 :Bool;
+    oncoming @15 :Bool;
+  }
+}
+
+# Tracked objects with predicted trajectories
+struct TrackedObjects @0xa1b2c3d4e5f67891 {
+  mdMonoTime @0 :UInt64;
+  carStateMonoTime @1 :UInt64;
+  objects @2 :List(TrackedObject);
+
+  struct TrackedObject {
+    trackId @0 :UInt64;
+    prob @1 :Float32;
+    dRel @2 :Float32;
+    yRel @3 :Float32;
+    vRel @4 :Float32;
+
+    # Predicted trajectory over time [0, 0.5, 1, 2, 3, 4, 5]s
+    t @5 :List(Float32);
+    x @6 :List(Float32);
+    y @7 :List(Float32);
+    v @8 :List(Float32);
+    a @9 :List(Float32);
+    xStd @10 :List(Float32);
+    yStd @11 :List(Float32);
+    vStd @12 :List(Float32);
+    aStd @13 :List(Float32);
+
+    cameraSources @14 :List(Text);
+    measured @15 :Bool;
+    aRel @16 :Float32;
+    stationary @17 :Bool;
+    oncoming @18 :Bool;
+  }
+}
+
+# Enhanced trajectory considering all tracked objects
+struct EnhancedTrajectory @0xb2c3d4e5f6789013 {
+  t @0 :List(Float32);
+  x @1 :List(Float32);
+  y @2 :List(Float32);
+  z @3 :List(Float32);
+  v @4 :List(Float32);
+  orientation @5 :List(Float32);
+
+  lateralAdjustment @6 :List(Float32);
+  speedAdjustment @7 :List(Float32);
+  numObjectsConsidered @8 :UInt32;
+}
+
 struct LiveCalibrationData {
   calStatus @11 :Status;
   calCycle @2 :Int32;
@@ -2529,6 +2644,13 @@ struct Event {
     peripheralState @80 :PeripheralState;
     radarState @13 :RadarState;
     liveTracks @131 :Car.RadarData;
+    stereoCameraObjects @147 :StereoCameraObjects;
+    leftCameraObjects @148 :LeftCameraObjects;
+    rightCameraObjects @149 :RightCameraObjects;
+    frontCameraObjects @150 :FrontCameraObjects;
+    fusedObjects @151 :FusedObjects;
+    trackedObjects @154 :TrackedObjects;
+    enhancedTrajectory @155 :EnhancedTrajectory;
     sendcan @17 :List(CanData);
     liveCalibration @19 :LiveCalibrationData;
     carState @22 :Car.CarState;
