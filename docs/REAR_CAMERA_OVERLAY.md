@@ -59,7 +59,11 @@ rearRightCameraState @151: FrameData;
 
 ### 3. USB Camera Capture Daemon
 
-**File**: `selfdrive/camerad/rearcamerad.py`
+**NOTE:** The USB blind-spot pipeline is now handled by `selfdrive.controls.leftd`
+and `selfdrive.controls.rightd` (the previous `rearcamerad` capture daemon has
+been folded into those processes).
+
+**File**: `selfdrive/controls/leftd.py`
 
 **Purpose**: Captures USB AHD cameras and publishes to VisionIPC
 
@@ -99,7 +103,8 @@ class RearCameraOverlay(CameraView):
     def __init__(self, side: str):
         stream_type = (VISION_STREAM_REAR_LEFT if side == "left"
                        else VISION_STREAM_REAR_RIGHT)
-        super().__init__("rearcamerad", stream_type)
+        proc_name = "leftd" if side == "left" else "rightd"
+        super().__init__(proc_name, stream_type)
         self.visible = False
 ```
 
@@ -144,10 +149,10 @@ right_blinker = ui_state.sm['carState'].rightBlinker
 
 **File**: `system/manager/process_config.py`
 
-Registered rear camera daemon:
+Registered blind-spot daemons:
 ```python
-PythonProcess("rearcamerad", "selfdrive.camerad.rearcamerad",
-              only_onroad, enabled=RK3588_CAMERAS),
+PythonProcess("leftd", "selfdrive.controls.leftd", only_onroad),
+PythonProcess("rightd", "selfdrive.controls.rightd", only_onroad),
 ```
 
 **Lifecycle**: Starts when driving, stops when parked
@@ -169,7 +174,7 @@ PythonProcess("rearcamerad", "selfdrive.camerad.rearcamerad",
 
 ```
 ┌──────────────┐    V4L2      ┌────────────────┐
-│ USB Camera   │────YUYV────▶ │  rearcamerad   │
+│ USB Camera   │────MJPEG───▶ │   leftd/rightd │
 │ /dev/video2  │   1280x720   │  (capture)     │
 └──────────────┘              └────────┬────────┘
                                        │
@@ -212,7 +217,7 @@ gst-launch-1.0 v4l2src device=/dev/video2 ! \
 
 **Test daemon**:
 ```bash
-python3 -m selfdrive.camerad.rearcamerad
+python3 -m selfdrive.controls.leftd
 # Check logs for camera initialization
 ```
 
@@ -228,7 +233,7 @@ python3 -m selfdrive.camerad.rearcamerad
 **Performance validation**:
 ```bash
 # Monitor CPU usage
-top -p $(pgrep rearcamerad)
+top -p $(pgrep leftd)
 
 # Check frame rates
 journalctl -u comma -f | grep -i "fps\|frame"
@@ -280,7 +285,7 @@ imresize(src, dst)
 ```
 
 **Files to modify**:
-- `selfdrive/camerad/rearcamerad.py`: Add RGA resize class
+- `selfdrive/controls/leftd.py` / `…rightd.py`: Add RGA resize class
 
 ### 2. Direct YUYV → NV12 Conversion
 **Impact**: Skip BGR intermediate, reduce memory copies

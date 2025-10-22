@@ -46,20 +46,18 @@ static void update_state(UIState *s) {
     scene.light_sensor = -1;
   }
   scene.started = scene.ignition;
-  scene.alka_active = sm["dpControlsState"].getDpControlsState().getAlkaActive();
+  scene.alka_active = sm["npControlsState"].getNpControlsState().getAlkaActive();
 
-  auto params = Params();
-  scene.recording_audio = params.getBool("RecordAudio") && scene.started;
 }
 
 void ui_update_params(UIState *s) {
   auto params = Params();
   s->scene.is_metric = params.getBool("IsMetric");
   s->scene.lite = getenv("LITE");
-  s->scene.display_mode = std::atoi(params.get("dp_ui_display_mode").c_str());
-  s->scene.dp_ui_hide_hud_speed_kph = std::atoi(params.get("dp_ui_hide_hud_speed_kph").c_str());
-  s->scene.dp_ui_rainbow = params.getBool("dp_ui_rainbow");
-  s->scene.dp_ui_radar_tracks = params.getBool("dp_ui_radar_tracks");
+  s->scene.display_mode = std::atoi(params.get("np_ui_display_mode").c_str());
+  s->scene.np_ui_hide_hud_speed_kph = std::atoi(params.get("np_ui_hide_hud_speed_kph").c_str());
+  s->scene.np_ui_rainbow = params.getBool("np_ui_rainbow");
+  s->scene.np_ui_radar_tracks = params.getBool("np_ui_radar_tracks");
 }
 
 void UIState::updateStatus() {
@@ -94,7 +92,7 @@ UIState::UIState(QObject *parent) : QObject(parent) {
     "modelV2", "controlsState", "liveCalibration", "radarState", "deviceState",
     "carParams", "carState",
     "wideRoadCameraState", "managerState", "selfdriveState", "longitudinalPlan",
-    "dpControlsState",
+    "npControlsState",
     "liveTracks",
   });
   prime_state = new PrimeState(this);

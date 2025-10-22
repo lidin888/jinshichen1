@@ -30,7 +30,7 @@ rm -rf $BUILD_DIR
 mkdir -p $BUILD_DIR
 cd $BUILD_DIR
 git init
-git remote add origin https://github.com/dragonpilot-community/dev.git
+git remote add origin https://github.com/nagaspilot-community/dev.git
 git checkout --orphan $SOURCE_BRANCH
 
 # do the files copy
@@ -47,7 +47,7 @@ rm -f panda/board/obj/panda_h7.bin.signed
 VERSION=$(cat common/version.h | awk -F[\"-]  '{print $2}')
 echo "[-] committing version $VERSION T=$SECONDS"
 git add -f .
-git commit -a -m "dragonpilot v$VERSION release"
+git commit -a -m "nagaspilot v$VERSION release"
 
 # Build
 export PYTHONPATH="$BUILD_DIR"
@@ -91,20 +91,17 @@ git checkout third_party/
 # Mark as prebuilt release
 touch prebuilt
 
-# dragonpilot customized
+# nagaspilot customized
 find . -name '*.cc' -delete
 find selfdrive/ui/ -name '*.h' -delete
 find . -type d -name "tests" -exec rm -rf {} +
 find . -type d -name 'x86_64' -exec rm -rf {} +
 find . -type d -name 'Darwin' -exec rm -rf {} +
-rm -fr tinygrad_repo/docs/tinygrad_intro.pdf # 1.9M
 rm -fr cereal/gen/cpp/log.capnp.h # 2.5M
-rm -fr tinygrad_repo/extra/hip_gpu_driver/gc_10_3_0_offset.h # 1.4 M
-rm -fr tinygrad_repo/extra/accel/tpu/logs/tpu_driver.t1v-n-852cd0d5-w-0.taylor.log.INFO.20210619-062914.26926.gz # 1.3 M
 
 # Add built files to git
 git add -f .
-git commit --amend -m "dragonpilot v$VERSION"
+git commit --amend -m "nagaspilot v$VERSION"
 
 # Run tests
 #cd $BUILD_DIR

@@ -185,8 +185,8 @@ if arch == "Darwin":
 
 env.CompilationDatabase('compile_commands.json')
 
-# Setup cache dir
-cache_dir = '/data/scons_cache'
+# Setup cache dir (default to local folder unless overridden)
+cache_dir = os.environ.get('SCONS_CACHE_DIR', os.path.join(os.getcwd(), '.scons_cache'))
 CacheDir(cache_dir)
 Clean(["."], cache_dir)
 
@@ -231,8 +231,12 @@ if arch == "Darwin":
   qt_env["FRAMEWORKS"] += [f"Qt{m}" for m in qt_modules] + ["OpenGL"]
   qt_env.AppendENVPath('PATH', os.path.join(qt_env['QTDIR'], "bin"))
 else:
-  qt_install_prefix = subprocess.check_output(['qmake', '-query', 'QT_INSTALL_PREFIX'], encoding='utf8').strip()
-  qt_install_headers = subprocess.check_output(['qmake', '-query', 'QT_INSTALL_HEADERS'], encoding='utf8').strip()
+  try:
+    qt_install_prefix = subprocess.check_output(['qmake', '-query', 'QT_INSTALL_PREFIX'], encoding='utf8').strip()
+    qt_install_headers = subprocess.check_output(['qmake', '-query', 'QT_INSTALL_HEADERS'], encoding='utf8').strip()
+  except (FileNotFoundError, subprocess.CalledProcessError):
+    qt_install_prefix = Dir(f"#third_party/qt5/{arch}/").abspath
+    qt_install_headers = os.path.join(qt_install_prefix, "include")
 
   qt_env['QTDIR'] = qt_install_prefix
   qt_dirs = [
@@ -240,8 +244,9 @@ else:
   ]
 
   qt_gui_path = os.path.join(qt_install_headers, "QtGui")
-  qt_gui_dirs = [d for d in os.listdir(qt_gui_path) if os.path.isdir(os.path.join(qt_gui_path, d))]
-  qt_dirs += [f"{qt_install_headers}/QtGui/{qt_gui_dirs[0]}/QtGui", ] if qt_gui_dirs else []
+  qt_gui_dirs = [d for d in os.listdir(qt_gui_path) if os.path.isdir(os.path.join(qt_gui_path, d))] if os.path.isdir(qt_gui_path) else []
+  if qt_gui_dirs:
+    qt_dirs += [os.path.join(qt_install_headers, "QtGui", qt_gui_dirs[0], "QtGui")]
   qt_dirs += [f"{qt_install_headers}/Qt{m}" for m in qt_modules]
 
   qt_libs = [f"Qt5{m}" for m in qt_modules]

@@ -22,9 +22,7 @@
     "rednose/": true,
     "rednose_repo/": true,
     "openpilot/": true,
-    "teleoprtc_repo/": true,
-    "tinygrad/": true,
-    "tinygrad_repo/": true
+    "teleoprtc_repo/": true
   },
   "files.exclude": {
     "**/.git": true,

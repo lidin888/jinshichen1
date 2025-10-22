@@ -71,7 +71,9 @@ Hardware (RGA): <2% CPU per stream
 Savings: 5-6% CPU per camera stream
 ```
 
-**Reference:** See `selfdrive/camerad/rearcamerad.py` for working implementation.
+**Reference:** USB rear cameras are now managed by
+`selfdrive.controls.leftd` / `…rightd` (the former `rearcamerad` capture
+process was merged into those daemons).
 
 ---
 

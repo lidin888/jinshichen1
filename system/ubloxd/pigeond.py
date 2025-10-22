@@ -15,7 +15,8 @@ from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
 from openpilot.system.hardware import HARDWARE
 
-UBLOX_TTY_DEFAULTS = os.getenv("UBLOX_TTYS", "/dev/ttyHS0,/dev/ttyS4,/dev/ttyS6").split(',')
+# Default to the RK3588 UART7 GNSS path and fall back to the legacy ports if needed.
+UBLOX_TTY_DEFAULTS = os.getenv("UBLOX_TTYS", "/dev/ttyS7,/dev/ttyS4,/dev/ttyS6,/dev/ttyHS0").split(',')
 
 UBLOX_ACK = b"\xb5\x62\x05\x01\x02\x00"
 UBLOX_NACK = b"\xb5\x62\x05\x00\x02\x00"

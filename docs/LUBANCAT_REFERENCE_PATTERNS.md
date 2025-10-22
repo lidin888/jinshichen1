@@ -31,7 +31,8 @@ V4l2Cam::V4l2Cam(uint videoNum) : fd(-1) {
 ```
 
 ### Pattern Applied in nagaspilot
-**File**: `selfdrive/camerad/rearcamerad.py`
+**USB blind-spot cameras:** handled by `selfdrive.controls.leftd` / `…rightd`
+(formerly `selfdrive/camerad/rearcamerad.py`).
 
 ```python
 class USBCamera:
@@ -63,14 +64,13 @@ m_cmd->start("gst-launch-1.0 -v v4l2src device=/dev/video1 ! "
 ```
 
 ### Pattern Applied in nagaspilot
-**File**: `selfdrive/camerad/rearcamerad.py`
+**File**: `selfdrive/controls/leftd.py`
 
 ```python
-# Configuration matching GStreamer caps
-self.cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc('Y', 'U', 'Y', 'V'))
-self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
-self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
-self.cap.set(cv2.CAP_PROP_FPS, 15)
+cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc('M', 'J', 'P', 'G'))
+cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
+cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
+cap.set(cv2.CAP_PROP_FPS, 20)
 ```
 
 **Adaptation Notes**:
@@ -219,7 +219,7 @@ int V4l2Cam::memsetCam() {
 ```
 
 ### Current Implementation
-**File**: `selfdrive/camerad/rearcamerad.py`
+**File**: `selfdrive/controls/leftd.py`
 
 OpenCV handles buffer management internally:
 ```python
@@ -381,7 +381,7 @@ v4l2-ctl --device=/dev/video2 --list-formats-ext
 ### Monitor Performance
 ```bash
 # From RKNN demo timing pattern
-top -p $(pgrep rearcamerad) -d 1
+top -p $(pgrep leftd) -d 1
 ```
 
 ## Future RGA Integration Roadmap
@@ -406,7 +406,7 @@ imresize.restype = c_int
 
 ### Phase 3: Replace cv2.resize()
 ```python
-# In rearcamerad.py
+# In leftd.py
 if USE_RGA:
     frame_resized = rga.resize(frame_bgr, 1280, 720, 640, 360)
 else:

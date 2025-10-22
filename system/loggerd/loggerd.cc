@@ -1,5 +1,3 @@
-#include <sys/xattr.h>
-
 #include <map>
 #include <memory>
 #include <string>
@@ -194,35 +192,12 @@ int handle_encoder_msg(LoggerdState *s, Message *msg, std::string &name, struct 
   return bytes_count;
 }
 
-void handle_preserve_segment(LoggerdState *s) {
-  static int prev_segment = -1;
-  if (s->logger.segment() == prev_segment) return;
-
-  LOGW("preserving %s", s->logger.segmentPath().c_str());
-
-#ifdef __APPLE__
-  int ret = setxattr(s->logger.segmentPath().c_str(), PRESERVE_ATTR_NAME, &PRESERVE_ATTR_VALUE, 1, 0, 0);
-#else
-  int ret = setxattr(s->logger.segmentPath().c_str(), PRESERVE_ATTR_NAME, &PRESERVE_ATTR_VALUE, 1, 0);
-#endif
-  if (ret) {
-    LOGE("setxattr %s failed for %s: %s", PRESERVE_ATTR_NAME, s->logger.segmentPath().c_str(), strerror(errno));
-  }
-
-  // mark route for uploading
-  Params params;
-  std::string routes = params.get("AthenadRecentlyViewedRoutes");
-  params.put("AthenadRecentlyViewedRoutes", routes + "," + s->logger.routeName());
-
-  prev_segment = s->logger.segment();
-}
-
 void loggerd_thread() {
   // setup messaging
   typedef struct ServiceState {
     std::string name;
     int counter, freq;
-    bool encoder, preserve_segment, record_audio;
+    bool encoder;
   } ServiceState;
   std::unordered_map<SubSocket*, ServiceState> service_state;
   std::unordered_map<SubSocket*, struct RemoteEncoder> remote_encoders;
@@ -231,21 +206,14 @@ void loggerd_thread() {
   std::unique_ptr<Poller> poller(Poller::create());
 
   const bool lite = getenv("LITE");
-  const std::set<std::string> lite_skip_names = {
-    // audio logs
-    "userBookmark",
-    "soundPressure",
-    "rawAudioData",
-    "audioFeedback",
-  };
+  const std::set<std::string> lite_skip_names = {};
 
   // subscribe to all socks
   for (const auto& [_, it] : services) {
     if (lite && lite_skip_names.count(it.name)) continue;
     const bool encoder = util::ends_with(it.name, "EncodeData");
     const bool livestream_encoder = util::starts_with(it.name, "livestream");
-    const bool record_audio = (it.name == "rawAudioData") && Params().getBool("RecordAudio");
-    if (it.should_log || (encoder && !livestream_encoder) || record_audio) {
+    if (it.should_log || (encoder && !livestream_encoder)) {
       LOGD("logging %s", it.name.c_str());
 
       SubSocket * sock = SubSocket::create(ctx.get(), it.name);
@@ -256,8 +224,6 @@ void loggerd_thread() {
         .counter = 0,
         .freq = it.decimation,
         .encoder = encoder,
-        .preserve_segment = (it.name == "userBookmark") || (it.name == "audioFeedback"),
-        .record_audio = record_audio,
       };
     }
   }
@@ -268,20 +234,12 @@ void loggerd_thread() {
   Params().put("CurrentRoute", s.logger.routeName());
 
   std::map<std::string, EncoderInfo> encoder_infos_dict;
-  std::vector<RemoteEncoder*> encoders_with_audio;
   for (const auto &cam : cameras_logged) {
     for (const auto &encoder_info : cam.encoder_infos) {
       const std::string &name = encoder_info.publish_name;
       if (lite && lite_skip_names.count(name)) continue;
       encoder_infos_dict[name] = encoder_info;
       s.max_waiting++;
-    }
-  }
-
-  for (auto &[sock, service] : service_state) {
-    auto it = encoder_infos_dict.find(service.name);
-    if (it != encoder_infos_dict.end() && it->second.include_audio) {
-      encoders_with_audio.push_back(&remote_encoders[sock]);
     }
   }
 
@@ -293,9 +251,6 @@ void loggerd_thread() {
       if (do_exit) break;
 
       ServiceState &service = service_state[sock];
-      if (service.preserve_segment) {
-        handle_preserve_segment(&s);
-      }
 
       // drain socket
       int count = 0;
@@ -303,20 +258,7 @@ void loggerd_thread() {
       while (!do_exit && (msg = sock->receive(true))) {
         const bool in_qlog = service.freq != -1 && (service.counter++ % service.freq == 0);
 
-        if (service.record_audio) {
-          capnp::FlatArrayMessageReader cmsg(kj::ArrayPtr<capnp::word>((capnp::word *)msg->getData(), msg->getSize() / sizeof(capnp::word)));
-          auto event = cmsg.getRoot<cereal::Event>();
-          auto audio_data = event.getRawAudioData().getData();
-          auto sample_rate = event.getRawAudioData().getSampleRate();
-          for (auto* encoder : encoders_with_audio) {
-            if (encoder && encoder->writer) {
-              encoder->writer->write_audio((uint8_t*)audio_data.begin(), audio_data.size(), event.getLogMonoTime() / 1000, sample_rate);
-              encoder->audio_initialized = true;
-            }
-          }
-        }
-
-        if (service.encoder) {
+      if (service.encoder) {
           s.last_camera_seen_tms = millis_since_boot();
           bytes_count += handle_encoder_msg(&s, msg, service.name, remote_encoders[sock], encoder_infos_dict[service.name]);
         } else {

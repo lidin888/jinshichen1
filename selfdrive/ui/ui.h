@@ -59,14 +59,14 @@ typedef struct UIScene {
   cereal::LongitudinalPersonality personality;
 
   float light_sensor = -1;
-  bool started, ignition, is_metric, recording_audio;
+  bool started, ignition, is_metric;
   uint64_t started_frame;
   bool lite = false;
   bool alka_active = false;
   int display_mode = 0;
-  int dp_ui_hide_hud_speed_kph = 0;
-  bool dp_ui_rainbow = false;
-  bool dp_ui_radar_tracks = false;
+  int np_ui_hide_hud_speed_kph = 0;
+  bool np_ui_rainbow = false;
+  bool np_ui_radar_tracks = false;
 } UIScene;
 
 class UIState : public QObject {
