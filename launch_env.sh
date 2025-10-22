@@ -9,8 +9,4 @@ if [ -s /data/params/d/dp_device_model_selected ]; then
   export FINGERPRINT="$(cat /data/params/d/dp_device_model_selected)"
 fi
 
-if [ -z "$AGNOS_VERSION" ]; then
-  export AGNOS_VERSION="12.8"
-fi
-
 export STAGING_ROOT="/data/safe_staging"
