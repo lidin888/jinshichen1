@@ -22,15 +22,15 @@ namespace Path {
     if (const char *env = getenv("LOG_ROOT")) {
       return env;
     }
-    return Hardware::PC() ? Path::comma_home() + "/media/0/realdata" : "/data/media/0/realdata";
+    return "/data/media/0/realdata";
   }
 
   inline std::string params() {
-    return util::getenv("PARAMS_ROOT", Hardware::PC() ? (Path::comma_home() + "/params") : "/data/params");
+    return util::getenv("PARAMS_ROOT", "/data/params");
   }
 
   inline std::string rsa_file() {
-    return Hardware::PC() ? Path::comma_home() + "/persist/comma/id_rsa" : "/persist/comma/id_rsa";
+    return "/persist/comma/id_rsa";
   }
 
   inline std::string swaglog_ipc() {
@@ -50,5 +50,5 @@ namespace Path {
     #else
      return "/dev/shm";
     #endif
- }
+}
 }  // namespace Path
