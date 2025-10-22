@@ -186,7 +186,7 @@ python3 tools/performance/rk3588_monitor.py --duration 24h
 ### **Day 6-7: ISP Pipeline Implementation**
 
 #### **Step 6.1: RK3588 ISP Integration**
-**File**: `tools/webcam/rk3588_isp.py`
+**File**: `selfdrive/camerad/rk3588_isp.py`
 **Based on**: sunnypilot-pc ISP pipeline patterns
 
 **Core Components**:
@@ -218,7 +218,7 @@ class RK3588ISPPipeline:
 ### **Day 8-9: Enhanced Camera Processing**
 
 #### **Step 7.1: Advanced Camera Class**
-**File**: `tools/webcam/camera_rk3588.py`
+**File**: `selfdrive/camerad/camera.py`
 **Pattern**: sunnypilot-pc threading and buffer management
 
 **Enhanced Features**:
@@ -458,7 +458,7 @@ python3 system/hardware/rk3588/hardware.py --initialize
 python3 system/hardware/rk3588/optimization.py --apply-lubancat
 
 # Phase 2: sunnypilot-pc integration
-python3 tools/webcam/rk3588_isp.py --initialize
+python3 selfdrive/camerad/rk3588_isp.py --initialize
 python3 selfdrive/modeld/runners/rknn_runner.py --load-model
 
 # Phase 3: Validation

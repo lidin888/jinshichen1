@@ -31,7 +31,7 @@ V4l2Cam::V4l2Cam(uint videoNum) : fd(-1) {
 ```
 
 ### Pattern Applied in nagaspilot
-**File**: `tools/webcam/rearcamerad_rk3588.py`
+**File**: `selfdrive/camerad/rearcamerad.py`
 
 ```python
 class USBCamera:
@@ -63,7 +63,7 @@ m_cmd->start("gst-launch-1.0 -v v4l2src device=/dev/video1 ! "
 ```
 
 ### Pattern Applied in nagaspilot
-**File**: `tools/webcam/rearcamerad_rk3588.py`
+**File**: `selfdrive/camerad/rearcamerad.py`
 
 ```python
 # Configuration matching GStreamer caps
@@ -124,7 +124,7 @@ Key headers:
 - `RgaApi.h`: Legacy RGA API
 
 ### Future Application in nagaspilot
-**File**: `tools/webcam/rearcamerad_rk3588.py` (to be added)
+**File**: `selfdrive/camerad/rearcamerad.py` (to be added)
 
 ```python
 from librga import imresize, wrapbuffer_virtualaddr, RK_FORMAT_RGB_888
@@ -219,7 +219,7 @@ int V4l2Cam::memsetCam() {
 ```
 
 ### Current Implementation
-**File**: `tools/webcam/rearcamerad_rk3588.py`
+**File**: `selfdrive/camerad/rearcamerad.py`
 
 OpenCV handles buffer management internally:
 ```python
@@ -227,7 +227,7 @@ ret, frame = self.cap.read()  # Internally uses MMAP
 ```
 
 ### VisionIPC Buffer Setup
-Pattern from `tools/webcam/camerad_rk3588.py`:
+Pattern from `selfdrive/camerad/camerad.py`:
 ```python
 vipc_server.create_buffers(
     config.stream_type,
@@ -246,7 +246,7 @@ vipc_server.create_buffers(
 Video processing with threading for concurrent frame processing.
 
 ### Applied Pattern
-**File**: `tools/webcam/rearcamerad_rk3588.py`
+**File**: `selfdrive/camerad/rearcamerad.py`
 
 ```python
 def camera_thread(config: CameraConfig):
@@ -361,7 +361,7 @@ while True:
 | RGA hardware resize | cv2.resize (temp) | Future: 15% → 5% CPU |
 | YUYV format | Same YUYV 1280x720@15fps | Proven hardware compat |
 | Thread-per-camera | Python threading.Thread | Clean resource isolation |
-| Manual NV12 conversion | camera_rk3588.py helper | Reusable across daemons |
+| Manual NV12 conversion | camera.py helper | Reusable across daemons |
 
 ## Reference Commands
 
@@ -406,7 +406,7 @@ imresize.restype = c_int
 
 ### Phase 3: Replace cv2.resize()
 ```python
-# In rearcamerad_rk3588.py
+# In rearcamerad.py
 if USE_RGA:
     frame_resized = rga.resize(frame_bgr, 1280, 720, 640, 360)
 else:
@@ -441,7 +441,7 @@ else:
 
 1. **Hardware Validation First**: GStreamer test proves format works before coding
 2. **Incremental Optimization**: Start with cv2 (working), add RGA later (optimal)
-3. **Reuse Proven Patterns**: NV12 conversion from camera_rk3588.py, not reinvented
+3. **Reuse Proven Patterns**: NV12 conversion from camera.py, not reinvented
 4. **Document Hardware Quirks**: YUYV works better than MJPEG on RK3588 USB
 5. **Thread-Per-Resource**: Cleaner than async for camera isolation
 

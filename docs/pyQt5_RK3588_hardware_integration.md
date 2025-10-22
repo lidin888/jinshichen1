@@ -30,7 +30,7 @@
 
 **Purpose:** 2D image operations at 200 MP/s with <2% CPU
 
-**Location:** `/home/vcar/nagaspilot/tools/webcam/rga_resize.py`
+**Location:** `/home/vcar/nagaspilot/selfdrive/camerad/rga_resize.py`
 
 **Capabilities:**
 - **Format conversion:** RGB ↔ YUV, NV12 ↔ I420, BGR ↔ RGB
@@ -51,7 +51,7 @@ RK_FORMAT_RGBA_8888 = 0x5      # With alpha channel
 
 **Usage Pattern:**
 ```python
-from tools.webcam.rga_resize import get_rga
+from selfdrive.camerad.rga_resize import get_rga
 
 rga = get_rga()
 
@@ -71,7 +71,7 @@ Hardware (RGA): <2% CPU per stream
 Savings: 5-6% CPU per camera stream
 ```
 
-**Reference:** See `tools/webcam/rearcamerad_rk3588_fixed.py` for working implementation.
+**Reference:** See `selfdrive/camerad/rearcamerad.py` for working implementation.
 
 ---
 
@@ -278,7 +278,7 @@ class CameraWidget(QOpenGLWidget):
 
 ### 2.2 RGA Integration for Rear Cameras
 
-**File:** `/home/vcar/nagaspilot/tools/webcam/rearcamerad_rk3588.py:104`
+**File:** `/home/vcar/nagaspilot/selfdrive/camerad/rearcamerad.py:104`
 
 **Problem:** Current implementation uses software resize (7-8% CPU per camera)
 
@@ -289,7 +289,7 @@ if bgr_frame.shape[1] != target_w or bgr_frame.shape[0] != target_h:
     bgr_frame = cv2.resize(bgr_frame, (target_w, target_h))  # SOFTWARE ❌
 
 # AFTER:
-from tools.webcam.rga_resize import get_rga
+from selfdrive.camerad.rga_resize import get_rga
 
 class RearCameraCapture:
     def __init__(self):
@@ -525,7 +525,7 @@ class VisionCameraWidget(QOpenGLWidget):
 
 ```python
 # selfdrive/ui/pyqt5/utils/image_processor.py
-from tools.webcam.rga_resize import get_rga
+from selfdrive.camerad.rga_resize import get_rga
 import numpy as np
 
 class HardwareImageProcessor:
@@ -734,7 +734,7 @@ done
 
 # 5. Test RGA resize
 python3 << EOF
-from tools.webcam.rga_resize import get_rga
+from selfdrive.camerad.rga_resize import get_rga
 rga = get_rga()
 if rga.available:
     print("✅ RGA resize functional")

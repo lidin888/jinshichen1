@@ -59,7 +59,7 @@ rearRightCameraState @151: FrameData;
 
 ### 3. USB Camera Capture Daemon
 
-**File**: `tools/webcam/rearcamerad_rk3588.py`
+**File**: `selfdrive/camerad/rearcamerad.py`
 
 **Purpose**: Captures USB AHD cameras and publishes to VisionIPC
 
@@ -67,7 +67,7 @@ rearRightCameraState @151: FrameData;
 - V4L2 USB camera capture via OpenCV
 - YUYV 1280x720 @ 15fps source format
 - cv2.resize() downscaling to 640x360 overlay size
-- BGR → NV12 format conversion (reuses camera_rk3588.py patterns)
+- BGR → NV12 format conversion (reuses camera.py patterns)
 - VisionIPC publishing to REAR_LEFT/REAR_RIGHT streams
 - Dual-threaded architecture for left/right cameras
 
@@ -146,7 +146,7 @@ right_blinker = ui_state.sm['carState'].rightBlinker
 
 Registered rear camera daemon:
 ```python
-PythonProcess("rearcamerad", "tools.webcam.rearcamerad_rk3588",
+PythonProcess("rearcamerad", "selfdrive.camerad.rearcamerad",
               only_onroad, enabled=RK3588_CAMERAS),
 ```
 
@@ -212,7 +212,7 @@ gst-launch-1.0 v4l2src device=/dev/video2 ! \
 
 **Test daemon**:
 ```bash
-python3 -m tools.webcam.rearcamerad_rk3588
+python3 -m selfdrive.camerad.rearcamerad
 # Check logs for camera initialization
 ```
 
@@ -280,7 +280,7 @@ imresize(src, dst)
 ```
 
 **Files to modify**:
-- `tools/webcam/rearcamerad_rk3588.py`: Add RGA resize class
+- `selfdrive/camerad/rearcamerad.py`: Add RGA resize class
 
 ### 2. Direct YUYV → NV12 Conversion
 **Impact**: Skip BGR intermediate, reduce memory copies
@@ -383,12 +383,12 @@ cloudlog.info(f"Overlay visible: L={self.rear_camera_left.visible}")
 
 ### Existing nagaspilot Patterns
 
-**camera_rk3588.py**: CSI camera capture reference
+**camera.py**: CSI camera capture reference
 - NV12 conversion helpers
 - Frame generator pattern
 - Error handling
 
-**camerad_rk3588.py**: Camera daemon architecture
+**camerad.py**: Camera daemon architecture
 - VisionIPC server setup
 - Threading model
 - Message publishing

@@ -6,36 +6,44 @@ Optimized for RK3588 hardware with dual MIPI CSI cameras
 
 import threading
 import os
-import sys
 import time
 from collections import namedtuple
-
-# Add openpilot root to path
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../.."))
 
 from msgq.visionipc import VisionIpcServer, VisionStreamType
 from cereal import messaging
 from common.realtime import Ratekeeper
-from tools.webcam.camera_rk3588 import RK3588Camera
+from selfdrive.camerad.camera import RK3588Camera
+from openpilot.system.hardware import HARDWARE
 
 # RK3588 dual OX03C10 camera configuration
 CameraType = namedtuple("CameraType", ["msg_name", "stream_type", "device_path", "cam_id"])
 
-# RK3588 Camera Configuration - based on hardware.py specifications
-RK3588_CAMERAS = [
-    CameraType(
-        msg_name="roadCameraState",
-        stream_type=VisionStreamType.VISION_STREAM_ROAD,
-        device_path="/dev/video0",  # Primary OX03C10 sensor
-        cam_id="road_camera"
-    ),
-    CameraType(
-        msg_name="wideRoadCameraState",
-        stream_type=VisionStreamType.VISION_STREAM_WIDE_ROAD,
-        device_path="/dev/video1",  # Secondary OX03C10 sensor
-        cam_id="wide_camera"
-    ),
-]
+STREAM_MAP = {
+    "road": VisionStreamType.VISION_STREAM_ROAD,
+    "wide_road": VisionStreamType.VISION_STREAM_WIDE_ROAD,
+    "driver": VisionStreamType.VISION_STREAM_DRIVER,
+    "driver_wide": VisionStreamType.VISION_STREAM_WIDE_DRIVER,
+}
+
+
+def load_camera_configs() -> list[CameraType]:
+    configs = []
+    for cam in HARDWARE.get_camera_configs():
+        stream_name = cam.get("stream", "road")
+        stream = STREAM_MAP.get(stream_name.lower(), VisionStreamType.VISION_STREAM_ROAD)
+        configs.append(CameraType(
+            msg_name=cam.get("msg", "roadCameraState"),
+            stream_type=stream,
+            device_path=cam.get("device", "/dev/video0"),
+            cam_id=cam.get("id", "road_camera")
+        ))
+    if not configs:
+        configs.append(CameraType("roadCameraState", VisionStreamType.VISION_STREAM_ROAD, "/dev/video0", "road_camera"))
+        configs.append(CameraType("wideRoadCameraState", VisionStreamType.VISION_STREAM_WIDE_ROAD, "/dev/video1", "wide_camera"))
+    return configs
+
+
+RK3588_CAMERAS = load_camera_configs()
 
 class RK3588Camerad:
     """

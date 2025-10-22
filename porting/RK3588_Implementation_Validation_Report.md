@@ -133,8 +133,8 @@ Camera Integration (Enhanced for RK3588)
 | `system/hardware/rk3588/optimization.py` | System-level optimization | ✅ **Complete** | 100% Lubancat |
 | `selfdrive/modeld/runners/rknn_runner.py` | NPU inference engine | ✅ **Complete** | 95% Sunnypilot-pc |
 | `selfdrive/modeld/modeld.py` | Model runner integration | ✅ **Complete** | openpilot compatible |
-| `tools/webcam/camera_rk3588.py` | RK3588 camera implementation | ✅ **Complete** | Foundation ready |
-| `tools/webcam/camerad_rk3588.py` | Camera daemon | ✅ **Complete** | Threading optimized |
+| `selfdrive/camerad/camera.py` | RK3588 camera implementation | ✅ **Complete** | Foundation ready |
+| `selfdrive/camerad/camerad.py` | Camera daemon | ✅ **Complete** | Threading optimized |
 | `tools/performance/rk3588_monitor.py` | Performance monitoring | ✅ **Complete** | Real-time metrics |
 
 ---
@@ -348,13 +348,13 @@ python3 tools/performance/benchmark_rknn.py --model model.rknn
 ### **Camera Pipeline Validation**
 ```bash
 # Camera detection
-python3 tools/webcam/camera_rk3588.py --test
+python3 selfdrive/camerad/camera.py --test
 
 # Dual camera test
-python3 tools/webcam/camerad_rk3588.py --dual-test
+python3 selfdrive/camerad/camerad.py --dual-test
 
 # Full pipeline test
-python3 -c "import tools.webcam.camerad_rk3588; tools.webcam.camerad_rk3588.test_full_pipeline()"
+python3 -c "import selfdrive.camerad.camerad; selfdrive.camerad.camerad.test_full_pipeline()"
 ```
 
 ---

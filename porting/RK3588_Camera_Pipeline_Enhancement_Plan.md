@@ -42,14 +42,14 @@ Raw Sensor Data → Hardware ISP → 3A Algorithms → Color Correction → NV12
 
 **Current State**:
 ```python
-# tools/webcam/camera_rk3588.py - INCOMPLETE
+# selfdrive/camerad/camera.py - INCOMPLETE
 formats_to_try = [
     cv2.VideoWriter_fourcc('R', 'G', '1', '2'),  # Basic format attempt
 ]
 ```
 
 **Target Implementation** (based on sunnypilot-pc):
-**File to Create**: `tools/webcam/ox03c10_registers.py`
+**File to Create**: `selfdrive/camerad/ox03c10_registers.py`
 ```python
 """Complete OX03C10 sensor register configuration"""
 
@@ -164,7 +164,7 @@ class OX03C10SensorConfig:
 ### **Step 1.2: Enhanced V4L2 Camera Interface**
 **Duration**: 1 day
 
-**File to Enhance**: `tools/webcam/camera_rk3588.py`
+**File to Enhance**: `selfdrive/camerad/camera.py`
 ```python
 """Enhanced camera interface with proper sensor configuration"""
 
@@ -204,7 +204,7 @@ class RK3588Camera:
 **Duration**: 3 days
 **Priority**: CRITICAL
 
-**File to Create**: `tools/webcam/rk3588_isp.py`
+**File to Create**: `selfdrive/camerad/rk3588_isp.py`
 ```python
 """RK3588 Hardware ISP Integration"""
 import cv2
@@ -399,7 +399,7 @@ class RK3588ISPPipeline:
 
 **Enhanced Camera Class**:
 ```python
-# In tools/webcam/camera_rk3588.py
+# In selfdrive/camerad/camera.py
 
 class RK3588Camera:
     def __init__(self, cam_type_state: str, stream_type, device_path: str, cam_id: str):
@@ -445,7 +445,7 @@ class RK3588Camera:
 ### **Step 3.1: Advanced Auto Exposure (AE)**
 **Duration**: 2 days
 
-**File to Create**: `tools/webcam/algorithms/auto_exposure.py`
+**File to Create**: `selfdrive/camerad/algorithms/auto_exposure.py`
 ```python
 """Advanced Auto Exposure Algorithm for OX03C10"""
 import numpy as np
@@ -569,7 +569,7 @@ class AdvancedAutoExposure:
 ### **Step 3.2: Advanced Auto White Balance (AWB)**
 **Duration**: 2 days
 
-**File to Create**: `tools/webcam/algorithms/auto_white_balance.py`
+**File to Create**: `selfdrive/camerad/algorithms/auto_white_balance.py`
 ```python
 """Advanced Auto White Balance for OX03C10"""
 import numpy as np

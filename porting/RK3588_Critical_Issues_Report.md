@@ -24,7 +24,7 @@
 - **Technical Details**:
   - Previous: `spectra.cc`, `camera_qcom2.cc` (Qualcomm ISP)
   - Solution: Python V4L2 interface for RK3588 CSI cameras
-  - Implementation: `camera_rk3588.py` + conditional camera subsystem
+  - Implementation: `camera.py` + conditional camera subsystem
 - **Resolution**: Created dedicated Python V4L2 implementation based on proven webcam approach
 - **Status**: ✅ Complete rewrite implemented
 
@@ -35,7 +35,7 @@
   - Direct access to `/dev/video0`, `/dev/video1`
   - OX03C10 sensor configuration and optimization
   - Manual NV12 conversion with PyAV fallback
-- **Files Created**: `tools/webcam/camera_rk3588.py`, `tools/webcam/camerad_rk3588.py`
+- **Files Created**: `selfdrive/camerad/camera.py`, `selfdrive/camerad/camerad.py`
 - **Status**: ✅ Comprehensive implementation complete
 
 ### **Issue #4: Build System Architecture** ✅ RESOLVED
@@ -59,12 +59,12 @@
    RK3588_CAMERAS = RK3588 and not os.getenv("DISABLE_RK3588_CAMERAS")
 
    # Process selection:
-   PythonProcess("rk3588_camerad", ..., enabled=RK3588_CAMERAS)  # RK3588
+   PythonProcess("camerad", ..., enabled=RK3588_CAMERAS)  # RK3588
    NativeProcess("camerad", ..., enabled=not WEBCAM and not RK3588_CAMERAS)  # TICI
    ```
 
 2. **V4L2 Camera Interface** ✅
-   - Created `camera_rk3588.py` - Python V4L2 implementation
+   - Created `camera.py` - Python V4L2 implementation
    - Implemented OpenCV V4L2 capture pipeline
    - OX03C10-specific configuration and optimization
    - Manual NV12 conversion with robust fallback
@@ -125,7 +125,7 @@
 ## ✅ IMPLEMENTED SOLUTION
 
 ### **Selected Approach: Enhanced Webcam Method** ✅ COMPLETE
-- ✅ Leveraged proven `tools/webcam/` patterns for RK3588
+- ✅ Leveraged proven `selfdrive/camerad/` patterns for RK3588
 - ✅ Python-based V4L2 implementation via OpenCV
 - ✅ OX03C10-specific optimizations and configuration
 - ✅ **Timeline**: Completed in 2 days (vs estimated 1-2 weeks)

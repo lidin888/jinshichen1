@@ -10,6 +10,8 @@
 **Integration**: Full openpilot pipeline compatibility
 **Testing**: Validated on development system, ready for hardware
 
+> **Note:** Legacy TICI comparisons in this document are retained purely for historical context. The active code path now targets RK3588-only deployments.
+
 ---
 
 ## 📋 IMPLEMENTATION SUMMARY
@@ -32,9 +34,9 @@ A complete RK3588 camera subsystem that:
 
 ### **Core Implementation Files**
 ```
-tools/webcam/
-├── camera_rk3588.py      # V4L2 camera interface for OX03C10
-└── camerad_rk3588.py     # Camera daemon for dual cameras
+selfdrive/camerad/
+├── camera.py      # V4L2 camera interface for OX03C10
+└── camerad.py     # Camera daemon for dual cameras
 
 system/manager/
 └── process_config.py     # Conditional camera subsystem selection
@@ -105,7 +107,7 @@ RK3588_CAMERAS = RK3588 and not os.getenv("DISABLE_RK3588_CAMERAS")
 # Process selection:
 NativeProcess("camerad", ..., enabled=not WEBCAM and not RK3588_CAMERAS)     # TICI
 PythonProcess("webcamerad", ..., enabled=WEBCAM and not RK3588_CAMERAS)     # USB
-PythonProcess("rk3588_camerad", ..., enabled=RK3588_CAMERAS)                # RK3588
+PythonProcess("camerad", ..., enabled=RK3588_CAMERAS)                # RK3588
 ```
 
 ### **Hardware Detection Logic**
@@ -165,7 +167,7 @@ RK3588 = _is_rk3588()
    python3 system/manager/manager.py
 
    # Manual launch (testing)
-   python3 tools/webcam/camerad_rk3588.py
+   python3 selfdrive/camerad/camerad.py
    ```
 
 3. **Verification**

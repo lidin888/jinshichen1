@@ -226,7 +226,7 @@ echo 1000000000 > /sys/class/devfreq/fdab0000.npu/userspace/set_freq           #
 
 **Current Implementation**:
 ```python
-# tools/webcam/camera_rk3588.py - Line 120
+# selfdrive/camerad/camera.py - Line 120
 self.cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)  # Single buffer only
 ```
 
@@ -256,8 +256,8 @@ class FrameBuffer {
 ### **File Analysis Results**
 | File | Status | Assessment |
 |------|--------|------------|
-| `tools/webcam/camera_rk3588.py` | ⚠️ Basic | Needs ISP pipeline |
-| `tools/webcam/camerad_rk3588.py` | ✅ Good | Threading model solid |
+| `selfdrive/camerad/camera.py` | ⚠️ Basic | Needs ISP pipeline |
+| `selfdrive/camerad/camerad.py` | ✅ Good | Threading model solid |
 | `system/hardware/rk3588/hardware.py` | ⚠️ Minimal | Needs optimization |
 | `common/transformations/camera.py` | ✅ Correct | Parameters match TICI |
 | `system/manager/process_config.py` | ✅ Good | Clean platform selection |
@@ -359,7 +359,7 @@ Expected Performance Gap: 5-10x slower than optimized implementation
 ## 🔍 **SPECIFIC FILE RECOMMENDATIONS**
 
 ### **Files Needing Critical Updates**
-1. **`tools/webcam/camera_rk3588.py`**:
+1. **`selfdrive/camerad/camera.py`**:
    - Add ISP pipeline integration
    - Port OX03C10 register configuration
    - Implement 3A algorithms
@@ -371,7 +371,7 @@ Expected Performance Gap: 5-10x slower than optimized implementation
 
 3. **New Files to Create**:
    - `selfdrive/modeld/runners/rknn_runner.py` - NPU integration
-   - `tools/webcam/rk3588_isp.py` - ISP pipeline
+   - `selfdrive/camerad/rk3588_isp.py` - ISP pipeline
    - `system/hardware/rk3588/optimization.py` - Performance tuning
 
 ---

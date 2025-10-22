@@ -165,14 +165,14 @@ class RGAResize:
         resized_bgr = self.resize(src_bgr, dst_width, dst_height)
 
         # Convert to NV12 (can be RGA-accelerated in future)
-        # For now use proven pattern from camera_rk3588.py
+        # For now use proven pattern from camera.py
         return self._bgr_to_nv12_manual(resized_bgr)
 
     @staticmethod
     def _bgr_to_nv12_manual(bgr_frame: np.ndarray) -> bytes:
         """
         Manual BGR to NV12 conversion
-        Reuses proven pattern from camera_rk3588.py:153-188
+        Reuses proven pattern from camera.py:153-188
         """
         import cv2
 

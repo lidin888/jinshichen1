@@ -23,7 +23,7 @@ Conditional Camera Subsystem
 ┌─────────────────┬─────────────────┬─────────────────┐
 │   RK3588 CSI    │  Standard TICI  │   USB Webcam    │
 │                 │                 │                 │
-│ rk3588_camerad  │    camerad      │   webcamerad    │
+│ camerad  │    camerad      │   webcamerad    │
 │ (Python V4L2)   │ (C++ Spectra)   │ (Python USB)    │
 │                 │                 │                 │
 │ /dev/video0     │ Qualcomm ISP    │ USB devices     │
@@ -40,8 +40,8 @@ Conditional Camera Subsystem
 ## 📁 FILES CREATED/MODIFIED
 
 ### **Core Implementation**
-- **`tools/webcam/camera_rk3588.py`** - RK3588 V4L2 camera interface
-- **`tools/webcam/camerad_rk3588.py`** - RK3588 camera daemon
+- **`selfdrive/camerad/camera.py`** - RK3588 V4L2 camera interface
+- **`selfdrive/camerad/camerad.py`** - RK3588 camera daemon
 - **`system/manager/process_config.py`** - Conditional camera selection
 - **`common/transformations/camera.py`** - OX03C10 camera configuration
 
@@ -123,7 +123,7 @@ python3 -c "
 import sys
 sys.path.append('.')
 try:
-    from tools.webcam.camera_rk3588 import RK3588Camera
+    from selfdrive.camerad.camera import RK3588Camera
     print('✅ Camera import successful')
 except Exception as e:
     print(f'❌ Error: {e}')
@@ -143,15 +143,15 @@ python3 test_rk3588_integration.py
 ```bash
 # Method 1: Direct launch (testing)
 cd /home/exo/nagaspilot
-python3 tools/webcam/camerad_rk3588.py
+python3 selfdrive/camerad/camerad.py
 
 # Method 2: Via openpilot manager (production)
 python3 system/manager/manager.py
-# The system will automatically select rk3588_camerad on RK3588 hardware
+# The system will automatically select camerad on RK3588 hardware
 
 # Method 3: Manual verification
 export DEBUG_FRAMES=1
-python3 tools/webcam/camerad_rk3588.py
+python3 selfdrive/camerad/camerad.py
 ```
 
 ---
@@ -267,7 +267,7 @@ RK3588_CAMERAS = RK3588 and not os.getenv("DISABLE_RK3588_CAMERAS")
 # Process selection:
 NativeProcess("camerad", ...)      # TICI/Qualcomm
 PythonProcess("webcamerad", ...)   # USB cameras
-PythonProcess("rk3588_camerad", ...)  # RK3588 CSI cameras
+PythonProcess("camerad", ...)  # RK3588 CSI cameras
 ```
 
 ### **Vision Pipeline Compatibility**

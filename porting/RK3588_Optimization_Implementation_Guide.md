@@ -473,7 +473,7 @@ class RK3588SystemOptimizer:
 **Duration**: 3-4 days | **Priority**: HIGH
 
 ### **Step 2.1: Enhanced Camera Class with sunnypilot-pc Patterns**
-**File to Enhance**: `tools/webcam/camera_rk3588.py`
+**File to Enhance**: `selfdrive/camerad/camera.py`
 
 ```python
 """Enhanced RK3588 Camera with sunnypilot-pc flow patterns"""
