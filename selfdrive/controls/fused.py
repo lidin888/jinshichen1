@@ -1,5 +1,11 @@
 #!/usr/bin/env python3
-"""Multi-camera object fusion - minimal implementation reusing radard."""
+"""
+Multi-camera object fusion - minimal implementation reusing radard.
+
+CRITICAL FIXES:
+- Issue #2: Track persistence with 0.5s grace period
+"""
+import time
 import math
 from collections import defaultdict, deque
 
@@ -10,6 +16,7 @@ from openpilot.common.realtime import DT_MDL, Priority, config_realtime_process
 from openpilot.selfdrive.controls.radard import Track, KalmanParams, laplacian_pdf
 
 ASSOCIATION_THRESHOLD = 0.01  # Laplacian PDF threshold
+TRACK_TIMEOUT = 0.5  # seconds - grace period before deleting lost tracks
 
 class FusedD:
   def __init__(self):
@@ -20,6 +27,9 @@ class FusedD:
     self.v_ego_hist = deque([0.0], maxlen=2)
     self.last_v_ego_frame = -1
     self.track_sources = defaultdict(set)
+
+    # FIXES Issue #2: Track persistence with grace period
+    self.track_last_updated = {}  # track_id -> timestamp
 
   def find_match(self, camera_obj, v_ego):
     """Find best matching track using Laplacian PDF (same as radard)."""
@@ -48,18 +58,36 @@ class FusedD:
       self.v_ego_hist.append(self.v_ego)
       self.last_v_ego_frame = sm.recv_frame['carState']
 
-    # Collect detections from all camera sources
+    # Collect detections from all sources (5 cameras + modelV2 = 6 total)
     camera_detections = []
-    for camera_source in ['stereo', 'left', 'right', 'front']:
+
+    # Camera sources (5)
+    for camera_source in ['stereo', 'leftFront', 'leftRear', 'rightFront', 'rightRear']:
       camera_msg = sm.get(f'{camera_source}CameraObjects')
       if camera_msg and hasattr(camera_msg, 'objects') and camera_msg.objects:
-        # Tag each detection with its camera source
+        # Tag each detection with its camera source for tracking
         for camera_obj in camera_msg.objects:
           camera_detections.append((camera_source, camera_obj))
+
+    # modelV2.leadsV3 (6th source - main vision model)
+    model_v2 = sm.get('modelV2')
+    if model_v2 and hasattr(model_v2, 'leadsV3'):
+      for lead in model_v2.leadsV3:
+        if lead.prob > 0.5:  # Only high-confidence detections
+          # Convert to CameraObject format for fusion
+          from cereal import log
+          vision_obj = log.CameraObject.new_message()
+          vision_obj.trackId = -1  # Will get global ID from fusion
+          vision_obj.dRel = lead.x[0] if len(lead.x) > 0 else 0.0
+          vision_obj.yRel = -lead.y[0] if len(lead.y) > 0 else 0.0  # Note: sign flip
+          vision_obj.vRel = lead.v[0] if len(lead.v) > 0 else 0.0
+          vision_obj.prob = lead.prob
+          camera_detections.append(('modelV2', vision_obj))
 
     # Associate detections with existing tracks and update
     matched_track_ids = set()
 
+    current_time = time.time()
     for camera_source, camera_obj in camera_detections:
       # Find best matching existing track
       matched_track, _ = self.find_match(camera_obj, self.v_ego)
@@ -70,6 +98,8 @@ class FusedD:
         matched_track.update(camera_obj.dRel, camera_obj.yRel, camera_obj.vRel, lead_velocity, True)
         matched_track_ids.add(matched_track.identifier)
         self.track_sources[matched_track.identifier].add(camera_source)
+        # FIXES Issue #2: Update timestamp on match
+        self.track_last_updated[matched_track.identifier] = current_time
       else:
         # Create new track for unmatched detection
         new_track_id = self.next_id
@@ -79,12 +109,20 @@ class FusedD:
         self.tracks[new_track_id] = new_track
         matched_track_ids.add(new_track_id)
         self.track_sources[new_track_id].add(camera_source)
+        # FIXES Issue #2: Set initial timestamp
+        self.track_last_updated[new_track_id] = current_time
 
-    # Remove tracks that were not matched (lost detections)
+    # FIXES Issue #2: Remove tracks only after grace period (0.5s timeout)
     for track_id in list(self.tracks.keys()):
       if track_id not in matched_track_ids:
-        del self.tracks[track_id]
-        del self.track_sources[track_id]
+        # Track not matched this frame - check if grace period expired
+        time_since_update = current_time - self.track_last_updated.get(track_id, 0.0)
+        if time_since_update > TRACK_TIMEOUT:
+          # Grace period expired - delete track
+          del self.tracks[track_id]
+          del self.track_sources[track_id]
+          del self.track_last_updated[track_id]
+        # else: Keep track alive during grace period (continues with last known state)
 
   def publish(self, pm, sm):
     msg = messaging.new_message('fusedObjects')
@@ -120,7 +158,8 @@ def main():
 
   sm = messaging.SubMaster([
     'modelV2', 'carState', 'stereoCameraObjects',
-    'leftCameraObjects', 'rightCameraObjects', 'frontCameraObjects'
+    'leftFrontCameraObjects', 'leftRearCameraObjects',
+    'rightFrontCameraObjects', 'rightRearCameraObjects'
   ], poll='modelV2')
   pm = messaging.PubMaster(['fusedObjects'])
 

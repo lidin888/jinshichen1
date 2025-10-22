@@ -791,27 +791,19 @@ struct StereoCameraObjects @0xa1b2c3d4e5f67890 {
   objects @0 :List(CameraObject);
 }
 
-struct LeftCameraObjects @0xb2c3d4e5f6789012 {
+struct LeftFrontCameraObjects @0xb2c3d4e5f6789012 {
   objects @0 :List(CameraObject);
-  viewDirection @1 :ViewDirection;
-
-  enum ViewDirection {
-    forward @0;
-    rearward @1;
-  }
 }
 
-struct RightCameraObjects @0xc3d4e5f678901234 {
+struct LeftRearCameraObjects @0xc3d4e5f678901234 {
   objects @0 :List(CameraObject);
-  viewDirection @1 :ViewDirection;
-
-  enum ViewDirection {
-    forward @0;
-    rearward @1;
-  }
 }
 
-struct FrontCameraObjects @0xd4e5f67890123456 {
+struct RightFrontCameraObjects @0xd4e5f67890123456 {
+  objects @0 :List(CameraObject);
+}
+
+struct RightRearCameraObjects @0xe4f5a6b789012345 {
   objects @0 :List(CameraObject);
 }
 
@@ -2545,6 +2537,33 @@ struct NavRoute {
   }
 }
 
+struct NavigationData {
+  # Route information
+  isNavigating @0 :Bool;
+  distanceToDestination @1 :Float32;  # meters
+
+  # Speed limits
+  currentSpeedLimit @2 :Float32;  # m/s
+  upcomingSpeedLimit @3 :Float32;  # m/s (next zone)
+  distanceToSpeedChange @4 :Float32;  # meters
+
+  # Maneuvers
+  distanceToManeuver @5 :Float32;  # meters
+
+  # Intersections (from Mapbox)
+  approachingIntersection @6 :Bool;
+  distanceToIntersection @7 :Float32;
+  intersectionType @8 :IntersectionType;
+
+  enum IntersectionType {
+    none @0;
+    stopSign @1;
+    trafficLight @2;
+    yield @3;
+    roundabout @4;
+  }
+}
+
 struct MapRenderState {
   locationMonoTime @0 :UInt64;
   renderTime @1 :Float32;
@@ -2644,13 +2663,14 @@ struct Event {
     peripheralState @80 :PeripheralState;
     radarState @13 :RadarState;
     liveTracks @131 :Car.RadarData;
-    stereoCameraObjects @147 :StereoCameraObjects;
-    leftCameraObjects @148 :LeftCameraObjects;
-    rightCameraObjects @149 :RightCameraObjects;
-    frontCameraObjects @150 :FrontCameraObjects;
-    fusedObjects @151 :FusedObjects;
-    trackedObjects @154 :TrackedObjects;
-    enhancedTrajectory @155 :EnhancedTrajectory;
+    stereoCameraObjects @152 :StereoCameraObjects;
+    leftFrontCameraObjects @153 :LeftFrontCameraObjects;
+    leftRearCameraObjects @154 :LeftRearCameraObjects;
+    rightFrontCameraObjects @155 :RightFrontCameraObjects;
+    rightRearCameraObjects @156 :RightRearCameraObjects;
+    fusedObjects @157 :FusedObjects;
+    trackedObjects @158 :TrackedObjects;
+    enhancedTrajectory @159 :EnhancedTrajectory;
     sendcan @17 :List(CanData);
     liveCalibration @19 :LiveCalibrationData;
     carState @22 :Car.CarState;
@@ -2714,6 +2734,7 @@ struct Event {
     navRoute @83 :NavRoute;
     navThumbnail @84: Thumbnail;
     mapRenderState @105: MapRenderState;
+    navigationData @150 :NavigationData;
 
     # UI services
     uiDebug @102 :UIDebug;

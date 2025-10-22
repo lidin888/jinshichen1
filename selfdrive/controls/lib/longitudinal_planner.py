@@ -190,8 +190,8 @@ class LongitudinalPlanner:
     if force_slow_decel:
       v_cruise = 0.0
 
-    # Apply enhanced trajectory speed adjustment for multi-object collision avoidance
-    v_cruise_adjusted = self._apply_enhanced_speed_adjustment(v_cruise, v_ego, sm)
+    # Apply speed reduction for NEW objects found by multi-camera fusion
+    v_cruise_adjusted = self._apply_enhanced_speed_adjustment(v_cruise, sm)
 
     self.aem.set_personality(v_ego, sm['selfdriveState'].personality)
     self.mpc.set_weights(prev_accel_constraint, personality=self.aem.personality)
@@ -236,56 +236,36 @@ class LongitudinalPlanner:
     self.output_a_target = np.clip(output_a_target, accel_clip[0], accel_clip[1])
     self.prev_accel_clip = accel_clip
 
-  def _apply_enhanced_speed_adjustment(self, v_cruise: float, v_ego: float, sm) -> float:
+  def _apply_enhanced_speed_adjustment(self, v_cruise: float, sm) -> float:
     """
-    Apply speed reduction for multi-object collision avoidance.
+    Apply speed reduction for NEW objects found by multi-camera fusion.
 
-    Reduces target cruise speed when enhancedTrajectory detects imminent collisions.
-    Falls back to original v_cruise if not available or no objects detected.
+    Only slows down for objects NOT already tracked by stock OpenPilot radar/vision.
+    This is an additive safety layer that catches side-camera objects moving into path.
 
-    Args:
-      v_cruise: Target cruise speed from user setting
-      v_ego: Current vehicle speed
-      sm: SubMaster with enhancedTrajectory
-
-    Returns:
-      Adjusted cruise speed (reduced if collision detected)
+    Returns adjusted cruise speed (reduced if new obstacles detected).
     """
-    # Fallback 1: enhancedTrajectory not available
+    # Fallback: enhancedTrajectory not available
     if not sm.updated.get('enhancedTrajectory', False):
       return v_cruise
 
     enhanced = sm.get('enhancedTrajectory', None)
-    if enhanced is None:
+    if enhanced is None or not hasattr(enhanced, 'speedAdjustment'):
       return v_cruise
 
-    # Fallback 2: No objects detected
-    if enhanced.numObjectsConsidered == 0:
-      return v_cruise
-
-    # Fallback 3: No speed adjustments available
+    # No speed adjustment needed
     if not enhanced.speedAdjustment or len(enhanced.speedAdjustment) == 0:
       return v_cruise
 
-    # Get speed adjustment at current position (first point)
-    speed_adj = enhanced.speedAdjustment[0]
+    # Get speed reduction (negative value)
+    speed_reduction = enhanced.speedAdjustment[0]
 
-    # Safety: Only apply if slowing down (never speed up above user setting)
-    if speed_adj >= 0:
+    # Only apply if slowing down (never speed up)
+    if speed_reduction >= 0:
       return v_cruise
 
-    # Limit maximum speed reduction for safety
-    MAX_SPEED_REDUCTION = 3.0  # m/s (~10 km/h)
-    speed_adj = max(speed_adj, -MAX_SPEED_REDUCTION)
-
     # Apply adjustment
-    v_cruise_adjusted = max(v_cruise + speed_adj, 0.0)
-
-    # Log significant adjustments (every second at 20Hz)
-    if abs(speed_adj) > 0.5 and sm.frame % 20 == 0:
-      cloudlog.info(f"Enhanced speed adjustment: objects={enhanced.numObjectsConsidered}, "
-                    f"reduction={-speed_adj:.1f}m/s, "
-                    f"v_cruise={v_cruise:.1f}→{v_cruise_adjusted:.1f}m/s")
+    v_cruise_adjusted = max(v_cruise + speed_reduction, 0.0)
 
     return v_cruise_adjusted
 
