@@ -7,7 +7,6 @@ from opendbc.car.carlog import carlog
 from opendbc.car.structs import CarParams, CarParamsT
 from opendbc.car.fingerprints import eliminate_incompatible_cars, all_legacy_fingerprint_cars
 from opendbc.car.fw_versions import ObdCallback, get_fw_versions_ordered, get_present_ecus, match_fw_to_car
-from opendbc.car.mock.values import CAR as MOCK
 from opendbc.car.values import BRANDS
 from opendbc.car.vin import get_vin, is_valid_vin, VIN_UNKNOWN
 
@@ -154,7 +153,8 @@ def get_car(can_recv: CanRecvCallable, can_send: CanSendCallable, set_obd_multip
 
   if candidate is None:
     carlog.error({"event": "car doesn't match any fingerprints", "fingerprints": repr(fingerprints)})
-    candidate = "MOCK"
+    # Default to first available BrownPanda platform
+    candidate = next(iter(interfaces.keys()))
 
   CarInterface = interfaces[candidate]
   CP: CarParams = CarInterface.get_params(candidate, fingerprints, car_fw, alpha_long_allowed, is_release, dp_params, docs=False)
@@ -167,7 +167,7 @@ def get_car(can_recv: CanRecvCallable, can_send: CanSendCallable, set_obd_multip
 
 
 def get_demo_car_params():
-  platform = MOCK.MOCK
-  CarInterface = interfaces[platform]
-  CP = CarInterface.get_non_essential_params(platform)
+  default_candidate = next(iter(interfaces.keys()))
+  CarInterface = interfaces[default_candidate]
+  CP = CarInterface.get_non_essential_params(default_candidate)
   return CP

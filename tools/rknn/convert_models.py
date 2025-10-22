@@ -112,7 +112,6 @@ def main():
     models = [
         "driving_vision",
         "driving_policy",
-        "dmonitoring_model",
     ]
 
     results = {}

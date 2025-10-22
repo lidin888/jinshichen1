@@ -17,7 +17,7 @@ def sanitize_msg(msg: LogMessage) -> LogMessage:
   return msg
 
 
-PRESERVE_SERVICES = ["can", "carParams", "pandaStates", "pandaStateDEPRECATED"]
+PRESERVE_SERVICES = ["can", "carParams"]
 
 
 def sanitize(lr: LogIterable) -> LogIterable:

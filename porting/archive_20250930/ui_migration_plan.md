@@ -1303,7 +1303,7 @@ ps aux | grep "./ui"  # Verify C++ UI running
 **File:** `selfdrive/ui/pyqt5/widgets/camera/rga_camera.py`
 
 ```python
-from tools.webcam.rga_resize import get_rga
+from selfdrive.camerad.rga_resize import get_rga
 from selfdrive.ui.pyqt5.widgets.camera.vision_camera import VisionCameraWidget
 
 class RGAAcceleratedCamera(VisionCameraWidget):

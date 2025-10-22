@@ -103,12 +103,8 @@ function op_check_git() {
   fi
 
   echo "Checking for git lfs files..."
-  if [[ $(file -b $OPENPILOT_ROOT/selfdrive/modeld/models/dmonitoring_model.onnx) == "data" ]]; then
-    echo -e " ↳ [${GREEN}✔${NC}] git lfs files found."
-  else
-    echo -e " ↳ [${RED}✗${NC}] git lfs files not found! Run 'git lfs pull'"
-    return 1
-  fi
+  # Driver monitoring model removed; basic presence check skipped
+  echo -e " ↳ [${GREEN}✔${NC}] git lfs check skipped."
 
   echo "Checking for git submodules..."
   for name in $(git config --file .gitmodules --get-regexp path | awk '{ print $2 }' | tr '\n' ' '); do
@@ -307,13 +303,7 @@ function op_build() {
   CDIR=$(pwd)
   op_before_cmd
   cd "$CDIR"
-  if [[ -f "/AGNOS" ]]; then
-    # needed on AGNOS to not run out of memory
-    op_run_command system/manager/build.py
-  else
-    # scons is fine on PC
-    op_run_command scons $@
-  fi
+  op_run_command system/manager/build.py
 }
 
 function op_juggle() {
@@ -376,17 +366,13 @@ function op_switch() {
 }
 
 function op_start() {
-  if [[ -f "/AGNOS" ]]; then
-    op_before_cmd
-    op_run_command sudo systemctl restart comma $@
-  fi
+  op_before_cmd
+  op_run_command ./launch_openpilot.sh $@
 }
 
 function op_stop() {
-  if [[ -f "/AGNOS" ]]; then
-    op_before_cmd
-    op_run_command sudo systemctl stop comma $@
-  fi
+  op_before_cmd
+  op_run_command pkill -f launch_openpilot.sh || true
 }
 
 function op_default() {

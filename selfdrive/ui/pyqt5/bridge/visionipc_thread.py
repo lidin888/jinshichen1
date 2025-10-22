@@ -23,14 +23,7 @@ class VisionIpcThread(QThread):
     def run(self):
         """Main receive loop"""
         # Determine process name
-        if self.stream_type in [VisionStreamType.VISION_STREAM_ROAD,
-                                VisionStreamType.VISION_STREAM_WIDE_ROAD]:
-            proc_name = "camerad"
-        elif self.stream_type in [VisionStreamType.VISION_STREAM_REAR_LEFT,
-                                   VisionStreamType.VISION_STREAM_REAR_RIGHT]:
-            proc_name = "rearcamerad"
-        else:
-            proc_name = "camerad"
+        proc_name = "camerad"
 
         # Create VisionIPC client with conflation (drop old frames)
         self.vipc = VisionIpcClient(proc_name, self.stream_type, conflate=True)

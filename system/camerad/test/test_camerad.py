@@ -9,7 +9,7 @@ from openpilot.system.manager.process_config import managed_processes
 from openpilot.tools.lib.log_time_series import msgs_to_time_series
 
 TEST_TIMESPAN = 10
-CAMERAS = ('roadCameraState', 'driverCameraState', 'wideRoadCameraState')
+CAMERAS = ('roadCameraState', 'wideRoadCameraState')
 
 
 def run_and_log(procs, services, duration):

@@ -195,8 +195,8 @@ class CarInterfaceBase(ABC):
     ret = structs.CarParams()
     ret.carFingerprint = candidate
 
-    # Car docs fields
-    ret.maxLateralAccel = get_torque_params()[candidate]['MAX_LAT_ACCEL_MEASURED']
+    torque_cfg = get_torque_params().get(candidate, {})
+    ret.maxLateralAccel = torque_cfg.get('MAX_LAT_ACCEL_MEASURED', 2.0)
     ret.autoResumeSng = True  # describes whether car can resume from a stop automatically
 
     # standard ALC params
@@ -225,7 +225,10 @@ class CarInterfaceBase(ABC):
 
   @staticmethod
   def configure_torque_tune(candidate: str, tune: structs.CarParams.LateralTuning, steering_angle_deadzone_deg: float = 0.0):
-    params = get_torque_params()[candidate]
+    params = get_torque_params().get(candidate, {
+      'FRICTION': 0.15,
+      'LAT_ACCEL_FACTOR': 1.5,
+    })
 
     tune.init('torque')
     tune.torque.kp = 1.0

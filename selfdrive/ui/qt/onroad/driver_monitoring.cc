@@ -25,42 +25,8 @@ DriverMonitorRenderer::DriverMonitorRenderer() : face_kpts_draw(std::size(DEFAUL
 }
 
 void DriverMonitorRenderer::updateState(const UIState &s) {
-  auto &sm = *(s.sm);
-  is_visible = sm["selfdriveState"].getSelfdriveState().getAlertSize() == cereal::SelfdriveState::AlertSize::NONE &&
-               sm.rcv_frame("driverStateV2") > s.scene.started_frame;
-  if (!is_visible) return;
-
-  auto dm_state = sm["driverMonitoringState"].getDriverMonitoringState();
-  is_active = dm_state.getIsActiveMode();
-  is_rhd = dm_state.getIsRHD();
-  dm_fade_state = std::clamp(dm_fade_state + 0.2f * (0.5f - is_active), 0.0f, 1.0f);
-
-  const auto &driverstate = sm["driverStateV2"].getDriverStateV2();
-  const auto driver_orient = is_rhd ? driverstate.getRightDriverData().getFaceOrientation() : driverstate.getLeftDriverData().getFaceOrientation();
-
-  for (int i = 0; i < 3; ++i) {
-    float v_this = (i == 0 ? (driver_orient[i] < 0 ? 0.7 : 0.9) : 0.4) * driver_orient[i];
-    driver_pose_diff[i] = std::abs(driver_pose_vals[i] - v_this);
-    driver_pose_vals[i] = 0.8f * v_this + (1 - 0.8) * driver_pose_vals[i];
-    driver_pose_sins[i] = std::sin(driver_pose_vals[i] * (1.0f - dm_fade_state));
-    driver_pose_coss[i] = std::cos(driver_pose_vals[i] * (1.0f - dm_fade_state));
-  }
-
-  auto [sin_y, sin_x, sin_z] = driver_pose_sins;
-  auto [cos_y, cos_x, cos_z] = driver_pose_coss;
-
-  // Rotation matrix for transforming face keypoints based on driver's head orientation
-  const mat3 r_xyz = {{
-    cos_x * cos_z, cos_x * sin_z, -sin_x,
-    -sin_y * sin_x * cos_z - cos_y * sin_z, -sin_y * sin_x * sin_z + cos_y * cos_z, -sin_y * cos_x,
-    cos_y * sin_x * cos_z - sin_y * sin_z, cos_y * sin_x * sin_z + sin_y * cos_z, cos_y * cos_x,
-  }};
-
-  // Transform vertices
-  for (int i = 0; i < face_kpts_draw.size(); ++i) {
-    vec3 kpt = matvecmul3(r_xyz, DEFAULT_FACE_KPTS_3D[i]);
-    face_kpts_draw[i] = {{kpt.v[0], kpt.v[1], kpt.v[2] * (1.0f - dm_fade_state) + 8 * dm_fade_state}};
-  }
+  Q_UNUSED(s);
+  is_visible = false;
 }
 
 void DriverMonitorRenderer::draw(QPainter &painter, const QRect &surface_rect) {

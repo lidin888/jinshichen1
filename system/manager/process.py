@@ -231,8 +231,7 @@ class PythonProcess(ManagerProcess):
 
 
 class DaemonProcess(ManagerProcess):
-  """Python process that has to stay running across manager restart.
-  This is used for athena so you don't lose SSH access when restarting manager."""
+  """Python process that has to stay running across manager restart."""
   def __init__(self, name, module, param_name, enabled=True):
     self.name = name
     self.module = module

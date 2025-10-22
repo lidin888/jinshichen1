@@ -35,11 +35,10 @@ class TestCamerad:
     passed = 0
     start = time.monotonic()
     while time.monotonic() - start < TEST_TIME and passed < REPEAT:
-      rpic, dpic = get_snapshots(frame="roadCameraState", front_frame="driverCameraState")
+      rpic, _ = get_snapshots(frame="roadCameraState")
       wpic, _ = get_snapshots(frame="wideRoadCameraState")
 
       res = self._is_exposure_okay(rpic)
-      res = res and self._is_exposure_okay(dpic)
       res = res and self._is_exposure_okay(wpic)
 
       if passed > 0 and not res:

@@ -6,31 +6,9 @@ from collections.abc import Callable
 from opendbc import DBC_PATH
 
 # TODO: these should just be passed in along with the DBC file
-from opendbc.car.honda.hondacan import honda_checksum
-from opendbc.car.toyota.toyotacan import toyota_checksum
-from opendbc.car.subaru.subarucan import subaru_checksum
-from opendbc.car.chrysler.chryslercan import chrysler_checksum, fca_giorgio_checksum
-from opendbc.car.hyundai.hyundaicanfd import hkg_can_fd_checksum
-from opendbc.car.volkswagen.mqbcan import volkswagen_mqb_meb_checksum, xor_checksum
-from opendbc.car.tesla.teslacan import tesla_checksum
-from opendbc.car.body.bodycan import body_checksum
-from opendbc.car.psa.psacan import psa_checksum
-
-
 class SignalType:
   DEFAULT = 0
   COUNTER = 1
-  HONDA_CHECKSUM = 2
-  TOYOTA_CHECKSUM = 3
-  BODY_CHECKSUM = 4
-  VOLKSWAGEN_MQB_MEB_CHECKSUM = 5
-  XOR_CHECKSUM = 6
-  SUBARU_CHECKSUM = 7
-  CHRYSLER_CHECKSUM = 8
-  HKG_CAN_FD_CHECKSUM = 9
-  FCA_GIORGIO_CHECKSUM = 10
-  TESLA_CHECKSUM = 11
-  PSA_CHECKSUM = 12
 
 
 @dataclass
@@ -157,14 +135,6 @@ class DBC:
 
 # ***** checksum functions *****
 
-def tesla_setup_signal(sig: Signal, dbc_name: str, line_num: int) -> None:
-  if sig.name.endswith("Counter"):
-    sig.type = SignalType.COUNTER
-  elif sig.name.endswith("Checksum"):
-    sig.type = SignalType.TESLA_CHECKSUM
-    sig.calc_checksum = tesla_checksum
-
-
 @dataclass
 class ChecksumState:
   checksum_size: int
@@ -178,28 +148,8 @@ class ChecksumState:
 
 
 def get_checksum_state(dbc_name: str) -> ChecksumState | None:
-  if dbc_name.startswith(("honda_", "acura_")):
-    return ChecksumState(4, 2, 3, 5, False, SignalType.HONDA_CHECKSUM, honda_checksum)
-  elif dbc_name.startswith(("toyota_", "lexus_")):
-    return ChecksumState(8, -1, 7, -1, False, SignalType.TOYOTA_CHECKSUM, toyota_checksum)
-  elif dbc_name.startswith("hyundai_canfd_generated"):
-    return ChecksumState(16, -1, 0, -1, True, SignalType.HKG_CAN_FD_CHECKSUM, hkg_can_fd_checksum)
-  elif dbc_name.startswith(("vw_mqb", "vw_mqbevo", "vw_meb")):
-    return ChecksumState(8, 4, 0, 0, True, SignalType.VOLKSWAGEN_MQB_MEB_CHECKSUM, volkswagen_mqb_meb_checksum)
-  elif dbc_name.startswith("vw_pq"):
-    return ChecksumState(8, 4, 0, -1, True, SignalType.XOR_CHECKSUM, xor_checksum)
-  elif dbc_name.startswith("subaru_global_"):
-    return ChecksumState(8, -1, 0, -1, True, SignalType.SUBARU_CHECKSUM, subaru_checksum)
-  elif dbc_name.startswith("chrysler_"):
-    return ChecksumState(8, -1, 7, -1, False, SignalType.CHRYSLER_CHECKSUM, chrysler_checksum)
-  elif dbc_name.startswith("fca_giorgio"):
-    return ChecksumState(8, -1, 7, -1, False, SignalType.FCA_GIORGIO_CHECKSUM, fca_giorgio_checksum)
-  elif dbc_name.startswith("comma_body"):
-    return ChecksumState(8, 4, 7, 3, False, SignalType.BODY_CHECKSUM, body_checksum)
-  elif dbc_name.startswith("tesla_model3_party"):
-    return ChecksumState(8, -1, 0, -1, True, SignalType.TESLA_CHECKSUM, tesla_checksum, tesla_setup_signal)
-  elif dbc_name.startswith("psa_"):
-    return ChecksumState(4, 4, 7, 3, False, SignalType.PSA_CHECKSUM, psa_checksum)
+  # BrownPanda DBCs do not use embedded checksum metadata in this parser, so we disable
+  # brand-specific handling.
   return None
 
 

@@ -3,10 +3,8 @@ import os
 import threading
 import time
 
-from openpilot.common.api import Api, api_get
 from openpilot.common.params import Params
-from openpilot.common.swaglog import cloudlog
-from openpilot.system.athena.registration import UNREGISTERED_DONGLE_ID
+from openpilot.system.device import get_device_id
 
 
 class PrimeType(IntEnum):
@@ -44,20 +42,10 @@ class PrimeState:
     return PrimeType.UNKNOWN
 
   def _fetch_prime_status(self) -> None:
-    dongle_id = self._params.get("DongleId")
-    if not dongle_id or dongle_id == UNREGISTERED_DONGLE_ID:
+    # Local deployment: no remote prime status
+    if not get_device_id():
       return
-
-    try:
-      identity_token = Api(dongle_id).get_token()
-      response = api_get(f"v1.1/devices/{dongle_id}", timeout=self.API_TIMEOUT, access_token=identity_token)
-      if response.status_code == 200:
-        data = response.json()
-        is_paired = data.get("is_paired", False)
-        prime_type = data.get("prime_type", 0)
-        self.set_type(PrimeType(prime_type) if is_paired else PrimeType.UNPAIRED)
-    except Exception as e:
-      cloudlog.error(f"Failed to fetch prime status: {e}")
+    self.set_type(PrimeType.NONE)
 
   def set_type(self, prime_type: PrimeType) -> None:
     with self._lock:

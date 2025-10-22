@@ -18,9 +18,7 @@ class CerealBridge(QObject):
     calibration_updated = pyqtSignal(object)  # liveCalibration
     radar_updated = pyqtSignal(object)        # radarState
     device_state_updated = pyqtSignal(object) # deviceState
-    panda_states_updated = pyqtSignal(object) # pandaStates
     selfdrive_state_updated = pyqtSignal(object) # selfdriveState
-    driver_monitoring_updated = pyqtSignal(object) # driverMonitoringState
 
     def __init__(self, update_rate_hz=30, parent=None):
         super().__init__(parent)
@@ -28,9 +26,8 @@ class CerealBridge(QObject):
         # Subscribe to all UI-relevant topics
         self.topics = [
             'modelV2', 'carState', 'controlsState', 'liveCalibration',
-            'radarState', 'deviceState', 'pandaStates', 'carParams',
-            'roadCameraState', 'wideRoadCameraState', 'selfdriveState',
-            'driverMonitoringState'
+            'radarState', 'deviceState', 'carParams',
+            'roadCameraState', 'wideRoadCameraState', 'selfdriveState'
         ]
 
         self.sm = messaging.SubMaster(self.topics)
@@ -79,14 +76,8 @@ class CerealBridge(QObject):
         if self.sm.updated['deviceState']:
             self.device_state_updated.emit(self.sm['deviceState'])
 
-        if self.sm.updated['pandaStates']:
-            self.panda_states_updated.emit(self.sm['pandaStates'])
-
         if self.sm.updated['selfdriveState']:
             self.selfdrive_state_updated.emit(self.sm['selfdriveState'])
-
-        if self.sm.updated['driverMonitoringState']:
-            self.driver_monitoring_updated.emit(self.sm['driverMonitoringState'])
 
         # Performance logging (every 100 frames)
         self.frame_count += 1

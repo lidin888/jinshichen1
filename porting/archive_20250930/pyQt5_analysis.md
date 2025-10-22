@@ -120,7 +120,7 @@ Raylib Window (60 FPS loop)
 - **Services:** rearcamerad (USB cameras), stereod, sided
 
 **Components:**
-- `tools/webcam/rearcamerad_rk3588.py` - Dual USB camera capture
+- `selfdrive/camerad/rearcamerad.py` - Dual USB camera capture
 - `selfdrive/ui/onroad/rear_camera_overlay.py` - Overlay widget
 - New VisionIPC streams: REAR_LEFT, REAR_RIGHT
 - Blinker-triggered visibility

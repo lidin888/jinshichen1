@@ -1,8 +1,23 @@
 # functions common among cars
 import numpy as np
-from dataclasses import dataclass, field
-from enum import IntFlag, ReprEnum, StrEnum, EnumType, auto
-from dataclasses import replace
+from dataclasses import dataclass, field, replace
+
+try:
+  from enum import IntFlag, ReprEnum, StrEnum, EnumType, auto
+except ImportError:  # Python < 3.11 compatibility
+  from enum import Enum, IntFlag, auto
+  ReprEnum = Enum
+
+  try:
+    from enum import EnumType
+  except ImportError:
+    EnumType = type(Enum)
+
+  try:
+    from enum import StrEnum
+  except ImportError:
+    class StrEnum(str, Enum):
+      pass
 
 from opendbc.car import structs, uds
 from opendbc.car.can_definitions import CanData

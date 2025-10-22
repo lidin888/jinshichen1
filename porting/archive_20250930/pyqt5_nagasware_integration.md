@@ -335,7 +335,7 @@ class VisionCameraWidget(QOpenGLWidget):
 **Not in nagasware - Must add for nagaspilot**
 
 ```python
-from tools.webcam.rga_resize import get_rga
+from selfdrive.camerad.rga_resize import get_rga
 
 class RGAAcceleratedCameraWidget(VisionCameraWidget):
     """RK3588-optimized camera widget"""
@@ -538,7 +538,7 @@ class HardwareOptimizedCameraWidget(VisionCameraWidget):
         super().__init__(stream_type)
 
         if use_rga:
-            from tools.webcam.rga_resize import get_rga
+            from selfdrive.camerad.rga_resize import get_rga
             self.rga = get_rga()
         else:
             self.rga = None

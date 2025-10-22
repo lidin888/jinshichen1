@@ -4,7 +4,10 @@ import threading
 import logging
 import json
 from pathlib import Path
+import pytest
 from openpilot.system.hardware.hw import Paths
+
+pytest.skip("Uploader disabled on RK3588 port", allow_module_level=True)
 
 from openpilot.common.swaglog import cloudlog
 from openpilot.system.loggerd.uploader import main, UPLOAD_ATTR_NAME, UPLOAD_ATTR_VALUE
@@ -52,7 +55,7 @@ class TestUploader(UploaderTestCase):
 
   def gen_files(self, lock=False, xattr: bytes = None, boot=True) -> list[Path]:
     f_paths = []
-    for t in ["qlog", "rlog", "dcamera.hevc", "fcamera.hevc"]:
+    for t in ["qlog", "rlog", "fcamera.hevc"]:
       f_paths.append(self.make_file_with_data(self.seg_dir, t, 1, lock=lock, upload_xattr=xattr))
 
     if boot:

@@ -37,21 +37,7 @@ static void update_state(UIState *s) {
       s->scene.view_from_calib = s->scene.view_from_wide_calib = VIEW_FROM_DEVICE;
     }
   }
-  if (sm.updated("pandaStates")) {
-    auto pandaStates = sm["pandaStates"].getPandaStates();
-    if (pandaStates.size() > 0) {
-      scene.pandaType = pandaStates[0].getPandaType();
-
-      if (scene.pandaType != cereal::PandaState::PandaType::UNKNOWN) {
-        scene.ignition = false;
-        for (const auto& pandaState : pandaStates) {
-          scene.ignition |= pandaState.getIgnitionLine() || pandaState.getIgnitionCan();
-        }
-      }
-    }
-  } else if ((s->sm->frame - s->sm->rcv_frame("pandaStates")) > 5*UI_FREQ) {
-    scene.pandaType = cereal::PandaState::PandaType::UNKNOWN;
-  }
+  scene.ignition = sm["deviceState"].getDeviceState().getStarted();
   if (sm.updated("wideRoadCameraState")) {
     auto cam_state = sm["wideRoadCameraState"].getWideRoadCameraState();
     float scale = (cam_state.getSensor() == cereal::FrameData::ImageSensor::AR0231) ? 6.0f : 1.0f;
@@ -59,7 +45,7 @@ static void update_state(UIState *s) {
   } else if (!sm.allAliveAndValid({"wideRoadCameraState"})) {
     scene.light_sensor = -1;
   }
-  scene.started = sm["deviceState"].getDeviceState().getStarted() && scene.ignition;
+  scene.started = scene.ignition;
   scene.alka_active = sm["dpControlsState"].getDpControlsState().getAlkaActive();
 
   auto params = Params();
@@ -106,7 +92,7 @@ void UIState::updateStatus() {
 UIState::UIState(QObject *parent) : QObject(parent) {
   sm = std::make_unique<SubMaster>(std::vector<const char*>{
     "modelV2", "controlsState", "liveCalibration", "radarState", "deviceState",
-    "pandaStates", "carParams", "driverMonitoringState", "carState", "driverStateV2",
+    "carParams", "carState",
     "wideRoadCameraState", "managerState", "selfdriveState", "longitudinalPlan",
     "dpControlsState",
     "liveTracks",

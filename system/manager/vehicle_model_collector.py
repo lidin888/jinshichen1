@@ -25,32 +25,10 @@ class VehicleModelCollector:
   def __init__(self):
     self.base_package = "opendbc.car"
     self.base_path = f"{BASEDIR}/opendbc/car"
-    self.exclude_brands = ['body', 'mock']
+    self.exclude_brands = []
 
-    # Define the lookup dictionary for brand-to-group mappings
+    # Only BrownPanda brand groupings remain after the RK3588 migration.
     self.brand_to_group_map = {
-      "chrysler": [
-        {"prefix": "DODGE_", "group": "Dodge"},
-        {"prefix": "RAM_", "group": "Ram"},
-        {"prefix": "JEEP_", "group": "Jeep"},
-      ],
-      "gm": [
-        {"prefix": "BUICK_", "group": "Buick"},
-        {"prefix": "CADILLAC_", "group": "Cadillac"},
-        {"prefix": "CHEVROLET_", "group": "Chevrolet"},
-        {"prefix": "HOLDEN_", "group": "Holden"},
-      ],
-      "honda": {"prefix": "ACURA_", "group": "Acura"},
-      "toyota": {"prefix": "LEXUS_", "group": "Lexus"},
-      "hyundai": [
-        {"prefix": "KIA_", "group": "Kia"},
-        {"prefix": "GENESIS_", "group": "Genesis"}
-      ],
-      "volkswagen": [
-        {"prefix": "AUDI_", "group": "Audi"},
-        {"prefix": "SKODA_", "group": "Skoda"},
-        {"prefix": "SEAT_", "group": "Seat"}
-      ],
       "brownpanda": [
         {"prefix": "BYD_", "group": "BYD"},
         {"prefix": "DENZA_", "group": "DENZA"},
@@ -62,10 +40,7 @@ class VehicleModelCollector:
       ]
     }
 
-    # Define exceptions for group names
-    self.group_name_exceptions = {
-      "gm": "GM",
-    }
+    self.group_name_exceptions = {}
 
   @staticmethod
   def is_car_model(car_class, attr):

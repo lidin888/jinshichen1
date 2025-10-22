@@ -2,6 +2,7 @@
 import os
 import time
 import threading
+from typing import Optional
 
 import cereal.messaging as messaging
 
@@ -18,6 +19,7 @@ from opendbc.car.fw_versions import ObdCallback
 from opendbc.car.car_helpers import get_car, interfaces
 from opendbc.car.interfaces import CarInterfaceBase, RadarInterfaceBase
 from openpilot.selfdrive.socketcan import can_capnp_to_list, can_list_to_can_capnp
+from selfdrive.socketcan.socketcand import SocketCANTx
 from openpilot.selfdrive.car.cruise import VCruiseHelper
 from openpilot.selfdrive.car.car_specific import MockCarState
 from opendbc.safety import ALTERNATIVE_EXPERIENCE
@@ -66,7 +68,7 @@ class Car:
 
   def __init__(self, CI=None, RI=None) -> None:
     self.can_sock = messaging.sub_sock('can', timeout=20)
-    self.sm = messaging.SubMaster(['pandaStates', 'carControl', 'onroadEvents'])
+    self.sm = messaging.SubMaster(['carControl', 'onroadEvents'])
     self.pm = messaging.PubMaster(['sendcan', 'carState', 'carParams', 'carOutput', 'liveTracks'])
 
     self.can_rcv_cum_timeout_counter = 0
@@ -78,6 +80,18 @@ class Car:
     self.last_actuators_output = structs.CarControl.Actuators()
 
     self.params = Params()
+
+    # Direct SocketCAN transmitter to bypass the legacy panda pubsub path.
+    self.socketcan_tx: Optional[SocketCANTx] = None
+    self.socketcan_tx_enabled = os.getenv("SOCKETCAN_DIRECT_TX", "1").lower() not in ("0", "false", "off")
+    if self.socketcan_tx_enabled:
+      try:
+        self.socketcan_tx = SocketCANTx()
+        cloudlog.info(f"SocketCAN direct TX enabled on {', '.join(self.socketcan_tx.interfaces)}")
+      except Exception as e:
+        cloudlog.error(f"SocketCAN direct TX init failed: {e}", exc_info=True)
+        self.socketcan_tx = None
+        self.socketcan_tx_enabled = False
 
     self.can_callbacks = can_comm_callbacks(self.can_sock, self.pm.sock['sendcan'])
 
@@ -94,7 +108,7 @@ class Car:
           break
 
       alpha_long_allowed = self.params.get_bool("AlphaLongitudinalEnabled")
-      num_pandas = len(messaging.recv_one_retry(self.sm.sock['pandaStates']).pandaStates)
+      num_pandas = 1
 
       cached_params = None
       cached_params_raw = self.params.get("CarParamsCache")
@@ -127,7 +141,7 @@ class Car:
       self.RI = interfaces[self.CI.CP.carFingerprint].RadarInterface(self.CI.CP)
       self.CP = self.CI.CP
 
-      # continue onto next fingerprinting step in pandad
+      # continue onto next fingerprinting step when CAN messages arrive
       self.params.put_bool("FirmwareQueryDone", True)
     else:
       self.CI, self.CP = CI, CI.CP
@@ -263,13 +277,21 @@ class Car:
       # Initialize CarInterface, once controls are ready
       # TODO: this can make us miss at least a few cycles when doing an ECU knockout
       self.CI.init(self.CP, *self.can_callbacks)
-      # signal pandad to switch to car safety mode
-      self.params.put_bool_nonblocking("ControlsReady", True)
+      # no external safety handshake required on RK3588
 
     if self.sm.all_alive(['carControl']):
       # send car controls over can
       now_nanos = self.can_log_mono_time if REPLAY else int(time.monotonic() * 1e9)
       self.last_actuators_output, can_sends = self.CI.apply(CC, now_nanos)
+
+      if self.socketcan_tx is not None and can_sends:
+        try:
+          self.socketcan_tx.send_batch((msg.address, bytes(msg.dat), msg.src) for msg in can_sends)
+        except Exception as e:
+          cloudlog.error(f"SocketCAN direct TX failed: {e}", exc_info=True)
+          self.socketcan_tx = None
+          self.socketcan_tx_enabled = False
+
       self.pm.send('sendcan', can_list_to_can_capnp(can_sends, msgtype='sendcan', valid=CS.canValid))
 
       self.CC_prev = CC
@@ -304,6 +326,13 @@ class Car:
     finally:
       e.set()
       t.join()
+
+  def __del__(self):
+    if getattr(self, 'socketcan_tx', None) is not None:
+      try:
+        self.socketcan_tx.close()
+      except Exception:
+        pass
 
 
 def main():

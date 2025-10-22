@@ -232,13 +232,6 @@ void loggerd_thread() {
 
   const bool lite = getenv("LITE");
   const std::set<std::string> lite_skip_names = {
-    "driverCameraState",
-    "driverEncodeIdx",
-    "driverStateV2",
-    "driverMonitoringState",
-    "driverEncodeData",
-    "livestreamDriverEncodeIdx",
-    "livestreamDriverEncodeData",
     // audio logs
     "userBookmark",
     "soundPressure",

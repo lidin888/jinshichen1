@@ -318,9 +318,8 @@ def card_fingerprint_callback(rc, pm, msgs, fingerprint):
   params = Params()
   canmsgs = list(islice((m for m in msgs if m.which() == "can"), 300))
 
-  # card expects one arbitrary can and pandaState
+  # card expects one arbitrary CAN message to begin fingerprinting
   rc.send_sync(pm, "can", messaging.new_message("can", 1))
-  pm.send("pandaStates", messaging.new_message("pandaStates", 1))
   rc.send_sync(pm, "can", messaging.new_message("can", 1))
   rc.wait_for_next_recv(True)
 
@@ -417,9 +416,9 @@ CONFIGS = [
   ProcessConfig(
     proc_name="selfdrived",
     pubs=[
-      "carState", "deviceState", "pandaStates", "peripheralState", "liveCalibration", "driverMonitoringState",
+      "carState", "deviceState", "peripheralState", "liveCalibration",
       "longitudinalPlan", "livePose", "liveDelay", "liveParameters", "radarState", "modelV2",
-      "driverCameraState", "roadCameraState", "wideRoadCameraState", "managerState", "liveTorqueParameters",
+      "roadCameraState", "wideRoadCameraState", "managerState", "liveTorqueParameters",
       "accelerometer", "gyroscope", "carOutput", "gpsLocationExternal", "gpsLocation", "controlsState",
       "carControl", "driverAssistance", "alertDebug", "audioFeedback",
     ],
@@ -435,7 +434,7 @@ CONFIGS = [
     proc_name="controlsd",
     pubs=["liveParameters", "liveTorqueParameters", "modelV2", "selfdriveState",
           "liveCalibration", "livePose", "longitudinalPlan", "carState", "carOutput",
-          "driverMonitoringState", "onroadEvents", "driverAssistance"],
+          "onroadEvents", "driverAssistance"],
     subs=["carControl", "controlsState"],
     ignore=["logMonoTime", ],
     init_callback=get_car_params_callback,
@@ -444,7 +443,7 @@ CONFIGS = [
   ),
   ProcessConfig(
     proc_name="card",
-    pubs=["pandaStates", "carControl", "onroadEvents", "can"],
+    pubs=["carControl", "onroadEvents", "can"],
     subs=["sendcan", "carState", "carParams", "carOutput", "liveTracks"],
     ignore=["logMonoTime", "carState.cumLagMs"],
     init_callback=card_fingerprint_callback,
@@ -478,14 +477,6 @@ CONFIGS = [
     ignore=["logMonoTime"],
     init_callback=get_car_params_callback,
     should_recv_callback=MessageBasedRcvCallback("cameraOdometry", True),
-  ),
-  ProcessConfig(
-    proc_name="dmonitoringd",
-    pubs=["driverStateV2", "liveCalibration", "carState", "modelV2", "selfdriveState"],
-    subs=["driverMonitoringState"],
-    ignore=["logMonoTime"],
-    should_recv_callback=MessageBasedRcvCallback("driverStateV2"),
-    tolerance=NUMPY_TOLERANCE,
   ),
   ProcessConfig(
     proc_name="locationd",
@@ -533,7 +524,7 @@ CONFIGS = [
   ),
   ProcessConfig(
     proc_name="modeld",
-    pubs=["deviceState", "roadCameraState", "wideRoadCameraState", "liveCalibration", "liveDelay", "driverMonitoringState", "carState", "carControl"],
+    pubs=["deviceState", "roadCameraState", "wideRoadCameraState", "liveCalibration", "liveDelay", "carState", "carControl"],
     subs=["modelV2", "drivingModelData", "cameraOdometry"],
     ignore=["logMonoTime", "modelV2.frameDropPerc", "modelV2.modelExecutionTime", "drivingModelData.frameDropPerc", "drivingModelData.modelExecutionTime"],
     should_recv_callback=ModeldCameraSyncRcvCallback(),
@@ -543,18 +534,6 @@ CONFIGS = [
     vision_pubs=["roadCameraState", "wideRoadCameraState"],
     ignore_alive_pubs=["wideRoadCameraState"],
     init_callback=get_car_params_callback,
-  ),
-  ProcessConfig(
-    proc_name="dmonitoringmodeld",
-    pubs=["liveCalibration", "driverCameraState"],
-    subs=["driverStateV2"],
-    ignore=["logMonoTime", "driverStateV2.modelExecutionTime", "driverStateV2.gpuExecutionTime"],
-    should_recv_callback=MessageBasedRcvCallback("driverCameraState"),
-    tolerance=NUMPY_TOLERANCE,
-    processing_time=0.020,
-    main_pub=vipc_get_endpoint_name("camerad", meta_from_camera_state("driverCameraState").stream),
-    vision_pubs=["driverCameraState"],
-    ignore_alive_pubs=["driverCameraState"],
   ),
 ]
 
@@ -621,7 +600,7 @@ def replay_process(
 
   all_msgs = migrate_all(lr,
                          manager_states=True,
-                         panda_states=any("pandaStates" in cfg.pubs for cfg in cfgs),
+                         panda_states=False,
                          camera_states=any(len(cfg.vision_pubs) != 0 for cfg in cfgs))
   process_logs = _replay_multi_process(cfgs, all_msgs, frs, fingerprint, custom_params, captured_output_store, disable_progress)
 
@@ -724,8 +703,7 @@ def generate_params_config(lr=None, CP=None, fingerprint=None, custom_params=Non
   if lr is not None:
     has_ublox = any(msg.which() == "ubloxGnss" for msg in lr)
     params_dict["UbloxAvailable"] = has_ublox
-    is_rhd = next((msg.driverMonitoringState.isRHD for msg in lr if msg.which() == "driverMonitoringState"), False)
-    params_dict["IsRhdDetected"] = is_rhd
+    params_dict["IsRhdDetected"] = False
 
   if CP is not None:
     if fingerprint is None:

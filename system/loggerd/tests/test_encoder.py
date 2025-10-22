@@ -12,17 +12,17 @@ from tqdm import trange
 
 from openpilot.common.params import Params
 from openpilot.common.timeout import Timeout
-from openpilot.system.hardware import TICI
 from openpilot.system.manager.process_config import managed_processes
 from openpilot.tools.lib.logreader import LogReader
 from openpilot.system.hardware.hw import Paths
+
+pytest.skip("Legacy TICI encoder tests are disabled on the RK3588 baseline", allow_module_level=True)
 
 SEGMENT_LENGTH = 2
 FULL_SIZE = 2507572
 def hevc_size(w): return FULL_SIZE // 2 if w <= 1344 else FULL_SIZE
 CAMERAS = [
   ("fcamera.hevc", 20, hevc_size, "roadEncodeIdx"),
-  ("dcamera.hevc", 20, hevc_size, "driverEncodeIdx"),
   ("ecamera.hevc", 20, hevc_size, "wideRoadEncodeIdx"),
   ("qcamera.ts", 20, lambda x: 130000, None),
 ]
@@ -78,9 +78,6 @@ class TestEncoder:
       counts = []
       first_frames = []
       for camera, fps, size_lambda, encode_idx_name in CAMERAS:
-        if not record_front and "dcamera" in camera:
-          continue
-
         file_path = f"{route_prefix_path}--{i}/{camera}"
 
         # check file exists
@@ -89,9 +86,6 @@ class TestEncoder:
         # TODO: this ffprobe call is really slow
         # get width and check frame count
         cmd = f"ffprobe -v error -select_streams v:0 -count_packets -show_entries stream=nb_read_packets,width -of csv=p=0 {file_path}"
-        if TICI:
-          cmd = "LD_LIBRARY_PATH=/usr/local/lib " + cmd
-
         expected_frames = fps * SEGMENT_LENGTH
         probe = subprocess.check_output(cmd, shell=True, encoding='utf8').split('\n')[0].strip().split(',')
         frame_width, frame_count = int(probe[0]), int(probe[1])
@@ -133,9 +127,6 @@ class TestEncoder:
 
       assert 1 == len(set(first_frames))
 
-      if TICI:
-        expected_frames = fps * SEGMENT_LENGTH
-        assert min(counts) == expected_frames
       shutil.rmtree(f"{route_prefix_path}--{i}")
 
     try:

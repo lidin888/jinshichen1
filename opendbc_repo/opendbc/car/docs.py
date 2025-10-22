@@ -1,11 +1,10 @@
 #!/usr/bin/env python3
 import argparse
 import os
-from typing import get_args
-
 from collections import defaultdict
-import jinja2
 from enum import Enum
+
+import jinja2
 from natsort import natsorted
 
 from opendbc.car.common.basedir import BASEDIR
@@ -14,25 +13,20 @@ from opendbc.car.structs import CarParams
 from opendbc.car.docs_definitions import BaseCarHarness, CarDocs, Device, ExtraCarDocs, Column, ExtraCarsColumn, CommonFootnote, PartType, SupportType
 from opendbc.car.car_helpers import interfaces
 from opendbc.car.interfaces import get_interface_attr
-from opendbc.car.values import Platform
-from opendbc.car.mock.values import CAR as MOCK
-from opendbc.car.extra_cars import CAR as EXTRA
+from opendbc.car.values import PLATFORMS
 
 
 EXTRA_CARS_MD_OUT = os.path.join(BASEDIR, "../", "../", "docs", "CARS.md")
 EXTRA_CARS_MD_TEMPLATE = os.path.join(BASEDIR, "CARS_template.md")
 
-# TODO: merge these platforms into normal car ports with SupportType flag
-ExtraPlatform = Platform | EXTRA
-EXTRA_BRANDS = get_args(ExtraPlatform)
-EXTRA_PLATFORMS: dict[str, ExtraPlatform] = {str(platform): platform for brand in EXTRA_BRANDS for platform in brand}
+EXTRA_PLATFORMS = PLATFORMS
 
 
 def get_params_for_docs(platform) -> CarParams:
-  cp_platform = platform if platform in interfaces else MOCK.MOCK
-  CP: CarParams = interfaces[cp_platform].get_params(cp_platform, fingerprint=gen_empty_fingerprint(),
-                                                     car_fw=[CarParams.CarFw(ecu=CarParams.Ecu.unknown)],
-                                                     alpha_long=True, is_release=False, dp_params=0, docs=True)
+  platform_key = str(platform)
+  CP: CarParams = interfaces[platform_key].get_params(platform_key, fingerprint=gen_empty_fingerprint(),
+                                                      car_fw=[CarParams.CarFw(ecu=CarParams.Ecu.unknown)],
+                                                      alpha_long=True, is_release=False, dp_params=0, docs=True)
   return CP
 
 

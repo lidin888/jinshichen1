@@ -31,11 +31,8 @@ from urllib.parse import quote
 from aiohttp import web
 
 from openpilot.common.params import Params
-from openpilot.system.hardware import PC
-
-
 # --- File Browser Settings ---
-DEFAULT_DIR = os.path.realpath(os.path.join(os.path.dirname(__file__), '..') if PC else '/data/media/0/realdata')
+DEFAULT_DIR = os.path.realpath('/data/media/0/realdata')
 WEB_DIST_PATH = os.path.join(os.path.dirname(__file__), "..", "web", "dist")
 
 def get_safe_path(requested_path):

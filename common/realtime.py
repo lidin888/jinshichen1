@@ -7,7 +7,6 @@ import time
 from setproctitle import getproctitle
 
 from openpilot.common.util import MovingAverage
-from openpilot.system.hardware import PC
 
 
 # time step for each process
@@ -24,18 +23,18 @@ class Priority:
   CTRL_LOW = 51 # plannerd & radard
 
   # CORE 3
-  # - pandad = 55
+  # - socketcand = 55
   CTRL_HIGH = 53
 
 
 def set_core_affinity(cores: list[int]) -> None:
-  if sys.platform == 'linux' and not PC:
+  if sys.platform == 'linux':
     os.sched_setaffinity(0, cores)
 
 
 def config_realtime_process(cores: int | list[int], priority: int) -> None:
   gc.disable()
-  if sys.platform == 'linux' and not PC:
+  if sys.platform == 'linux':
     os.sched_setscheduler(0, os.SCHED_FIFO, os.sched_param(priority))
   c = cores if isinstance(cores, list) else [cores, ]
   set_core_affinity(c)

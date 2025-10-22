@@ -37,8 +37,8 @@ Phase 4: Production Ready       [■■■■■] 100% - Complete ✅
 - **Error Handling**: Robust recovery and monitoring
 
 ### **Files Created**
-- `tools/webcam/camera_rk3588.py` - V4L2 camera interface ✅
-- `tools/webcam/camerad_rk3588.py` - Camera daemon ✅
+- `selfdrive/camerad/camera.py` - V4L2 camera interface ✅
+- `selfdrive/camerad/camerad.py` - Camera daemon ✅
 - `porting/RK3588_FINAL_SOLUTION.md` - Complete solution documentation ✅
 - `porting/RK3588_Deployment_Guide.md` - Complete deployment guide ✅
 - `porting/RK3588_Critical_Issues_Report.md` - Technical analysis ✅

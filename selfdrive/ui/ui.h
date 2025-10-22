@@ -55,7 +55,6 @@ const QColor bg_colors [] = {
 typedef struct UIScene {
   Eigen::Matrix3f view_from_calib = VIEW_FROM_DEVICE;
   Eigen::Matrix3f view_from_wide_calib = VIEW_FROM_DEVICE;
-  cereal::PandaState::PandaType pandaType;
 
   cereal::LongitudinalPersonality personality;
 

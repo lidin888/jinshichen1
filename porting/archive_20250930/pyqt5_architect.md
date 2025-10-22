@@ -162,7 +162,7 @@ RearCameraOverlay(VisionCameraWidget)
 
 | Accelerator | Purpose | Performance | Integration |
 |-------------|---------|-------------|-------------|
-| **RGA** | Image resize/convert | 200 MP/s, <2% CPU | `tools/webcam/rga_resize.py` |
+| **RGA** | Image resize/convert | 200 MP/s, <2% CPU | `selfdrive/camerad/rga_resize.py` |
 | **Mali-G610** | YUV→RGB, OpenGL | 0% CPU conversion | `system/ui/lib/egl.py` |
 | **VOP/DRM** | Display composition | Hardware overlays | Qt EGLFS backend |
 

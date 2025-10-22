@@ -51,9 +51,12 @@ class CarInterface(CarInterfaceBase):
   def _get_params(ret, candidate, fingerprint, car_fw, experimental_long, docs):
     # Basic vehicle identification
     ret.carName = "BrownPanda"
+    ret.brand = "brownpanda"
 
-    # Safety configuration (hardware-level, following Honda Bosch pattern)
-    ret.safetyConfigs = [get_safety_config(car.CarParams.SafetyModel.brownpanda)]
+    # Safety configuration: all critical enforcement happens on the external BrownPanda
+    # hardware, so the RK3588 host should never attempt to manage panda safety hooks.
+    # Advertise the host as `noOutput` to bypass legacy panda safety expectations.
+    ret.safetyConfigs = [get_safety_config(car.CarParams.SafetyModel.noOutput)]
 
     # Extract vehicle-specific specs from CAR_SPECS (DragonPilot pattern)
     from opendbc.car.brownpanda.values import CAR_SPECS
