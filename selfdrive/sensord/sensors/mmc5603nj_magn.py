@@ -1,7 +1,7 @@
 import time
 
 from cereal import log
-from openpilot.system.sensord.sensors.i2c_sensor import Sensor
+from openpilot.selfdrive.sensord.sensors.i2c_sensor import Sensor
 
 # https://www.mouser.com/datasheet/2/821/Memsic_09102019_Datasheet_Rev.B-1635324.pdf
 

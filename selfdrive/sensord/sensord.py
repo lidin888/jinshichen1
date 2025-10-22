@@ -7,16 +7,18 @@ from cereal.services import SERVICE_LIST
 from openpilot.common.realtime import config_realtime_process, Ratekeeper
 from openpilot.common.swaglog import cloudlog
 
-from openpilot.system.sensord.sensors.i2c_sensor import Sensor
+from openpilot.system.hardware import HARDWARE
+from openpilot.selfdrive.sensord.sensors.i2c_sensor import Sensor
 
-# RK3588 I2C0 polling sensors - dedicated hardware
-from openpilot.system.sensord.sensors.bm8563_rtc import BM8563_RTC
-from openpilot.system.sensord.sensors.bmm150_magn import BMM150_Magn
-from openpilot.system.sensord.sensors.lsm6ds3_accel_poll import LSM6DS3_Accel_Poll
-from openpilot.system.sensord.sensors.lsm6ds3_gyro_poll import LSM6DS3_Gyro_Poll
-from openpilot.system.sensord.sensors.rk3588_temp import RK3588_Temp
+# RK3588 polling sensors share a common I2C bus
+from openpilot.selfdrive.sensord.sensors.bm8563_rtc import BM8563_RTC
+from openpilot.selfdrive.sensord.sensors.bmm150_magn import BMM150_Magn
+from openpilot.selfdrive.sensord.sensors.bh1750_light import BH1750_Light
+from openpilot.selfdrive.sensord.sensors.lsm6ds3_accel_poll import LSM6DS3_Accel_Poll
+from openpilot.selfdrive.sensord.sensors.lsm6ds3_gyro_poll import LSM6DS3_Gyro_Poll
+from openpilot.selfdrive.sensord.sensors.rk3588_temp import RK3588_Temp
 
-I2C_BUS_SENSORS = 0  # RK3588 I2C0 bus for polling sensors
+I2C_BUS_SENSORS = HARDWARE.get_sensor_i2c_bus()
 
 
 def polling_loop(sensor: Sensor, service: str, event: threading.Event) -> None:
@@ -50,6 +52,7 @@ def main() -> None:
     (LSM6DS3_Gyro_Poll(I2C_BUS_SENSORS), "gyroscope", False),       # LSM6DS3 gyroscope polling
     (RK3588_Temp(I2C_BUS_SENSORS), "temperatureSensor", False),     # RK3588 SoC temperature
     (BMM150_Magn(I2C_BUS_SENSORS), "magnetometer", False),          # BMM150 magnetometer polling
+    (BH1750_Light(I2C_BUS_SENSORS), "lightSensor", False),          # BH1750 ambient light sensor polling
   ]
 
   # Initialize RTC separately for time synchronization (no service publication needed)

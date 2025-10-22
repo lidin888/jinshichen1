@@ -1,7 +1,7 @@
 import time
 
 from cereal import log
-from openpilot.system.sensord.sensors.i2c_sensor import Sensor
+from openpilot.selfdrive.sensord.sensors.i2c_sensor import Sensor
 
 # BMM150 register definitions - lubancat proven pattern
 REG_CHIP_ID         = 0x40

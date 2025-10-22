@@ -89,7 +89,7 @@ class I2CSensorManager:
 ### **Phase 1: Extend I2C Base Infrastructure (Days 1-2)**
 
 #### **Step 1.1: Enhance I2C Sensor Base Class**
-**File**: `system/sensord/sensors/i2c_sensor.py`
+**File**: `selfdrive/sensord/sensors/i2c_sensor.py`
 **Changes**: Add multi-bus support following lubancat patterns
 
 ```python
@@ -119,7 +119,7 @@ class I2CSensor:
 ```
 
 #### **Step 1.2: Create I2C Bus Manager**
-**File**: `system/sensord/i2c_bus_manager.py` (NEW)
+**File**: `selfdrive/sensord/i2c_bus_manager.py` (NEW)
 **Purpose**: Centralized I2C bus management following lubancat patterns
 
 ```python
@@ -161,7 +161,7 @@ class I2CBusManager:
 ### **Phase 2: Implement BM8563 RTC Support (Days 2-3)**
 
 #### **Step 2.1: Create BM8563 RTC Driver**
-**File**: `system/sensord/sensors/bm8563_rtc.py` (NEW)
+**File**: `selfdrive/sensord/sensors/bm8563_rtc.py` (NEW)
 **Pattern**: Following lubancat RTC implementation
 
 ```python
@@ -222,7 +222,7 @@ class BM8563RTC(I2CSensor):
 ```
 
 #### **Step 2.2: Integrate RTC with System Time**
-**File**: `system/sensord/rtc_manager.py` (NEW)
+**File**: `selfdrive/sensord/rtc_manager.py` (NEW)
 **Purpose**: System time synchronization following lubancat patterns
 
 ```python
@@ -259,7 +259,7 @@ class RTCManager:
 ### **Phase 3: Add BMM150 Compass Support (Days 3-4)**
 
 #### **Step 3.1: Implement BMM150 Driver**
-**File**: `system/sensord/sensors/bmm150_magn.py` (NEW)
+**File**: `selfdrive/sensord/sensors/bmm150_magn.py` (NEW)
 **Pattern**: Following lubancat magnetometer implementation
 
 ```python
@@ -326,7 +326,7 @@ class BMM150Magnetometer(I2CSensor):
 ### **Phase 4: Enhanced LSM6DS3 for I2C0 (Days 4-5)**
 
 #### **Step 4.1: Create I2C0-Specific LSM6DS3 Implementation**
-**File**: `system/sensord/sensors/lsm6ds3_i2c0.py` (NEW)
+**File**: `selfdrive/sensord/sensors/lsm6ds3_i2c0.py` (NEW)
 **Purpose**: LSM6DS3 specifically configured for i2c0 bus
 
 ```python
@@ -379,7 +379,7 @@ class LSM6DS3_I2C0(I2CSensor):
 ### **Phase 5: Integration with Sensord (Days 5-6)**
 
 #### **Step 5.1: Update Sensord Configuration**
-**File**: `system/sensord/sensord.py`
+**File**: `selfdrive/sensord/sensord.py`
 **Changes**: Add i2c0 sensor support following lubancat multi-bus pattern
 
 ```python

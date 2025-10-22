@@ -3,7 +3,7 @@ import os
 from pathlib import Path
 
 from cereal import log
-from openpilot.system.sensord.sensors.i2c_sensor import Sensor
+from openpilot.selfdrive.sensord.sensors.i2c_sensor import Sensor
 
 class RK3588_Temp(Sensor):
   """RK3588 SoC temperature sensor - lubancat proven pattern"""

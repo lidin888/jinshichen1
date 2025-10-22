@@ -2,12 +2,9 @@ import os
 import time
 
 from cereal import log
-from openpilot.system.sensord.sensors.i2c_sensor import Sensor
+from openpilot.selfdrive.sensord.sensors.i2c_sensor import Sensor
 
-class LSM6DS3_Accel_Poll(Sensor):
-  """LSM6DS3 Accelerometer - polling mode, following exact proven pattern"""
-
-  # Exact same register definitions as proven LSM6DS3_Accel
+class LSM6DS3_Accel(Sensor):
   LSM6DS3_ACCEL_I2C_REG_DRDY_CFG  = 0x0B
   LSM6DS3_ACCEL_I2C_REG_INT1_CTRL = 0x0D
   LSM6DS3_ACCEL_I2C_REG_CTRL1_XL  = 0x10
@@ -16,14 +13,12 @@ class LSM6DS3_Accel_Poll(Sensor):
   LSM6DS3_ACCEL_I2C_REG_STAT_REG  = 0x1E
   LSM6DS3_ACCEL_I2C_REG_OUTX_L_XL = 0x28
 
-  # CRITICAL FIX: Use proven 104Hz frequency, not 20Hz
   LSM6DS3_ACCEL_ODR_104HZ       = (0b0100 << 4)
   LSM6DS3_ACCEL_INT1_DRDY_XL    = 0b1
   LSM6DS3_ACCEL_DRDY_XLDA       = 0b1
   LSM6DS3_ACCEL_DRDY_PULSE_MODE = (1 << 7)
   LSM6DS3_ACCEL_IF_INC          = 0b00000100
 
-  # Self-test constants - following proven pattern
   LSM6DS3_ACCEL_ODR_52HZ        = (0b0011 << 4)
   LSM6DS3_ACCEL_FS_4G           = (0b10 << 2)
   LSM6DS3_ACCEL_IF_INC_BDU      = 0b01000100
@@ -34,74 +29,75 @@ class LSM6DS3_Accel_Poll(Sensor):
 
   @property
   def device_address(self) -> int:
-    return 0x6A  # Same address as original nagaspilot LSM6DS3 sensors
-
-  def __init__(self, bus: int = 0):
-    # CRITICAL FIX: Use polling mode with proven timing
-    super().__init__(bus, polling_mode=True)
-    self.min_read_interval = 1.0 / 104.0  # 104Hz like proven pattern
+    return 0x6A
 
   def reset(self):
-    """Reset LSM6DS3 - exact same pattern as proven code"""
     self.write(0x12, 0x1)
     time.sleep(0.1)
 
   def init(self):
-    """Initialize accelerometer - following exact proven pattern"""
     chip_id = self.verify_chip_id(0x0F, [0x69, 0x6A])
     if chip_id == 0x6A:
       self.source = log.SensorEventData.SensorSource.lsm6ds3trc
     else:
       self.source = log.SensorEventData.SensorSource.lsm6ds3
 
-    # Self-test if enabled - exact same pattern
+    # self-test
     if os.getenv("LSM_SELF_TEST") == "1":
       self.self_test(self.LSM6DS3_ACCEL_POSITIVE_TEST)
       self.self_test(self.LSM6DS3_ACCEL_NEGATIVE_TEST)
 
-    # Polling mode configuration - no interrupts, but same registers
+    # actual init
+    int1 = self.read(self.LSM6DS3_ACCEL_I2C_REG_INT1_CTRL, 1)[0]
+    int1 |= self.LSM6DS3_ACCEL_INT1_DRDY_XL
     self.writes((
       # Enable continuous update and automatic address increment
       (self.LSM6DS3_ACCEL_I2C_REG_CTRL3_C, self.LSM6DS3_ACCEL_IF_INC),
-      # CRITICAL: Use proven 104Hz ODR, ±2g (default)
+      # Set ODR to 104 Hz, FS to ±2g (default)
       (self.LSM6DS3_ACCEL_I2C_REG_CTRL1_XL, self.LSM6DS3_ACCEL_ODR_104HZ),
-      # Note: No interrupt configuration for polling mode
+      # Configure data ready signal to pulse mode
+      (self.LSM6DS3_ACCEL_I2C_REG_DRDY_CFG, self.LSM6DS3_ACCEL_DRDY_PULSE_MODE),
+      # Enable data ready interrupt on INT1 without resetting existing interrupts
+      (self.LSM6DS3_ACCEL_I2C_REG_INT1_CTRL, int1),
     ))
 
   def get_event(self, ts: int | None = None) -> log.SensorEventData:
-    """Get accelerometer event - EXACT same pattern as proven LSM6DS3_Accel"""
-    # Check if data is ready - polling approach
+    assert ts is not None  # must come from the IRQ event
+
+    # Check if data is ready since IRQ is shared with gyro
     status_reg = self.read(self.LSM6DS3_ACCEL_I2C_REG_STAT_REG, 1)[0]
     if (status_reg & self.LSM6DS3_ACCEL_DRDY_XLDA) == 0:
       raise self.DataNotReady
 
-    # EXACT same scaling and parsing as proven code
     scale = 9.81 * 2.0 / (1 << 15)
     b = self.read(self.LSM6DS3_ACCEL_I2C_REG_OUTX_L_XL, 6)
     x = self.parse_16bit(b[0], b[1]) * scale
     y = self.parse_16bit(b[2], b[3]) * scale
     z = self.parse_16bit(b[4], b[5]) * scale
 
-    # EXACT same message structure as proven code
     event = log.SensorEventData.new_message()
-    event.timestamp = ts or int(time.time_ns())  # Fixed: use time_ns like proven
+    event.timestamp = ts
     event.version = 1
     event.sensor = 1  # SENSOR_ACCELEROMETER
     event.type = 1    # SENSOR_TYPE_ACCELEROMETER
     event.source = self.source
     a = event.init('acceleration')
-    a.v = [y, -x, z]  # EXACT same axis mapping as proven code
+    a.v = [y, -x, z]
     a.status = 1
     return event
 
   def shutdown(self) -> None:
-    """Shutdown accelerometer - exact same pattern as proven code"""
+    # Disable data ready interrupt on INT1
+    value = self.read(self.LSM6DS3_ACCEL_I2C_REG_INT1_CTRL, 1)[0]
+    value &= ~self.LSM6DS3_ACCEL_INT1_DRDY_XL
+    self.write(self.LSM6DS3_ACCEL_I2C_REG_INT1_CTRL, value)
+
     # Power down by clearing ODR bits
     value = self.read(self.LSM6DS3_ACCEL_I2C_REG_CTRL1_XL, 1)[0]
     value &= 0x0F
     self.write(self.LSM6DS3_ACCEL_I2C_REG_CTRL1_XL, value)
 
-  # *** Self-test implementation - EXACT copy from proven code ***
+  # *** self-test stuff ***
   def _wait_for_data_ready(self):
     while True:
       drdy = self.read(self.LSM6DS3_ACCEL_I2C_REG_STAT_REG, 1)[0]
@@ -119,7 +115,6 @@ class LSM6DS3_Accel_Poll(Sensor):
     return [x / 5.0 for x in out_buf]
 
   def self_test(self, test_type: int) -> None:
-    """Self-test - EXACT copy from proven code"""
     # Prepare sensor for self-test
     self.write(self.LSM6DS3_ACCEL_I2C_REG_CTRL3_C, self.LSM6DS3_ACCEL_IF_INC_BDU)
 
@@ -156,9 +151,8 @@ class LSM6DS3_Accel_Poll(Sensor):
         raise self.SensorException(f"Accelerometer self-test failed for test type {test_type}")
 
 if __name__ == "__main__":
-  """Test LSM6DS3 accelerometer functionality"""
   import numpy as np
-  s = LSM6DS3_Accel_Poll(0)
+  s = LSM6DS3_Accel(1)
   s.init()
   time.sleep(0.2)
   e = s.get_event(0)

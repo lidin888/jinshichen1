@@ -3,7 +3,7 @@ import math
 import time
 
 from cereal import log
-from openpilot.system.sensord.sensors.i2c_sensor import Sensor
+from openpilot.selfdrive.sensord.sensors.i2c_sensor import Sensor
 
 class LSM6DS3_Gyro_Poll(Sensor):
   """LSM6DS3 Gyroscope - polling mode, following exact proven pattern"""

@@ -2,7 +2,7 @@ import time
 from datetime import datetime
 
 from cereal import log
-from openpilot.system.sensord.sensors.i2c_sensor import Sensor
+from openpilot.selfdrive.sensord.sensors.i2c_sensor import Sensor
 
 class BM8563_RTC(Sensor):
   """BM8563 Real-Time Clock - lubancat proven polling pattern"""
