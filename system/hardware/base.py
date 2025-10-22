@@ -199,6 +199,28 @@ class HardwareBase(ABC):
   def get_modem_temperatures(self):
     pass
 
+  # --- Device-specific helpers ---
+  def get_can_interfaces(self) -> list[str]:
+    return []
+
+  def configure_can_interface(self, interface: str, bitrate: int, fd: bool = False) -> bool:
+    return True
+
+  def get_can_bitrate(self) -> int:
+    return 500000
+
+  def get_can_interface_status(self) -> dict[str, dict[str, bool]]:
+    return {}
+
+  def get_camera_configs(self) -> list[dict[str, str]]:
+    return []
+
+  def set_gps_power(self, enabled: bool) -> None:
+    pass
+
+  def get_sensor_i2c_bus(self) -> int:
+    return 0
+
 
   @abstractmethod
   def initialize_hardware(self):

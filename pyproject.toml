@@ -11,10 +11,10 @@ authors = [
 dependencies = [
   # multiple users
   "sounddevice",  # micd + soundd
-  "pyserial",     # pigeond + qcomgpsd
+  "pyserial",     # pigeond
   "requests",     # many one-off uses
   "sympy",        # rednose + friends
-  "crcmod",       # cars + qcomgpsd
+  "crcmod",       # cars
   "tqdm",         # cars (fw_versions.py) on start + many one-off uses
 
   # hardwared
@@ -47,12 +47,6 @@ dependencies = [
   "pyzmq",
   "sentry-sdk",
   "xattr", # used in place of 'os.getxattr' for macos compatibility
-
-  # athena
-  "PyJWT",
-  "json-rpc",
-  "websocket_client",
-
   # acados deps
   "casadi >=3.6.6",  # 3.12 fixed in 3.6.6
   "future-fstrings",
@@ -153,7 +147,6 @@ testpaths = [
   "selfdrive",
   "system/manager",
   "system/updated",
-  "system/athena",
   "system/camerad",
   "system/hardware",
   "system/loggerd",

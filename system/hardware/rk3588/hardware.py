@@ -2,6 +2,7 @@ import random
 import os
 import subprocess
 from pathlib import Path
+from typing import List, Dict
 
 from cereal import log
 from openpilot.system.hardware.base import HardwareBase, LPABase
@@ -10,14 +11,35 @@ NetworkType = log.DeviceState.NetworkType
 NetworkStrength = log.DeviceState.NetworkStrength
 
 class RK3588Hardware(HardwareBase):
-    """RK3588 hardware platform with lubancat optimizations"""
+  """RK3588 hardware platform with lubancat optimizations"""
 
-    def __init__(self):
+    def __init__(self, detected: bool | None = None):
         super().__init__()
-        self.device_variant = self._detect_rk3588_variant()
+        variant = self._detect_rk3588_variant()
+        self.detected = detected if detected is not None else variant != 'Unknown'
+        self.device_variant = variant
         self.hardware_capabilities = self._probe_hardware_capabilities()
-        print(f"🔧 Detected: {self.device_variant}")
-        print(f"📋 Capabilities: {self._format_capabilities()}")
+        self._can_bitrate = int(os.getenv("RK3588_CAN_BITRATE", "500000"))
+        can_env = os.getenv("RK3588_CAN_INTERFACES", "can0,can1")
+        self._can_interface_hints = [iface.strip() for iface in can_env.split(',') if iface.strip()]
+        self._sensor_i2c_bus = int(os.getenv("RK3588_SENSOR_I2C_BUS", "0"))
+        self._camera_defaults: List[Dict[str, str]] = [
+          {
+            "msg": "roadCameraState",
+            "stream": "road",
+            "device": os.getenv("RK3588_CAM0", "/dev/video0"),
+        "id": "road_camera",
+      },
+      {
+        "msg": "wideRoadCameraState",
+        "stream": "wide_road",
+        "device": os.getenv("RK3588_CAM1", "/dev/video1"),
+        "id": "wide_camera",
+      },
+    ]
+    print(f"🔧 Detected RK3588 hardware: {self.detected}")
+    print(f"📋 Variant: {self.device_variant}")
+    print(f"📋 Capabilities: {self._format_capabilities()}")
 
     def get_os_version(self):
         return None
@@ -437,52 +459,111 @@ class RK3588Hardware(HardwareBase):
             print(f"⚠️ CPU affinity configuration failed: {e}")
 
     def _initialize_can_interfaces(self):
-        """Initialize RK3588 CAN controllers using lubancat method
+        """Initialize RK3588 CAN controllers using hardware helpers."""
+        interfaces = self.get_can_interfaces() or self._can_interface_hints
+        for interface in interfaces:
+            if self.configure_can_interface(interface, self._can_bitrate, fd=False):
+                print(f"✅ {interface} initialized: {self._can_bitrate}bps, FD disabled")
 
-        RK3588 CAN Controllers:
-        - can0: 0xfe570000 (Primary CAN interface)
-        - can1: 0xfe580000 (Secondary CAN interface)
-        """
-        can_interfaces = ['can0', 'can1']
+    def get_can_bitrate(self) -> int:
+        return self._can_bitrate
 
-        for interface in can_interfaces:
+    def get_can_interfaces(self) -> list[str]:
+        interfaces: list[str] = []
+        try:
+            result = subprocess.run(['ip', 'link', 'show', 'type', 'can'], capture_output=True, text=True, check=True)
+            for line in result.stdout.splitlines():
+                if ':' in line:
+                    name = line.split(':', 2)[1].strip()
+                    if name.startswith('can'):
+                        interfaces.append(name)
+        except subprocess.CalledProcessError:
+            pass
+
+        if not interfaces:
+            for hint in self._can_interface_hints:
+                if os.path.exists(f'/sys/class/net/{hint}'):
+                    interfaces.append(hint)
+
+        return sorted(set(interfaces))
+
+    def get_can_interface_status(self) -> dict[str, dict[str, bool]]:
+        status: dict[str, dict[str, bool]] = {}
+        for iface in self.get_can_interfaces():
             try:
-                # Initialize CAN interface using lubancat-validated commands
-                # Set bitrate to 500kbps with FD disabled (standard automotive CAN)
-                subprocess.run(['ip', 'link', 'set', interface, 'down'],
-                             check=False, capture_output=True)
-                subprocess.run(['ip', 'link', 'set', interface, 'type', 'can',
-                               'bitrate', '500000', 'fd', 'off'],
-                             check=True, capture_output=True)
-                subprocess.run(['ip', 'link', 'set', interface, 'up'],
-                             check=True, capture_output=True)
+                result = subprocess.run(['ip', 'link', 'show', iface], capture_output=True, text=True, check=True)
+                up = 'UP' in result.stdout and 'LOWER_UP' in result.stdout
+            except subprocess.CalledProcessError:
+                up = False
+            status[iface] = {
+                'up': up,
+                'exists': os.path.exists(f'/sys/class/net/{iface}')
+            }
+        return status
 
-                print(f"✅ {interface} initialized: 500kbps, FD disabled")
+    def configure_can_interface(self, interface: str, bitrate: int, fd: bool = False) -> bool:
+        commands = [
+            ['ip', 'link', 'set', interface, 'down'],
+            ['ip', 'link', 'set', interface, 'type', 'can', 'bitrate', str(bitrate), 'fd', 'on' if fd else 'off'],
+            ['ip', 'link', 'set', interface, 'up'],
+        ]
+        success = True
+        for cmd in commands:
+            try:
+                subprocess.run(cmd, check=True, capture_output=True)
             except subprocess.CalledProcessError as e:
-                print(f"⚠️ Failed to initialize {interface}: {e}")
-            except Exception as e:
-                print(f"⚠️ Unexpected error initializing {interface}: {e}")
+                stderr = e.stderr.decode(errors='ignore') if e.stderr else ''
+                print(f"⚠️ Failed running {' '.join(cmd)}: {stderr}")
+                success = False
+                break
+        return success
+
+    def get_camera_configs(self) -> list[dict[str, str]]:
+        env_config = os.getenv("RK3588_CAMERA_CONFIG")
+        if env_config:
+            configs: list[dict[str, str]] = []
+            for entry in env_config.split(';'):
+                parts = [p.strip() for p in entry.split(',')]
+                if len(parts) >= 4:
+                    configs.append({
+                        "msg": parts[0],
+                        "stream": parts[1],
+                        "device": parts[2],
+                        "id": parts[3],
+                    })
+            if configs:
+                return configs
+        return self._camera_defaults
+
+    def set_gps_power(self, enabled: bool) -> None:
+        print(f"ℹ️ GPS power control requested -> {'ON' if enabled else 'OFF'} (no-op on RK3588)")
+
+    def get_sensor_i2c_bus(self) -> int:
+        return self._sensor_i2c_bus
 
     def get_networks(self):
         return None
 
     def get_camera_config(self):
         """RK3588 dual camera configuration"""
-        return {
-            'road_camera': {
-                'device_path': '/dev/video0',
-                'sensor': 'OX03C10',
-                'i2c_addr': 0x6C,
-                'mipi_lanes': 2,
-                'mclk': 'MCLK0',
-                'csi_port': 0
-            },
-            'wide_camera': {
-                'device_path': '/dev/video1',
-                'sensor': 'OX03C10',
-                'i2c_addr': 0x20,
-                'mipi_lanes': 2,
-                'mclk': 'MCLK1',
-                'csi_port': 0
-            }
-        }
+        config = {}
+        for cam in self.get_camera_configs():
+            if cam['id'] == 'road_camera':
+                config['road_camera'] = {
+                    'device_path': cam['device'],
+                    'sensor': 'OX03C10',
+                    'i2c_addr': 0x6C,
+                    'mipi_lanes': 2,
+                    'mclk': 'MCLK0',
+                    'csi_port': 0
+                }
+            elif cam['id'] == 'wide_camera':
+                config['wide_camera'] = {
+                    'device_path': cam['device'],
+                    'sensor': 'OX03C10',
+                    'i2c_addr': 0x20,
+                    'mipi_lanes': 2,
+                    'mclk': 'MCLK1',
+                    'csi_port': 0
+                }
+        return config

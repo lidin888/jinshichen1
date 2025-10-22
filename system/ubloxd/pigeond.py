@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+import os
 import sys
 import time
 import signal
@@ -12,11 +13,9 @@ from cereal import messaging
 from openpilot.common.time_helpers import system_time_valid
 from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
-from openpilot.system.hardware import TICI
-from openpilot.common.gpio import gpio_init, gpio_set
-from openpilot.system.hardware.tici.pins import GPIO
+from openpilot.system.hardware import HARDWARE
 
-UBLOX_TTY = "/dev/ttyHS0"
+UBLOX_TTY_DEFAULTS = os.getenv("UBLOX_TTYS", "/dev/ttyHS0,/dev/ttyS4,/dev/ttyS6").split(',')
 
 UBLOX_ACK = b"\xb5\x62\x05\x01\x02\x00"
 UBLOX_NACK = b"\xb5\x62\x05\x00\x02\x00"
@@ -26,13 +25,12 @@ UBLOX_BACKUP_RESTORE_MSG = b"\xb5\x62\x09\x14\x08\x00\x03"
 UBLOX_ASSIST_ACK = b"\xb5\x62\x13\x60\x08\x00"
 
 def set_power(enabled: bool) -> None:
-  gpio_init(GPIO.UBLOX_SAFEBOOT_N, True)
-  gpio_init(GPIO.GNSS_PWR_EN, True)
-  gpio_init(GPIO.UBLOX_RST_N, True)
-
-  gpio_set(GPIO.UBLOX_SAFEBOOT_N, True)
-  gpio_set(GPIO.GNSS_PWR_EN, enabled)
-  gpio_set(GPIO.UBLOX_RST_N, enabled)
+  try:
+    HARDWARE.set_gps_power(enabled)  # type: ignore[attr-defined]
+  except AttributeError:
+    cloudlog.debug("GPS power control not supported on this hardware")
+  except Exception:
+    cloudlog.exception("Failed to toggle GPS power")
 
 def add_ubx_checksum(msg: bytes) -> bytes:
   A = B = 0
@@ -64,7 +62,24 @@ def get_assistnow_messages(token: str) -> list[bytes]:
 
 class TTYPigeon:
   def __init__(self):
-    self.tty = serial.VTIMESerial(UBLOX_TTY, baudrate=9600, timeout=0)
+    last_error: Exception | None = None
+    for candidate in [tty.strip() for tty in UBLOX_TTY_DEFAULTS if tty.strip()]:
+      try:
+        self.tty = serial.Serial(
+          candidate,
+          baudrate=9600,
+          timeout=0,
+          bytesize=serial.EIGHTBITS,
+          parity=serial.PARITY_NONE,
+          stopbits=serial.STOPBITS_ONE,
+        )
+        self.port = candidate
+        cloudlog.info(f"Opened u-blox GNSS on {candidate}")
+        break
+      except serial.SerialException as e:
+        last_error = e
+    else:
+      raise RuntimeError(f"Unable to open any configured UBLOX_TTY ports: {UBLOX_TTY_DEFAULTS}") from last_error
 
   def send(self, dat: bytes) -> None:
     self.tty.write(dat)
@@ -303,7 +318,6 @@ def run_receiving(duration: int = 0):
 
 
 def main():
-  assert TICI, "unsupported hardware for pigeond"
   run_receiving()
 
 if __name__ == "__main__":

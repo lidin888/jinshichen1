@@ -2,10 +2,8 @@ Import('env', 'common', 'messaging')
 
 # SocketCAN library - replacement for pandad
 socketcan_sources = [
-    'socketpanda.py',
-    'can_detection.py',
     'can_message_conversion.py',
-    'socketcan_pandad.py'
+    'socketcand.py'
 ]
 
 # No C++ compilation needed - pure Python SocketCAN implementation
@@ -15,7 +13,7 @@ socketcan_sources = [
 # env.Library('socketcan', [])
 
 # Main SocketCAN daemon (replaces pandad)
-env.Program('socketcan_pandad', ['socketcan_pandad.py'])
+env.Program('socketcand', ['socketcand.py'])
 
 # Export for other modules that might need SocketCAN functionality
 Export('socketcan_sources')
