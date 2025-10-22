@@ -66,7 +66,7 @@ DEVICE_CAMERAS = {
   # simulator (emulates a tici)
   ("pc", "unknown"): _ar_ox_config,
 
-  # RK3588 with same OX03C10 cameras as TICI (just 2-lane MIPI instead of 4-lane)
+  # RK3588 with the same OX03C10 camera parameters used on previous platforms (2-lane MIPI)
   ("rk3588", "ox03c10"): _ar_ox_config,
   ("rk3588", "unknown"): _ar_ox_config,
 }
@@ -196,4 +196,3 @@ def img_from_device(pt_device):
 
   pt_img = pt_view/pt_view[:, 2:3]
   return pt_img.reshape(input_shape)[:, :2]
-

@@ -8,7 +8,7 @@ import tempfile
 import time
 import pytest
 
-pytest.skip("Legacy TICI updater tests disabled on RK3588", allow_module_level=True)
+pytest.skip("Legacy updater tests disabled on RK3588", allow_module_level=True)
 
 from openpilot.common.params import Params
 from openpilot.system.manager.process import ManagerProcess

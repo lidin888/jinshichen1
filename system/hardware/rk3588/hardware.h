@@ -12,9 +12,6 @@
 
 class HardwareRK3588 : public HardwareNone {
 public:
-  static bool PC() { return false; }
-  static bool TICI() { return false; }
-  static bool AGNOS() { return false; }
 
   static std::string get_os_version() {
     try {
