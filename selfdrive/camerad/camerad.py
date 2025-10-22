@@ -29,8 +29,10 @@ STREAM_MAP = {
 def load_camera_configs() -> list[CameraType]:
     configs = []
     for cam in HARDWARE.get_camera_configs():
-        stream_name = cam.get("stream", "road")
-        stream = STREAM_MAP.get(stream_name.lower(), VisionStreamType.VISION_STREAM_ROAD)
+        stream_name = cam.get("stream", "road").lower()
+        if stream_name not in ("road", "wide_road"):
+            continue
+        stream = STREAM_MAP.get(stream_name, VisionStreamType.VISION_STREAM_ROAD)
         configs.append(CameraType(
             msg_name=cam.get("msg", "roadCameraState"),
             stream_type=stream,

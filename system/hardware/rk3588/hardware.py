@@ -11,7 +11,7 @@ NetworkType = log.DeviceState.NetworkType
 NetworkStrength = log.DeviceState.NetworkStrength
 
 class RK3588Hardware(HardwareBase):
-  """RK3588 hardware platform with lubancat optimizations"""
+    """RK3588 hardware platform with lubancat optimizations"""
 
     def __init__(self, detected: bool | None = None):
         super().__init__()
@@ -24,19 +24,47 @@ class RK3588Hardware(HardwareBase):
         self._can_interface_hints = [iface.strip() for iface in can_env.split(',') if iface.strip()]
         self._sensor_i2c_bus = int(os.getenv("RK3588_SENSOR_I2C_BUS", "0"))
         self._camera_defaults: List[Dict[str, str]] = [
-          {
-            "msg": "roadCameraState",
-            "stream": "road",
-            "device": os.getenv("RK3588_CAM0", "/dev/video0"),
-        "id": "road_camera",
-      },
-      {
-        "msg": "wideRoadCameraState",
-        "stream": "wide_road",
-        "device": os.getenv("RK3588_CAM1", "/dev/video1"),
-        "id": "wide_camera",
-      },
-    ]
+            {
+                "msg": "roadCameraState",
+                "stream": "road",
+                "device": os.getenv("RK3588_ROAD_CAM", "/dev/video0"),
+                "id": "road_camera",
+                "sensor": os.getenv("RK3588_ROAD_SENSOR", "OX03C10"),
+                "mipi_lanes": int(os.getenv("RK3588_ROAD_MIPI_LANES", "2")),
+                "dphy": int(os.getenv("RK3588_ROAD_DPHY", "0")),
+            },
+            {
+                "msg": "wideRoadCameraState",
+                "stream": "wide_road",
+                "device": os.getenv("RK3588_WIDE_CAM", "/dev/video1"),
+                "id": "wide_camera",
+                "sensor": os.getenv("RK3588_WIDE_SENSOR", "OX03C10"),
+                "mipi_lanes": int(os.getenv("RK3588_WIDE_MIPI_LANES", "2")),
+                "dphy": int(os.getenv("RK3588_WIDE_DPHY", "0")),
+            },
+            {
+                "msg": "stereoCameraState",
+                "stream": "stereo",
+                "device": os.getenv("RK3588_STEREO_LEFT_CAM", "/dev/video2"),
+                "id": "stereo_left_camera",
+                "sensor": os.getenv("RK3588_STEREO_SENSOR", "IMX415"),
+                "mipi_lanes": int(os.getenv("RK3588_STEREO_LANES", "4")),
+                "dphy": int(os.getenv("RK3588_STEREO_DPHY", "0")),
+                "baseline_mm": float(os.getenv("RK3588_STEREO_BASELINE_MM", "80")),
+                "lens_focal_mm": float(os.getenv("RK3588_STEREO_FOCAL_MM", "2.8")),
+            },
+            {
+                "msg": "stereoCameraStateRight",
+                "stream": "stereo_right",
+                "device": os.getenv("RK3588_STEREO_RIGHT_CAM", "/dev/video3"),
+                "id": "stereo_right_camera",
+                "sensor": os.getenv("RK3588_STEREO_SENSOR", "IMX415"),
+                "mipi_lanes": int(os.getenv("RK3588_STEREO_LANES", "4")),
+                "dphy": int(os.getenv("RK3588_STEREO_DPHY_RIGHT", "1")),
+                "baseline_mm": float(os.getenv("RK3588_STEREO_BASELINE_MM", "80")),
+                "lens_focal_mm": float(os.getenv("RK3588_STEREO_FOCAL_MM", "2.8")),
+            },
+        ]
     print(f"🔧 Detected RK3588 hardware: {self.detected}")
     print(f"📋 Variant: {self.device_variant}")
     print(f"📋 Capabilities: {self._format_capabilities()}")
@@ -551,19 +579,37 @@ class RK3588Hardware(HardwareBase):
             if cam['id'] == 'road_camera':
                 config['road_camera'] = {
                     'device_path': cam['device'],
-                    'sensor': 'OX03C10',
+                    'sensor': cam.get('sensor', 'OX03C10'),
                     'i2c_addr': 0x6C,
-                    'mipi_lanes': 2,
-                    'mclk': 'MCLK0',
-                    'csi_port': 0
+                    'mipi_lanes': cam.get('mipi_lanes', 2),
+                    'mclk': cam.get('mclk', 'MCLK0'),
+                    'dphy': cam.get('dphy', 0),
                 }
             elif cam['id'] == 'wide_camera':
                 config['wide_camera'] = {
                     'device_path': cam['device'],
-                    'sensor': 'OX03C10',
+                    'sensor': cam.get('sensor', 'OX03C10'),
                     'i2c_addr': 0x20,
-                    'mipi_lanes': 2,
-                    'mclk': 'MCLK1',
-                    'csi_port': 0
+                    'mipi_lanes': cam.get('mipi_lanes', 2),
+                    'mclk': cam.get('mclk', 'MCLK1'),
+                    'dphy': cam.get('dphy', 0),
+                }
+            elif cam['id'] == 'stereo_left_camera':
+                config['stereo_left'] = {
+                    'device_path': cam['device'],
+                    'sensor': cam.get('sensor', 'IMX415'),
+                    'mipi_lanes': cam.get('mipi_lanes', 4),
+                    'dphy': cam.get('dphy', 0),
+                    'baseline_mm': cam.get('baseline_mm', 80.0),
+                    'lens_focal_mm': cam.get('lens_focal_mm', 2.8),
+                }
+            elif cam['id'] == 'stereo_right_camera':
+                config['stereo_right'] = {
+                    'device_path': cam['device'],
+                    'sensor': cam.get('sensor', 'IMX415'),
+                    'mipi_lanes': cam.get('mipi_lanes', 4),
+                    'dphy': cam.get('dphy', 1),
+                    'baseline_mm': cam.get('baseline_mm', 80.0),
+                    'lens_focal_mm': cam.get('lens_focal_mm', 2.8),
                 }
         return config
