@@ -3,10 +3,9 @@ set -e
 
 DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" >/dev/null && pwd)"
 
-ARCHNAME="x86_64"
+ARCHNAME=$(uname -m)
 BLAS_TARGET="X64_AUTOMATIC"
-if [ -f /TICI ]; then
-  ARCHNAME="larch64"
+if [[ "$ARCHNAME" == "aarch64" ]]; then
   BLAS_TARGET="ARMV8A_ARM_CORTEX_A57"
 fi
 

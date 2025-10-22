@@ -16,7 +16,7 @@ from openpilot.system.manager.process_config import managed_processes
 from openpilot.tools.lib.logreader import LogReader
 from openpilot.system.hardware.hw import Paths
 
-pytest.skip("Legacy TICI encoder tests are disabled on the RK3588 baseline", allow_module_level=True)
+pytest.skip("RK3588 loggerd encoder test pending port", allow_module_level=True)
 
 SEGMENT_LENGTH = 2
 FULL_SIZE = 2507572
@@ -31,7 +31,6 @@ CAMERAS = [
 FILE_SIZE_TOLERANCE = 0.7
 
 
-@pytest.mark.tici # TODO: all of loggerd should work on PC
 class TestEncoder:
 
   def setup_method(self):

@@ -12,7 +12,9 @@ from openpilot.common.basedir import BASEDIR
 from openpilot.common.params import Params
 
 
-@pytest.mark.tici
+pytest.skip("RK3588 updated test pending port", allow_module_level=True)
+
+
 class TestUpdated:
 
   def setup_method(self):

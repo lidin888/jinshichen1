@@ -11,7 +11,6 @@ pytest.skip("Legacy TICI ublox tests disabled on RK3588", allow_module_level=Tru
 
 
 # TODO: test TTFF when we have good A-GNSS
-@pytest.mark.tici
 class TestPigeond:
 
   def teardown_method(self):

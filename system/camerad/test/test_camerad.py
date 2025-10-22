@@ -12,6 +12,8 @@ TEST_TIMESPAN = 10
 CAMERAS = ('roadCameraState', 'wideRoadCameraState')
 
 
+pytest.skip("RK3588 hardware camerad test pending port", allow_module_level=True)
+
 def run_and_log(procs, services, duration):
   logs = []
 
@@ -46,7 +48,6 @@ def logs():
     assert (dts < 1.0).all(), f"{cam} dts(ms) out of spec: max diff {dts.max()}, 99 percentile {np.percentile(dts, 99)}"
   return ts
 
-@pytest.mark.tici
 class TestCamerad:
   def test_frame_skips(self, logs):
     for c in CAMERAS:

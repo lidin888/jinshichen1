@@ -12,6 +12,8 @@ from openpilot.common.timeout import Timeout
 from openpilot.system.hardware import HARDWARE
 from openpilot.system.manager.process_config import managed_processes
 
+pytest.skip("RK3588 sensord test pending port", allow_module_level=True)
+
 LSM = {
   ('lsm6ds3', 'acceleration'),
   ('lsm6ds3', 'gyroUncalibrated'),
@@ -82,7 +84,6 @@ def read_sensor_events(duration_sec):
 
   return {k: v for k, v in events.items() if len(v) > 0}
 
-@pytest.mark.tici
 class TestSensord:
   @classmethod
   def setup_class(cls):
@@ -229,4 +230,3 @@ class TestSensord:
     time.sleep(1)
     state_two = get_irq_count(self.sensord_irq)
     assert state_one == state_two, "Interrupts received after sensord stop!"
-

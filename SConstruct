@@ -245,9 +245,9 @@ else:
   qt_dirs += [f"{qt_install_headers}/Qt{m}" for m in qt_modules]
 
   qt_libs = [f"Qt5{m}" for m in qt_modules]
-  if arch == "larch64":
+  if arch == "aarch64":
     qt_libs += ["GLESv2", "wayland-client"]
-    qt_env.PrependENVPath('PATH', Dir("#third_party/qt5/larch64/bin/").abspath)
+    qt_env.PrependENVPath('PATH', Dir("#third_party/qt5/aarch64/bin/").abspath)
   elif arch != "Darwin":
     qt_libs += ["GL"]
 qt_env['QT3DIR'] = qt_env['QTDIR']
@@ -319,7 +319,7 @@ if arch != "Darwin":
     'system/proclogd/SConscript',
   ])
 
-if arch == "larch64":
+if arch == "aarch64":
   SConscript(['system/camerad/SConscript'])
 
 # Build openpilot
@@ -329,7 +329,7 @@ SConscript(['selfdrive/SConscript'])
 
 if Dir('#tools/cabana/').exists() and GetOption('extras'):
   SConscript(['tools/replay/SConscript'])
-  if arch != "larch64":
+  if arch != "aarch64":
     SConscript(['tools/cabana/SConscript'])
 
 external_sconscript = GetOption('external_sconscript')

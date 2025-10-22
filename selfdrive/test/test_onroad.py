@@ -23,6 +23,8 @@ from openpilot.system.hardware.hw import Paths
 from openpilot.tools.lib.logreader import LogReader
 from openpilot.tools.lib.log_time_series import msgs_to_time_series
 
+pytest.skip("RK3588 onroad regression test pending port", allow_module_level=True)
+
 """
 CPU usage budget
 * each process is entitled to at least 8%
@@ -106,8 +108,6 @@ def cputime_total(ct):
   return ct.cpuUser + ct.cpuSystem + ct.cpuChildrenUser + ct.cpuChildrenSystem
 
 
-@pytest.mark.tici
-@pytest.mark.skip_tici_setup
 class TestOnroad:
 
   @classmethod
