@@ -1,28 +1,31 @@
-import os
+from __future__ import annotations
+
 from typing import cast
 
 from openpilot.system.hardware.base import HardwareBase
-from openpilot.system.hardware.tici.hardware import Tici
-from openpilot.system.hardware.pc.hardware import Pc
+from openpilot.system.hardware.rk3588.hardware import RK3588Hardware
 
-def _is_rk3588():
-    """Detect RK3588 platform using verified lubancat method"""
+
+def _is_rk3588() -> bool:
+    """Best-effort detection of RK3588 hardware via device tree."""
     try:
         with open('/proc/device-tree/compatible') as f:
             return 'rk3588' in f.read()
-    except:
+    except OSError:
         return False
 
-TICI = os.path.isfile('/TICI')
-AGNOS = os.path.isfile('/AGNOS')
-RK3588 = _is_rk3588()
-PC = not TICI and not RK3588
 
+# RK3588 is now the canonical deployment target. Keep a detected flag around
+# to aid diagnostics, but default to True to ensure host-based tooling keeps
+# working even when the device tree is unavailable (e.g. during CI or desktop
+# development).
+RK3588_DETECTED = _is_rk3588()
+RK3588 = True
 
-if TICI:
-    HARDWARE = cast(HardwareBase, Tici())
-elif RK3588:
-    from openpilot.system.hardware.rk3588.hardware import RK3588Hardware
-    HARDWARE = cast(HardwareBase, RK3588Hardware())
-else:
-    HARDWARE = cast(HardwareBase, Pc())
+HARDWARE = cast(HardwareBase, RK3588Hardware(detected=RK3588_DETECTED))
+
+__all__ = [
+    'HARDWARE',
+    'RK3588',
+    'RK3588_DETECTED',
+]

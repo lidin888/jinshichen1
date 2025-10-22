@@ -5,13 +5,9 @@
 #include "system/hardware/base.h"
 #include "common/util.h"
 
-#if QCOM2
-#include "system/hardware/tici/hardware.h"
-#define Hardware HardwareTici
-#else
-#include "system/hardware/pc/hardware.h"
-#define Hardware HardwarePC
-#endif
+#include "system/hardware/rk3588/hardware.h"
+
+#define Hardware HardwareRK3588
 
 namespace Path {
   inline std::string openpilot_prefix() {
