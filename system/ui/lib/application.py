@@ -404,4 +404,4 @@ class GuiApplication:
       os._exit(1)
 
 
-gui_app = GuiApplication(2160, 1080)
+gui_app = GuiApplication(1024, 600)

@@ -8,8 +8,8 @@ from openpilot.tools.lib.logreader import LogReader
 
 if __name__ == '__main__':
   parser = argparse.ArgumentParser()
-  parser.add_argument('--width', default=2160, type=int)
-  parser.add_argument('--height', default=1080, type=int)
+  parser.add_argument('--width', default=1024, type=int)
+  parser.add_argument('--height', default=600, type=int)
   parser.add_argument('--route', default='rlog', type=str)
   args = parser.parse_args()
 

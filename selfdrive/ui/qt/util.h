@@ -1,5 +1,7 @@
 #pragma once
 
+#include <algorithm>
+#include <cmath>
 #include <optional>
 #include <vector>
 
@@ -12,6 +14,7 @@
 
 #include "cereal/gen/cpp/car.capnp.h"
 #include "common/params.h"
+#include "selfdrive/ui/qt/qt_window.h"
 
 QString getVersion();
 QString getBrand();
@@ -30,10 +33,15 @@ bool hasLongitudinalControl(const cereal::CarParams::Reader &car_params);
 
 struct InterFont : public QFont {
   InterFont(int pixel_size, QFont::Weight weight = QFont::Normal) : QFont("Inter") {
-    setPixelSize(pixel_size);
+    int scaled = std::max(1, int(std::round(pixel_size * DEVICE_SCREEN_SCALE)));
+    setPixelSize(scaled);
     setWeight(weight);
   }
 };
+
+inline int scaledSize(int value) {
+  return std::max(1, int(std::round(value * DEVICE_SCREEN_SCALE)));
+}
 
 class ParamWatcher : public QObject {
   Q_OBJECT
