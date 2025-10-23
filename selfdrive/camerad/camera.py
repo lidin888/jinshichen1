@@ -16,6 +16,8 @@ except ImportError:
     HAS_AV = False
     print("⚠️ PyAV not available, using manual YUV conversion")
 
+from selfdrive.camerad.rga_resize import RGAResize
+
 class RK3588Camera:
     """
     V4L2 camera implementation specifically for RK3588 dual OX03C10 sensors
@@ -38,6 +40,8 @@ class RK3588Camera:
             'mipi_format': 'RAW12',
             'bayer_pattern': 'GRGR'  # CAM_ISP_PATTERN_BAYER_GRGRGR
         }
+
+        self.rga = RGAResize()
 
         print(f"🎬 Initializing {cam_id} camera: {device_path}")
         self._init_v4l2_capture()
@@ -133,18 +137,16 @@ class RK3588Camera:
         except Exception as e:
             print(f"⚠️ {self.cam_id} configuration warning: {e}")
 
-    @staticmethod
-    def _bgr_to_nv12(bgr_frame: np.ndarray) -> bytes:
-        """Convert BGR frame to NV12 format for openpilot vision pipeline"""
+    def _bgr_to_nv12(self, bgr_frame: np.ndarray) -> bytes:
+        """Convert BGR frame to NV12 format for openpilot vision pipeline."""
         try:
+            contiguous = np.ascontiguousarray(bgr_frame)
             if HAS_AV:
-                # Use av for efficient BGR -> NV12 conversion
-                frame = av.VideoFrame.from_ndarray(bgr_frame, format='bgr24')
+                frame = av.VideoFrame.from_ndarray(contiguous, format='bgr24')
                 nv12_frame = frame.reformat(format='nv12')
                 return nv12_frame.to_ndarray().data.tobytes()
-            else:
-                # Manual BGR to NV12 conversion
-                return RK3588Camera._bgr_to_nv12_manual(bgr_frame)
+
+            return self.rga.bgr_to_nv12(contiguous)
         except Exception as e:
             print(f"❌ Frame conversion error: {e}")
             raise

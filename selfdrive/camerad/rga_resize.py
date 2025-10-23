@@ -53,6 +53,10 @@ class RGAResize:
         self.librga = None
         self.available = False
 
+        self.imresize = None
+        self.imcheck = None
+        self.imcvtcolor = None
+
         try:
             # Try to load RGA library
             self.librga = ctypes.CDLL('/usr/lib/aarch64-linux-gnu/librga.so')
@@ -70,17 +74,31 @@ class RGAResize:
     def _setup_functions(self):
         """Setup RGA function signatures"""
         # imresize function (from lubancat im2d_single.h:61)
-        self.imresize = self.librga.imresize
-        self.imresize.argtypes = [rga_buffer_t, rga_buffer_t]
-        self.imresize.restype = ctypes.c_int
+        try:
+            self.imresize = self.librga.imresize
+            self.imresize.argtypes = [rga_buffer_t, rga_buffer_t]
+            self.imresize.restype = ctypes.c_int
+        except AttributeError:
+            self.imresize = None
 
         # imcheck function (validation)
-        self.imcheck = self.librga.imcheck
-        self.imcheck.argtypes = [
-            rga_buffer_t, rga_buffer_t,
-            im_rect, im_rect
-        ]
-        self.imcheck.restype = ctypes.c_int
+        try:
+            self.imcheck = self.librga.imcheck
+            self.imcheck.argtypes = [
+                rga_buffer_t, rga_buffer_t,
+                im_rect, im_rect
+            ]
+            self.imcheck.restype = ctypes.c_int
+        except AttributeError:
+            self.imcheck = None
+
+        # imcvtcolor for hardware BGR->NV12 conversion
+        try:
+            self.imcvtcolor = self.librga.imcvtcolor
+            self.imcvtcolor.argtypes = [rga_buffer_t, rga_buffer_t, ctypes.c_int, ctypes.c_int]
+            self.imcvtcolor.restype = ctypes.c_int
+        except AttributeError:
+            self.imcvtcolor = None
 
     def resize(self, src: np.ndarray, dst_width: int, dst_height: int) -> np.ndarray:
         """
@@ -95,7 +113,7 @@ class RGAResize:
         Returns:
             Resized image
         """
-        if not self.available:
+        if not self.available or self.imresize is None:
             # Fallback to software resize
             import cv2
             return cv2.resize(src, (dst_width, dst_height))
@@ -128,11 +146,12 @@ class RGAResize:
             src_rect = im_rect(0, 0, src_width, src_height)
             dst_rect = im_rect(0, 0, dst_width, dst_height)
 
-            ret = self.imcheck(src_buf, dst_buf, src_rect, dst_rect)
-            if ret != 0:
-                print(f"⚠️ RGA check failed: {ret}, using software fallback")
-                import cv2
-                return cv2.resize(src, (dst_width, dst_height))
+            if self.imcheck is not None:
+                ret = self.imcheck(src_buf, dst_buf, src_rect, dst_rect)
+                if ret != 0:
+                    print(f"⚠️ RGA check failed: {ret}, using software fallback")
+                    import cv2
+                    return cv2.resize(src, (dst_width, dst_height))
 
             # Hardware resize
             ret = self.imresize(src_buf, dst_buf)
@@ -164,9 +183,62 @@ class RGAResize:
         # First resize with RGA
         resized_bgr = self.resize(src_bgr, dst_width, dst_height)
 
-        # Convert to NV12 (can be RGA-accelerated in future)
-        # For now use proven pattern from camera.py
+        if self.available:
+            nv12_data = self._bgr_to_nv12_rga(resized_bgr, dst_width, dst_height)
+            if nv12_data is not None:
+                return nv12_data
+
         return self._bgr_to_nv12_manual(resized_bgr)
+
+    def bgr_to_nv12(self, src_bgr: np.ndarray) -> bytes:
+        """
+        Convert a BGR frame to NV12, preferring RGA hardware if available.
+        """
+        height, width = src_bgr.shape[:2]
+        if self.available:
+            nv12_data = self._bgr_to_nv12_rga(src_bgr, width, height)
+            if nv12_data is not None:
+                return nv12_data
+        return self._bgr_to_nv12_manual(src_bgr)
+
+    def _bgr_to_nv12_rga(self, bgr_frame: np.ndarray, width: int, height: int) -> bytes | None:
+        """
+        Attempt hardware color conversion BGR -> NV12 via RGA.
+        Returns None if conversion fails or API unavailable.
+        """
+        if self.imcvtcolor is None:
+            return None
+
+        try:
+            contiguous_bgr = np.ascontiguousarray(bgr_frame)
+            dst_size = width * height * 3 // 2
+            nv12_buffer = np.empty(dst_size, dtype=np.uint8)
+
+            src_buf = rga_buffer_t()
+            src_buf.vir_addr = contiguous_bgr.ctypes.data
+            src_buf.width = width
+            src_buf.height = height
+            src_buf.wstride = width
+            src_buf.hstride = height
+            src_buf.format = RK_FORMAT_BGR_888
+
+            dst_buf = rga_buffer_t()
+            dst_buf.vir_addr = nv12_buffer.ctypes.data
+            dst_buf.width = width
+            dst_buf.height = height
+            dst_buf.wstride = width
+            dst_buf.hstride = height
+            dst_buf.format = RK_FORMAT_YCbCr_420_SP
+
+            ret = self.imcvtcolor(src_buf, dst_buf, RK_FORMAT_BGR_888, RK_FORMAT_YCbCr_420_SP)
+            if ret != 0:
+                print(f"⚠️ RGA color conversion failed ({ret}), using software fallback")
+                return None
+
+            return nv12_buffer.tobytes()
+        except Exception as e:
+            print(f"⚠️ RGA NV12 conversion error: {e}")
+            return None
 
     @staticmethod
     def _bgr_to_nv12_manual(bgr_frame: np.ndarray) -> bytes:
