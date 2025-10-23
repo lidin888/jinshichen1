@@ -79,12 +79,15 @@ class SocketCANDevice:
     self.close()
 
 
-class SocketCANTx:
-  """Thread-safe helper that multicasts CAN frames to SocketCAN interfaces."""
+class Cansend:
+  """Thread-safe helper that multicasts CAN frames to SocketCAN interfaces.
+
+  Follows Linux SocketCAN naming convention (cansend utility).
+  """
 
   def __init__(self, interfaces: Optional[Sequence[str]] = None) -> None:
     if interfaces is None:
-      interfaces = detect_socketcan_interfaces()
+      interfaces = HARDWARE.get_can_interfaces()
     if not interfaces:
       raise RuntimeError("No SocketCAN interfaces found for direct TX")
 

@@ -171,7 +171,7 @@ Controlled by parameter chain:
 ## Code Changes
 
 ### Modified Files (1 file)
-- `selfdrive/controls/stard.py` (+57 lines)
+- `selfdrive/navd/stard.py` (+57 lines)
   - Added SOC import
   - Added `compute_comfort_offset()` function
   - Renamed `compute_adjustment()` → `compute_collision_avoidance()`
@@ -275,7 +275,7 @@ scons -j$(nproc)
 
 ### 2. Syntax Validation
 ```bash
-python3 -m py_compile selfdrive/controls/stard.py
+python3 -m py_compile selfdrive/navd/stard.py
 ```
 
 ### 3. Process Loading
@@ -287,7 +287,7 @@ print([p.name for p in procs if p.name == 'stard'])"
 ### 4. Integration Testing
 ```bash
 # Test with mock data
-PYTHONPATH=/home/vcar/nagaspilot python3 selfdrive/controls/stard.py &
+PYTHONPATH=/home/vcar/nagaspilot python3 selfdrive/navd/stard.py &
 
 # Monitor output
 cereal_dump enhancedTrajectory

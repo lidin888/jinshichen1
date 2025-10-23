@@ -27,8 +27,8 @@ Complete multi-camera fusion system with full integration into OpenPilot control
 | `selfdrive/sided/leftd.py` | 36 | Left camera (forward/rearward switching) |
 | `selfdrive/sided/rightd.py` | 36 | Right camera (forward/rearward switching) |
 | `selfdrive/controls/fused.py` | 117 | Multi-camera fusion (Laplacian PDF + Kalman) |
-| `selfdrive/controls/trackd.py` | 58 | Trajectory prediction (kinematic model) |
-| `selfdrive/controls/stard.py` | 99 | Reactive collision avoidance |
+| `selfdrive/tracking/trackd.py` | 58 | Trajectory prediction (kinematic model) |
+| `selfdrive/navd/stard.py` | 99 | Reactive collision avoidance |
 
 **Total new code: 384 lines** - All isolated, can be disabled independently
 
@@ -305,8 +305,8 @@ python3 -m py_compile selfdrive/stereo/pipeline.py
 python3 -m py_compile selfdrive/sided/leftd.py
 python3 -m py_compile selfdrive/sided/rightd.py
 python3 -m py_compile selfdrive/controls/fused.py
-python3 -m py_compile selfdrive/controls/trackd.py
-python3 -m py_compile selfdrive/controls/stard.py
+python3 -m py_compile selfdrive/tracking/trackd.py
+python3 -m py_compile selfdrive/navd/stard.py
 python3 -m py_compile selfdrive/controls/controlsd.py
 python3 -m py_compile selfdrive/controls/plannerd.py
 python3 -m py_compile selfdrive/controls/lib/longitudinal_planner.py
@@ -330,8 +330,8 @@ PYTHONPATH=/home/vcar/nagaspilot python3 selfdrive/stereo/pipeline.py &
 PYTHONPATH=/home/vcar/nagaspilot python3 selfdrive/sided/leftd.py &
 PYTHONPATH=/home/vcar/nagaspilot python3 selfdrive/sided/rightd.py &
 PYTHONPATH=/home/vcar/nagaspilot python3 selfdrive/controls/fused.py &
-PYTHONPATH=/home/vcar/nagaspilot python3 selfdrive/controls/trackd.py &
-PYTHONPATH=/home/vcar/nagaspilot python3 selfdrive/controls/stard.py &
+PYTHONPATH=/home/vcar/nagaspilot python3 selfdrive/tracking/trackd.py &
+PYTHONPATH=/home/vcar/nagaspilot python3 selfdrive/navd/stard.py &
 
 # Monitor messages
 cereal_dump enhancedTrajectory

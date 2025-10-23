@@ -544,13 +544,19 @@ See `docs/RK3588_ADDITIONAL_OPTIMIZATIONS.md` for complete analysis.
     - **Impact**: Better user experience on varying networks
 
 **Camera System Integrations** (Deferred - Structure Changes):
-12. **🔽 DEFERRED**: Integrate RGA with stereod (shared YOLO buffer)
+12. **🔽 DEFERRED**: Upgrade stereod to RGA buffer pool (shared YOLO buffer)
+    - **Current Location**: `selfdrive/stereod/stereod.py` ✅
+    - Uses YoloRKNNDetector (640x640 input)
+    - NOT using RGA yet (pure OpenCV)
     - Awaiting stereo processing structure finalization
-    - Will implement after structure changes complete
+    - **Upgrade**: Use our DMA-BUF RGA pool for zero-copy
 
-13. **🔽 DEFERRED**: Integrate RGA with leftd/rightd
-    - Awaiting sided structure finalization
-    - Recently moved from controls/ to sided/
+13. **🔽 DEFERRED**: Upgrade leftd/rightd to RGA buffer pool
+    - **Current Location**: `selfdrive/sided/{leftd.py,rightd.py}` ✅
+    - **Already using RGA!** (`RGAResize` via `selfdrive/camerad/rga_resize.py`)
+    - BUT: Uses ctypes + virt_addr (not DMA-BUF!)
+    - Uses YoloRKNNDetector (640x640 input)
+    - **Upgrade**: Switch to our DMA-BUF RGA pool for zero-copy + caching
 
 **Testing & Validation** (Requires Hardware):
 14. **⏳ FINAL**: End-to-end testing and validation on RK3588 device

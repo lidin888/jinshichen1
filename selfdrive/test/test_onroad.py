@@ -61,7 +61,7 @@ PROCS = {
   "system.tombstoned": 0,
   "./logcatd": 1.0,
   "system.timed": 0,
-  "selfdrive.socketcan.socketd": 0,
+  "selfdrive.socketd.socketd": 0,
   "./ubloxd": 1.0,
   "system.ubloxd.pigeond": 6.0,
   "system.statsd": 1.0,
