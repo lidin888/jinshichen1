@@ -5,6 +5,16 @@
 With joystick_control, you can connect your laptop to your comma device over the network and debug controls using a joystick or keyboard.
 joystick_control uses [inputs](https://pypi.org/project/inputs) which supports many common gamepads and joysticks.
 
+## Files
+
+* **`joystick_control.py`** – Polls a joystick/keyboard at 100 Hz, normalises axes to
+  the `[-1, 1]` range, and publishes the `remoteDriveStick` cereal message. Button 0
+  (or the `C` key) maps to an emergency stop.
+* **`joystickd.py`** – Legacy daemon that shows how `remoteDriveStick` would be
+  translated into `carControl` locally. Useful for reference or bench testing.
+
+The instructions below cover the different operating modes.
+
 ## Usage
 
 The car must be off, and openpilot must be offroad before starting `joystick_control`.
