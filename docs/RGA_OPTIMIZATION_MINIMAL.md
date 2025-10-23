@@ -13,7 +13,7 @@
 | Consumer | Input Size | Format | Source |
 |----------|------------|--------|--------|
 | **modeld** (driving) | 512x256 | YUV420 (NV12) | `commonmodel.h:71-72` |
-| **stereod YOLO** | 640x640 | RGB888 | `stereod.py:34` (default) |
+| **stereod YOLO** | 640x640 | RGB888 | `selfdrive/stereod/stereod.py:34` (default) |
 | **leftd YOLO** | 640x640 | RGB888 | `leftd.py:66` (default) |
 | **rightd YOLO** | 640x640 | RGB888 | `rightd.py:65` (default) |
 | **Main encoders** | Native (1920x1080) | YUV420 (NV12) | No resize needed |
@@ -221,7 +221,7 @@ auto stream_buf = rga_pool.get_output(1280, 720, RK_FORMAT_YUV420SP);
 ### For Stereo Cameras (Shared YOLO Input)
 
 ```cpp
-// In stereod.py or dedicated stereo preprocessing daemon
+// In selfdrive/stereod/stereod.py or dedicated stereo preprocessing daemon
 
 // Create ONE shared 640x640 RGB buffer for both cameras
 CameraRGAPool left_pool(1920, 1080, left_camera_fd);

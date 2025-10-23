@@ -127,7 +127,7 @@ This runs in parallel with Phase 1 legacy system, providing enhanced perception 
 
 ### stereod (Stereo + Wide Front Cameras)
 
-**File:** `/home/vcar/nagaspilot/selfdrive/modeld/stereod.py` (NEW)
+**File:** `/home/vcar/nagaspilot/selfdrive/modeld/selfdrive/stereod/stereod.py` (NEW)
 
 **Responsibilities:**
 1. Capture stereo left + right frames via VisionIPC
@@ -332,7 +332,7 @@ services = {
 
 **File Structure:**
 ```
-selfdrive/modeld/stereod.py          # Main process
+selfdrive/modeld/selfdrive/stereod/stereod.py          # Main process
 selfdrive/modeld/runners/stereo_runner.py  # NPU coordination
 selfdrive/modeld/parsers/hitnet_parser.py  # Disparity → depth
 selfdrive/modeld/parsers/yolo_parser.py    # YOLO postprocessing
@@ -340,7 +340,7 @@ selfdrive/modeld/tracking/byte_track.py    # Object tracking
 ```
 
 **Implementation:**
-- [ ] Create stereod.py skeleton (VisionIPC + messaging)
+- [ ] Create selfdrive/stereod/stereod.py skeleton (VisionIPC + messaging)
 - [ ] Implement StereoRunner (NPU Core 1 coordination)
 - [ ] Add HITNet inference + disparity→depth conversion
 - [ ] Add YOLOv8n inference + NMS postprocessing

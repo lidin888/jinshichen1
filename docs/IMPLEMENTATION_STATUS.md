@@ -155,7 +155,7 @@ self.vision_rknn_runner.run({'input_frame': rga_output.virt_addr})
 
 **Implementation Plan**:
 ```python
-# In stereod.py StereoD class
+# In selfdrive/stereod/stereod.py StereoD class
 
 from common.rga_pool import SharedYOLOBufferManager
 

@@ -373,7 +373,7 @@ if (bandwidth_mode != current_mode) {
 **Instead of streaming stereo camera video**, send detected objects as telemetry:
 
 ```python
-# stereod.py - publish only detection results
+# selfdrive/stereod/stereod.py - publish only detection results
 msg = messaging.new_message('stereoCameraObjects')
 msg.stereoCameraObjects = [
   {

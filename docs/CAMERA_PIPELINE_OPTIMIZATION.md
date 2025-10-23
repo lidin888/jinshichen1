@@ -308,7 +308,7 @@ model.run_with_dmabuf(rga_buf_fd, inputs, prepare_only)
 ### Phase 3: Integrate with stereod
 **File**: `selfdrive/stereo/pipeline.py`
 
-**Before** (stereod.py:78-95):
+**Before** (selfdrive/stereod/stereod.py:78-95):
 ```python
 # CPU OpenCV operations (very slow!)
 left_rect = cv2.remap(left_img, left_map1, left_map2, cv2.INTER_LINEAR)
