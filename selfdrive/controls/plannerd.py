@@ -23,17 +23,17 @@ def main():
                            'enhancedTrajectory'],
                            poll='modelV2')
 
-  dp_flags = 0
-  if params.get_bool("dp_lon_acm"):
-    dp_flags |= DPFlags.ACM
-    if params.get_bool("dp_lon_acm_downhill"):
-      dp_flags |= DPFlags.ACM_DOWNHILL
-  if params.get_bool("dp_lon_aem"):
-    dp_flags |= DPFlags.AEM
+  np_flags = 0
+  if params.get_bool("np_lon_acm"):
+    np_flags |= DPFlags.ACM
+    if params.get_bool("np_lon_acm_downhill"):
+      np_flags |= DPFlags.ACM_DOWNHILL
+  if params.get_bool("np_lon_aem"):
+    np_flags |= DPFlags.AEM
   while True:
     sm.update()
     if sm.updated['modelV2']:
-      longitudinal_planner.update(sm, dp_flags)
+      longitudinal_planner.update(sm, np_flags)
       longitudinal_planner.publish(sm, pm)
 
       ldw.update(sm.frame, sm['modelV2'], sm['carState'], sm['carControl'])

@@ -62,7 +62,7 @@ class FusedD:
     camera_detections = []
 
     # Camera sources (5)
-    for camera_source in ['stereo', 'leftFront', 'leftRear', 'rightFront', 'rightRear']:
+    for camera_source in ['stereo', 'leftRear', 'rightRear']:
       camera_msg = sm.get(f'{camera_source}CameraObjects')
       if camera_msg and hasattr(camera_msg, 'objects') and camera_msg.objects:
         # Tag each detection with its camera source for tracking
@@ -158,8 +158,7 @@ def main():
 
   sm = messaging.SubMaster([
     'modelV2', 'carState', 'stereoCameraObjects',
-    'leftFrontCameraObjects', 'leftRearCameraObjects',
-    'rightFrontCameraObjects', 'rightRearCameraObjects'
+    'leftRearCameraObjects', 'rightRearCameraObjects'
   ], poll='modelV2')
   pm = messaging.PubMaster(['fusedObjects'])
 

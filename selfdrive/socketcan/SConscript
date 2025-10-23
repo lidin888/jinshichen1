@@ -12,8 +12,6 @@ socketcan_sources = [
 # For compatibility, we can create a minimal library if needed
 # env.Library('socketcan', [])
 
-# Main SocketCAN daemon (replaces pandad)
-env.Program('socketcand', ['socketcand.py'])
-
-# Export for other modules that might need SocketCAN functionality
+# The daemon is a Python entry point launched by the manager; no build step needed.
+# Export sources in case other SConscript files need to know about them.
 Export('socketcan_sources')

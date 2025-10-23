@@ -39,7 +39,7 @@ class Controls:
                                    'enhancedTrajectory',
                                    'liveCalibration', 'livePose', 'longitudinalPlan', 'carState', 'carOutput',
                                    'onroadEvents', 'driverAssistance'], poll='selfdriveState')
-    self.pm = messaging.PubMaster(['carControl', 'controlsState', 'dpControlsState'])
+    self.pm = messaging.PubMaster(['carControl', 'controlsState', 'npControlsState'])
 
     self.steer_limited_by_controls = False
     self.curvature = 0.0
@@ -63,7 +63,7 @@ class Controls:
     elif self.CP.lateralTuning.which() == 'torque':
       self.LaC = LatControlTorque(self.CP, self.CI)
 
-    self.alka_enabled = self.params.get_bool("dp_lat_alka")
+    self.alka_enabled = self.params.get_bool("np_lat_alka")
     self.alka_active = False
 
   def update(self):
@@ -256,12 +256,12 @@ class Controls:
     # TODO: both controlsState and carControl valids should be set by
     #       sm.all_checks(), but this creates a circular dependency
 
-    # dpControlsState
-    dat = messaging.new_message('dpControlsState')
+    # npControlsState
+    dat = messaging.new_message('npControlsState')
     dat.valid = True
-    ncs = dat.dpControlsState
+    ncs = dat.npControlsState
     ncs.alkaActive = self.alka_active
-    self.pm.send('dpControlsState', dat)
+    self.pm.send('npControlsState', dat)
 
     # controlsState
     dat = messaging.new_message('controlsState')
