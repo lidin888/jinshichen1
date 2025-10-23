@@ -2,6 +2,10 @@
 	path = rednose_repo
 	url = git@github.com:commaai/rednose.git
 	branch = master
+[submodule "msgq_repo"]
+	path = msgq_repo
+	url = git@github.com:commaai/msgq.git
+	branch = master
 [submodule "teleoprtc_repo"]
 	path = teleoprtc_repo
 	url = git@github.com:commaai/teleoprtc.git
