@@ -26,7 +26,7 @@ def get_params_for_docs(platform) -> CarParams:
   platform_key = str(platform)
   CP: CarParams = interfaces[platform_key].get_params(platform_key, fingerprint=gen_empty_fingerprint(),
                                                       car_fw=[CarParams.CarFw(ecu=CarParams.Ecu.unknown)],
-                                                      alpha_long=True, is_release=False, dp_params=0, docs=True)
+                                                      alpha_long=True, is_release=False, np_params=0, docs=True)
   return CP
 
 

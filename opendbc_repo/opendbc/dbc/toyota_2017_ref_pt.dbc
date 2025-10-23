@@ -263,7 +263,7 @@ BO_ 905 AVN1S08: 8 CGW
  SG_ FDSW : 10|1@0+ (1,0) [0|0] "" CSR
  SG_ RBSW : 9|1@0+ (1,0) [0|0] "" CSR
  SG_ FBSW : 8|1@0+ (1,0) [0|0] "" CSR
- SG_ NVDP_OK : 23|1@0+ (1,0) [0|0] "" Vector__XXX
+ SG_ NVNP_OK : 23|1@0+ (1,0) [0|0] "" Vector__XXX
  SG_ DEVICE : 22|3@0+ (1,0) [0|0] "" Vector__XXX
  SG_ DISPSIZE : 31|1@0+ (1,0) [0|0] "" Vector__XXX
  SG_ HPTCSW_L : 30|1@0+ (1,0) [0|0] "" Vector__XXX

@@ -14,8 +14,8 @@ from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import T_IDX
 from openpilot.selfdrive.controls.lib.drive_helpers import CONTROL_N, get_accel_from_plan
 from openpilot.selfdrive.car.cruise import V_CRUISE_MAX, V_CRUISE_UNSET
 from openpilot.common.swaglog import cloudlog
-from dragonpilot.selfdrive.controls.lib.acm import ACM
-from dragonpilot.selfdrive.controls.lib.aem import AEM
+from nagaspilot.selfdrive.controls.lib.acm import ACM
+from nagaspilot.selfdrive.controls.lib.aem import AEM
 
 LON_MPC_STEP = 0.2  # first step is 0.2s
 A_CRUISE_MAX_VALS = [1.6, 1.2, 0.8, 0.6]
@@ -28,7 +28,7 @@ MIN_ALLOW_THROTTLE_SPEED = 2.5
 _A_TOTAL_MAX_V = [1.7, 3.2]
 _A_TOTAL_MAX_BP = [20., 40.]
 
-class DPFlags:
+class NPFlags:
   ACM = 1
   ACM_DOWNHILL = 2 ** 1
   AEM = 2 ** 2
@@ -97,7 +97,7 @@ class LongitudinalPlanner:
       throttle_prob = 1.0
     return x, v, a, j, throttle_prob
 
-  def update(self, sm, dp_flags = 0):
+  def update(self, sm, np_flags = 0):
     v_ego = sm['carState'].vEgo
 
     # --- Calculate current cycle variables needed by AEM ---
@@ -111,7 +111,7 @@ class LongitudinalPlanner:
     else:
       mode = 'acc'
 
-      if (dp_flags & DPFlags.AEM) and not self.aem.enabled:
+      if (np_flags & NPFlags.AEM) and not self.aem.enabled:
         self.aem.enabled = True
 
       if self.aem.enabled:
@@ -152,9 +152,9 @@ class LongitudinalPlanner:
 
     # Update ACM status
     if not sm['selfdriveState'].experimentalMode:
-      if not self.acm.enabled and dp_flags & DPFlags.ACM:
+      if not self.acm.enabled and np_flags & NPFlags.ACM:
         self.acm.enabled = True
-        self.acm.downhill_only = bool(dp_flags & DPFlags.ACM_DOWNHILL)
+        self.acm.downhill_only = bool(np_flags & NPFlags.ACM_DOWNHILL)
     else:
       self.acm.enabled = False
 

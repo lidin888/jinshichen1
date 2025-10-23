@@ -10,7 +10,7 @@ $Cxx.namespace("cereal");
 # DO rename the structs
 # DON'T change the identifier (e.g. @0x81c2f05a394cf4af)
 
-struct DpControlsState @0x81c2f05a394cf4af {
+struct NpControlsState @0x81c2f05a394cf4af {
   alkaActive @0 :Bool;
 }
 

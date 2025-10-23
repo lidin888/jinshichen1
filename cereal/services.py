@@ -78,11 +78,6 @@ _services: dict[str, tuple] = {
   "navThumbnail": (True, 0.),
   "navigationData": (True, 1.),  # Navigation control data for stard.py
   "qRoadEncodeIdx": (False, 20.),
-  "userBookmark": (True, 0., 1),
-  "soundPressure": (True, 10., 10),
-  "rawAudioData": (False, 20.),
-  "bookmarkButton": (True, 0., 1),
-  "audioFeedback": (True, 0., 1),
 
   # debug
   "uiDebug": (True, 0., 1),
@@ -101,7 +96,7 @@ _services: dict[str, tuple] = {
   "customReservedRawData0": (True, 0.),
   "customReservedRawData1": (True, 0.),
   "customReservedRawData2": (True, 0.),
-  "dpControlsState": (False, 100., 10),
+  "npControlsState": (False, 100., 10),
   "modelExt": (True, 20.),
 }
 SERVICE_LIST = {name: Service(*vals) for

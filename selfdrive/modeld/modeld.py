@@ -22,7 +22,7 @@ from openpilot.selfdrive.modeld.parse_model_outputs import Parser
 from openpilot.selfdrive.modeld.fill_model_msg import fill_model_msg, fill_pose_msg, PublishState
 from openpilot.selfdrive.modeld.constants import ModelConstants, Plan
 from openpilot.selfdrive.modeld.models.commonmodel_pyx import DrivingModelFrame, CLContext
-from dragonpilot.selfdrive.controls.lib.road_edge_detector import RoadEdgeDetector
+from nagaspilot.selfdrive.controls.lib.road_edge_detector import RoadEdgeDetector
 
 
 PROCESS_NAME = "selfdrive.modeld.modeld"
@@ -276,10 +276,10 @@ def main(demo=False):
   long_delay = CP.longitudinalActuatorDelay + LONG_SMOOTH_SECONDS
   prev_action = log.ModelDataV2.Action()
 
-  dp_lat_lca_speed = int(params.get("dp_lat_lca_speed"))
-  dp_lat_lca_auto_sec = float(params.get("dp_lat_lca_auto_sec"))
-  DH = DesireHelper(dp_lat_lca_speed=dp_lat_lca_speed, dp_lat_lca_auto_sec=dp_lat_lca_auto_sec)
-  RED = RoadEdgeDetector(params.get_bool("dp_lat_road_edge_detection"))
+  np_lat_lca_speed = int(params.get("np_lat_lca_speed"))
+  np_lat_lca_auto_sec = float(params.get("np_lat_lca_auto_sec"))
+  DH = DesireHelper(np_lat_lca_speed=np_lat_lca_speed, np_lat_lca_auto_sec=np_lat_lca_auto_sec)
+  RED = RoadEdgeDetector(params.get_bool("np_lat_road_edge_detection"))
 
   while True:
     # Keep receiving frames until we are at least 1 frame ahead of previous extra frame

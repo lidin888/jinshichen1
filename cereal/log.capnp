@@ -127,9 +127,7 @@ struct OnroadEvent @0xc4fa6047f024e718 {
     espActive @90;
     personalityChanged @91;
     aeb @92;
-    userBookmark @95;
     excessiveActuation @96;
-    audioFeedback @97;
 
     soundsUnavailableDEPRECATED @47;
   }
@@ -2603,29 +2601,6 @@ struct DebugAlert {
   alertText2 @1 :Text;
 }
 
-struct UserBookmark @0xfe346a9de48d9b50 {
-}
-
-struct SoundPressure @0xdc24138990726023 {
-  soundPressure @0 :Float32;
-
-  # uncalibrated, A-weighted
-  soundPressureWeighted @3 :Float32;
-  soundPressureWeightedDb @1 :Float32;
-
-  filteredSoundPressureWeightedDbDEPRECATED @2 :Float32;
-}
-
-struct AudioData {
-  data @0 :Data;
-  sampleRate @1 :UInt32;
-}
-
-struct AudioFeedback {
-  audio @0 :AudioData;
-  blockNum @1 :UInt16;
-}
-
 struct Touch {
   sec @0 :Int64;
   usec @1 :Int64;
@@ -2712,10 +2687,6 @@ struct Event {
     livestreamWideRoadEncodeIdx @118 :EncodeIndex;
     livestreamDriverEncodeIdx @119 :EncodeIndex;
 
-    # microphone data
-    soundPressure @103 :SoundPressure;
-    rawAudioData @147 :AudioData;
-
     # systems stuff
     androidLog @20 :AndroidLogEntry;
     managerState @78 :ManagerState;
@@ -2738,11 +2709,6 @@ struct Event {
 
     # UI services
     uiDebug @102 :UIDebug;
-
-    # driving feedback
-    userBookmark @93 :UserBookmark;
-    bookmarkButton @148 :UserBookmark;
-    audioFeedback @149 :AudioFeedback;
 
     # *********** debug ***********
     testJoystick @52 :Joystick;
@@ -2767,7 +2733,7 @@ struct Event {
     # DO change the name of the field and struct
     # DON'T change the ID (e.g. @107)
     # DON'T change which struct it points to
-    dpControlsState @107 :Custom.DpControlsState;
+    npControlsState @107 :Custom.NpControlsState;
     modelExt @108 :Custom.ModelExt;
     customReserved2 @109 :Custom.CustomReserved2;
     customReserved3 @110 :Custom.CustomReserved3;

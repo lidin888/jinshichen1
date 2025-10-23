@@ -472,7 +472,7 @@ VAL_ 325 ESP_brakeDiscWipingActive 0 "INACTIVE" 1 "ACTIVE";
 VAL_ 325 ESP_brakeLamp 0 "OFF" 1 "ON";
 VAL_ 325 ESP_brakeTorqueTarget 8191 "SNA";
 VAL_ 325 ESP_btcTargetState 0 "OFF" 1 "BACKUP" 2 "ON" 3 "SNA";
-VAL_ 325 ESP_cdpStatus 0 "CDP_IS_NOT_AVAILABLE" 1 "CDP_IS_AVAILABLE" 2 "ACTUATING_EPB_CDP" 3 "CDP_COMMAND_INVALID";
+VAL_ 325 ESP_cdpStatus 0 "CNP_IS_NOT_AVAILABLE" 1 "CNP_IS_AVAILABLE" 2 "ACTUATING_EPB_CDP" 3 "CNP_COMMAND_INVALID";
 VAL_ 325 ESP_driverBrakeApply 0 "NotInit_orOff" 1 "Not_Applied" 2 "Driver_applying_brakes" 3 "Faulty_SNA";
 VAL_ 325 ESP_ebdFaultLamp 0 "OFF" 1 "ON";
 VAL_ 325 ESP_ebrStandstillSkid 0 "NO_STANDSTILL_SKID" 1 "STANDSTILL_SKID_DETECTED";

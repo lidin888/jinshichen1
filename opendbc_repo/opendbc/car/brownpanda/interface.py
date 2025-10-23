@@ -257,8 +257,8 @@ class CarInterface(CarInterfaceBase):
     ret = scale_tire_stiffness(ret, tire_stiffness_factor)
     
     # DragonPilot lateral tune collection and configuration
-    CarInterfaceBase.dp_lat_tune_collection(candidate, ret.latTuneCollection)
-    CarInterfaceBase.configure_dp_tune(ret.lateralTuning, ret.latTuneCollection)
+    CarInterfaceBase.np_lat_tune_collection(candidate, ret.latTuneCollection)
+    CarInterfaceBase.configure_np_tune(ret.lateralTuning, ret.latTuneCollection)
 
     return ret
 

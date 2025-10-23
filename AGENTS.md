@@ -5,7 +5,7 @@
 - `system/` contains device services (manager, logger, hardware daemon) plus `system/tests` for process-level regression checks.
 - `common/` offers reusable numerical and messaging helpers; keep new shared logic here.
 - `cereal/` stores Cap'n Proto schemas; regenerate messaging bindings with `scons` before committing changes.
-- Utilities and references live in `scripts/`, `docs/`, and `tools/`; hardware bring-up artefacts sit under `dragonpilot/` and `porting/`.
+- Utilities and references live in `scripts/`, `docs/`, and `tools/`; hardware bring-up artefacts sit under `nagaspilot/` and `porting/`.
 
 ## Build, Test, and Development Commands
 - `pip install -e ".[dev,testing]"` sets up the local virtualenv with developer and test extras.

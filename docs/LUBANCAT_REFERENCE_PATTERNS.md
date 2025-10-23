@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document catalogs the key patterns and code examples from the Lubancat RK3588 repositories that were used as reference for the rear camera overlay implementation.
+This document catalogs the key patterns and code examples from the LubanCat RK3588 repositories that informed the blind-spot camera overlay implementation.
 
 ## Repository Locations
 
@@ -31,8 +31,7 @@ V4l2Cam::V4l2Cam(uint videoNum) : fd(-1) {
 ```
 
 ### Pattern Applied in nagaspilot
-**USB blind-spot cameras:** handled by `selfdrive.controls.leftd` / `…rightd`
-(formerly `selfdrive/camerad/rearcamerad.py`).
+**USB blind-spot cameras:** handled by `selfdrive.controls.leftd` / `selfdrive.controls.rightd`.
 
 ```python
 class USBCamera:

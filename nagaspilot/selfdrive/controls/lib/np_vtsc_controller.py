@@ -224,15 +224,6 @@ class NpVTSCController:
             # GCF parameter reading
             self.gcf_enabled = self._pc.get_bool(NP_KEYS['gcf_enabled'], default=False)
 
-    # Optional new evaluate() interface; safe, non-breaking addition
-    def evaluate(self, ctx: Dict[str, Any]) -> DCPFilterResult:
-        try:
-            target = float(ctx.get('speed_target', ctx.get('v_ego', 0.0)))
-            return self.process(target, ctx)
-        except Exception:
-            # Fail-safe no-op result
-            return DCPFilterResult(speed_modifier=1.0, active=False, reason="vtsc_error", priority=self.priority)
-                
         except (ValueError, TypeError) as e:
             cloudlog.warning(f"VTSC invalid parameter values: {e}, using safe defaults")
             # Safe fallback: disable VTSC if parameters are invalid
@@ -240,6 +231,18 @@ class NpVTSCController:
         except Exception as e:
             cloudlog.error(f"VTSC unexpected parameter error: {e}, disabling for safety")
             self.enabled = False
+
+    # Optional new evaluate() interface; safe, non-breaking addition
+    def evaluate(self, ctx: Dict[str, Any]) -> DCPFilterResult:
+        try:
+            target = float(ctx.get('speed_target', ctx.get('v_ego', 0.0)))
+            return self.process(target, ctx)
+        except (ValueError, TypeError):
+            cloudlog.warning("VTSC evaluate received invalid speed context; defaulting to pass-through")
+            return DCPFilterResult(speed_modifier=1.0, active=False, reason="vtsc_invalid_ctx", priority=self.priority)
+        except Exception:
+            # Fail-safe no-op result
+            return DCPFilterResult(speed_modifier=1.0, active=False, reason="vtsc_error", priority=self.priority)
     
     def calculate_curvature_from_vision(self, driving_context: Dict[str, Any]) -> bool:
         """Calculate curvature from vision model data with safety validation"""

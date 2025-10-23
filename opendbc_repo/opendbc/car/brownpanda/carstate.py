@@ -223,11 +223,14 @@ class CarState(CarStateBase):
     ret.vEgoRaw = ret.vEgo
     ret.standstill = ret.vEgo < 0.1  # Vehicle stopped threshold
 
-    # Wheel speeds
-    ret.wheelSpeeds.fl = cp.vl["_0x6E6_espState"]["wheelFrontLeft"] * CV.KPH_TO_MS
-    ret.wheelSpeeds.fr = cp.vl["_0x6E6_espState"]["wheelFrontRight"] * CV.KPH_TO_MS
-    ret.wheelSpeeds.rl = cp.vl["_0x6E6_espState"]["wheelRearLeft"] * CV.KPH_TO_MS
-    ret.wheelSpeeds.rr = cp.vl["_0x6E6_espState"]["wheelRearRight"] * CV.KPH_TO_MS
+    # Wheel speeds (fallback to aggregate vehicle speed when per-wheel values are unavailable)
+    if "_0x6E6_espState" in cp.vl:
+      ret.wheelSpeeds.fl = cp.vl["_0x6E6_espState"].get("wheelFrontLeft", 0.0) * CV.KPH_TO_MS
+      ret.wheelSpeeds.fr = cp.vl["_0x6E6_espState"].get("wheelFrontRight", 0.0) * CV.KPH_TO_MS
+      ret.wheelSpeeds.rl = cp.vl["_0x6E6_espState"].get("wheelRearLeft", 0.0) * CV.KPH_TO_MS
+      ret.wheelSpeeds.rr = cp.vl["_0x6E6_espState"].get("wheelRearRight", 0.0) * CV.KPH_TO_MS
+    else:
+      ret.wheelSpeeds.fl = ret.wheelSpeeds.fr = ret.wheelSpeeds.rl = ret.wheelSpeeds.rr = ret.vEgo
 
     # Steering
     ret.steeringAngleDeg = cp.vl["_0x6E0_userCommand"]["steerAngle"]  # Steering wheel angle
@@ -461,4 +464,3 @@ class CarState(CarStateBase):
   def get_cam_can_parser(CP):
     messages = []  # No separate camera bus messages
     return CANParser(DBC[CP.carFingerprint]["pt"], messages, CanBus(CP).pt)
-
