@@ -127,7 +127,7 @@ struct OnroadEvent @0xc4fa6047f024e718 {
     espActive @90;
     personalityChanged @91;
     aeb @92;
-    excessiveActuation @96;
+    excessiveActuation @95;
 
     soundsUnavailableDEPRECATED @47;
   }
@@ -2657,26 +2657,26 @@ struct Event {
     can @5 :List(CanData);
     controlsState @7 :ControlsState;
     selfdriveState @130 :SelfdriveState;
-    gyroscope @99 :SensorEventData;
-    gyroscope2 @100 :SensorEventData;
-    accelerometer @98 :SensorEventData;
-    accelerometer2 @101 :SensorEventData;
-    magnetometer @95 :SensorEventData;
-    lightSensor @96 :SensorEventData;
-    temperatureSensor @97 :SensorEventData;
+    accelerometer @97 :SensorEventData;
+    gyroscope @98 :SensorEventData;
+    gyroscope2 @99 :SensorEventData;
+    accelerometer2 @100 :SensorEventData;
+    magnetometer @94 :SensorEventData;
+    lightSensor @95 :SensorEventData;
+    temperatureSensor @96 :SensorEventData;
     temperatureSensor2 @123 :SensorEventData;
     pandaStates @81 :List(PandaState);
     peripheralState @80 :PeripheralState;
     radarState @13 :RadarState;
     liveTracks @131 :Car.RadarData;
-    stereoCameraObjects @152 :StereoCameraObjects;
-    leftFrontCameraObjects @153 :LeftFrontCameraObjects;
-    leftRearCameraObjects @154 :LeftRearCameraObjects;
-    rightFrontCameraObjects @155 :RightFrontCameraObjects;
-    rightRearCameraObjects @156 :RightRearCameraObjects;
-    trackedObjects @158 :TrackedObjects;
-    predictedObjects @160 :PredictedObjects;
-    enhancedTrajectory @159 :EnhancedTrajectory;
+    stereoCameraObjects @150 :StereoCameraObjects;
+    leftFrontCameraObjects @151 :LeftFrontCameraObjects;
+    leftRearCameraObjects @152 :LeftRearCameraObjects;
+    rightFrontCameraObjects @153 :RightFrontCameraObjects;
+    rightRearCameraObjects @154 :RightRearCameraObjects;
+    trackedObjects @155 :TrackedObjects;
+    enhancedTrajectory @156 :EnhancedTrajectory;
+    predictedObjects @157 :PredictedObjects;
     sendcan @17 :List(CanData);
     liveCalibration @19 :LiveCalibrationData;
     carState @22 :Car.CarState;
@@ -2691,7 +2691,7 @@ struct Event {
     gpsLocation @21 :GpsLocationData;
     gnssMeasurements @91 :GnssMeasurements;
     liveParameters @61 :LiveParametersData;
-    liveTorqueParameters @94 :LiveTorqueParametersData;
+    liveTorqueParameters @93 :LiveTorqueParametersData;
     liveDelay @146 : LiveDelayData;
     cameraOdometry @63 :CameraOdometry;
     thumbnail @66: Thumbnail;
@@ -2707,8 +2707,8 @@ struct Event {
     roadCameraState @2 :FrameData;
     driverCameraState @70: FrameData;
     wideRoadCameraState @74: FrameData;
-    rearLeftCameraState @150: FrameData;
-    rearRightCameraState @151: FrameData;
+    rearLeftCameraState @147: FrameData;
+    rearRightCameraState @148: FrameData;
     roadEncodeIdx @15 :EncodeIndex;
     driverEncodeIdx @76 :EncodeIndex;
     wideRoadEncodeIdx @77 :EncodeIndex;
@@ -2717,6 +2717,13 @@ struct Event {
     livestreamRoadEncodeIdx @117 :EncodeIndex;
     livestreamWideRoadEncodeIdx @118 :EncodeIndex;
     livestreamDriverEncodeIdx @119 :EncodeIndex;
+
+    # Multi-camera encode indices for RK3588
+    stereoLeftCameraEncodeIdx @162 :EncodeIndex;
+    stereoRightCameraEncodeIdx @163 :EncodeIndex;
+    leftCameraEncodeIdx @164 :EncodeIndex;
+    rightCameraEncodeIdx @165 :EncodeIndex;
+    stereoDepthMapEncodeIdx @166 :EncodeIndex;
 
     # systems stuff
     androidLog @20 :AndroidLogEntry;
@@ -2735,11 +2742,11 @@ struct Event {
     navInstruction @82 :NavInstruction;
     navRoute @83 :NavRoute;
     navThumbnail @84: Thumbnail;
-    mapRenderState @105: MapRenderState;
-    navigationData @150 :NavigationData;
+    mapRenderState @103: MapRenderState;
+    navigationData @149 :NavigationData;
 
     # UI services
-    uiDebug @102 :UIDebug;
+    uiDebug @101 :UIDebug;
 
     # *********** debug ***********
     testJoystick @52 :Joystick;
@@ -2753,6 +2760,16 @@ struct Event {
     livestreamWideRoadEncodeData @121 :EncodeData;
     livestreamDriverEncodeData @122 :EncodeData;
 
+    # Multi-camera encode data for RK3588
+    # Stereo IMX415 cameras (2.8mm lens, 80mm baseline)
+    stereoLeftCameraEncodeData @158 :EncodeData;
+    stereoRightCameraEncodeData @159 :EncodeData;
+    # Surround CVBS/AHD cameras (USB converted)
+    leftCameraEncodeData @160 :EncodeData;
+    rightCameraEncodeData @161 :EncodeData;
+    # Stereo depth map
+    stereoDepthMapEncodeData @167 :EncodeData;
+
     # *********** Custom: reserved for forks ***********
 
     # DO change the name of the field
@@ -2764,6 +2781,8 @@ struct Event {
     # DO change the name of the field and struct
     # DON'T change the ID (e.g. @107)
     # DON'T change which struct it points to
+    customReserved0 @105 :Custom.CustomReserved0;
+    customReserved1 @106 :Custom.CustomReserved1;
     npControlsState @107 :Custom.NpControlsState;
     modelExt @108 :Custom.ModelExt;
     customReserved2 @109 :Custom.CustomReserved2;
@@ -2824,8 +2843,8 @@ struct Event {
     driverStateDEPRECATED @59 :DriverStateDEPRECATED;
     sensorEventsDEPRECATED @11 :List(SensorEventData);
     lateralPlanDEPRECATED @64 :LateralPlan;
-    navModelDEPRECATED @104 :NavModelData;
-    uiPlanDEPRECATED @106 :UiPlan;
+    navModelDEPRECATED @102 :NavModelData;
+    uiPlanDEPRECATED @104 :UiPlan;
     liveLocationKalmanDEPRECATED @72 :LiveLocationKalman;
     liveTracksDEPRECATED @16 :List(LiveTracksDEPRECATED);
     onroadEventsDEPRECATED @68: List(Car.OnroadEventDEPRECATED);

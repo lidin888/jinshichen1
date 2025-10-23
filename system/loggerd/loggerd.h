@@ -129,6 +129,42 @@ const EncoderInfo qcam_encoder_info = {
   INIT_ENCODE_FUNCTIONS(QRoadEncode),
 };
 
+// RK3588 multi-camera encoders
+const EncoderInfo stereo_left_encoder_info = {
+  .publish_name = "stereoLeftCameraEncodeData",
+  .filename = "stereo_left.hevc",
+  .get_settings = [](int in_width){return EncoderSettings::MainEncoderSettings(in_width);},
+  INIT_ENCODE_FUNCTIONS(StereoLeftCameraEncode),
+};
+
+const EncoderInfo stereo_right_encoder_info = {
+  .publish_name = "stereoRightCameraEncodeData",
+  .filename = "stereo_right.hevc",
+  .get_settings = [](int in_width){return EncoderSettings::MainEncoderSettings(in_width);},
+  INIT_ENCODE_FUNCTIONS(StereoRightCameraEncode),
+};
+
+const EncoderInfo left_camera_encoder_info = {
+  .publish_name = "leftCameraEncodeData",
+  .filename = "left_surround.hevc",
+  .get_settings = [](int in_width){return EncoderSettings::MainEncoderSettings(in_width);},
+  INIT_ENCODE_FUNCTIONS(LeftCameraEncode),
+};
+
+const EncoderInfo right_camera_encoder_info = {
+  .publish_name = "rightCameraEncodeData",
+  .filename = "right_surround.hevc",
+  .get_settings = [](int in_width){return EncoderSettings::MainEncoderSettings(in_width);},
+  INIT_ENCODE_FUNCTIONS(RightCameraEncode),
+};
+
+const EncoderInfo stereo_depth_map_encoder_info = {
+  .publish_name = "stereoDepthMapEncodeData",
+  .filename = "stereo_depth.hevc",
+  .get_settings = [](int in_width){return EncoderSettings::MainEncoderSettings(in_width);},
+  INIT_ENCODE_FUNCTIONS(StereoDepthMapEncode),
+};
+
 const LogCameraInfo road_camera_info{
   .thread_name = "road_cam_encoder",
   .stream_type = VISION_STREAM_ROAD,
@@ -165,5 +201,45 @@ const LogCameraInfo stream_driver_camera_info{
   .encoder_infos = {stream_driver_encoder_info}
 };
 
-const LogCameraInfo cameras_logged[] = {road_camera_info, wide_road_camera_info, driver_camera_info};
+// RK3588 multi-camera configurations
+const LogCameraInfo stereo_left_camera_info{
+  .thread_name = "stereo_left_cam_encoder",
+  .stream_type = VISION_STREAM_STEREO_LEFT,
+  .encoder_infos = {stereo_left_encoder_info}
+};
+
+const LogCameraInfo stereo_right_camera_info{
+  .thread_name = "stereo_right_cam_encoder",
+  .stream_type = VISION_STREAM_STEREO_RIGHT,
+  .encoder_infos = {stereo_right_encoder_info}
+};
+
+const LogCameraInfo left_camera_info{
+  .thread_name = "left_cam_encoder",
+  .stream_type = VISION_STREAM_REAR_LEFT,
+  .encoder_infos = {left_camera_encoder_info}
+};
+
+const LogCameraInfo right_camera_info{
+  .thread_name = "right_cam_encoder",
+  .stream_type = VISION_STREAM_REAR_RIGHT,
+  .encoder_infos = {right_camera_encoder_info}
+};
+
+const LogCameraInfo stereo_depth_map_info{
+  .thread_name = "stereo_depth_encoder",
+  .stream_type = VISION_STREAM_STEREO_DEPTH,
+  .encoder_infos = {stereo_depth_map_encoder_info}
+};
+
+const LogCameraInfo cameras_logged[] = {
+  road_camera_info,
+  wide_road_camera_info,
+  driver_camera_info,
+  stereo_left_camera_info,
+  stereo_right_camera_info,
+  left_camera_info,
+  right_camera_info,
+  stereo_depth_map_info
+};
 const LogCameraInfo stream_cameras_logged[] = {stream_road_camera_info, stream_wide_road_camera_info, stream_driver_camera_info};
