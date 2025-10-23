@@ -3,8 +3,9 @@
 import argparse
 import asyncio
 import json
-import uuid
 import logging
+import time
+import uuid
 from dataclasses import dataclass, field
 from typing import Any, TYPE_CHECKING
 
@@ -121,7 +122,7 @@ class DynamicPubMaster(messaging.PubMaster):
 class StreamSession:
   shared_pub_master = DynamicPubMaster([])
 
-  def __init__(self, sdp: str, cameras: list[str], incoming_services: list[str], outgoing_services: list[str], debug_mode: bool = False):
+  def __init__(self, sdp: str, cameras: list[str], incoming_services: list[str], outgoing_services: list[str], debug_mode: bool = False, camera_profiles: dict[str, dict[str, Any]] | None = None):
     from aiortc.mediastreams import VideoStreamTrack, AudioStreamTrack
     from aiortc.contrib.media import MediaBlackhole
     from openpilot.system.webrtc.device.video import LiveStreamVideoStreamTrack
@@ -133,10 +134,17 @@ class StreamSession:
     self.audio_input_track: AudioInputStreamTrack | AudioStreamTrack | None = None
     config = parse_info_from_offer(sdp)
     builder = WebRTCAnswerBuilder(sdp)
+    self.camera_profiles = camera_profiles or {}
 
     assert len(cameras) == config.n_expected_camera_tracks, "Incoming stream has misconfigured number of video tracks"
+    self.camera_settings: dict[str, dict[str, int]] = {}
     for cam in cameras:
-      builder.add_video_stream(cam, LiveStreamVideoStreamTrack(cam) if not debug_mode else VideoStreamTrack())
+      profile = self.camera_profiles.get(cam, {})
+      frame_divisor = int(profile.get("frame_divisor", LiveStreamVideoStreamTrack.default_frame_divisors.get(cam, 1)))
+      frame_divisor = max(1, frame_divisor)
+      self.camera_settings[cam] = {"frame_divisor": frame_divisor}
+      track = LiveStreamVideoStreamTrack(cam, frame_divisor=frame_divisor) if not debug_mode else VideoStreamTrack()
+      builder.add_video_stream(cam, track)
     if config.expected_audio_track:
       audio_track = AudioStreamTrack() if debug_mode else AudioInputStreamTrack.create_if_available()
       if audio_track is not None:
@@ -163,8 +171,9 @@ class StreamSession:
 
     self.audio_output: AudioOutputSpeaker | MediaBlackhole | None = None
     self.run_task: asyncio.Task | None = None
-    self.logger.info("New stream session (%s), cameras %s, audio in %s out %s, incoming services %s, outgoing services %s",
-                      self.identifier, cameras, config.incoming_audio_track, config.expected_audio_track, incoming_services, outgoing_services)
+    self.control_validator = RemoteControlValidator(debug_mode, incoming_services)
+    self.logger.info("New stream session (%s), cameras %s, profiles %s, audio in %s out %s, incoming services %s, outgoing services %s",
+                      self.identifier, cameras, self.camera_settings, config.incoming_audio_track, config.expected_audio_track, incoming_services, outgoing_services)
 
   def start(self):
     self.run_task = asyncio.create_task(self.run())
@@ -182,7 +191,9 @@ class StreamSession:
   async def message_handler(self, message: bytes):
     assert self.incoming_bridge is not None
     try:
-      self.incoming_bridge.send(message)
+      sanitized_message = self.control_validator.cleanse(message)
+      if sanitized_message is not None:
+        self.incoming_bridge.send(sanitized_message)
     except Exception:
       self.logger.exception("Cereal incoming proxy failure")
 
@@ -221,12 +232,113 @@ class StreamSession:
       self.audio_input_track.stop()
 
 
+class RemoteControlRejected(Exception):
+  pass
+
+
+class RemoteControlValidator:
+  """
+  Basic safety gating for incoming remote control messages.
+
+  Only a narrow set of messages (currently `remoteDriveStick`) are accepted and
+  each payload is validated / clamped before being forwarded to cereal.
+  """
+
+  _ALLOWED_DEFAULT = {"remoteDriveStick"}
+
+  def __init__(self, debug_mode: bool, requested_services: list[str], min_interval_hz: float = 50.0):
+    self.debug_mode = debug_mode
+    self.logger = logging.getLogger("webrtcd")
+    self.allowed_messages = self._allowed_messages(requested_services)
+    self.last_message_ts: dict[str, float] = {}
+    self.min_interval = 0.0 if debug_mode else (1.0 / min_interval_hz)
+
+  def _allowed_messages(self, requested_services: list[str]) -> set[str]:
+    # Always limit to the known safe subset, even if more services are requested.
+    requested = set(requested_services)
+    allowed = requested & self._ALLOWED_DEFAULT
+    return allowed
+
+  def cleanse(self, message: bytes) -> bytes | None:
+    """
+    Validate the incoming message payload.
+    Returns sanitized bytes to forward, or None if the message should be dropped.
+    """
+    try:
+      msg_json = json.loads(message)
+      msg_type = msg_json["type"]
+      msg_data = msg_json["data"]
+    except Exception as exc:
+      self.logger.warning("Dropping malformed remote command: %s", exc)
+      return None
+
+    try:
+      sanitized_data = self._sanitize(msg_type, msg_data)
+    except RemoteControlRejected as exc:
+      self.logger.warning("Rejected remote command %s: %s", msg_type, exc)
+      return None
+    except Exception:
+      self.logger.exception("Failed to sanitize remote command %s", msg_type)
+      return None
+
+    if sanitized_data is None:
+      return None
+
+    msg_json["data"] = sanitized_data
+    return json.dumps(msg_json).encode()
+
+  def _sanitize(self, msg_type: str, msg_data: Any):
+    if msg_type not in self.allowed_messages:
+      raise RemoteControlRejected(f"message type {msg_type} not allowed")
+
+    now = time.monotonic()
+    last = self.last_message_ts.get(msg_type)
+    if last is not None and (now - last) < self.min_interval:
+      raise RemoteControlRejected(f"rate limit hit ({self.min_interval:.3f}s)")
+    self.last_message_ts[msg_type] = now
+
+    if msg_type == "remoteDriveStick":
+      return self._sanitize_joystick(msg_data)
+
+    # Default passthrough for any other allowed type (none currently).
+    return msg_data
+
+  def _sanitize_joystick(self, msg_data: Any):
+    if not isinstance(msg_data, dict):
+      raise RemoteControlRejected("expected dict payload")
+
+    axes = msg_data.get("axes")
+    buttons = msg_data.get("buttons")
+
+    if not isinstance(axes, list) or not isinstance(buttons, list):
+      raise RemoteControlRejected("axes/buttons must be lists")
+
+    if len(axes) == 0:
+      raise RemoteControlRejected("no axes provided")
+
+    sanitized_axes = []
+    for idx, axis in enumerate(axes):
+      try:
+        axis_val = float(axis)
+      except (TypeError, ValueError):
+        raise RemoteControlRejected(f"axis {idx} invalid ({axis})") from None
+      axis_val = max(-1.0, min(1.0, axis_val))
+      sanitized_axes.append(axis_val)
+
+    sanitized_buttons = []
+    for idx, button in enumerate(buttons):
+      sanitized_buttons.append(bool(button))
+
+    return {"axes": sanitized_axes, "buttons": sanitized_buttons}
+
+
 @dataclass
 class StreamRequestBody:
   sdp: str
   cameras: list[str]
   bridge_services_in: list[str] = field(default_factory=list)
   bridge_services_out: list[str] = field(default_factory=list)
+   camera_profiles: dict[str, dict[str, Any]] = field(default_factory=dict)
 
 
 async def get_stream(request: 'web.Request'):
@@ -234,7 +346,7 @@ async def get_stream(request: 'web.Request'):
   raw_body = await request.json()
   body = StreamRequestBody(**raw_body)
 
-  session = StreamSession(body.sdp, body.cameras, body.bridge_services_in, body.bridge_services_out, debug_mode)
+  session = StreamSession(body.sdp, body.cameras, body.bridge_services_in, body.bridge_services_out, debug_mode, body.camera_profiles)
   answer = await session.get_answer()
   session.start()
 

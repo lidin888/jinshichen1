@@ -6,7 +6,7 @@ import warnings
 warnings.filterwarnings("ignore", category=DeprecationWarning)
 warnings.filterwarnings("ignore", category=RuntimeWarning) # TODO: remove this when google-crc32c publish a python3.12 wheel
 
-from openpilot.system.webrtc.webrtcd import get_stream
+from openpilot.system.webrtc.webrtcd import RemoteControlValidator, get_stream
 
 import aiortc
 from aiortc.mediastreams import AudioStreamTrack
@@ -15,9 +15,9 @@ from parameterized import parameterized_class
 
 
 @parameterized_class(("in_services", "out_services"), [
-  (["testJoystick"], ["carState"]),
+  (["remoteDriveStick"], ["carState"]),
   ([], ["carState"]),
-  (["testJoystick"], []),
+  (["remoteDriveStick"], []),
   ([], []),
 ])
 @pytest.mark.asyncio
@@ -64,3 +64,34 @@ class TestWebrtcdProc:
     assert mock_request.app["streams"].__setitem__.called, "Implementation changed, please update this test"
     _, session = mock_request.app["streams"].__setitem__.call_args.args
     await self.assertCompletesWithTimeout(session.post_run_cleanup())
+
+
+class TestRemoteControlValidator:
+  def test_allows_and_clamps_joystick(self):
+    validator = RemoteControlValidator(debug_mode=False, requested_services=["remoteDriveStick"])
+    payload = {"type": "remoteDriveStick", "data": {"axes": [1.5, -2.0, 0.1], "buttons": [0, 1, ""]}}
+    message = json.dumps(payload).encode()
+
+    sanitized_bytes = validator.cleanse(message)
+    assert sanitized_bytes is not None
+
+    sanitized = json.loads(sanitized_bytes)
+    assert sanitized["type"] == "remoteDriveStick"
+    assert sanitized["data"]["axes"] == [1.0, -1.0, 0.1]
+    assert sanitized["data"]["buttons"] == [False, True, False]
+
+  def test_rejects_disallowed_type(self, caplog):
+    validator = RemoteControlValidator(False, ["remoteDriveStick"])
+    payload = {"type": "carControl", "data": {}}
+    assert validator.cleanse(json.dumps(payload).encode()) is None
+    assert any("Rejected remote command carControl" in r.message for r in caplog.records)
+
+  def test_rate_limit(self):
+    validator = RemoteControlValidator(False, ["remoteDriveStick"], min_interval_hz=500.0)
+    payload = {"type": "remoteDriveStick", "data": {"axes": [0, 0], "buttons": []}}
+    message = json.dumps(payload).encode()
+
+    first = validator.cleanse(message)
+    second = validator.cleanse(message)
+    assert first is not None
+    assert second is None

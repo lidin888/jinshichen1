@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 import math
+import time
+from dataclasses import dataclass
 from numbers import Number
+from typing import Optional
 
 from cereal import car, log
 import cereal.messaging as messaging
@@ -24,6 +27,94 @@ LaneChangeState = log.LaneChangeState
 LaneChangeDirection = log.LaneChangeDirection
 
 ACTUATOR_FIELDS = tuple(car.CarControl.Actuators.schema.fields.keys())
+LongCtrlState = car.CarControl.Actuators.LongControlState
+
+
+@dataclass
+class RemoteCommand:
+  accel: float
+  long_state: car.CarControl.Actuators.LongControlState
+  torque: float
+  steering_angle_deg: float
+  curvature: float
+
+
+class RemoteDriveOverride:
+  """Map remoteDriveStick axis inputs to actuators, mirroring local driver overrides."""
+  AXIS_DEADZONE = 0.05
+  ACTIVE_TIMEOUT_S = 0.3
+  PARAM_REFRESH_S = 0.5
+  ACCEL_SCALE = 4.0
+  MAX_LAT_ACCEL = 3.0
+
+  def __init__(self, params: Params, CP: car.CarParams):
+    self.params = params
+    self.CP = CP
+    self.enabled = False
+    self.last_param_refresh = 0.0
+    self.axes: list[float] = [0.0, 0.0]
+    self.buttons: list[bool] = []
+    self.last_msg_time = 0.0
+    self.active = False
+    self.logger = cloudlog
+
+  def _refresh_param(self, now: float):
+    if now - self.last_param_refresh >= self.PARAM_REFRESH_S:
+      new_state = self.params.get_bool("RemoteDriveEnabled")
+      if new_state != self.enabled:
+        self.logger.info("RemoteDriveEnabled set to %s", new_state)
+        if not new_state and self.active:
+          self.logger.info("Remote control disabled via parameter")
+        self.enabled = new_state
+      self.last_param_refresh = now
+
+  @staticmethod
+  def _clip(value: float, low: float, high: float) -> float:
+    return max(low, min(high, value))
+
+  def update(self, sm: messaging.SubMaster, CS: car.CarState, lp: log.LiveParametersData, VM: VehicleModel) -> tuple[bool, Optional[RemoteCommand]]:
+    now = time.monotonic()
+    self._refresh_param(now)
+
+    if self.enabled and sm.updated['remoteDriveStick']:
+      msg = sm['remoteDriveStick']
+      raw_axes = list(msg.axes)
+      while len(raw_axes) < 2:
+        raw_axes.append(0.0)
+      self.axes = [self._clip(float(a), -1.0, 1.0) for a in raw_axes[:2]]
+      self.buttons = [bool(b) for b in msg.buttons]
+      self.last_msg_time = now
+
+    recently_active = (now - self.last_msg_time) < self.ACTIVE_TIMEOUT_S
+    input_active = any(abs(axis) > self.AXIS_DEADZONE for axis in self.axes) or any(self.buttons)
+    remote_active = self.enabled and recently_active and input_active
+
+    if remote_active:
+      accel_axis = self.axes[0]
+      lat_axis = self.axes[1]
+      accel = self.ACCEL_SCALE * accel_axis
+      long_state = LongCtrlState.pid if CS.vEgo > self.CP.vEgoStopping else LongCtrlState.stopping
+
+      max_curvature = self.MAX_LAT_ACCEL / max(CS.vEgo ** 2, 5.0)
+      max_angle = math.degrees(VM.get_steer_from_curvature(max_curvature, CS.vEgo, lp.roll))
+
+      torque = lat_axis
+      steering_angle_deg = torque * max_angle
+      curvature = -torque * max_curvature
+
+      if not self.active:
+        self.logger.info("Remote control engaged: axes=%s buttons=%s", self.axes, self.buttons)
+      self.active = True
+      return True, RemoteCommand(accel=accel,
+                                 long_state=long_state,
+                                 torque=torque,
+                                 steering_angle_deg=steering_angle_deg,
+                                 curvature=curvature)
+
+    if self.active and self.enabled and not recently_active:
+      self.logger.info("Remote control timed out, returning to autonomous control")
+    self.active = False
+    return False, None
 
 
 class Controls:
@@ -38,7 +129,7 @@ class Controls:
     self.sm = messaging.SubMaster(['liveParameters', 'liveTorqueParameters', 'modelV2', 'selfdriveState',
                                    'enhancedTrajectory',
                                    'liveCalibration', 'livePose', 'longitudinalPlan', 'carState', 'carOutput',
-                                   'onroadEvents', 'driverAssistance'], poll='selfdriveState')
+                                   'onroadEvents', 'driverAssistance', 'remoteDriveStick'], poll='selfdriveState')
     self.pm = messaging.PubMaster(['carControl', 'controlsState', 'npControlsState'])
 
     self.steer_limited_by_controls = False
@@ -65,6 +156,7 @@ class Controls:
 
     self.alka_enabled = self.params.get_bool("np_lat_alka")
     self.alka_active = False
+    self.remote_override = RemoteDriveOverride(self.params, self.CP)
 
   def update(self):
     self.sm.update(15)
@@ -119,6 +211,24 @@ class Controls:
       self.LaC.reset()
     if not CC.longActive:
       self.LoC.reset()
+
+    remote_active, remote_cmd = self.remote_override.update(self.sm, CS, lp, self.VM)
+    if remote_active and remote_cmd is not None:
+      CC.enabled = True
+      CC.latActive = True
+      CC.longActive = self.CP.openpilotLongitudinalControl
+
+      actuators.accel = float(remote_cmd.accel)
+      actuators.longControlState = remote_cmd.long_state
+      actuators.torque = float(remote_cmd.torque)
+      actuators.steeringAngleDeg = float(remote_cmd.steering_angle_deg)
+      actuators.curvature = float(remote_cmd.curvature)
+
+      self.desired_curvature = actuators.curvature
+      self.steer_limited_by_controls = False
+      self.LoC.reset()
+      self.LaC.reset()
+      return CC, None
 
     # accel PID loop
     pid_accel_limits = self.CI.get_pid_accel_limits(self.CP, CS.vEgo, CS.vCruise * CV.KPH_TO_MS)
@@ -279,12 +389,13 @@ class Controls:
     cs.forceDecel = bool(self.sm['selfdriveState'].state == State.softDisabling)
 
     lat_tuning = self.CP.lateralTuning.which()
-    if self.CP.steerControlType == car.CarParams.SteerControlType.angle:
-      cs.lateralControlState.angleState = lac_log
-    elif lat_tuning == 'pid':
-      cs.lateralControlState.pidState = lac_log
-    elif lat_tuning == 'torque':
-      cs.lateralControlState.torqueState = lac_log
+    if lac_log is not None:
+      if self.CP.steerControlType == car.CarParams.SteerControlType.angle:
+        cs.lateralControlState.angleState = lac_log
+      elif lat_tuning == 'pid':
+        cs.lateralControlState.pidState = lac_log
+      elif lat_tuning == 'torque':
+        cs.lateralControlState.torqueState = lac_log
 
     self.pm.send('controlsState', dat)
 

@@ -92,7 +92,7 @@ class Joystick:
 
 
 def send_thread(joystick):
-  pm = messaging.PubMaster(['testJoystick'])
+  pm = messaging.PubMaster(['remoteDriveStick'])
 
   rk = Ratekeeper(100, print_delay_threshold=None)
 
@@ -100,11 +100,11 @@ def send_thread(joystick):
     if rk.frame % 20 == 0:
       print('\n' + ', '.join(f'{name}: {round(v, 3)}' for name, v in joystick.axes_values.items()))
 
-    joystick_msg = messaging.new_message('testJoystick')
+    joystick_msg = messaging.new_message('remoteDriveStick')
     joystick_msg.valid = True
-    joystick_msg.testJoystick.axes = [joystick.axes_values[ax] for ax in joystick.axes_order]
+    joystick_msg.remoteDriveStick.axes = [joystick.axes_values[ax] for ax in joystick.axes_order]
 
-    pm.send('testJoystick', joystick_msg)
+    pm.send('remoteDriveStick', joystick_msg)
 
     rk.keep_time()
 

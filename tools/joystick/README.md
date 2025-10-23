@@ -25,7 +25,7 @@ Plug the joystick into your comma three aux USB-C port. Then, SSH into the devic
 
 ### Joystick on your laptop
 
-In order to use a joystick over the network, we need to run joystick_control locally from your laptop and have it send `testJoystick` packets over the network to the comma device.
+In order to use a joystick over the network, we need to run joystick_control locally from your laptop and have it send `remoteDriveStick` packets over the network to the comma device.
 
 1. Connect a joystick to your PC.
 2. Connect your laptop to your comma device's hotspot and open a new SSH shell. Since joystick_control is being run on your laptop, we need to write a parameter to let controlsd know to start in joystick debug mode:
@@ -33,10 +33,10 @@ In order to use a joystick over the network, we need to run joystick_control loc
    # on your comma device
    echo -n "1" > /data/params/d/JoystickDebugMode
    ```
-3. Run bridge with your laptop's IP address. This republishes the `testJoystick` packets sent from your laptop so that openpilot can receive them:
+3. Run bridge with your laptop's IP address. This republishes the `remoteDriveStick` packets sent from your laptop so that openpilot can receive them:
    ```shell
    # on your comma device
-   cereal/messaging/bridge {LAPTOP_IP} testJoystick
+   cereal/messaging/bridge {LAPTOP_IP} remoteDriveStick
    ```
 4. Start joystick_control on your laptop in ZMQ mode.
    ```shell

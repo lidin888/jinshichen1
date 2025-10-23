@@ -144,7 +144,7 @@ export function start(pc, dc) {
 
   function sendJoystickOverDataChannel() {
     const {x, y} = getXY();
-    var message = JSON.stringify({type: "testJoystick", data: {axes: [x, y], buttons: [false]}})
+    var message = JSON.stringify({type: "remoteDriveStick", data: {axes: [x, y], buttons: [false]}})
     dc.send(message);
   }
   function checkLatency() {

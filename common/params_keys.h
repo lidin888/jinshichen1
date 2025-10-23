@@ -164,4 +164,5 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"np_trip_lifetime_engagement_ratio", {PERSISTENT, FLOAT, "0.0"}},
     {"np_trip_lifetime_interventions", {PERSISTENT, INT, "0"}},
     {"np_trip_current_interventions", {PERSISTENT, INT, "0"}},
+    {"RemoteDriveEnabled", {PERSISTENT, BOOL, "0"}},
 };

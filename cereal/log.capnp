@@ -2749,7 +2749,7 @@ struct Event {
     uiDebug @101 :UIDebug;
 
     # *********** debug ***********
-    testJoystick @52 :Joystick;
+    remoteDriveStick @52 :Joystick;
     roadEncodeData @86 :EncodeData;
     driverEncodeData @87 :EncodeData;
     wideRoadEncodeData @88 :EncodeData;
