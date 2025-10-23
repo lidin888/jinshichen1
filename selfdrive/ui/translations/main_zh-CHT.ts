@@ -115,7 +115,7 @@
     </message>
 </context>
 <context>
-    <name>DPPanel</name>
+    <name>NPPanel</name>
     <message>
         <source>Toyota / Lexus</source>
         <translation>Toyota / Lexus</translation>
@@ -321,7 +321,7 @@ Off = Stock Behavior
     </message>
     <message>
         <source>Allow openpilot to obey right-hand traffic conventions on right driver seat.</source>
-        <translation>允許 dragonpilot 在右駕車輛上遵循右駕交通慣例。</translation>
+        <translation>允許 nagaspilot 在右駕車輛上遵循右駕交通慣例。</translation>
     </message>
     <message>
         <source>Disable Driver Monitoring</source>
@@ -358,8 +358,8 @@ Off - Does not emit any sound at all.</source>
         <translation> 分鐘</translation>
     </message>
     <message>
-        <source>Reset dragonpilot settings</source>
-        <translation>重設 dragonpilot 設定</translation>
+        <source>Reset nagaspilot settings</source>
+        <translation>重設 nagaspilot 設定</translation>
     </message>
     <message>
         <source>RESET</source>
@@ -384,26 +384,6 @@ Off - Does not emit any sound at all.</source>
     <message>
         <source>Full</source>
         <translation>完整</translation>
-    </message>
-    <message>
-        <source>dashy</source>
-        <translation>dashy</translation>
-    </message>
-    <message>
-        <source>dashy - dragonpilot&apos;s all-in-one system hub for you.
-
-Visit http://&lt;device_ip&gt;:5088 to access.
-
-Off - Turn off dashy completely.
-Lite: File Manager only.
-Full: File Manager + Live Stream.</source>
-        <translation>dashy - 您的 dragonpilot 專屬多功能系統中心。
-
-請瀏覽 http://&lt;device_ip&gt;:5088 進行存取。
-
-關閉 - 完全關閉 dashy。
-精簡模式：僅包含檔案管理員。
-完整模式：檔案管理員 + 即時影像。</translation>
     </message>
     <message>
         <source>Delay Starting Loggerd for:</source>
@@ -976,8 +956,8 @@ Firehose Mode allows you to maximize your training data uploads to improve openp
         <translation>顯示最後錯誤</translation>
     </message>
     <message>
-        <source>dragonpilot</source>
-        <translation>dragonpilot</translation>
+        <source>nagaspilot</source>
+        <translation>nagaspilot</translation>
     </message>
 </context>
 <context>

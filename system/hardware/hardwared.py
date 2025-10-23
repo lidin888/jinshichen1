@@ -148,7 +148,7 @@ def hardware_thread(end_event, hw_queue) -> None:
   HARDWARE.initialize_hardware()
   thermal_config = HARDWARE.get_thermal_config()
 
-  dp_device_go_off_road = False
+  np_device_go_off_road = False
 
   while not end_event.is_set():
     sm.update(int(DT_HW * 1000))
@@ -237,7 +237,6 @@ def hardware_thread(end_event, hw_queue) -> None:
     # with 2% left, we killall, otherwise the phone will take a long time to boot
     startup_conditions["free_space"] = msg.deviceState.freeSpacePercent > 2
     startup_conditions["completed_training"] = params.get("CompletedTrainingVersion") == training_version
-    startup_conditions["not_driver_view"] = not params.get_bool("IsDriverViewEnabled")
     startup_conditions["not_taking_snapshot"] = not params.get_bool("IsTakingSnapshot")
 
     # must be at an engageable thermal band to go onroad
@@ -260,8 +259,8 @@ def hardware_thread(end_event, hw_queue) -> None:
 
     # Handle offroad/onroad transition
     if count % 6 == 0:
-      dp_device_go_off_road = params.get_bool("dp_device_go_off_road")
-    should_start = not dp_device_go_off_road and all(onroad_conditions.values())
+      np_device_go_off_road = params.get_bool("np_device_go_off_road")
+    should_start = not np_device_go_off_road and all(onroad_conditions.values())
     if started_ts is None:
       should_start = should_start and all(startup_conditions.values())
 

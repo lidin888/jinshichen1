@@ -13,7 +13,7 @@ RK3588_CAMERAS = RK3588 and not os.getenv("DISABLE_RK3588_CAMERAS")
 UBLOX_PORTS = [p.strip() for p in os.getenv("UBLOX_TTYS", "/dev/ttyS7,/dev/ttyS4,/dev/ttyS6,/dev/ttyHS0").split(',') if p.strip()]
 
 def driverview(started: bool, params: Params, CP: car.CarParams) -> bool:
-  return started or params.get_bool("IsDriverViewEnabled")
+  return started
 
 def notcar(started: bool, params: Params, CP: car.CarParams) -> bool:
   return started and CP.notCar

@@ -277,7 +277,7 @@
     </message>
   </context>
   <context>
-    <name>DPPanel</name>
+    <name>NPPanel</name>
     <message>
       <source>Lateral Ctrl</source>
       <translation>การควบคุมพวงมาลัย</translation>
