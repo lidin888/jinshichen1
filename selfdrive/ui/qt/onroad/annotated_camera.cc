@@ -24,9 +24,6 @@ AnnotatedCameraWidget::AnnotatedCameraWidget(VisionStreamType type, QWidget *par
 void AnnotatedCameraWidget::updateState(const UIState &s) {
   // update engageability/experimental mode button
   experimental_btn->updateState(s);
-  if (!s.scene.lite) {
-    dmon.updateState(s);
-  }
 }
 
 void AnnotatedCameraWidget::initializeGL() {
@@ -141,9 +138,6 @@ void AnnotatedCameraWidget::paintGL() {
     model.draw(painter, rect());
     bool hide_hud = s->scene.np_ui_hide_hud_speed_kph > 0 && sm["carState"].getCarState().getVEgo() > s->scene.np_ui_hide_hud_speed_kph * 0.278;
     if (!hide_hud) {
-      if (!s->scene.lite) {
-        dmon.draw(painter, rect());
-      }
       hud.updateState(*s);
       hud.draw(painter, rect());
       experimental_btn->setVisible(true);
