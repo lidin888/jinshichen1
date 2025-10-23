@@ -54,13 +54,6 @@ def only_onroad(started: bool, params: Params, CP: car.CarParams) -> bool:
 
 def only_offroad(started: bool, params: Params, CP: car.CarParams) -> bool:
   return not started
-
-def dashy(started: bool, params: Params, CP: car.CarParams) -> bool:
-  return int(params.get("np_dev_dashy") or 0) > 0
-
-def dashy_with_video(started: bool, params: Params, CP: car.CarParams) -> bool:
-  return int(params.get("np_dev_dashy") or 0) == 2
-
 def or_(*fns):
   return lambda *args: operator.or_(*(fn(*args) for fn in fns))
 
@@ -70,7 +63,7 @@ def and_(*fns):
 procs = [
   NativeProcess("loggerd", "system/loggerd", ["./loggerd"], logging),
   NativeProcess("encoderd", "system/loggerd", ["./encoderd"], only_onroad),
-  NativeProcess("stream_encoderd", "system/loggerd", ["./encoderd", "--stream"], or_(notcar, and_(dashy_with_video, only_onroad))),
+  NativeProcess("stream_encoderd", "system/loggerd", ["./encoderd", "--stream"], notcar),
   PythonProcess("logmessaged", "system.logmessaged", always_run),
 
   PythonProcess("camerad", "selfdrive.camerad.camerad", driverview, enabled=RK3588_CAMERAS or WEBCAM),
@@ -122,11 +115,10 @@ procs = [
   PythonProcess("statsd", "system.statsd", always_run),
 
   # debug procs
-  NativeProcess("bridge", "cereal/messaging", ["./bridge"], or_(notcar, and_(dashy_with_video, only_onroad))),
-  PythonProcess("webrtcd", "system.webrtc.webrtcd", or_(notcar, and_(dashy_with_video, only_onroad))),
+  NativeProcess("bridge", "cereal/messaging", ["./bridge"], notcar),
+  PythonProcess("webrtcd", "system.webrtc.webrtcd", notcar),
   PythonProcess("webjoystick", "tools.bodyteleop.web", notcar),
   PythonProcess("joystick", "tools.joystick.joystick_control", and_(joystick, iscar)),
-  PythonProcess("np_dashy", "nagaspilot.dashy.backend.server", dashy),
   PythonProcess("np_trip_controller", "nagaspilot.selfdrive.controls.lib.np_trip_controller", always_run),
 ]
 
