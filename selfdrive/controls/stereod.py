@@ -20,6 +20,7 @@ from openpilot.common.realtime import Ratekeeper
 from openpilot.system.hardware import HARDWARE
 from selfdrive.camerad.camera import RK3588Camera
 from selfdrive.vision.yolo_rknn import YoloRKNNDetector, Detection
+from volexd import voxel_obstacles
 
 STEREO_LEFT_ID = "stereo_left_camera"
 STEREO_RIGHT_ID = "stereo_right_camera"
@@ -34,6 +35,22 @@ STEREO_YOLO_FORMAT = os.getenv("STEREO_YOLO_FORMAT", "yolov8")
 STEREO_YOLO_INPUT = tuple(int(v) for v in os.getenv("STEREO_YOLO_INPUT", "640x640").lower().replace(" ", "").split("x"))
 STEREO_YOLO_CONF = float(os.getenv("STEREO_YOLO_CONF", "0.25"))
 STEREO_YOLO_NMS = float(os.getenv("STEREO_YOLO_NMS", "0.45"))
+def _parse_voxel_env() -> Tuple[float, float, float]:
+  raw = os.getenv("STEREO_UNKNOWN_VOXEL", "0.4,0.4,0.4").replace("x", ",")
+  parts = [p.strip() for p in raw.split(",") if p.strip()]
+  if len(parts) != 3:
+    return 0.4, 0.4, 0.4
+  return float(parts[0]), float(parts[1]), float(parts[2])
+
+
+UNKNOWN_VOXEL = _parse_voxel_env()
+UNKNOWN_MAX_DISTANCE = float(os.getenv("STEREO_UNKNOWN_MAX_DISTANCE", "30.0"))
+UNKNOWN_MIN_POINTS = int(os.getenv("STEREO_UNKNOWN_MIN_POINTS", "80"))
+UNKNOWN_GROUND_Y_MAX = float(os.getenv("STEREO_UNKNOWN_GROUND_Y", "0.4"))
+UNKNOWN_SKY_Y_MIN = float(os.getenv("STEREO_UNKNOWN_SKY_Y", "-1.5"))
+UNKNOWN_LATERAL_LIMIT = float(os.getenv("STEREO_UNKNOWN_LATERAL_LIMIT", "12.0"))
+UNKNOWN_IOU_SUPPRESS = float(os.getenv("STEREO_UNKNOWN_IOU", "0.2"))
+UNKNOWN_PROB = float(os.getenv("STEREO_UNKNOWN_PROB", "0.45"))
 
 
 class StereoD:
@@ -329,6 +346,64 @@ class StereoD:
     msg.stereoCameraObjects.objects = camera_objects
     self.pm.send('stereoCameraObjects', msg)
 
+  @staticmethod
+  def _box_iou(box_a: Tuple[float, float, float, float], box_b: Tuple[float, float, float, float]) -> float:
+    ax1, ay1, ax2, ay2 = box_a
+    bx1, by1, bx2, by2 = box_b
+    inter_x1 = max(ax1, bx1)
+    inter_y1 = max(ay1, by1)
+    inter_x2 = min(ax2, bx2)
+    inter_y2 = min(ay2, by2)
+    if inter_x2 <= inter_x1 or inter_y2 <= inter_y1:
+      return 0.0
+    inter_area = (inter_x2 - inter_x1) * (inter_y2 - inter_y1)
+    area_a = max(0.0, (ax2 - ax1)) * max(0.0, (ay2 - ay1))
+    area_b = max(0.0, (bx2 - bx1)) * max(0.0, (by2 - by1))
+    denom = area_a + area_b - inter_area
+    return inter_area / denom if denom > 1e-6 else 0.0
+
+  def _unknown_obstacles_from_depth(self, xyz_map: np.ndarray, existing_boxes: List[Tuple[float, float, float, float]]) -> List[log.CameraObject]:
+    clusters = voxel_obstacles(
+      xyz_map,
+      voxel_size=UNKNOWN_VOXEL,
+      max_distance=UNKNOWN_MAX_DISTANCE,
+      min_points=UNKNOWN_MIN_POINTS,
+      ground_y_max=UNKNOWN_GROUND_Y_MAX,
+      sky_y_min=UNKNOWN_SKY_Y_MIN,
+      lateral_limit=UNKNOWN_LATERAL_LIMIT,
+    )
+
+    objects: List[log.CameraObject] = []
+    for cluster in clusters:
+      depth = float(cluster.centroid[2])
+      lateral = float(-cluster.centroid[0])
+      if not np.isfinite(depth) or depth <= 0.5 or depth > MAX_DEPTH_METERS:
+        continue
+
+      box = cluster.pixel_bounds
+      if any(self._box_iou((float(box[0]), float(box[1]), float(box[2]), float(box[3])), existing) > UNKNOWN_IOU_SUPPRESS for existing in existing_boxes):
+        continue
+
+      obj = log.CameraObject.new_message()
+      obj.trackId = -1
+      obj.dRel = depth
+      obj.yRel = lateral
+      obj.vRel = 0.0
+      obj.prob = UNKNOWN_PROB
+      x_min = max(0.0, min(float(self.left_cam.W - 1), float(box[0])))
+      y_min = max(0.0, min(float(self.left_cam.H - 1), float(box[1])))
+      x_max = max(x_min + 1.0, min(float(self.left_cam.W), float(box[2])))
+      y_max = max(y_min + 1.0, min(float(self.left_cam.H), float(box[3])))
+      obj.x = [x_min, x_max]
+      obj.y = [y_min, y_max]
+      obj.v = []
+      obj.xStd = max(cluster.extent[2] * 0.3, 0.5)
+      obj.yStd = max(np.hypot(cluster.extent[0], cluster.extent[1]) * 0.3, 0.5)
+      obj.vStd = 1.0
+      objects.append(obj)
+
+    return objects
+
   def run(self) -> None:
     try:
       while True:
@@ -363,10 +438,16 @@ class StereoD:
             print(f"⚠️ Stereo YOLO inference failed: {e}")
             camera_objects = []
 
+        existing_boxes = [(obj.x[0], obj.y[0], obj.x[1], obj.y[1]) for obj in camera_objects]
+        unknown_objects = self._unknown_obstacles_from_depth(xyz_map, existing_boxes)
+        unknown_count = len(unknown_objects)
+        camera_objects.extend(unknown_objects)
+
         self.publish_objects(camera_objects)
 
         if self.log_counter % 60 == 0:
-          print(f"📏 Stereo depth - min: {stats['min_depth']:.2f}m max: {stats['max_depth']:.2f}m mean: {stats['mean_depth']:.2f}m detections: {len(camera_objects)}")
+          yolo_count = len(camera_objects) - unknown_count
+          print(f"📏 Stereo depth - min: {stats['min_depth']:.2f}m max: {stats['max_depth']:.2f}m mean: {stats['mean_depth']:.2f}m detections: {len(camera_objects)} (YOLO {yolo_count} / unknown {unknown_count})")
         self.log_counter += 1
 
         self.ratekeeper.keep_time()
