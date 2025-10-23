@@ -65,16 +65,6 @@ void NPPanel::add_longitudinal_toggles() {
       tr("See https://github.com/eFiniLan/openpilot-ext-radar-addon for more information."),
     },
     {
-      "np_lon_acm",
-      QString::fromUtf8("🚧 ") + tr("Enable Adaptive Coasting Mode (ACM)"),
-      tr("Adaptive Coasting Mode (ACM) reduces braking to allow smoother coasting when appropriate.\nDOES NOT WORK with Experimental Mode enabled."),
-    },
-    {
-      "np_lon_acm_downhill",
-      QString::fromUtf8("　") + tr("Downhill Only"),
-      tr("Limited to downhill driving."),
-    },
-    {
       "np_lon_aem",
       QString::fromUtf8("🚧 ") + tr("Adaptive Experimental Mode (AEM)"),
       tr("Adaptive mode switcher between ACC and Blended based on driving context."),
@@ -91,9 +81,6 @@ void NPPanel::add_longitudinal_toggles() {
       continue;
     }
     if (param == "np_lon_ext_radar" && !vehicle_has_radar_unavailable) {
-      continue;
-    }
-    if ((param == "np_lon_acm" || param == "np_lon_acm_downhill") && !vehicle_has_long_ctrl) {
       continue;
     }
     if (param == "np_lon_aem" && !vehicle_has_long_ctrl) {
@@ -265,7 +252,6 @@ void NPPanel::updateStates() {
   // do fs_watch here
   fs_watch->addParam("np_lat_lca_speed");
   fs_watch->addParam("np_lon_ext_radar");
-  fs_watch->addParam("np_lon_acm");
 
   if (!isVisible()) {
     return;
@@ -274,7 +260,6 @@ void NPPanel::updateStates() {
   // do state change logic here
   lca_sec_toggle->setVisible(std::atoi(params.get("np_lat_lca_speed").c_str()) > 0);
   if (vehicle_has_long_ctrl) {
-    toggles["np_lon_acm_downhill"]->setVisible(params.getBool("np_lon_acm"));
   }
 
 }

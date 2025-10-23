@@ -143,8 +143,6 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"np_ui_rainbow", {PERSISTENT, BOOL, "1"}},
     {"TotalDistance", {PERSISTENT, FLOAT, "0.0"}},
     {"TotalDrives", {PERSISTENT, INT, "0"}},
-    {"np_lon_acm", {PERSISTENT, BOOL, "0"}},
-    {"np_lon_acm_downhill", {PERSISTENT, BOOL, "0"}},
     {"np_lon_aem", {PERSISTENT, BOOL, "0"}},
     {"np_device_audible_alert_mode", {PERSISTENT, INT, "0"}},
     {"np_device_auto_shutdown_in", {PERSISTENT, INT, "-5"}},

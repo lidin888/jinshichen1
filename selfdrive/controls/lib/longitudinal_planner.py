@@ -14,7 +14,6 @@ from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import T_IDX
 from openpilot.selfdrive.controls.lib.drive_helpers import CONTROL_N, get_accel_from_plan
 from openpilot.selfdrive.car.cruise import V_CRUISE_MAX, V_CRUISE_UNSET
 from openpilot.common.swaglog import cloudlog
-from nagaspilot.selfdrive.controls.lib.acm import ACM
 from nagaspilot.selfdrive.controls.lib.aem import AEM
 
 LON_MPC_STEP = 0.2  # first step is 0.2s
@@ -29,9 +28,7 @@ _A_TOTAL_MAX_V = [1.7, 3.2]
 _A_TOTAL_MAX_BP = [20., 40.]
 
 class NPFlags:
-  ACM = 1
-  ACM_DOWNHILL = 2 ** 1
-  AEM = 2 ** 2
+  AEM = 1
 
 def get_max_accel(v_ego):
   return np.interp(v_ego, A_CRUISE_MAX_BP, A_CRUISE_MAX_VALS)
@@ -74,7 +71,6 @@ class LongitudinalPlanner:
     self.a_desired_trajectory = np.zeros(CONTROL_N)
     self.j_desired_trajectory = np.zeros(CONTROL_N)
     self.solverExecutionTime = 0.0
-    self.acm = ACM()
     self.aem = AEM()
 
   @staticmethod
@@ -111,8 +107,11 @@ class LongitudinalPlanner:
     else:
       mode = 'acc'
 
-      if (np_flags & NPFlags.AEM) and not self.aem.enabled:
-        self.aem.enabled = True
+      if (np_flags & NPFlags.AEM):
+        if not self.aem.enabled:
+          self.aem.enabled = True
+      else:
+        self.aem.enabled = False
 
       if self.aem.enabled:
         steer_angle_without_offset = sm['carState'].steeringAngleDeg - sm['liveParameters'].angleOffsetDeg
@@ -149,20 +148,6 @@ class LongitudinalPlanner:
     reset_state = long_control_off if self.CP.openpilotLongitudinalControl else not sm['selfdriveState'].enabled
     # PCM cruise speed may be updated a few cycles later, check if initialized
     reset_state = reset_state or not v_cruise_initialized
-
-    # Update ACM status
-    if not sm['selfdriveState'].experimentalMode:
-      if not self.acm.enabled and np_flags & NPFlags.ACM:
-        self.acm.enabled = True
-        self.acm.downhill_only = bool(np_flags & NPFlags.ACM_DOWNHILL)
-    else:
-      self.acm.enabled = False
-
-    user_control = long_control_off if self.CP.openpilotLongitudinalControl else not sm['selfdriveState'].enabled
-    self.acm.update_states(sm['carControl'], sm['radarState'], user_control, v_ego, v_cruise)
-
-    if self.acm.just_disabled:
-      reset_state = True
 
     # No change cost when user is controlling the speed, or when standstill
     prev_accel_constraint = not (reset_state or sm['carState'].standstill)
@@ -202,9 +187,6 @@ class LongitudinalPlanner:
     self.a_desired_trajectory = np.interp(CONTROL_N_T_IDX, T_IDXS_MPC, self.mpc.a_solution)
     self.j_desired_trajectory = np.interp(CONTROL_N_T_IDX, T_IDXS_MPC[:-1], self.mpc.j_solution)
 
-    # Apply ACM post-processing to the acceleration trajectory if active
-    self.a_desired_trajectory = self.acm.update_a_desired_trajectory(self.a_desired_trajectory)
-
     # TODO counter is only needed because radar is glitchy, remove once radar is gone
     self.fcw = self.mpc.crash_cnt > 2 and not sm['carState'].standstill
     if self.fcw:
@@ -227,9 +209,6 @@ class LongitudinalPlanner:
     else:
       output_a_target = min(output_a_target_mpc, output_a_target_e2e)
       self.output_should_stop = output_should_stop_e2e or output_should_stop_mpc
-
-    # Apply ACM to the final output acceleration target as well
-    output_a_target = self.acm.update_output_a_target(output_a_target)
 
     for idx in range(2):
       accel_clip[idx] = np.clip(accel_clip[idx], self.prev_accel_clip[idx] - 0.05, self.prev_accel_clip[idx] + 0.05)
