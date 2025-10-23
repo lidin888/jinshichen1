@@ -19,6 +19,7 @@ enum VisionStreamType {
   VISION_STREAM_STEREO_RIGHT,  // IMX415 DPHY 1: Stereo right
   VISION_STREAM_LEFT,          // USB CVBS/AHD: Surround left
   VISION_STREAM_RIGHT,         // USB CVBS/AHD: Surround right
+  VISION_STREAM_STEREO_DEPTH,  // Computed depth map from stereo pair
 
   VISION_STREAM_MAP,
   VISION_STREAM_MAX,
