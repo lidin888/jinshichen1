@@ -90,14 +90,6 @@ const EncoderInfo main_wide_road_encoder_info = {
   INIT_ENCODE_FUNCTIONS(WideRoadEncode),
 };
 
-const EncoderInfo main_driver_encoder_info = {
-  .publish_name = "driverEncodeData",
-  .filename = "dcamera.hevc",
-  .record = !getenv("LITE") && Params().getBool("RecordFront"),
-  .get_settings = [](int in_width){return EncoderSettings::MainEncoderSettings(in_width);},
-  INIT_ENCODE_FUNCTIONS(DriverEncode),
-};
-
 const EncoderInfo stream_road_encoder_info = {
   .publish_name = "livestreamRoadEncodeData",
   //.thumbnail_name = "thumbnail",
@@ -111,13 +103,6 @@ const EncoderInfo stream_wide_road_encoder_info = {
   .record = false,
   .get_settings = [](int){return EncoderSettings::StreamEncoderSettings();},
   INIT_ENCODE_FUNCTIONS(LivestreamWideRoadEncode),
-};
-
-const EncoderInfo stream_driver_encoder_info = {
-  .publish_name = "livestreamDriverEncodeData",
-  .record = false,
-  .get_settings = [](int){return EncoderSettings::StreamEncoderSettings();},
-  INIT_ENCODE_FUNCTIONS(LivestreamDriverEncode),
 };
 
 const EncoderInfo qcam_encoder_info = {
@@ -177,12 +162,6 @@ const LogCameraInfo wide_road_camera_info{
   .encoder_infos = {main_wide_road_encoder_info}
 };
 
-const LogCameraInfo driver_camera_info{
-  .thread_name = "driver_cam_encoder",
-  .stream_type = VISION_STREAM_DRIVER,
-  .encoder_infos = {main_driver_encoder_info}
-};
-
 const LogCameraInfo stream_road_camera_info{
   .thread_name = "road_cam_encoder",
   .stream_type = VISION_STREAM_ROAD,
@@ -193,12 +172,6 @@ const LogCameraInfo stream_wide_road_camera_info{
   .thread_name = "wide_road_cam_encoder",
   .stream_type = VISION_STREAM_WIDE_ROAD,
   .encoder_infos = {stream_wide_road_encoder_info}
-};
-
-const LogCameraInfo stream_driver_camera_info{
-  .thread_name = "driver_cam_encoder",
-  .stream_type = VISION_STREAM_DRIVER,
-  .encoder_infos = {stream_driver_encoder_info}
 };
 
 // RK3588 multi-camera configurations
@@ -235,11 +208,10 @@ const LogCameraInfo stereo_depth_map_info{
 const LogCameraInfo cameras_logged[] = {
   road_camera_info,
   wide_road_camera_info,
-  driver_camera_info,
   stereo_left_camera_info,
   stereo_right_camera_info,
   left_camera_info,
   right_camera_info,
   stereo_depth_map_info
 };
-const LogCameraInfo stream_cameras_logged[] = {stream_road_camera_info, stream_wide_road_camera_info, stream_driver_camera_info};
+const LogCameraInfo stream_cameras_logged[] = {stream_road_camera_info, stream_wide_road_camera_info};

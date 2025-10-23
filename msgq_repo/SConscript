@@ -23,6 +23,9 @@ vipc_sources = [f'{visionipc_dir.abspath}/{f}' for f in vipc_files]
 
 if arch == "larch64":
   vipc_sources += [f'{visionipc_dir.abspath}/visionbuf_ion.cc']
+elif arch == "aarch64":
+  # RK3588: Use DMA-BUF backend
+  vipc_sources += [f'{visionipc_dir.abspath}/visionbuf_dma.cc']
 else:
   vipc_sources += [f'{visionipc_dir.abspath}/visionbuf_cl.cc']
 
