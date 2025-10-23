@@ -103,6 +103,7 @@ def send_thread(joystick):
     joystick_msg = messaging.new_message('remoteDriveStick')
     joystick_msg.valid = True
     joystick_msg.remoteDriveStick.axes = [joystick.axes_values[ax] for ax in joystick.axes_order]
+    joystick_msg.remoteDriveStick.buttons = [bool(getattr(joystick, 'cancel', False))]
 
     pm.send('remoteDriveStick', joystick_msg)
 

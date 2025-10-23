@@ -18,6 +18,8 @@ tools/joystick/joystick_control.py --keyboard
 ```
 
 The available buttons and axes will print showing their key mappings. In general, the WASD keys control gas and brakes and steering torque in 5% increments.
+Pressing `C` latches a remote emergency stop, immediately handing control back to the
+vehicle and disabling remote drive. Re-enable it by setting `RemoteDriveEnabled` to `1`.
 
 ### Joystick on your comma three
 
@@ -37,13 +39,15 @@ In order to use a joystick over the network, we need to run joystick_control loc
    ```shell
    # on your comma device
    cereal/messaging/bridge {LAPTOP_IP} remoteDriveStick
-   ```
+```
 4. Start joystick_control on your laptop in ZMQ mode.
    ```shell
    # on your laptop
    export ZMQ=1
    tools/joystick/joystick_control.py
    ```
+   The controller's cancel button (triangle/X) maps to `remoteDriveStick` button 0 and
+   issues an emergency stop when pressed.
 
 ---
 Now start your car and openpilot should go into joystick mode with an alert on startup! The status of the axes will display on the alert, while button statuses print in the shell.

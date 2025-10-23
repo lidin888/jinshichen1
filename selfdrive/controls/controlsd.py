@@ -51,12 +51,16 @@ class RemoteDriveOverride:
     self.params = params
     self.CP = CP
     self.enabled = False
+    self.emergency_latched = False
     self.last_param_refresh = 0.0
     self.axes: list[float] = [0.0, 0.0]
     self.buttons: list[bool] = []
+    self.last_buttons: list[bool] = []
     self.last_msg_time = 0.0
     self.active = False
     self.logger = cloudlog
+    self.last_log_time = 0.0
+    self.last_log_time = 0.0
 
   def _refresh_param(self, now: float):
     if now - self.last_param_refresh >= self.PARAM_REFRESH_S:
@@ -65,6 +69,9 @@ class RemoteDriveOverride:
         self.logger.info("RemoteDriveEnabled set to %s", new_state)
         if not new_state and self.active:
           self.logger.info("Remote control disabled via parameter")
+        if new_state and self.emergency_latched:
+          self.logger.info("Remote control re-armed after emergency stop")
+          self.emergency_latched = False
         self.enabled = new_state
       self.last_param_refresh = now
 
@@ -72,9 +79,27 @@ class RemoteDriveOverride:
   def _clip(value: float, low: float, high: float) -> float:
     return max(low, min(high, value))
 
+  def emergency_stop(self, reason: str) -> None:
+    if self.emergency_latched:
+      return
+    self.logger.error("Remote emergency stop triggered: %s", reason)
+    try:
+      self.params.put_bool("RemoteDriveEnabled", False)
+    except Exception:
+      self.logger.exception("Failed to clear RemoteDriveEnabled during emergency stop")
+    self.emergency_latched = True
+    self.enabled = False
+    self.active = False
+    self.axes = [0.0, 0.0]
+    self.buttons = []
+    self.last_buttons = []
+
   def update(self, sm: messaging.SubMaster, CS: car.CarState, lp: log.LiveParametersData, VM: VehicleModel) -> tuple[bool, Optional[RemoteCommand]]:
     now = time.monotonic()
     self._refresh_param(now)
+
+    if self.emergency_latched:
+      return False, None
 
     if self.enabled and sm.updated['remoteDriveStick']:
       msg = sm['remoteDriveStick']
@@ -84,6 +109,11 @@ class RemoteDriveOverride:
       self.axes = [self._clip(float(a), -1.0, 1.0) for a in raw_axes[:2]]
       self.buttons = [bool(b) for b in msg.buttons]
       self.last_msg_time = now
+      button_active = any(self.buttons)
+      last_button_active = any(self.last_buttons)
+      if button_active and not last_button_active:
+        self.emergency_stop("button_press")
+      self.last_buttons = list(self.buttons)
 
     recently_active = (now - self.last_msg_time) < self.ACTIVE_TIMEOUT_S
     input_active = any(abs(axis) > self.AXIS_DEADZONE for axis in self.axes) or any(self.buttons)
@@ -104,6 +134,9 @@ class RemoteDriveOverride:
 
       if not self.active:
         self.logger.info("Remote control engaged: axes=%s buttons=%s", self.axes, self.buttons)
+      elif now - self.last_log_time >= 1.0:
+        self.logger.info("Remote control command accel=%.3f steer=%.3f", accel_axis, lat_axis)
+        self.last_log_time = now
       self.active = True
       return True, RemoteCommand(accel=accel,
                                  long_state=long_state,

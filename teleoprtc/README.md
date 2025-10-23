@@ -58,7 +58,10 @@ remote joystick commands into `selfdrive/controls`:
   `"1"` only when it is safe for a remote operator to assume control. With the flag
   set, any recent non-zero `remoteDriveStick` input overrides openpilot steering and
   longitudinal commands until the joystick returns to neutral (≈0.05 dead-zone) or
-  no packets are received for ~0.3s.
+  no packets are received for ~0.3s. The first button in the payload (`buttons[0]`)
+  triggers an emergency stop: openpilot reverts to local control and
+  `RemoteDriveEnabled` is cleared, requiring a local operator to re-arm remote
+  drive.
 
 No additional configuration is required once `webrtcd` is running via the manager.
 

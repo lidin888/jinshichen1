@@ -12,6 +12,10 @@ class FakeParams:
   def get_bool(self, key: str) -> bool:
     return self.value
 
+  def put_bool(self, key: str, val: bool) -> None:
+    if key == "RemoteDriveEnabled":
+      self.value = val
+
 
 class FakeSM:
   def __init__(self):
@@ -104,3 +108,32 @@ def test_remote_override_disabled(override):
   active, command = rjo.update(sm, cs, lp, vm)
   assert not active
   assert command is None
+
+
+def test_remote_override_emergency_stop(override):
+  rjo, params, mono = override
+  params.value = True
+
+  sm = FakeSM()
+  cs = SimpleNamespace(vEgo=2.0)
+  lp = SimpleNamespace(roll=0.0)
+  vm = FakeVM()
+
+  sm.set([0.2, 0.1], [])
+  active, command = rjo.update(sm, cs, lp, vm)
+  assert active
+  assert command is not None
+
+  sm.set([0.0, 0.0], [True])
+  active, command = rjo.update(sm, cs, lp, vm)
+  assert not active
+  assert command is None
+  assert params.value is False
+
+  # Re-arm by setting param back to true and sending fresh input
+  params.value = True
+  mono.advance(0.1)
+  sm.set([0.3, -0.2], [])
+  active, command = rjo.update(sm, cs, lp, vm)
+  assert active
+  assert command is not None
