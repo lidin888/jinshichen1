@@ -43,6 +43,18 @@ optional audio I/O between a NagasPilot device and a remote operator.
   frame (~20 Hz). Larger values drop intermediate frames for that view while the
   stereo pair stays full-rate.
 
+## Latency Notes & Roadmap
+
+* Glass-to-glass latency is bounded primarily by the hardware encoders. Streams
+  run without software buffering; we immediately forward the newest frame to
+  WebRTC.
+* SDP is rewritten client-side to prefer baseline H.264 (`profile-level-id=42e01f`)
+  and packetization-mode 1 so browsers/headsets use low-latency decode paths.
+* Upcoming work (tracked separately) will move scaling/re-encode into the RK3588
+  hardware pipeline (RGA + MPP) for additional savings while keeping the stereo
+  feeds at full resolution. Until that lands, keep the stereo pair untouched and
+  throttle only the assist feed if you need to shed bandwidth.
+
 ## Device-side integration
 
 The `system/webrtc/webrtcd.py` process uses these helpers directly and forwards
