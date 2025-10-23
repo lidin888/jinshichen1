@@ -14,7 +14,7 @@ from cereal import messaging, log
 from openpilot.system.webrtc.webrtcd import CerealOutgoingMessageProxy, CerealIncomingMessageProxy
 from openpilot.system.webrtc.device.video import LiveStreamVideoStreamTrack
 from openpilot.system.webrtc.device.audio import AudioInputStreamTrack
-from openpilot.common.realtime import DT_DMON
+from openpilot.common.realtime import DT_MDL
 
 
 class TestStreamSession:
@@ -69,19 +69,19 @@ class TestStreamSession:
       mocked_pubmaster.reset_mock()
 
   def test_livestream_track(self, mocker):
-    fake_msg = messaging.new_message("livestreamDriverEncodeData")
+    fake_msg = messaging.new_message("livestreamRoadEncodeData")
 
     config = {"receive.return_value": fake_msg.to_bytes()}
     mocker.patch("msgq.SubSocket", spec=True, **config)
-    track = LiveStreamVideoStreamTrack("driver")
+    track = LiveStreamVideoStreamTrack("road")
 
-    assert track.id.startswith("driver")
+    assert track.id.startswith("road")
     assert track.codec_preference() == "H264"
 
     for i in range(5):
       packet = self.loop.run_until_complete(track.recv())
       assert packet.time_base == VIDEO_TIME_BASE
-      assert packet.pts == int(i * DT_DMON * VIDEO_CLOCK_RATE)
+      assert packet.pts == int(i * DT_MDL * VIDEO_CLOCK_RATE)
       assert packet.size == 0
 
   def test_input_audio_track(self, mocker):

@@ -129,6 +129,8 @@ class StreamSession:
     from teleoprtc import WebRTCAnswerBuilder
     from teleoprtc.info import parse_info_from_offer
 
+    self.logger = logging.getLogger("webrtcd")
+    self.audio_input_track: AudioInputStreamTrack | AudioStreamTrack | None = None
     config = parse_info_from_offer(sdp)
     builder = WebRTCAnswerBuilder(sdp)
 
@@ -136,7 +138,12 @@ class StreamSession:
     for cam in cameras:
       builder.add_video_stream(cam, LiveStreamVideoStreamTrack(cam) if not debug_mode else VideoStreamTrack())
     if config.expected_audio_track:
-      builder.add_audio_stream(AudioInputStreamTrack() if not debug_mode else AudioStreamTrack())
+      audio_track = AudioStreamTrack() if debug_mode else AudioInputStreamTrack.create_if_available()
+      if audio_track is not None:
+        builder.add_audio_stream(audio_track)
+      else:
+        self.logger.warning("Remote requested microphone stream but no audio input device was found")
+      self.audio_input_track = audio_track
     if config.incoming_audio_track:
       self.audio_output_cls = AudioOutputSpeaker if not debug_mode else MediaBlackhole
       builder.offer_to_receive_audio_stream()
@@ -156,7 +163,6 @@ class StreamSession:
 
     self.audio_output: AudioOutputSpeaker | MediaBlackhole | None = None
     self.run_task: asyncio.Task | None = None
-    self.logger = logging.getLogger("webrtcd")
     self.logger.info("New stream session (%s), cameras %s, audio in %s out %s, incoming services %s, outgoing services %s",
                       self.identifier, cameras, config.incoming_audio_track, config.expected_audio_track, incoming_services, outgoing_services)
 
@@ -211,6 +217,8 @@ class StreamSession:
       self.outgoing_bridge_runner.stop()
     if self.audio_output:
       self.audio_output.stop()
+    if isinstance(self.audio_input_track, AudioInputStreamTrack):
+      self.audio_input_track.stop()
 
 
 @dataclass

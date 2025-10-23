@@ -6,7 +6,3 @@
 	path = msgq_repo
 	url = git@github.com:commaai/msgq.git
 	branch = master
-[submodule "teleoprtc_repo"]
-	path = teleoprtc_repo
-	url = git@github.com:commaai/teleoprtc.git
-	branch = master
