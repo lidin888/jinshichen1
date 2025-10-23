@@ -3,7 +3,6 @@
 #include <vector>
 
 #include "selfdrive/ui/qt/network/wifi_manager.h"
-#include "selfdrive/ui/qt/prime_state.h"
 #include "selfdrive/ui/qt/widgets/input.h"
 #include "selfdrive/ui/qt/widgets/ssh_keys.h"
 #include "selfdrive/ui/qt/widgets/toggle.h"
@@ -84,7 +83,6 @@ class Networking : public QFrame {
 
 public:
   explicit Networking(QWidget* parent = 0, bool show_advanced = true);
-  void setPrimeType(PrimeState::Type type);
   WifiManager* wifi = nullptr;
 
 private:

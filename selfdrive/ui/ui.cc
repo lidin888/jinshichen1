@@ -95,7 +95,6 @@ UIState::UIState(QObject *parent) : QObject(parent) {
     "npControlsState",
     "liveTracks",
   });
-  prime_state = new PrimeState(this);
   language = QString::fromStdString(Params().get("LanguageSetting"));
 
   // update timer

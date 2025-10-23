@@ -13,7 +13,6 @@
 #include "common/params.h"
 #include "common/util.h"
 #include "system/hardware/hw.h"
-#include "selfdrive/ui/qt/prime_state.h"
 
 const int UI_BORDER_SIZE = 30;
 const int UI_HEADER_HEIGHT = 420;
@@ -83,7 +82,6 @@ public:
   UIStatus status;
   UIScene scene = {};
   QString language;
-  PrimeState *prime_state;
 
 signals:
   void uiUpdate(const UIState &s);
