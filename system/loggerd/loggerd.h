@@ -105,6 +105,34 @@ const EncoderInfo stream_wide_road_encoder_info = {
   INIT_ENCODE_FUNCTIONS(LivestreamWideRoadEncode),
 };
 
+const EncoderInfo stream_stereo_left_encoder_info = {
+  .publish_name = "livestreamStereoLeftEncodeData",
+  .record = false,
+  .get_settings = [](int){return EncoderSettings::StreamEncoderSettings();},
+  INIT_ENCODE_FUNCTIONS(LivestreamStereoLeftEncode),
+};
+
+const EncoderInfo stream_stereo_right_encoder_info = {
+  .publish_name = "livestreamStereoRightEncodeData",
+  .record = false,
+  .get_settings = [](int){return EncoderSettings::StreamEncoderSettings();},
+  INIT_ENCODE_FUNCTIONS(LivestreamStereoRightEncode),
+};
+
+const EncoderInfo stream_left_encoder_info = {
+  .publish_name = "livestreamLeftEncodeData",
+  .record = false,
+  .get_settings = [](int){return EncoderSettings::StreamEncoderSettings();},
+  INIT_ENCODE_FUNCTIONS(LivestreamLeftEncode),
+};
+
+const EncoderInfo stream_right_encoder_info = {
+  .publish_name = "livestreamRightEncodeData",
+  .record = false,
+  .get_settings = [](int){return EncoderSettings::StreamEncoderSettings();},
+  INIT_ENCODE_FUNCTIONS(LivestreamRightEncode),
+};
+
 const EncoderInfo qcam_encoder_info = {
   .publish_name = "qRoadEncodeData",
   .filename = "qcamera.ts",
@@ -174,6 +202,30 @@ const LogCameraInfo stream_wide_road_camera_info{
   .encoder_infos = {stream_wide_road_encoder_info}
 };
 
+const LogCameraInfo stream_stereo_left_camera_info{
+  .thread_name = "stereo_left_livestream_encoder",
+  .stream_type = VISION_STREAM_STEREO_LEFT,
+  .encoder_infos = {stream_stereo_left_encoder_info}
+};
+
+const LogCameraInfo stream_stereo_right_camera_info{
+  .thread_name = "stereo_right_livestream_encoder",
+  .stream_type = VISION_STREAM_STEREO_RIGHT,
+  .encoder_infos = {stream_stereo_right_encoder_info}
+};
+
+const LogCameraInfo stream_left_camera_info{
+  .thread_name = "left_livestream_encoder",
+  .stream_type = VISION_STREAM_LEFT,
+  .encoder_infos = {stream_left_encoder_info}
+};
+
+const LogCameraInfo stream_right_camera_info{
+  .thread_name = "right_livestream_encoder",
+  .stream_type = VISION_STREAM_RIGHT,
+  .encoder_infos = {stream_right_encoder_info}
+};
+
 // RK3588 multi-camera configurations
 const LogCameraInfo stereo_left_camera_info{
   .thread_name = "stereo_left_cam_encoder",
@@ -189,13 +241,13 @@ const LogCameraInfo stereo_right_camera_info{
 
 const LogCameraInfo left_camera_info{
   .thread_name = "left_cam_encoder",
-  .stream_type = VISION_STREAM_REAR_LEFT,
+  .stream_type = VISION_STREAM_LEFT,
   .encoder_infos = {left_camera_encoder_info}
 };
 
 const LogCameraInfo right_camera_info{
   .thread_name = "right_cam_encoder",
-  .stream_type = VISION_STREAM_REAR_RIGHT,
+  .stream_type = VISION_STREAM_RIGHT,
   .encoder_infos = {right_camera_encoder_info}
 };
 
@@ -214,4 +266,11 @@ const LogCameraInfo cameras_logged[] = {
   right_camera_info,
   stereo_depth_map_info
 };
-const LogCameraInfo stream_cameras_logged[] = {stream_road_camera_info, stream_wide_road_camera_info};
+const LogCameraInfo stream_cameras_logged[] = {
+  stream_road_camera_info,
+  stream_wide_road_camera_info,
+  stream_stereo_left_camera_info,
+  stream_stereo_right_camera_info,
+  stream_left_camera_info,
+  stream_right_camera_info
+};
