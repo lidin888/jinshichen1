@@ -1,5 +1,0 @@
-Import("env")
-
-SConscript(['opendbc/dbc/SConscript'], exports={'env': env})
-
-# legacy panda safety tests removed in BrownPanda-only build
