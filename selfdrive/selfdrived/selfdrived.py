@@ -73,7 +73,7 @@ class SelfdriveD:
     # TODO: de-couple selfdrived with card/conflate on carState without introducing controls mismatches
     self.car_state_sock = messaging.sub_sock('carState', timeout=20)
 
-    ignore = self.sensor_packets + self.gps_packets + ['alertDebug'] + ['modelExt']
+    ignore = self.sensor_packets + self.gps_packets + ['alertDebug', 'modelExt']
     if SIMULATION:
       ignore += ['managerState']
     if REPLAY:
@@ -82,7 +82,7 @@ class SelfdriveD:
     self.sm = messaging.SubMaster(['deviceState', 'peripheralState', 'modelV2', 'liveCalibration',
                                    'carOutput', 'longitudinalPlan', 'livePose', 'liveDelay',
                                    'managerState', 'liveParameters', 'radarState', 'liveTorqueParameters',
-                                   'controlsState', 'carControl', 'driverAssistance', 'alertDebug', 'userBookmark', 'audioFeedback', 'modelExt'] + \
+                                   'controlsState', 'carControl', 'driverAssistance', 'alertDebug', 'modelExt'] + \
                                    self.camera_packets + self.sensor_packets + self.gps_packets,
                                   ignore_alive=ignore, ignore_avg_freq=ignore,
                                   ignore_valid=ignore, frequency=int(1/DT_CTRL))
@@ -165,13 +165,6 @@ class SelfdriveD:
       self.events.add(EventName.selfdriveInitializing)
       return
 
-    # Check for user bookmark press (bookmark button or end of LKAS button feedback)
-    if self.sm.updated['userBookmark']:
-      self.events.add(EventName.userBookmark)
-
-    if self.sm.updated['audioFeedback']:
-      self.events.add(EventName.audioFeedback)
-
     # Don't add any more events while in dashcam mode
     if self.CP.passive:
       return
@@ -180,8 +173,6 @@ class SelfdriveD:
     resume_pressed = any(be.type in (ButtonType.accelCruise, ButtonType.resumeCruise) for be in CS.buttonEvents)
     if not self.CP.pcmCruise and CS.vCruise > 250 and resume_pressed:
       self.events.add(EventName.resumeBlocked)
-
-    if not self.CP.notCar:
 
     # Add car events, ignore if CAN isn't valid
     if CS.canValid:

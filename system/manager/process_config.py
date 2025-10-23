@@ -91,7 +91,6 @@ procs = [
                 enabled=True,  # Enable for parallel testing
                 watchdog_max_dt=5),
 
-  PythonProcess("np_beepd", "nagaspilot.selfdrive.ui.np_beepd", only_onroad, enabled=(Params().get_bool("np_device_beep") and os.getenv("LITE"))),
   PythonProcess("locationd", "selfdrive.locationd.locationd", only_onroad),
   # REMOVED: Old STM32 pandad - replaced with SocketCAN
   # NativeProcess("_pandad", "selfdrive/pandad", ["./pandad"], always_run, enabled=False),

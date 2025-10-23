@@ -1,0 +1,223 @@
+#!/usr/bin/env python3
+"""Audible alert player for the RK3588 platform.
+
+This reinstates the legacy soundd pipeline, updated to run on the new
+hardware stack.  Alerts are rendered through PortAudio/ALSA using the
+MAX98357A I2S amplifier at a fixed output level.
+
+Set ``RK3588_AUDIO_DEVICE`` to force a specific ALSA/PortAudio output
+device (for example ``hw:CARD=rockchiprt5640,DEV=0``).  When unset the
+system default device is used, which should already point at I2S0 on the
+target image.
+"""
+
+from __future__ import annotations
+
+import os
+import time
+import wave
+from typing import Optional
+
+import numpy as np
+
+from cereal import car, messaging
+from openpilot.common.basedir import BASEDIR
+from openpilot.common.params import Params
+from openpilot.common.realtime import Ratekeeper
+from openpilot.common.retry import retry
+from openpilot.common.swaglog import cloudlog
+from nagaspilot.selfdrive.controls.lib.np_buzzer_controller import NPBuzzerController
+
+
+SAMPLE_RATE = 48_000
+SAMPLE_BUFFER = 4096  # ≈100 ms
+MAX_VOLUME = 1.0
+SELFDRIVE_STATE_TIMEOUT = 5.0  # seconds
+
+PARAM_AUDIBLE_MODE = "np_device_audible_alert_mode"
+PARAM_POLL_S = 1.0
+
+AudibleAlert = car.CarControl.HUDControl.AudibleAlert
+
+sound_list: dict[int, tuple[str, Optional[int], float]] = {
+  AudibleAlert.engage: ("engage.wav", 1, MAX_VOLUME),
+  AudibleAlert.disengage: ("disengage.wav", 1, MAX_VOLUME),
+  AudibleAlert.refuse: ("refuse.wav", 1, MAX_VOLUME),
+
+  AudibleAlert.prompt: ("prompt.wav", 1, MAX_VOLUME),
+  AudibleAlert.promptRepeat: ("prompt.wav", None, MAX_VOLUME),
+  AudibleAlert.promptDistracted: ("prompt_distracted.wav", None, MAX_VOLUME),
+
+  AudibleAlert.warningSoft: ("warning_soft.wav", None, MAX_VOLUME),
+  AudibleAlert.warningImmediate: ("warning_immediate.wav", None, MAX_VOLUME),
+}
+
+
+def check_selfdrive_timeout_alert(sm: messaging.SubMaster) -> bool:
+  """If ``selfdriveState`` times out while enabled, force a loud alert."""
+  last = sm.recv_time['selfdriveState']
+  missing = time.monotonic() - last
+  if missing > SELFDRIVE_STATE_TIMEOUT:
+    if sm['selfdriveState'].enabled and (missing - SELFDRIVE_STATE_TIMEOUT) < 10:
+      return True
+  return False
+
+
+class Soundd:
+  def __init__(self) -> None:
+    self.params = Params()
+    self.audio_device = self._resolve_audio_device()
+
+    self.buzzer = NPBuzzerController(False)
+    self.load_sounds()
+
+    self.current_alert = AudibleAlert.none
+    self.current_sound_frame = 0
+
+    self.selfdrive_timeout_alert = False
+    self.base_volume = MAX_VOLUME
+
+    self._np_device_audible_alert_mode = 0
+    self._last_param_check = 0.0
+    self._refresh_params(force=True)
+
+  def _resolve_audio_device(self) -> Optional[str | int]:
+    device = os.getenv("RK3588_AUDIO_DEVICE")
+    if device:
+      trimmed = device.strip()
+      if trimmed.lower() in {"", "auto", "default"}:
+        return None
+      cloudlog.info(f"soundd forcing audio device '{trimmed}'")
+      return trimmed
+    return None
+
+  def _refresh_params(self, *, force: bool = False) -> None:
+    now = time.monotonic()
+    if not force and (now - self._last_param_check) < PARAM_POLL_S:
+      return
+    self._last_param_check = now
+
+    try:
+      raw = self.params.get(PARAM_AUDIBLE_MODE)
+      self._np_device_audible_alert_mode = int(raw) if raw is not None else 0
+    except Exception:
+      self._np_device_audible_alert_mode = 0
+
+    try:
+      self.buzzer.set_enabled(self.params.get_bool("np_device_beep"))
+    except Exception:
+      self.buzzer.set_enabled(False)
+
+  def load_sounds(self) -> None:
+    self.loaded_sounds: dict[int, np.ndarray] = {}
+
+    for sound, (filename, _, _) in sound_list.items():
+      path = os.path.join(BASEDIR, "selfdrive", "assets", "sounds", filename)
+      with wave.open(path, 'r') as wavefile:
+        assert wavefile.getnchannels() == 1
+        assert wavefile.getsampwidth() == 2
+        assert wavefile.getframerate() == SAMPLE_RATE
+
+        length = wavefile.getnframes()
+        pcm = wavefile.readframes(length)
+        self.loaded_sounds[sound] = np.frombuffer(pcm, dtype=np.int16).astype(np.float32) / (2**15)
+
+  def get_sound_data(self, frames: int) -> np.ndarray:
+    ret = np.zeros(frames, dtype=np.float32)
+
+    if self.current_alert != AudibleAlert.none:
+      num_loops = sound_list[self.current_alert][1]
+      sound_data = self.loaded_sounds[self.current_alert]
+      written_frames = 0
+
+      current_sound_frame = self.current_sound_frame % len(sound_data)
+      loops = self.current_sound_frame // len(sound_data)
+
+      while written_frames < frames and (num_loops is None or loops < num_loops):
+        available_frames = sound_data.shape[0] - current_sound_frame
+        frames_to_write = min(available_frames, frames - written_frames)
+        ret[written_frames:written_frames + frames_to_write] = sound_data[current_sound_frame:current_sound_frame + frames_to_write]
+        written_frames += frames_to_write
+        self.current_sound_frame += frames_to_write
+        current_sound_frame = self.current_sound_frame % len(sound_data)
+        loops = self.current_sound_frame // len(sound_data)
+
+        if frames_to_write == available_frames and current_sound_frame == 0 and num_loops is not None and loops >= num_loops:
+          break
+
+      volume = self.base_volume
+      if self._np_device_audible_alert_mode == 2 or (
+        self._np_device_audible_alert_mode == 1 and self.current_alert in (AudibleAlert.engage, AudibleAlert.disengage)
+      ):
+        volume = 0.0
+
+    else:
+      volume = 0.0
+
+    return ret * volume
+
+  def callback(self, data_out: np.ndarray, frames: int, _time, status) -> None:
+    if status:
+      cloudlog.warning(f"soundd stream over/underflow: {status}")
+    data_out[:frames, 0] = self.get_sound_data(frames)
+
+  def update_alert(self, new_alert: int) -> None:
+    current_alert_played_once = self.current_alert == AudibleAlert.none
+    if not current_alert_played_once and self.current_alert in self.loaded_sounds:
+      current_alert_played_once = self.current_sound_frame > len(self.loaded_sounds[self.current_alert])
+    if self.current_alert != new_alert and (new_alert != AudibleAlert.none or current_alert_played_once):
+      self.current_alert = new_alert
+      self.current_sound_frame = 0
+      self.buzzer.handle_alert(new_alert)
+
+  def get_audible_alert(self, sm: messaging.SubMaster) -> None:
+    if sm.updated['selfdriveState']:
+      new_alert = sm['selfdriveState'].alertSound.raw
+      self.update_alert(new_alert)
+    elif check_selfdrive_timeout_alert(sm):
+      self.update_alert(AudibleAlert.warningImmediate)
+      self.selfdrive_timeout_alert = True
+    elif self.selfdrive_timeout_alert:
+      self.update_alert(AudibleAlert.none)
+      self.selfdrive_timeout_alert = False
+
+  @retry(attempts=7, delay=3)
+  def get_stream(self, sd):
+    sd._terminate()
+    sd._initialize()
+    return sd.OutputStream(
+      channels=1,
+      samplerate=SAMPLE_RATE,
+      callback=self.callback,
+      blocksize=SAMPLE_BUFFER,
+      dtype='float32',
+      device=self.audio_device,
+    )
+
+  def soundd_thread(self) -> None:
+    import sounddevice as sd
+
+    sm = messaging.SubMaster(['selfdriveState'])
+
+    with self.get_stream(sd) as stream:
+      rk = Ratekeeper(20)
+      cloudlog.info(
+        f"soundd stream started: samplerate={stream.samplerate} channels={stream.channels} "
+        f"dtype={stream.dtype} device={stream.device} blocksize={stream.blocksize}"
+      )
+
+      while True:
+        sm.update(0)
+        self._refresh_params()
+
+        self.get_audible_alert(sm)
+        rk.keep_time()
+        assert stream.active
+
+
+def main() -> None:
+  Soundd().soundd_thread()
+
+
+if __name__ == "__main__":
+  main()
