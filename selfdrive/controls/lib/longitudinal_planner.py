@@ -73,6 +73,7 @@ class LongitudinalPlanner:
     self.solverExecutionTime = 0.0
     self.aem = AEM()
 
+
   @staticmethod
   def parse_model(model_msg):
     if (len(model_msg.position.x) == ModelConstants.IDX_N and
@@ -175,7 +176,7 @@ class LongitudinalPlanner:
     if force_slow_decel:
       v_cruise = 0.0
 
-    # Apply speed reduction for NEW objects found by multi-camera fusion
+    # Apply speed reduction for tracked/predicted objects
     v_cruise_adjusted = self._apply_enhanced_speed_adjustment(v_cruise, sm)
 
     self.aem.set_personality(v_ego, sm['selfdriveState'].personality)
@@ -216,15 +217,6 @@ class LongitudinalPlanner:
     self.prev_accel_clip = accel_clip
 
   def _apply_enhanced_speed_adjustment(self, v_cruise: float, sm) -> float:
-    """
-    Apply speed reduction for NEW objects found by multi-camera fusion.
-
-    Only slows down for objects NOT already tracked by stock OpenPilot radar/vision.
-    This is an additive safety layer that catches side-camera objects moving into path.
-
-    Returns adjusted cruise speed (reduced if new obstacles detected).
-    """
-    # Fallback: enhancedTrajectory not available
     if not sm.updated.get('enhancedTrajectory', False):
       return v_cruise
 
@@ -232,21 +224,14 @@ class LongitudinalPlanner:
     if enhanced is None or not hasattr(enhanced, 'speedAdjustment'):
       return v_cruise
 
-    # No speed adjustment needed
-    if not enhanced.speedAdjustment or len(enhanced.speedAdjustment) == 0:
+    if not enhanced.speedAdjustment:
       return v_cruise
 
-    # Get speed reduction (negative value)
     speed_reduction = enhanced.speedAdjustment[0]
-
-    # Only apply if slowing down (never speed up)
     if speed_reduction >= 0:
       return v_cruise
 
-    # Apply adjustment
-    v_cruise_adjusted = max(v_cruise + speed_reduction, 0.0)
-
-    return v_cruise_adjusted
+    return max(v_cruise + float(speed_reduction), 0.0)
 
   def publish(self, sm, pm):
     plan_send = messaging.new_message('longitudinalPlan')
