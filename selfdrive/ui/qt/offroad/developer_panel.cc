@@ -27,6 +27,17 @@ DeveloperPanel::DeveloperPanel(SettingsWindow *parent) : ListWidget(parent) {
   });
   addItem(experimentalLongitudinalToggle);
 
+  remoteDriveToggle = new ParamControl(
+    "RemoteDriveEnabled",
+    tr("Enable Remote Drive"),
+    tr("Permit remote operators to control steering and pedals over WebRTC. "
+       "Only enable when a responsible operator is ready to take over and local supervision is present. "
+       "An emergency stop clears this toggle automatically."),
+    ""
+  );
+  remoteDriveToggle->setConfirmation(true, false);
+  addItem(remoteDriveToggle);
+
   // Joystick and longitudinal maneuvers should be hidden on release branches
   is_release = params.getBool("IsReleaseBranch");
 

@@ -12,6 +12,7 @@ private:
   Params params;
   ParamControl* adbToggle;
   ParamControl* experimentalLongitudinalToggle;
+  ParamControl* remoteDriveToggle;
   bool is_release;
   bool offroad = false;
 
