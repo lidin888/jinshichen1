@@ -185,6 +185,14 @@ if arch == "Darwin":
 
 env.CompilationDatabase('compile_commands.json')
 
+# RK3588 platform detection and flags
+if arch == "aarch64":
+  env['ROCKCHIP'] = True
+  env.Append(CPPDEFINES=['ROCKCHIP'])
+  # Add MPP header paths
+  env.Append(CPPPATH=['#third_party/rockchip_mpp/include'])
+  env.Append(LIBPATH=['#third_party/rockchip_mpp/lib'])
+
 # Setup cache dir (default to local folder unless overridden)
 cache_dir = os.environ.get('SCONS_CACHE_DIR', os.path.join(os.getcwd(), '.scons_cache'))
 CacheDir(cache_dir)

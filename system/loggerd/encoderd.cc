@@ -3,9 +3,12 @@
 #include "system/loggerd/loggerd.h"
 #include "system/loggerd/encoder/jpeg_encoder.h"
 
-#ifdef QCOM2
-#include "system/loggerd/encoder/v4l_encoder.h"
-#define Encoder V4LEncoder
+// Hardware-accelerated encoder selection:
+// - ROCKCHIP (RK3588): MPP (Media Process Platform) hardware encoder
+// - Other platforms: FFmpeg software encoder (development/testing)
+#ifdef ROCKCHIP
+#include "system/loggerd/encoder/mpp_encoder.h"
+#define Encoder MppEncoder
 #else
 #include "system/loggerd/encoder/ffmpeg_encoder.h"
 #define Encoder FfmpegEncoder
