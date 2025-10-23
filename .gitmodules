@@ -1,0 +1,8 @@
+[submodule "rednose_repo"]
+	path = rednose_repo
+	url = git@github.com:commaai/rednose.git
+	branch = master
+[submodule "teleoprtc_repo"]
+	path = teleoprtc_repo
+	url = git@github.com:commaai/teleoprtc.git
+	branch = master
