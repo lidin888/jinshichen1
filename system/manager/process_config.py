@@ -80,10 +80,6 @@ procs = [
   NativeProcess("ui", "selfdrive/ui", ["./ui"], always_run, watchdog_max_dt=5),
 
   # PyQt5 UI (Phase 5: Parallel testing)
-  PythonProcess("pyqt5_ui", "selfdrive.ui.pyqt5.main", always_run,
-                enabled=True,  # Enable for parallel testing
-                watchdog_max_dt=5),
-
   PythonProcess("locationd", "selfdrive.locationd.locationd", only_onroad),
   # REMOVED: Old STM32 pandad - replaced with SocketCAN
   # NativeProcess("_pandad", "selfdrive/pandad", ["./pandad"], always_run, enabled=False),

@@ -1,6 +1,7 @@
 #include "selfdrive/ui/qt/onroad/onroad_home.h"
 
 #include <QPainter>
+#include <QResizeEvent>
 #include <QStackedLayout>
 
 #include "selfdrive/ui/qt/util.h"
@@ -75,6 +76,18 @@ void OnroadWindow::updateState(const UIState &s) {
   np_indicator_show_right_prev = np_indicator_show_right;
   updateNpIndicatorStates(s);
   bool indicator_states_changed = np_indicator_show_left != np_indicator_show_left_prev || np_indicator_show_right != np_indicator_show_right_prev;
+
+  VisionStreamType desired_stream = VISION_STREAM_ROAD;
+  if (np_indicator_show_left && !np_indicator_show_right) {
+    desired_stream = VISION_STREAM_REAR_LEFT;
+  } else if (np_indicator_show_right && !np_indicator_show_left) {
+    desired_stream = VISION_STREAM_REAR_RIGHT;
+  }
+
+  if (desired_stream != active_stream) {
+    nvg->setStreamType(desired_stream);
+    active_stream = desired_stream;
+  }
 
   alerts->updateState(s);
   nvg->updateState(s);

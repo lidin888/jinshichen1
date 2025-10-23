@@ -22,6 +22,7 @@ private:
   AnnotatedCameraWidget *nvg;
   QColor bg = bg_colors[STATUS_DISENGAGED];
   QHBoxLayout* split;
+  VisionStreamType active_stream = VISION_STREAM_ROAD;
 
   void updateNpIndicatorSideState(bool blinker_state, bool bsm_state, bool &show, bool &show_prev, int &count, QColor &color);
   void updateNpIndicatorStates(const UIState &s);
@@ -36,7 +37,10 @@ private:
   bool np_indicator_show_right = false;
   bool np_indicator_show_right_prev = false;
 
+
 private slots:
   void offroadTransition(bool offroad);
   void updateState(const UIState &s);
+
+protected:
 };

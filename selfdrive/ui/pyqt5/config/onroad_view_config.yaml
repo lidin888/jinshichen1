@@ -1,9 +1,0 @@
-# OnroadView Configuration
-# Configures the left and right panel display content for the onroad driving view
-
-version: 1.0.0
-last_updated: '2025-08-15'
-description: OnroadView panel configuration for automotive display
-stream_settings:
-  left_stream: rear_camera
-  right_stream: time_display

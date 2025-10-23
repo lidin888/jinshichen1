@@ -37,6 +37,7 @@ public:
   void setBackgroundColor(const QColor &color) { bg = color; }
   void setFrameId(int frame_id) { draw_frame_id = frame_id; }
   void setStreamType(VisionStreamType type) { requested_stream_type = type; }
+  VisionStreamType getStreamType() const { return active_stream_type; }
   VisionStreamType getStreamType() { return active_stream_type; }
   void stopVipcThread();
 

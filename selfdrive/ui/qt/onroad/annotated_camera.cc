@@ -96,6 +96,8 @@ void AnnotatedCameraWidget::paintGL() {
 
   // draw camera frame
   {
+    const VisionStreamType stream_type = getStreamType();
+    const bool is_rear_overlay = stream_type == VISION_STREAM_REAR_LEFT || stream_type == VISION_STREAM_REAR_RIGHT;
     std::lock_guard lk(frame_lock);
 
     if (frames.empty()) {
@@ -112,17 +114,19 @@ void AnnotatedCameraWidget::paintGL() {
     }
 
     // Wide or narrow cam dependent on speed
-    bool has_wide_cam = available_streams.count(VISION_STREAM_WIDE_ROAD);
-    if (has_wide_cam) {
-      float v_ego = sm["carState"].getCarState().getVEgo();
-      if ((v_ego < 10) || available_streams.size() == 1) {
-        wide_cam_requested = true;
-      } else if (v_ego > 15) {
-        wide_cam_requested = false;
+    if (!is_rear_overlay) {
+      bool has_wide_cam = available_streams.count(VISION_STREAM_WIDE_ROAD);
+      if (has_wide_cam) {
+        float v_ego = sm["carState"].getCarState().getVEgo();
+        if ((v_ego < 10) || available_streams.size() == 1) {
+          wide_cam_requested = true;
+        } else if (v_ego > 15) {
+          wide_cam_requested = false;
+        }
+        wide_cam_requested = wide_cam_requested && sm["selfdriveState"].getSelfdriveState().getExperimentalMode();
       }
-      wide_cam_requested = wide_cam_requested && sm["selfdriveState"].getSelfdriveState().getExperimentalMode();
+      CameraWidget::setStreamType(wide_cam_requested ? VISION_STREAM_WIDE_ROAD : VISION_STREAM_ROAD);
     }
-    CameraWidget::setStreamType(wide_cam_requested ? VISION_STREAM_WIDE_ROAD : VISION_STREAM_ROAD);
     CameraWidget::setFrameId(sm["modelV2"].getModelV2().getFrameId());
     CameraWidget::paintGL();
   }
@@ -131,15 +135,21 @@ void AnnotatedCameraWidget::paintGL() {
   painter.setRenderHint(QPainter::Antialiasing);
   painter.setPen(Qt::NoPen);
 
-  model.draw(painter, rect());
-  bool hide_hud = s->scene.np_ui_hide_hud_speed_kph > 0 && sm["carState"].getCarState().getVEgo() > s->scene.np_ui_hide_hud_speed_kph * 0.278;
-  if (!hide_hud) {
-    if (!s->scene.lite) {
-      dmon.draw(painter, rect());
+  const VisionStreamType current_stream = getStreamType();
+  const bool showing_rear = current_stream == VISION_STREAM_REAR_LEFT || current_stream == VISION_STREAM_REAR_RIGHT;
+  if (!showing_rear) {
+    model.draw(painter, rect());
+    bool hide_hud = s->scene.np_ui_hide_hud_speed_kph > 0 && sm["carState"].getCarState().getVEgo() > s->scene.np_ui_hide_hud_speed_kph * 0.278;
+    if (!hide_hud) {
+      if (!s->scene.lite) {
+        dmon.draw(painter, rect());
+      }
+      hud.updateState(*s);
+      hud.draw(painter, rect());
+      experimental_btn->setVisible(true);
+    } else {
+      experimental_btn->setVisible(false);
     }
-    hud.updateState(*s);
-    hud.draw(painter, rect());
-    experimental_btn->setVisible(true);
   } else {
     experimental_btn->setVisible(false);
   }

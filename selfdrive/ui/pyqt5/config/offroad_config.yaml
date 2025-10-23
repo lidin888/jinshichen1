@@ -1,9 +1,0 @@
-
-dvr:
-  enabled: true
-  update_interval: 5000
-  video_storage: "./videos"
-  
-software:
-  enabled: true
-  update_interval: 5000
