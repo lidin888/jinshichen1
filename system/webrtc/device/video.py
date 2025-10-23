@@ -43,7 +43,7 @@ class LiveStreamVideoStreamTrack(TiciVideoStreamTrack):
           skipped_frames += 1
           continue
         break
-      await asyncio.sleep(0.005)
+      await asyncio.sleep(0)
 
     evta = getattr(msg, msg.which())
 

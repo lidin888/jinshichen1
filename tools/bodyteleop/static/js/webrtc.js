@@ -55,6 +55,8 @@ export function createPeerConnection(pc) {
 
 export function negotiate(pc) {
   return pc.createOffer({offerToReceiveAudio:true, offerToReceiveVideo:true}).then(function(offer) {
+    offer.sdp = offer.sdp.replace(/profile-level-id=([0-9a-fA-F]+)/g, 'profile-level-id=42e01f');
+    offer.sdp = offer.sdp.replace(/a=fmtp:(\d+) (.*)/g, 'a=fmtp:$1 $2;packetization-mode=1;max-fs=8160;max-fr=6000');
     return pc.setLocalDescription(offer);
   }).then(function() {
     return new Promise(function(resolve) {
