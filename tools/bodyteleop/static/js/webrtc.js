@@ -6,9 +6,12 @@ export let latencyInterval = null;
 export let lastChannelMessageTime = null;
 
 
-export function offerRtcRequest(sdp, type) {
+const DEFAULT_ASSIST_CAMERA = "wideRoad";
+
+export function offerRtcRequest(sdp, type, assistCamera = DEFAULT_ASSIST_CAMERA, cameraProfiles = {}) {
+  const payload = {sdp: sdp, type: type, assistCamera: assistCamera, cameraProfiles: cameraProfiles};
   return fetch('/offer', {
-    body: JSON.stringify({sdp: sdp, type: type}),
+    body: JSON.stringify(payload),
     headers: {'Content-Type': 'application/json'},
     method: 'POST'
   });

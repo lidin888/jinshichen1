@@ -96,7 +96,18 @@ async def sound(request: 'web.Request'):
 
 async def offer(request: 'web.Request'):
   params = await request.json()
-  body = StreamRequestBody(params["sdp"], ["wideRoad"], ["remoteDriveStick"], ["carState"])
+
+  cameras = params.get("cameras")
+  assist_camera = params.get("assistCamera")
+  if not cameras:
+    cameras = ["stereoLeft", "stereoRight"]
+    if assist_camera and assist_camera not in cameras:
+      cameras.append(assist_camera)
+    elif not assist_camera:
+      cameras.append("wideRoad")
+
+  camera_profiles = params.get("cameraProfiles") or {}
+  body = StreamRequestBody(params["sdp"], cameras, ["remoteDriveStick"], ["carState"], camera_profiles)
   body_json = json.dumps(dataclasses.asdict(body))
 
   logger.info("Sending offer to webrtcd...")

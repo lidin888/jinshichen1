@@ -22,38 +22,26 @@ optional audio I/O between a NagasPilot device and a remote operator.
    ```
    pip install -e .
    ```
-3. Run a sample client against a NagasPilot device:
-   ```bash
-  python examples/videostream_cli/cli.py \
-    --host <device-ip> \
-    --cameras wideRoad road \
-    --services-in remoteDriveStick \
-    --messaging \
-    --audio
-  ```
-  Replace `<device-ip>` with the reachable address of your NagasPilot.
-
-  To adjust frame rates (useful for VR headsets), include a `camera_profiles`
-  field in the request body sent to `/stream`. Example payload:
+3. When posting to `/stream`, always request the stereo pair and (optionally) one
+   assist camera. Example JSON body:
 
   ```json
   {
     "sdp": "...",
-    "cameras": ["stereoLeft", "stereoRight", "wideRoad", "left"],
+    "cameras": ["stereoLeft", "stereoRight", "wideRoad"],
     "bridge_services_in": ["remoteDriveStick"],
-    "camera_profiles": {
-      "stereoLeft": {"frame_divisor": 1},
-      "stereoRight": {"frame_divisor": 1},
-      "wideRoad": {"frame_divisor": 3},
-      "left": {"frame_divisor": 4}
-    }
+    "bridge_services_out": ["carState"],
+    "camera_profiles": {}
   }
   ```
 
-  A `frame_divisor` of 1 streams every frame (~20 Hz). Higher values drop
-  intermediate frames, reducing bandwidth for secondary views. If omitted, the
-  defaults are 1 for the stereo pair, 2 for `road`/`wideRoad`, and 3 for the
-  remaining surround cameras.
+  The default assist view is `wideRoad`. Swap it for `road`, `left`, or `right`
+  to change the secondary feed; omit it entirely to stream only the stereo pair.
+
+  To trim bandwidth, populate the optional `camera_profiles` map with
+  `frame_divisor` overrides for non-stereo cameras. A divisor of 1 streams every
+  frame (~20 Hz). Larger values drop intermediate frames for that view while the
+  stereo pair stays full-rate.
 
 ## Device-side integration
 
