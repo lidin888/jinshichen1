@@ -74,6 +74,11 @@ void NPPanel::add_longitudinal_toggles() {
       QString::fromUtf8("　") + tr("Downhill Only"),
       tr("Limited to downhill driving."),
     },
+    {
+      "np_lon_aem",
+      QString::fromUtf8("🚧 ") + tr("Adaptive Experimental Mode (AEM)"),
+      tr("Adaptive mode switcher between ACC and Blended based on driving context."),
+    },
   };
 
   QWidget *label = nullptr;
@@ -89,6 +94,9 @@ void NPPanel::add_longitudinal_toggles() {
       continue;
     }
     if ((param == "np_lon_acm" || param == "np_lon_acm_downhill") && !vehicle_has_long_ctrl) {
+      continue;
+    }
+    if (param == "np_lon_aem" && !vehicle_has_long_ctrl) {
       continue;
     }
 

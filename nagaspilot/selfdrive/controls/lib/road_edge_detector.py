@@ -22,7 +22,7 @@ import numpy as np
 NEARSIDE_PROB = 0.2
 EDGE_PROB = 0.35
 
-class NPREDController:
+class RoadEdgeDetector:
   def __init__(self, enabled = False):
     self._is_enabled = enabled
     self.left_edge_detected = False

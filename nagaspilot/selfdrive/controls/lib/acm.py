@@ -25,7 +25,7 @@ TTC = 3.5
 TTC_BP = [TTC, 2.5]
 MIN_BRAKE_ALLOW_VALS = [0., -0.5]
 
-class NPACMController:
+class ACM:
   def __init__(self):
     self.enabled = False
     self.downhill_only = False
