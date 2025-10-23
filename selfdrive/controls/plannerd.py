@@ -4,7 +4,7 @@ from openpilot.common.params import Params
 from openpilot.common.realtime import Priority, config_realtime_process
 from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.controls.lib.ldw import LaneDepartureWarning
-from openpilot.selfdrive.controls.lib.longitudinal_planner import LongitudinalPlanner, DPFlags
+from openpilot.selfdrive.controls.lib.longitudinal_planner import LongitudinalPlanner, NPFlags
 import cereal.messaging as messaging
 
 
@@ -25,11 +25,9 @@ def main():
 
   np_flags = 0
   if params.get_bool("np_lon_acm"):
-    np_flags |= DPFlags.ACM
+    np_flags |= NPFlags.ACM
     if params.get_bool("np_lon_acm_downhill"):
-      np_flags |= DPFlags.ACM_DOWNHILL
-  if params.get_bool("np_lon_aem"):
-    np_flags |= DPFlags.AEM
+      np_flags |= NPFlags.ACM_DOWNHILL
   while True:
     sm.update()
     if sm.updated['modelV2']:

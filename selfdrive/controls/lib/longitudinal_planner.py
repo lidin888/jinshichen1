@@ -14,8 +14,7 @@ from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import T_IDX
 from openpilot.selfdrive.controls.lib.drive_helpers import CONTROL_N, get_accel_from_plan
 from openpilot.selfdrive.car.cruise import V_CRUISE_MAX, V_CRUISE_UNSET
 from openpilot.common.swaglog import cloudlog
-from nagaspilot.selfdrive.controls.lib.acm import ACM
-from nagaspilot.selfdrive.controls.lib.aem import AEM
+from nagaspilot.selfdrive.controls.lib.np_acm_controller import NPACMController
 
 LON_MPC_STEP = 0.2  # first step is 0.2s
 A_CRUISE_MAX_VALS = [1.6, 1.2, 0.8, 0.6]
@@ -31,7 +30,6 @@ _A_TOTAL_MAX_BP = [20., 40.]
 class NPFlags:
   ACM = 1
   ACM_DOWNHILL = 2 ** 1
-  AEM = 2 ** 2
 
 def get_max_accel(v_ego):
   return np.interp(v_ego, A_CRUISE_MAX_BP, A_CRUISE_MAX_VALS)
@@ -74,8 +72,7 @@ class LongitudinalPlanner:
     self.a_desired_trajectory = np.zeros(CONTROL_N)
     self.j_desired_trajectory = np.zeros(CONTROL_N)
     self.solverExecutionTime = 0.0
-    self.acm = ACM()
-    self.aem = AEM()
+    self.acm = NPACMController()
 
   @staticmethod
   def parse_model(model_msg):
@@ -100,38 +97,14 @@ class LongitudinalPlanner:
   def update(self, sm, np_flags = 0):
     v_ego = sm['carState'].vEgo
 
-    # --- Calculate current cycle variables needed by AEM ---
+    # --- Calculate current cycle variables ---
     x, v, a, j, throttle_prob = self.parse_model(sm['modelV2'])
     # Don't clip at low speeds since throttle_prob doesn't account for creep
     self.allow_throttle = throttle_prob > ALLOW_THROTTLE_THRESHOLD or v_ego <= MIN_ALLOW_THROTTLE_SPEED
 
-    # --- AEM Logic: Determine MPC mode ---
-    if sm['selfdriveState'].experimentalMode:
-      mode = 'blended'
-    else:
-      mode = 'acc'
-
-      if (np_flags & NPFlags.AEM) and not self.aem.enabled:
-        self.aem.enabled = True
-
-      if self.aem.enabled:
-        steer_angle_without_offset = sm['carState'].steeringAngleDeg - sm['liveParameters'].angleOffsetDeg
-        model_path_plan_for_aem = {'x': x, 'v': v, 'a': a, 'j': j}
-
-        current_cycle_mode = self.aem.get_mode(
-            v_ego_raw=v_ego,
-            lead_one_data_raw=sm['radarState'].leadOne,
-            steering_angle_deg_raw=steer_angle_without_offset,
-            standstill_raw=sm['carState'].standstill,
-            long_personality=self.aem.personality,
-            allow_throttle_planner=self.allow_throttle,
-            model_path_plan_raw=model_path_plan_for_aem,
-            a_target_from_prev_cycle=self.output_a_target,
-            model_predicts_stop_prev=self.output_should_stop,
-            fcw_active_prev=self.fcw,
-        )
-        mode = current_cycle_mode
-
+    # --- Determine MPC mode ---
+    mode = 'blended' if sm['selfdriveState'].experimentalMode else 'acc'
+    self.mpc.mode = mode
     if len(sm['carControl'].orientationNED) == 3:
       accel_coast = get_coast_accel(sm['carControl'].orientationNED[1])
     else:
@@ -193,10 +166,10 @@ class LongitudinalPlanner:
     # Apply speed reduction for NEW objects found by multi-camera fusion
     v_cruise_adjusted = self._apply_enhanced_speed_adjustment(v_cruise, sm)
 
-    self.aem.set_personality(v_ego, sm['selfdriveState'].personality)
-    self.mpc.set_weights(prev_accel_constraint, personality=self.aem.personality)
+    personality = sm['selfdriveState'].personality
+    self.mpc.set_weights(prev_accel_constraint, personality=personality)
     self.mpc.set_cur_state(self.v_desired_filter.x, self.a_desired)
-    self.mpc.update(sm['radarState'], v_cruise_adjusted, x, v, a, j, personality=self.aem.personality)
+    self.mpc.update(sm['radarState'], v_cruise_adjusted, x, v, a, j, personality=personality)
 
     self.v_desired_trajectory = np.interp(CONTROL_N_T_IDX, T_IDXS_MPC, self.mpc.v_solution)
     self.a_desired_trajectory = np.interp(CONTROL_N_T_IDX, T_IDXS_MPC, self.mpc.a_solution)
