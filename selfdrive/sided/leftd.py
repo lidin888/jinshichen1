@@ -1,9 +1,9 @@
 #!/usr/bin/env python3
-"""Right blind-spot camera daemon for RK3588.
+"""Left blind-spot camera daemon for RK3588.
 
-Processes the USB-converted side camera, broadcasts the frame via VisionIPC,
-and publishes `rightRearCameraObjects` using YOLO detections fused with
-DepthAnything monocular range estimates.
+Captures the left USB camera feed, publishes `rearLeftCameraState`
+frames over VisionIPC, and emits `leftRearCameraObjects` detections with
+YOLO classes and monocular depth estimates suitable for fusion.
 """
 
 from __future__ import annotations
@@ -23,34 +23,35 @@ from msgq.visionipc import VisionIpcServer, VisionStreamType
 from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
 from selfdrive.camerad.rga_resize import RGAResize
-from selfdrive.vision.yolo_rknn import YoloRKNNDetector, Detection
-from selfdrive.vision.depth_anything_rknn import DepthAnythingRKNN
+from selfdrive.modeld.vision.yolo_rknn import YoloRKNNDetector, Detection
+from selfdrive.modeld.vision.depth_anything_rknn import DepthAnythingRKNN
 
-RIGHT_CAMERA_PATH = os.getenv("REAR_RIGHT_CAMERA", "/dev/video3")
-RIGHT_CAMERA_WIDTH = int(os.getenv("REAR_RIGHT_CAMERA_WIDTH", "1280"))
-RIGHT_CAMERA_HEIGHT = int(os.getenv("REAR_RIGHT_CAMERA_HEIGHT", "720"))
-RIGHT_CAMERA_FPS = int(os.getenv("REAR_RIGHT_CAMERA_FPS", "20"))
+LEFT_CAMERA_PATH = os.getenv("REAR_LEFT_CAMERA", "/dev/video2")
+LEFT_CAMERA_WIDTH = int(os.getenv("REAR_LEFT_CAMERA_WIDTH", "1280"))
+LEFT_CAMERA_HEIGHT = int(os.getenv("REAR_LEFT_CAMERA_HEIGHT", "720"))
+LEFT_CAMERA_FPS = int(os.getenv("REAR_LEFT_CAMERA_FPS", "20"))
 
 
-class RightD:
+class LeftD:
   def __init__(self) -> None:
-    self.cap = cv2.VideoCapture(RIGHT_CAMERA_PATH, cv2.CAP_V4L2)
+    self.cap = cv2.VideoCapture(LEFT_CAMERA_PATH, cv2.CAP_V4L2)
     if not self.cap.isOpened():
-      raise RuntimeError(f"Unable to open right USB camera at {RIGHT_CAMERA_PATH}")
+      raise RuntimeError(f"Unable to open left USB camera at {LEFT_CAMERA_PATH}")
 
-    self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, RIGHT_CAMERA_WIDTH)
-    self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, RIGHT_CAMERA_HEIGHT)
-    self.cap.set(cv2.CAP_PROP_FPS, RIGHT_CAMERA_FPS)
+    # Configure capture properties; fall back gracefully if hardware rejects a setting
+    self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, LEFT_CAMERA_WIDTH)
+    self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, LEFT_CAMERA_HEIGHT)
+    self.cap.set(cv2.CAP_PROP_FPS, LEFT_CAMERA_FPS)
     self.cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc('M', 'J', 'P', 'G'))
     self.cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
 
     self.width = int(self.cap.get(cv2.CAP_PROP_FRAME_WIDTH))
     self.height = int(self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    self.fps = self.cap.get(cv2.CAP_PROP_FPS) or RIGHT_CAMERA_FPS
+    self.fps = self.cap.get(cv2.CAP_PROP_FPS) or LEFT_CAMERA_FPS
 
-    self.pm = messaging.PubMaster(['rearRightCameraState', 'rightRearCameraObjects'])
-    self.vipc = VisionIpcServer("rightd")
-    self.vipc.create_buffers(VisionStreamType.VISION_STREAM_REAR_RIGHT, 20, self.width, self.height)
+    self.pm = messaging.PubMaster(['rearLeftCameraState', 'leftRearCameraObjects'])
+    self.vipc = VisionIpcServer("leftd")
+    self.vipc.create_buffers(VisionStreamType.VISION_STREAM_REAR_LEFT, 20, self.width, self.height)
     self.vipc.start_listener()
 
     self.frame_id = 0
@@ -59,39 +60,39 @@ class RightD:
     self.detector: YoloRKNNDetector | None = None
     self.depth_model: DepthAnythingRKNN | None = None
 
-    yolo_model = os.getenv("RIGHT_YOLO_MODEL") or os.getenv("SIDE_YOLO_MODEL")
+    yolo_model = os.getenv("LEFT_YOLO_MODEL") or os.getenv("SIDE_YOLO_MODEL")
     if yolo_model:
       try:
-        input_shape = os.getenv("RIGHT_YOLO_INPUT", os.getenv("SIDE_YOLO_INPUT", "640x640")).lower().replace(" ", "")
+        input_shape = os.getenv("LEFT_YOLO_INPUT", os.getenv("SIDE_YOLO_INPUT", "640x640")).lower().replace(" ", "")
         width_str, height_str = input_shape.split("x")
         self.detector = YoloRKNNDetector(
           yolo_model,
-          model_format=os.getenv("RIGHT_YOLO_FORMAT", os.getenv("SIDE_YOLO_FORMAT", "yolov5")),
+          model_format=os.getenv("LEFT_YOLO_FORMAT", os.getenv("SIDE_YOLO_FORMAT", "yolov5")),
           input_size=(int(width_str), int(height_str)),
-          obj_threshold=float(os.getenv("RIGHT_YOLO_CONF", os.getenv("SIDE_YOLO_CONF", "0.25"))),
-          nms_threshold=float(os.getenv("RIGHT_YOLO_NMS", os.getenv("SIDE_YOLO_NMS", "0.45"))),
+          obj_threshold=float(os.getenv("LEFT_YOLO_CONF", os.getenv("SIDE_YOLO_CONF", "0.25"))),
+          nms_threshold=float(os.getenv("LEFT_YOLO_NMS", os.getenv("SIDE_YOLO_NMS", "0.45"))),
         )
       except Exception as e:
-        print(f"⚠️ Right YOLO detector unavailable: {e}")
+        print(f"⚠️ Left YOLO detector unavailable: {e}")
         self.detector = None
 
-    depth_model_path = os.getenv("RIGHT_DEPTH_MODEL") or os.getenv("SIDE_DEPTH_MODEL")
+    depth_model_path = os.getenv("LEFT_DEPTH_MODEL") or os.getenv("SIDE_DEPTH_MODEL")
     if depth_model_path:
       try:
-        depth_input = os.getenv("RIGHT_DEPTH_INPUT", os.getenv("SIDE_DEPTH_INPUT", "512x288")).lower().replace(" ", "")
+        depth_input = os.getenv("LEFT_DEPTH_INPUT", os.getenv("SIDE_DEPTH_INPUT", "512x288")).lower().replace(" ", "")
         dw, dh = depth_input.split("x")
-        scale_factor = float(os.getenv("RIGHT_DEPTH_SCALE", os.getenv("SIDE_DEPTH_SCALE", "1.0")))
+        scale_factor = float(os.getenv("LEFT_DEPTH_SCALE", os.getenv("SIDE_DEPTH_SCALE", "1.0")))
         self.depth_model = DepthAnythingRKNN(
           depth_model_path,
           input_size=(int(dw), int(dh)),
           scale_factor=scale_factor,
-          min_depth_m=float(os.getenv("RIGHT_DEPTH_MIN", os.getenv("SIDE_DEPTH_MIN", "0.5"))),
-          max_depth_m=float(os.getenv("RIGHT_DEPTH_MAX", os.getenv("SIDE_DEPTH_MAX", "80.0"))),
+          min_depth_m=float(os.getenv("LEFT_DEPTH_MIN", os.getenv("SIDE_DEPTH_MIN", "0.5"))),
+          max_depth_m=float(os.getenv("LEFT_DEPTH_MAX", os.getenv("SIDE_DEPTH_MAX", "80.0"))),
         )
       except Exception as e:
-        print(f"⚠️ Right depth model unavailable: {e}")
+        print(f"⚠️ Left depth model unavailable: {e}")
         self.depth_model = None
-    self.depth_interval = max(1, int(os.getenv("RIGHT_DEPTH_INTERVAL", os.getenv("SIDE_DEPTH_INTERVAL", "1"))))
+    self.depth_interval = max(1, int(os.getenv("LEFT_DEPTH_INTERVAL", os.getenv("SIDE_DEPTH_INTERVAL", "1"))))
     self._depth_frame_count = 0
     self._last_depth_map: np.ndarray | None = None
 
@@ -114,7 +115,7 @@ class RightD:
       try:
         detections = self.detector.infer(frame_proc)
       except Exception as e:
-        print(f"⚠️ Right YOLO inference failed: {e}")
+        print(f"⚠️ Left YOLO inference failed: {e}")
 
     depth_map: np.ndarray | None = None
     if self.depth_model is not None:
@@ -125,27 +126,27 @@ class RightD:
         else:
           depth_map = self._last_depth_map
       except Exception as e:
-        print(f"⚠️ Right depth inference failed: {e}")
+        print(f"⚠️ Left depth inference failed: {e}")
         depth_map = self._last_depth_map
     self._depth_frame_count += 1
 
     nv12 = self.rga.resize_bgr_to_nv12(frame_proc, self.width, self.height)
     ts = int(time.time() * 1e9)
 
-    self.vipc.send(VisionStreamType.VISION_STREAM_REAR_RIGHT, nv12, self.frame_id, ts, ts)
+    self.vipc.send(VisionStreamType.VISION_STREAM_REAR_LEFT, nv12, self.frame_id, ts, ts)
 
-    state_msg = messaging.new_message('rearRightCameraState', valid=True)
-    dat = state_msg.rearRightCameraState
+    state_msg = messaging.new_message('rearLeftCameraState', valid=True)
+    dat = state_msg.rearLeftCameraState
     dat.frameId = self.frame_id
     dat.timestampSof = ts
     dat.timestampEof = ts
     dat.transform = [1., 0., 0., 0., 1., 0., 0., 0., 1.]
-    self.pm.send('rearRightCameraState', state_msg)
+    self.pm.send('rearLeftCameraState', state_msg)
 
     camera_objects = self._detections_to_objects(detections, depth_map, time.monotonic()) if depth_map is not None else []
-    objects_msg = messaging.new_message('rightRearCameraObjects')
-    objects_msg.rightRearCameraObjects.objects = camera_objects
-    self.pm.send('rightRearCameraObjects', objects_msg)
+    objects_msg = messaging.new_message('leftRearCameraObjects')
+    objects_msg.leftRearCameraObjects.objects = camera_objects
+    self.pm.send('leftRearCameraObjects', objects_msg)
 
     self.frame_id += 1
 
@@ -164,7 +165,7 @@ class RightD:
 
   def _load_calibration(self, width: int, height: int) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     params = Params()
-    calib_bytes = params.get("RightCameraCalibrationParams", block=False)
+    calib_bytes = params.get("LeftCameraCalibrationParams", block=False)
     if calib_bytes:
       try:
         data = json.loads(calib_bytes.decode('utf-8'))
@@ -174,9 +175,9 @@ class RightD:
         dist = np.array(data.get("dist", [0, 0, 0, 0, 0]), dtype=np.float32).reshape(-1)
         return K, dist, R, t
       except Exception as e:
-        print(f"⚠️ Failed to parse RightCameraCalibrationParams: {e}")
+        print(f"⚠️ Failed to parse LeftCameraCalibrationParams: {e}")
 
-    calib_path = os.getenv("RIGHT_CALIB_JSON")
+    calib_path = os.getenv("LEFT_CALIB_JSON")
     if calib_path and Path(calib_path).exists():
       try:
         with open(calib_path, "r", encoding="utf-8") as f:
@@ -187,20 +188,20 @@ class RightD:
         dist = np.array(data.get("dist", [0, 0, 0, 0, 0]), dtype=np.float32).reshape(-1)
         return K, dist, R, t
       except Exception as e:
-        print(f"⚠️ Failed to load right camera calibration ({calib_path}): {e}")
+        print(f"⚠️ Failed to load left camera calibration ({calib_path}): {e}")
 
-    fx = float(os.getenv("RIGHT_FOCAL_PX", str(0.75 * width)))
-    fy = float(os.getenv("RIGHT_FOCAL_PY", str(fx)))
-    cx = float(os.getenv("RIGHT_CX", str(width / 2)))
-    cy = float(os.getenv("RIGHT_CY", str(height / 2)))
+    fx = float(os.getenv("LEFT_FOCAL_PX", str(0.75 * width)))
+    fy = float(os.getenv("LEFT_FOCAL_PY", str(fx)))
+    cx = float(os.getenv("LEFT_CX", str(width / 2)))
+    cy = float(os.getenv("LEFT_CY", str(height / 2)))
     K = np.array([[fx, 0.0, cx],
                   [0.0, fy, cy],
                   [0.0, 0.0, 1.0]], dtype=np.float32)
     dist = np.zeros((5,), dtype=np.float32)
 
-    yaw_deg = float(os.getenv("RIGHT_YAW_DEG", "90.0"))
-    pitch_deg = float(os.getenv("RIGHT_PITCH_DEG", "0.0"))
-    roll_deg = float(os.getenv("RIGHT_ROLL_DEG", "0.0"))
+    yaw_deg = float(os.getenv("LEFT_YAW_DEG", "-90.0"))
+    pitch_deg = float(os.getenv("LEFT_PITCH_DEG", "0.0"))
+    roll_deg = float(os.getenv("LEFT_ROLL_DEG", "0.0"))
 
     def rot_x(theta: float) -> np.ndarray:
       c, s = math.cos(theta), math.sin(theta)
@@ -225,9 +226,9 @@ class RightD:
     roll = math.radians(roll_deg)
     R = rot_z(roll) @ rot_y(pitch) @ rot_x(yaw)
     t = np.array([
-      float(os.getenv("RIGHT_TX", "0.0")),
-      float(os.getenv("RIGHT_TY", "0.0")),
-      float(os.getenv("RIGHT_TZ", "0.0")),
+      float(os.getenv("LEFT_TX", "0.0")),
+      float(os.getenv("LEFT_TY", "0.0")),
+      float(os.getenv("LEFT_TZ", "0.0")),
     ], dtype=np.float32).reshape(3, 1)
     return K, dist, R.astype(np.float32), t
 
@@ -307,7 +308,7 @@ class RightD:
 
 
 def main() -> None:
-  RightD().run()
+  LeftD().run()
 
 
 if __name__ == "__main__":

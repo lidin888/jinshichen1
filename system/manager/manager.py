@@ -113,7 +113,7 @@ def manager_thread() -> None:
 
   ignore: list[str] = []
   if os.getenv("NOBOARD") is not None:
-    ignore.append("socketcand")
+    ignore.append("socketd")
   ignore += [x for x in os.getenv("BLOCK", "").split(",") if len(x) > 0]
 
   sm = messaging.SubMaster(['deviceState', 'carParams'], poll='deviceState')

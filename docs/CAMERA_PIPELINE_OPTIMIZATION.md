@@ -146,7 +146,7 @@ YOLO RKNN inference
 leftCameraObjects / rightCameraObjects
 ```
 
-**File**: `selfdrive/sided/left.py`, `selfdrive/sided/right.py`
+**File**: `selfdrive/sided/leftd.py`, `selfdrive/sided/rightd.py`
 **Preprocessing**: YOLO model-specific (likely OpenCV resize)
 **Frequency**: 20 Hz
 

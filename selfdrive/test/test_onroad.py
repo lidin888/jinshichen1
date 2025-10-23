@@ -61,7 +61,7 @@ PROCS = {
   "system.tombstoned": 0,
   "./logcatd": 1.0,
   "system.timed": 0,
-  "selfdrive.socketcan.socketcand": 0,
+  "selfdrive.socketcan.socketd": 0,
   "./ubloxd": 1.0,
   "system.ubloxd.pigeond": 6.0,
   "system.statsd": 1.0,
@@ -70,10 +70,10 @@ PROCS = {
 
 PROCS.update({
   "tici": {
-    "./socketcand": 5.0,
+    "./socketd": 5.0,
   },
   "tizi": {
-     "./socketcand": 19.0,
+     "./socketd": 19.0,
   }
 }.get(HARDWARE.get_device_type(), {}))
 

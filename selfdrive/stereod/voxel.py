@@ -77,7 +77,6 @@ def voxel_obstacles(
   xs = xs_full[valid_mask]
   ys = ys_full[valid_mask]
 
-  # Quantise points into voxel bins
   voxel_coords = np.floor(points / voxel_size_arr).astype(np.int32)
   occupied = defaultdict(list)
   for idx, key in enumerate(map(tuple, voxel_coords)):
@@ -122,7 +121,6 @@ def voxel_obstacles(
     y_min = int(np.clip(cluster_pixels_y.min(), 0, H - 1))
     y_max = int(np.clip(cluster_pixels_y.max(), 0, H - 1))
 
-    # Ensure non-zero box size for downstream consumers
     if x_max <= x_min:
       x_max = min(W - 1, x_min + 1)
     if y_max <= y_min:

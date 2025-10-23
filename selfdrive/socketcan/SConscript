@@ -3,7 +3,7 @@ Import('env', 'common', 'messaging')
 # SocketCAN library - replacement for pandad
 socketcan_sources = [
     'can_message_conversion.py',
-    'socketcand.py'
+    'socketd.py'
 ]
 
 # No C++ compilation needed - pure Python SocketCAN implementation

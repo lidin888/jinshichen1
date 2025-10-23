@@ -1,0 +1,478 @@
+#!/usr/bin/env python3
+"""
+Stereo camera daemon for the RK3588 platform.
+
+Responsibilities:
+  * Capture frames from the left/right stereo cameras
+  * Rectify, compute disparity, and reproject to XYZ/depth
+  * Run YOLO on the rectified left image (if a model is configured)
+  * Cluster "unknown" obstacles directly from the depth map
+  * Publish depth via VisionIPC and camera objects via cereal.messaging
+
+Configuration is exposed via environment variables (see constants below).
+"""
+
+from __future__ import annotations
+
+import json
+import math
+import os
+import time
+from pathlib import Path
+from typing import Dict, List, Tuple
+
+import cv2
+import numpy as np
+import cereal.messaging as messaging
+from cereal import log
+from msgq.visionipc import VisionIpcServer, VisionStreamType
+from openpilot.common.params import Params
+from openpilot.common.realtime import Ratekeeper
+from openpilot.system.hardware import HARDWARE
+from selfdrive.camerad.camera import RK3588Camera
+from selfdrive.modeld.vision.yolo_rknn import YoloRKNNDetector, Detection
+
+from .voxel import voxel_obstacles
+
+STEREO_LEFT_ID = "stereo_left_camera"
+STEREO_RIGHT_ID = "stereo_right_camera"
+PIXEL_SIZE_MM = float(os.getenv("STEREO_PIXEL_SIZE_MM", "0.002"))
+MAX_DEPTH_METERS = float(os.getenv("STEREO_MAX_DEPTH_M", "60.0"))
+DEFAULT_NUM_DISPARITIES = int(os.getenv("STEREO_NUM_DISPARITIES", "160"))
+DEFAULT_BLOCK_SIZE = int(os.getenv("STEREO_BLOCK_SIZE", "5"))
+MATCHER_TYPE = os.getenv("STEREO_MATCHER", "SGBM").lower()
+DOWNSCALE = max(1, int(os.getenv("STEREO_DOWNSCALE", "2")))
+STEREO_YOLO_MODEL = os.getenv("STEREO_YOLO_MODEL")
+STEREO_YOLO_FORMAT = os.getenv("STEREO_YOLO_FORMAT", "yolov8")
+STEREO_YOLO_INPUT = tuple(int(v) for v in os.getenv("STEREO_YOLO_INPUT", "640x640").lower().replace(" ", "").split("x"))
+STEREO_YOLO_CONF = float(os.getenv("STEREO_YOLO_CONF", "0.25"))
+STEREO_YOLO_NMS = float(os.getenv("STEREO_YOLO_NMS", "0.45"))
+
+
+def _parse_voxel_env() -> Tuple[float, float, float]:
+  raw = os.getenv("STEREO_UNKNOWN_VOXEL", "0.4,0.4,0.4").replace("x", ",")
+  parts = [p.strip() for p in raw.split(",") if p.strip()]
+  if len(parts) != 3:
+    return 0.4, 0.4, 0.4
+  return float(parts[0]), float(parts[1]), float(parts[2])
+
+
+UNKNOWN_VOXEL = _parse_voxel_env()
+UNKNOWN_MAX_DISTANCE = float(os.getenv("STEREO_UNKNOWN_MAX_DISTANCE", "30.0"))
+UNKNOWN_MIN_POINTS = int(os.getenv("STEREO_UNKNOWN_MIN_POINTS", "80"))
+UNKNOWN_GROUND_Y_MAX = float(os.getenv("STEREO_UNKNOWN_GROUND_Y", "0.4"))
+UNKNOWN_SKY_Y_MIN = float(os.getenv("STEREO_UNKNOWN_SKY_Y", "-1.5"))
+UNKNOWN_LATERAL_LIMIT = float(os.getenv("STEREO_UNKNOWN_LATERAL_LIMIT", "12.0"))
+UNKNOWN_IOU_SUPPRESS = float(os.getenv("STEREO_UNKNOWN_IOU", "0.2"))
+UNKNOWN_PROB = float(os.getenv("STEREO_UNKNOWN_PROB", "0.45"))
+
+
+class StereoD:
+  def __init__(self) -> None:
+    configs: Dict[str, dict] = {cfg['id']: cfg for cfg in HARDWARE.get_camera_configs()}
+    if STEREO_LEFT_ID not in configs or STEREO_RIGHT_ID not in configs:
+      raise RuntimeError("Stereo camera configuration missing from hardware profile")
+
+    left_cfg = configs[STEREO_LEFT_ID]
+    right_cfg = configs[STEREO_RIGHT_ID]
+
+    self.left_cam = RK3588Camera(
+      cam_type_state="leftStereoCameraState",
+      stream_type=VisionStreamType.VISION_STREAM_STEREO_LEFT,
+      device_path=left_cfg.get('device', '/dev/video2'),
+      cam_id=STEREO_LEFT_ID,
+    )
+    self.right_cam = RK3588Camera(
+      cam_type_state="rightStereoCameraState",
+      stream_type=VisionStreamType.VISION_STREAM_STEREO_RIGHT,
+      device_path=right_cfg.get('device', '/dev/video3'),
+      cam_id=STEREO_RIGHT_ID,
+    )
+
+    self.baseline_m = left_cfg.get('baseline_mm', 80.0) / 1000.0
+    lens_focal_mm = left_cfg.get('lens_focal_mm', 2.8)
+    self.focal_px = lens_focal_mm / PIXEL_SIZE_MM
+
+    self.pm = messaging.PubMaster(['stereoCameraObjects'])
+    self.vipc = VisionIpcServer("stereod")
+    self.vipc.create_buffers(VisionStreamType.VISION_STREAM_STEREO_LEFT, 20, self.left_cam.W, self.left_cam.H)
+    self.vipc.create_buffers(VisionStreamType.VISION_STREAM_STEREO_RIGHT, 20, self.right_cam.W, self.right_cam.H)
+    self.vipc.create_buffers(VisionStreamType.VISION_STREAM_STEREO_DEPTH, 20, self.left_cam.W, self.left_cam.H)
+    self.vipc.start_listener()
+
+    self.left_frame = 0
+    self.right_frame = 0
+    self.depth_frame = 0
+
+    self.M1, self.dist1, self.M2, self.dist2, self.R, self.T = self._load_calibration(self.left_cam.W, self.left_cam.H)
+    self.R1, self.R2, self.P1, self.P2, self.Q = self._setup_rectification(self.left_cam.W, self.left_cam.H)
+    self.left_map1, self.left_map2 = cv2.initUndistortRectifyMap(
+      self.M1, self.dist1, self.R1, self.P1, (self.left_cam.W, self.left_cam.H), cv2.CV_32FC1)
+    self.right_map1, self.right_map2 = cv2.initUndistortRectifyMap(
+      self.M2, self.dist2, self.R2, self.P2, (self.right_cam.W, self.right_cam.H), cv2.CV_32FC1)
+    self.Q = self.Q.astype(np.float32)
+
+    self.left_gen = self.left_cam.read_frames()
+    self.right_gen = self.right_cam.read_frames()
+
+    self.downscale = DOWNSCALE
+    self.ds_width = max(16, self.left_cam.W // self.downscale)
+    self.ds_height = max(16, self.left_cam.H // self.downscale)
+
+    base_num_disp = max(16, DEFAULT_NUM_DISPARITIES // self.downscale)
+    self.num_disparities = self._compute_num_disparities(base_num_disp)
+    base_block = max(3, DEFAULT_BLOCK_SIZE // self.downscale)
+    self.matcher_block_size = self._sanitize_block_size(base_block)
+    self.stereo_matcher = self._build_matcher()
+    self.log_counter = 0
+    self.detector: YoloRKNNDetector | None = None
+    if STEREO_YOLO_MODEL:
+      try:
+        self.detector = YoloRKNNDetector(
+          STEREO_YOLO_MODEL,
+          model_format=STEREO_YOLO_FORMAT,
+          input_size=(STEREO_YOLO_INPUT[0], STEREO_YOLO_INPUT[1]),
+          obj_threshold=STEREO_YOLO_CONF,
+          nms_threshold=STEREO_YOLO_NMS,
+        )
+      except Exception as e:
+        print(f"⚠️ Failed to initialize stereo YOLO detector: {e}")
+        self.detector = None
+
+    print(f"🎯 Stereo matcher: {MATCHER_TYPE.upper()} numDisp={self.num_disparities} block={self.matcher_block_size} downscale={self.downscale}x")
+    print(f"📐 Stereo geometry ({self.calibration_source}): baseline={self.baseline_m:.3f} m fx={self.M1[0, 0]:.1f} cx={self.M1[0, 2]:.1f} cy={self.M1[1, 2]:.1f}")
+    if self.detector is not None:
+      model_name = Path(STEREO_YOLO_MODEL).name if STEREO_YOLO_MODEL else "unknown"
+      print(f"🔍 Stereo YOLO: {model_name} format={STEREO_YOLO_FORMAT} input={STEREO_YOLO_INPUT[0]}x{STEREO_YOLO_INPUT[1]} conf={STEREO_YOLO_CONF} nms={STEREO_YOLO_NMS}")
+
+    self.ratekeeper = Ratekeeper(self.left_cam.sensor_specs['fps'], warning=False)
+
+  @staticmethod
+  def _compute_num_disparities(num_disparities: int) -> int:
+    value = max(16, num_disparities)
+    return value + (16 - value % 16) if value % 16 != 0 else value
+
+  @staticmethod
+  def _sanitize_block_size(block_size: int) -> int:
+    value = max(3, block_size)
+    return value if value % 2 == 1 else value + 1
+
+  def _load_calibration(self, width: int, height: int) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    params = Params()
+    calib_bytes = params.get("StereoCalibrationParams", block=False)
+    if calib_bytes:
+      try:
+        data = json.loads(calib_bytes.decode('utf-8'))
+        m1 = np.array(data["M1"], dtype=np.float32)
+        dist1 = np.array(data.get("dist1", [0, 0, 0, 0, 0]), dtype=np.float32).reshape(-1)
+        m2 = np.array(data["M2"], dtype=np.float32)
+        dist2 = np.array(data.get("dist2", [0, 0, 0, 0, 0]), dtype=np.float32).reshape(-1)
+        R = np.array(data.get("R", np.eye(3)), dtype=np.float32)
+        T = np.array(data.get("T", [-self.baseline_m, 0.0, 0.0]), dtype=np.float32).reshape(3, 1)
+        self.calibration_source = "params:StereoCalibrationParams"
+        self.baseline_m = float(np.linalg.norm(T))
+        return m1, dist1, m2, dist2, R, T
+      except Exception as e:
+        print(f"⚠️ Failed to parse StereoCalibrationParams: {e}")
+
+    calib_path = os.getenv("STEREO_CALIB_JSON")
+    if calib_path and Path(calib_path).exists():
+      try:
+        with open(calib_path, "r", encoding="utf-8") as f:
+          data = json.load(f)
+        m1 = np.array(data["M1"], dtype=np.float32)
+        dist1 = np.array(data.get("dist1", [0, 0, 0, 0, 0]), dtype=np.float32).reshape(-1)
+        m2 = np.array(data["M2"], dtype=np.float32)
+        dist2 = np.array(data.get("dist2", [0, 0, 0, 0, 0]), dtype=np.float32).reshape(-1)
+        R = np.array(data.get("R", np.eye(3)), dtype=np.float32)
+        T = np.array(data.get("T", [-self.baseline_m, 0.0, 0.0]), dtype=np.float32).reshape(3, 1)
+        self.calibration_source = f"file:{calib_path}"
+        self.baseline_m = float(np.linalg.norm(T))
+        return m1, dist1, m2, dist2, R, T
+      except Exception as e:
+        print(f"⚠️ Failed to load stereo calibration ({calib_path}): {e}")
+
+    self.calibration_source = "assumed"
+    fx = float(os.getenv("STEREO_FOCAL_PX", str(self.focal_px)))
+    fy = float(os.getenv("STEREO_FOCAL_PY", str(self.focal_px)))
+    cx = float(os.getenv("STEREO_CX", str(width / 2.0)))
+    cy = float(os.getenv("STEREO_CY", str(height / 2.0)))
+    baseline = float(os.getenv("STEREO_BASELINE_M", str(self.baseline_m)))
+    self.baseline_m = baseline
+
+    M1 = np.array([[fx, 0.0, cx],
+                   [0.0, fy, cy],
+                   [0.0, 0.0, 1.0]], dtype=np.float32)
+    M2 = M1.copy()
+    dist = np.zeros((5,), dtype=np.float32)
+    R = np.eye(3, dtype=np.float32)
+    T = np.array([-baseline, 0.0, 0.0], dtype=np.float32).reshape(3, 1)
+    return M1, dist, M2, dist.copy(), R, T
+
+  def _setup_rectification(self, width: int, height: int) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    flags = cv2.CALIB_ZERO_DISPARITY
+    R1, R2, P1, P2, Q, _, _ = cv2.stereoRectify(
+      self.M1, self.dist1, self.M2, self.dist2,
+      (width, height),
+      self.R, self.T,
+      flags=flags, alpha=0)
+    return R1.astype(np.float32), R2.astype(np.float32), P1.astype(np.float32), P2.astype(np.float32), Q.astype(np.float32)
+
+  def _build_matcher(self):
+    if MATCHER_TYPE == "bm":
+      matcher = cv2.StereoBM_create(numDisparities=self.num_disparities, blockSize=self.matcher_block_size)
+      matcher.setPreFilterCap(31)
+      matcher.setTextureThreshold(10)
+      matcher.setUniquenessRatio(5)
+      matcher.setSpeckleWindowSize(50)
+      matcher.setSpeckleRange(32)
+      matcher.setDisp12MaxDiff(1)
+      return matcher
+
+    P1 = 8 * 1 * self.matcher_block_size ** 2
+    P2 = 32 * 1 * self.matcher_block_size ** 2
+    matcher = cv2.StereoSGBM_create(
+      minDisparity=0,
+      numDisparities=self.num_disparities,
+      blockSize=self.matcher_block_size,
+      P1=P1,
+      P2=P2,
+      preFilterCap=31,
+      uniquenessRatio=10,
+      speckleWindowSize=100,
+      speckleRange=32,
+      disp12MaxDiff=1,
+      mode=cv2.STEREO_SGBM_MODE_SGBM_3WAY,
+    )
+    return matcher
+
+  def _nv12_to_gray(self, nv12: bytes) -> np.ndarray:
+    y_plane = np.frombuffer(nv12, dtype=np.uint8, count=self.left_cam.W * self.left_cam.H)
+    return y_plane.reshape((self.left_cam.H, self.left_cam.W))
+
+  def _nv12_to_bgr(self, nv12: bytes) -> np.ndarray:
+    yuv = np.frombuffer(nv12, dtype=np.uint8).reshape((self.left_cam.H * 3 // 2, self.left_cam.W))
+    return cv2.cvtColor(yuv, cv2.COLOR_YUV2BGR_NV12)
+
+  def _compute_disparity(self, left_gray: np.ndarray, right_gray: np.ndarray) -> np.ndarray:
+    if self.downscale > 1:
+      new_size = (self.ds_width, self.ds_height)
+      left_proc = cv2.resize(left_gray, new_size, interpolation=cv2.INTER_AREA)
+      right_proc = cv2.resize(right_gray, new_size, interpolation=cv2.INTER_AREA)
+    else:
+      left_proc = left_gray
+      right_proc = right_gray
+
+    disparity = self.stereo_matcher.compute(left_proc, right_proc).astype(np.float32) / 16.0
+    disparity[disparity <= 0.1] = np.nan
+
+    if self.downscale > 1:
+      valid_mask = ~np.isnan(disparity)
+      disparity_resized = cv2.resize(disparity, (self.left_cam.W, self.left_cam.H), interpolation=cv2.INTER_LINEAR)
+      mask_resized = cv2.resize(valid_mask.astype(np.uint8), (self.left_cam.W, self.left_cam.H), interpolation=cv2.INTER_NEAREST) > 0
+      disparity = disparity_resized * self.downscale
+      disparity[~mask_resized] = np.nan
+
+    return disparity
+
+  def _disparity_to_depth(self, disparity: np.ndarray) -> Tuple[np.ndarray, dict]:
+    disparity_valid = np.isfinite(disparity) & (disparity > 0.0)
+    disparity_for_reproj = disparity.copy()
+    disparity_for_reproj[~disparity_valid] = 0.0
+
+    xyz = cv2.reprojectImageTo3D(disparity_for_reproj, self.Q)
+    xyz[~disparity_valid] = np.nan
+
+    depth = xyz[:, :, 2]
+    if np.isfinite(depth).any():
+      depth_min = float(np.nanmin(depth))
+      depth_max = float(np.nanmax(depth))
+      depth_mean = float(np.nanmean(depth))
+    else:
+      depth_min = depth_max = depth_mean = float('nan')
+
+    depth = np.clip(depth, 0.0, MAX_DEPTH_METERS)
+    xyz[:, :, 2] = depth
+    stats = {"min_depth": depth_min, "max_depth": depth_max, "mean_depth": depth_mean}
+    return xyz, stats
+
+  def _depth_to_nv12(self, depth_m: np.ndarray) -> bytes:
+    depth_norm = np.clip(depth_m / MAX_DEPTH_METERS, 0.0, 1.0)
+    depth_luma = np.uint8((1.0 - depth_norm) * 255.0)
+    uv_plane = np.full((self.left_cam.H // 2, self.left_cam.W), 128, dtype=np.uint8)
+    return np.concatenate([depth_luma.flatten(), uv_plane.flatten()]).tobytes()
+
+  def publish_depth(self, depth_nv12: bytes, timestamp_ns: int) -> None:
+    self.vipc.send(VisionStreamType.VISION_STREAM_STEREO_DEPTH, depth_nv12, self.depth_frame, timestamp_ns, timestamp_ns)
+    self.depth_frame += 1
+
+  def _detections_to_camera_objects(self, detections: List[Detection], xyz_map: np.ndarray) -> List[log.CameraObject]:
+    objects: List[log.CameraObject] = []
+
+    for det in detections:
+      x1, y1, x2, y2 = det.bbox
+      x1_i, y1_i = int(max(0, min(self.left_cam.W - 1, math.floor(x1)))), int(max(0, min(self.left_cam.H - 1, math.floor(y1))))
+      x2_i, y2_i = int(max(0, min(self.left_cam.W - 1, math.ceil(x2)))), int(max(0, min(self.left_cam.H - 1, math.ceil(y2))))
+      if x2_i <= x1_i or y2_i <= y1_i:
+        continue
+
+      roi_xyz = xyz_map[y1_i:y2_i, x1_i:x2_i]
+      z_vals = roi_xyz[:, :, 2]
+      x_vals = roi_xyz[:, :, 0]
+      valid_mask = np.isfinite(z_vals) & (z_vals > 0.1)
+      if not np.any(valid_mask):
+        continue
+
+      h_roi, w_roi = z_vals.shape
+      yy, xx = np.meshgrid(np.linspace(0, 1, h_roi), np.linspace(0, 1, w_roi), indexing='ij')
+      cx = 0.5
+      cy = 0.5
+      sigma = 0.25
+      weights = np.exp(-(((xx - cx) ** 2 + (yy - cy) ** 2) / (2 * sigma ** 2)))
+      weights[~valid_mask] = 0.0
+      weight_sum = float(np.sum(weights))
+      if weight_sum < 1e-3:
+        continue
+
+      depth = float(np.sum(weights * z_vals) / weight_sum)
+      lateral = float(-np.sum(weights * x_vals) / weight_sum)
+      if depth <= 0.1 or depth > MAX_DEPTH_METERS:
+        continue
+
+      obj = log.CameraObject.new_message()
+      obj.trackId = -1
+      obj.dRel = depth
+      obj.yRel = lateral
+      obj.vRel = 0.0
+      obj.prob = det.score
+      obj.x = [float(x1), float(x2)]
+      obj.y = [float(y1), float(y2)]
+      obj.v = []
+      obj.xStd = float(np.sqrt(np.sum(weights * (z_vals - depth) ** 2) / weight_sum)) if weight_sum > 0 else 0.5
+      obj.yStd = float(np.sqrt(np.sum(weights * (x_vals + lateral) ** 2) / weight_sum)) if weight_sum > 0 else 0.5
+      obj.vStd = 1.0
+      objects.append(obj)
+
+    return objects
+
+  def publish_objects(self, camera_objects: List[log.CameraObject]) -> None:
+    msg = messaging.new_message('stereoCameraObjects')
+    msg.stereoCameraObjects.objects = camera_objects
+    self.pm.send('stereoCameraObjects', msg)
+
+  @staticmethod
+  def _box_iou(box_a: Tuple[float, float, float, float], box_b: Tuple[float, float, float, float]) -> float:
+    ax1, ay1, ax2, ay2 = box_a
+    bx1, by1, bx2, by2 = box_b
+    inter_x1 = max(ax1, bx1)
+    inter_y1 = max(ay1, by1)
+    inter_x2 = min(ax2, bx2)
+    inter_y2 = min(ay2, by2)
+    if inter_x2 <= inter_x1 or inter_y2 <= inter_y1:
+      return 0.0
+    inter_area = (inter_x2 - inter_x1) * (inter_y2 - inter_y1)
+    area_a = max(0.0, (ax2 - ax1)) * max(0.0, (ay2 - ay1))
+    area_b = max(0.0, (bx2 - bx1)) * max(0.0, (by2 - by1))
+    denom = area_a + area_b - inter_area
+    return inter_area / denom if denom > 1e-6 else 0.0
+
+  def _unknown_obstacles_from_depth(self, xyz_map: np.ndarray, existing_boxes: List[Tuple[float, float, float, float]]) -> List[log.CameraObject]:
+    clusters = voxel_obstacles(
+      xyz_map,
+      voxel_size=UNKNOWN_VOXEL,
+      max_distance=UNKNOWN_MAX_DISTANCE,
+      min_points=UNKNOWN_MIN_POINTS,
+      ground_y_max=UNKNOWN_GROUND_Y_MAX,
+      sky_y_min=UNKNOWN_SKY_Y_MIN,
+      lateral_limit=UNKNOWN_LATERAL_LIMIT,
+    )
+
+    objects: List[log.CameraObject] = []
+    for cluster in clusters:
+      depth = float(cluster.centroid[2])
+      lateral = float(-cluster.centroid[0])
+      if not np.isfinite(depth) or depth <= 0.5 or depth > MAX_DEPTH_METERS:
+        continue
+
+      box = cluster.pixel_bounds
+      if any(self._box_iou((float(box[0]), float(box[1]), float(box[2]), float(box[3])), existing) > UNKNOWN_IOU_SUPPRESS for existing in existing_boxes):
+        continue
+
+      obj = log.CameraObject.new_message()
+      obj.trackId = -1
+      obj.dRel = depth
+      obj.yRel = lateral
+      obj.vRel = 0.0
+      obj.prob = UNKNOWN_PROB
+      x_min = max(0.0, min(float(self.left_cam.W - 1), float(box[0])))
+      y_min = max(0.0, min(float(self.left_cam.H - 1), float(box[1])))
+      x_max = max(x_min + 1.0, min(float(self.left_cam.W), float(box[2])))
+      y_max = max(y_min + 1.0, min(float(self.left_cam.H), float(box[3])))
+      obj.x = [x_min, x_max]
+      obj.y = [y_min, y_max]
+      obj.v = []
+      obj.xStd = max(cluster.extent[2] * 0.3, 0.5)
+      obj.yStd = max(np.hypot(cluster.extent[0], cluster.extent[1]) * 0.3, 0.5)
+      obj.vStd = 1.0
+      objects.append(obj)
+
+    return objects
+
+  def run(self) -> None:
+    try:
+      while True:
+        left_nv12 = next(self.left_gen)
+        ts_left = int(time.time() * 1e9)
+        self.vipc.send(VisionStreamType.VISION_STREAM_STEREO_LEFT, left_nv12, self.left_frame, ts_left, ts_left)
+        self.left_frame += 1
+
+        right_nv12 = next(self.right_gen)
+        ts_right = int(time.time() * 1e9)
+        self.vipc.send(VisionStreamType.VISION_STREAM_STEREO_RIGHT, right_nv12, self.right_frame, ts_right, ts_right)
+        self.right_frame += 1
+
+        left_gray = self._nv12_to_gray(left_nv12)
+        right_gray = self._nv12_to_gray(right_nv12)
+        left_gray_rect = cv2.remap(left_gray, self.left_map1, self.left_map2, cv2.INTER_LINEAR)
+        right_gray_rect = cv2.remap(right_gray, self.right_map1, self.right_map2, cv2.INTER_LINEAR)
+        disparity = self._compute_disparity(left_gray_rect, right_gray_rect)
+        xyz_map, stats = self._disparity_to_depth(disparity)
+        depth_nv12 = self._depth_to_nv12(xyz_map[:, :, 2])
+        ts_depth = int(time.time() * 1e9)
+        self.publish_depth(depth_nv12, ts_depth)
+
+        camera_objects: List[log.CameraObject] = []
+        if self.detector is not None:
+          try:
+            left_bgr = self._nv12_to_bgr(left_nv12)
+            left_bgr_rect = cv2.remap(left_bgr, self.left_map1, self.left_map2, cv2.INTER_LINEAR)
+            yolo_detections = self.detector.infer(left_bgr_rect)
+            camera_objects = self._detections_to_camera_objects(yolo_detections, xyz_map)
+          except Exception as e:
+            print(f"⚠️ Stereo YOLO inference failed: {e}")
+            camera_objects = []
+
+        existing_boxes = [(obj.x[0], obj.y[0], obj.x[1], obj.y[1]) for obj in camera_objects]
+        unknown_objects = self._unknown_obstacles_from_depth(xyz_map, existing_boxes)
+        unknown_count = len(unknown_objects)
+        camera_objects.extend(unknown_objects)
+
+        self.publish_objects(camera_objects)
+
+        if self.log_counter % 60 == 0:
+          yolo_count = len(camera_objects) - unknown_count
+          print(f"📏 Stereo depth - min: {stats['min_depth']:.2f}m max: {stats['max_depth']:.2f}m mean: {stats['mean_depth']:.2f}m "
+                f"detections: {len(camera_objects)} (YOLO {yolo_count} / unknown {unknown_count})")
+        self.log_counter += 1
+
+        self.ratekeeper.keep_time()
+    except KeyboardInterrupt:
+      pass
+
+
+def main() -> None:
+  StereoD().run()
+
+
+if __name__ == "__main__":
+  main()

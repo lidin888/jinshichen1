@@ -23,7 +23,7 @@ class Priority:
   CTRL_LOW = 51 # plannerd & radard
 
   # CORE 3
-  # - socketcand = 55
+  # - socketd = 55
   CTRL_HIGH = 53
 
 

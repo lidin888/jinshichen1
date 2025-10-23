@@ -4,7 +4,7 @@
 
 # Instructions:
 # - connect SocketCAN interface (can0/can1)
-# - run selfdrive/socketcan/socketcand.py
+# - run selfdrive/socketcan/socketd.py
 # - launching this script
 #   Note: it's very important that the car is in stock mode, in order to collect a complete fingerprint
 # - since some messages are published at low frequency, keep this script running for at least 30s,

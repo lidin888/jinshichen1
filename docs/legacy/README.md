@@ -48,9 +48,9 @@ Cameras (4) → stereod, leftd, rightd
 - **522 lines total** - Minimal changes!
 
 ### Files Created
-1. `selfdrive/controls/stereod.py` (38 lines)
-2. `selfdrive/controls/leftd.py` (36 lines)
-3. `selfdrive/controls/rightd.py` (36 lines)
+1. `selfdrive/stereo/pipeline.py` (38 lines)
+2. `selfdrive/sided/leftd.py` (36 lines)
+3. `selfdrive/sided/rightd.py` (36 lines)
 4. `selfdrive/controls/fused.py` (117 lines)
 5. `selfdrive/controls/trackd.py` (58 lines)
 6. `selfdrive/controls/stard.py` (99 lines)

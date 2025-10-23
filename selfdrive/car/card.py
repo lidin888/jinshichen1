@@ -19,7 +19,7 @@ from opendbc.car.fw_versions import ObdCallback
 from opendbc.car.car_helpers import get_car, interfaces
 from opendbc.car.interfaces import CarInterfaceBase, RadarInterfaceBase
 from openpilot.selfdrive.socketcan import can_capnp_to_list, can_list_to_can_capnp
-from selfdrive.socketcan.socketcand import SocketCANTx
+from selfdrive.socketcan.socketd import SocketCANTx
 from openpilot.selfdrive.car.cruise import VCruiseHelper
 from openpilot.selfdrive.car.car_specific import MockCarState
 from opendbc.safety import ALTERNATIVE_EXPERIENCE

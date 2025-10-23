@@ -336,7 +336,7 @@ export RGA_BUFFER_POOL_SIZE=3
 **Integrate**:
 - `selfdrive/modeld/modeld.py` (replace OpenCL transform)
 - `selfdrive/stereo/pipeline.py` (replace OpenCV resize)
-- `selfdrive/sided/left.py` + `rightd.py` (replace OpenCV resize)
+- `selfdrive/sided/leftd.py` + `rightd.py` (replace OpenCV resize)
 
 ---
 

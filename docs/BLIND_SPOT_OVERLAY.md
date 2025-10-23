@@ -10,7 +10,7 @@ The on-road Qt UI now replaces the main camera feed with the left or right USB b
 - HUD, driver-monitor, and model overlays are hidden while the rear feeds are displayed.
 
 ## Integration
-- Capture daemons (`selfdrive/controls/leftd.py`, `rightd.py`) continue to publish to the rear streams.
+- Capture daemons (`selfdrive/sided/leftd.py`, `rightd.py`) continue to publish to the rear streams.
 - Stream switching happens inside `OnroadWindow::updateState` (`selfdrive/ui/qt/onroad/onroad_home.cc`).
 - The Qt camera widget (`selfdrive/ui/qt/onroad/annotated_camera.cc`) suppresses trajectory/HUD drawing when a rear stream is active.
 
