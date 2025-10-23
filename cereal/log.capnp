@@ -862,6 +862,37 @@ struct TrackedObjects @0xa1b2c3d4e5f67891 {
   }
 }
 
+# Predicted trajectories derived from tracked objects
+struct PredictedObjects @0xa1b2c3d4e5f67892 {
+  mdMonoTime @0 :UInt64;
+  carStateMonoTime @1 :UInt64;
+  objects @2 :List(PredictedObject);
+
+  struct PredictedObject {
+    trackId @0 :UInt64;
+    prob @1 :Float32;
+    dRel @2 :Float32;
+    yRel @3 :Float32;
+    vRel @4 :Float32;
+
+    t @5 :List(Float32);
+    x @6 :List(Float32);
+    y @7 :List(Float32);
+    v @8 :List(Float32);
+    a @9 :List(Float32);
+    xStd @10 :List(Float32);
+    yStd @11 :List(Float32);
+    vStd @12 :List(Float32);
+    aStd @13 :List(Float32);
+
+    cameraSources @14 :List(Text);
+    measured @15 :Bool;
+    aRel @16 :Float32;
+    stationary @17 :Bool;
+    oncoming @18 :Bool;
+  }
+}
+
 # Enhanced trajectory considering all tracked objects
 struct EnhancedTrajectory @0xb2c3d4e5f6789013 {
   t @0 :List(Float32);
@@ -2643,8 +2674,8 @@ struct Event {
     leftRearCameraObjects @154 :LeftRearCameraObjects;
     rightFrontCameraObjects @155 :RightFrontCameraObjects;
     rightRearCameraObjects @156 :RightRearCameraObjects;
-    fusedObjects @157 :FusedObjects;
     trackedObjects @158 :TrackedObjects;
+    predictedObjects @160 :PredictedObjects;
     enhancedTrajectory @159 :EnhancedTrajectory;
     sendcan @17 :List(CanData);
     liveCalibration @19 :LiveCalibrationData;

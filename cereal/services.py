@@ -35,7 +35,6 @@ _services: dict[str, tuple] = {
   "leftRearCameraObjects": (True, 20.),
   "rightFrontCameraObjects": (True, 20.),
   "rightRearCameraObjects": (True, 20.),
-  "fusedObjects": (True, 20., 5),
   "trackedObjects": (True, 20., 5),
   "enhancedTrajectory": (True, 20., 5),
   "sendcan": (True, 100., 139),
