@@ -32,6 +32,9 @@ struct EncoderSettings {
   int bitrate;
   int gop_size;
   int b_frames = 0; // we don't use b frames
+  int target_width = -1;   // -1 means use native resolution
+  int target_height = -1;  // -1 means use native resolution
+  int fps = -1;            // -1 means use default
 
   static EncoderSettings MainEncoderSettings(int in_width) {
     if (in_width <= 1344) {
@@ -45,8 +48,85 @@ struct EncoderSettings {
     return EncoderSettings{.encode_type = cereal::EncodeIndex::Type::QCAMERA_H264, .bitrate = 256'000, .gop_size = 15};
   }
 
-  static EncoderSettings StreamEncoderSettings() {
-    return EncoderSettings{.encode_type = cereal::EncodeIndex::Type::QCAMERA_H264, .bitrate = 1'000'000, .gop_size = 15};
+  // Adaptive livestream settings based on bandwidth mode and stream type
+  // Mode 0: Conservative (4-6 Mbps 4G LTE)
+  // Mode 1: Aggressive (2-4 Mbps poor network)
+  // Mode 2: Premium (>10 Mbps 5G/WiFi)
+  static EncoderSettings StreamEncoderSettings(VisionStreamType stream_type, int bandwidth_mode = 0) {
+    // Get bandwidth mode from environment if not specified
+    const char* env_mode = getenv("WEBRTC_BANDWIDTH_MODE");
+    if (env_mode && bandwidth_mode == 0) {
+      bandwidth_mode = atoi(env_mode);
+    }
+
+    switch (stream_type) {
+      case VISION_STREAM_ROAD:
+        // Primary driving view - always prioritized
+        if (bandwidth_mode == 2) {  // Premium
+          return EncoderSettings{.encode_type = cereal::EncodeIndex::Type::QCAMERA_H264,
+                                .bitrate = 2'500'000, .gop_size = 15,
+                                .target_width = 1920, .target_height = 1080, .fps = 30};
+        } else if (bandwidth_mode == 1) {  // Aggressive
+          return EncoderSettings{.encode_type = cereal::EncodeIndex::Type::QCAMERA_H264,
+                                .bitrate = 1'000'000, .gop_size = 15,
+                                .target_width = 960, .target_height = 600, .fps = 30};
+        } else {  // Conservative (default)
+          return EncoderSettings{.encode_type = cereal::EncodeIndex::Type::QCAMERA_H264,
+                                .bitrate = 1'500'000, .gop_size = 15,
+                                .target_width = 1280, .target_height = 720, .fps = 30};
+        }
+
+      case VISION_STREAM_WIDE_ROAD:
+        // Wide view for parking/low-speed
+        if (bandwidth_mode == 2) {  // Premium
+          return EncoderSettings{.encode_type = cereal::EncodeIndex::Type::QCAMERA_H264,
+                                .bitrate = 1'500'000, .gop_size = 15,
+                                .target_width = 1280, .target_height = 720, .fps = 30};
+        } else if (bandwidth_mode == 1) {  // Aggressive
+          return EncoderSettings{.encode_type = cereal::EncodeIndex::Type::QCAMERA_H264,
+                                .bitrate = 500'000, .gop_size = 15,
+                                .target_width = 640, .target_height = 480, .fps = 20};
+        } else {  // Conservative
+          return EncoderSettings{.encode_type = cereal::EncodeIndex::Type::QCAMERA_H264,
+                                .bitrate = 800'000, .gop_size = 15,
+                                .target_width = 960, .target_height = 600, .fps = 30};
+        }
+
+      case VISION_STREAM_STEREO_LEFT:
+      case VISION_STREAM_STEREO_RIGHT:
+        // Stereo cameras: Premium mode only, otherwise telemetry only
+        if (bandwidth_mode == 2) {  // Premium - stream at half resolution
+          return EncoderSettings{.encode_type = cereal::EncodeIndex::Type::QCAMERA_H264,
+                                .bitrate = 1'000'000, .gop_size = 15,
+                                .target_width = 960, .target_height = 540, .fps = 30};
+        } else {  // Disabled for conservative/aggressive modes
+          return EncoderSettings{.encode_type = cereal::EncodeIndex::Type::QCAMERA_H264,
+                                .bitrate = 0, .gop_size = 15,
+                                .target_width = 0, .target_height = 0, .fps = 0};
+        }
+
+      case VISION_STREAM_LEFT:
+      case VISION_STREAM_RIGHT:
+        // Surround cameras
+        if (bandwidth_mode == 2) {  // Premium
+          return EncoderSettings{.encode_type = cereal::EncodeIndex::Type::QCAMERA_H264,
+                                .bitrate = 800'000, .gop_size = 15,
+                                .target_width = 720, .target_height = 480, .fps = 30};
+        } else if (bandwidth_mode == 1) {  // Aggressive - disabled
+          return EncoderSettings{.encode_type = cereal::EncodeIndex::Type::QCAMERA_H264,
+                                .bitrate = 0, .gop_size = 15,
+                                .target_width = 0, .target_height = 0, .fps = 0};
+        } else {  // Conservative - reduced resolution
+          return EncoderSettings{.encode_type = cereal::EncodeIndex::Type::QCAMERA_H264,
+                                .bitrate = 400'000, .gop_size = 15,
+                                .target_width = 640, .target_height = 360, .fps = 20};
+        }
+
+      default:
+        // Fallback for other streams
+        return EncoderSettings{.encode_type = cereal::EncodeIndex::Type::QCAMERA_H264,
+                              .bitrate = 1'000'000, .gop_size = 15};
+    }
   }
 };
 
@@ -94,42 +174,42 @@ const EncoderInfo stream_road_encoder_info = {
   .publish_name = "livestreamRoadEncodeData",
   //.thumbnail_name = "thumbnail",
   .record = false,
-  .get_settings = [](int){return EncoderSettings::StreamEncoderSettings();},
+  .get_settings = [](int){return EncoderSettings::StreamEncoderSettings(VISION_STREAM_ROAD);},
   INIT_ENCODE_FUNCTIONS(LivestreamRoadEncode),
 };
 
 const EncoderInfo stream_wide_road_encoder_info = {
   .publish_name = "livestreamWideRoadEncodeData",
   .record = false,
-  .get_settings = [](int){return EncoderSettings::StreamEncoderSettings();},
+  .get_settings = [](int){return EncoderSettings::StreamEncoderSettings(VISION_STREAM_WIDE_ROAD);},
   INIT_ENCODE_FUNCTIONS(LivestreamWideRoadEncode),
 };
 
 const EncoderInfo stream_stereo_left_encoder_info = {
   .publish_name = "livestreamStereoLeftEncodeData",
   .record = false,
-  .get_settings = [](int){return EncoderSettings::StreamEncoderSettings();},
+  .get_settings = [](int){return EncoderSettings::StreamEncoderSettings(VISION_STREAM_STEREO_LEFT);},
   INIT_ENCODE_FUNCTIONS(LivestreamStereoLeftEncode),
 };
 
 const EncoderInfo stream_stereo_right_encoder_info = {
   .publish_name = "livestreamStereoRightEncodeData",
   .record = false,
-  .get_settings = [](int){return EncoderSettings::StreamEncoderSettings();},
+  .get_settings = [](int){return EncoderSettings::StreamEncoderSettings(VISION_STREAM_STEREO_RIGHT);},
   INIT_ENCODE_FUNCTIONS(LivestreamStereoRightEncode),
 };
 
 const EncoderInfo stream_left_encoder_info = {
   .publish_name = "livestreamLeftEncodeData",
   .record = false,
-  .get_settings = [](int){return EncoderSettings::StreamEncoderSettings();},
+  .get_settings = [](int){return EncoderSettings::StreamEncoderSettings(VISION_STREAM_LEFT);},
   INIT_ENCODE_FUNCTIONS(LivestreamLeftEncode),
 };
 
 const EncoderInfo stream_right_encoder_info = {
   .publish_name = "livestreamRightEncodeData",
   .record = false,
-  .get_settings = [](int){return EncoderSettings::StreamEncoderSettings();},
+  .get_settings = [](int){return EncoderSettings::StreamEncoderSettings(VISION_STREAM_RIGHT);},
   INIT_ENCODE_FUNCTIONS(LivestreamRightEncode),
 };
 
