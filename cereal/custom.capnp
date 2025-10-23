@@ -19,6 +19,12 @@ struct ModelExt @0xaedffd8f31e7b55d {
   rightEdgeDetected @1 :Bool;
 }
 
+struct CustomReserved0 @0x9c581cbff2507c04 {
+}
+
+struct CustomReserved1 @0xd702022b8da4f450 {
+}
+
 struct CustomReserved2 @0xf35cc4560bbf6ec2 {
 }
 
