@@ -10,6 +10,15 @@ common_libs = [
 
 _common = env.Library('common', common_libs, LIBS="json11")
 
+# RGA hardware acceleration library for RK3588 (self-contained)
+if arch == "aarch64":
+  rga_env = env.Clone()
+  rga_env.Append(CPPPATH=['#third_party/rga/include'])
+  rga_env.Append(LIBPATH=['#third_party/rga/lib'])
+  rga_env.Append(LIBS=['rga', 'drm'])
+  _rga_pool = rga_env.SharedLibrary('rga_pool', ['rga_pool.cc'])
+  Export('_rga_pool')
+
 files = [
   'clutil.cc',
 ]
