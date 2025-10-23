@@ -1,17 +1,30 @@
 #!/usr/bin/env python3
-"""Right blind-spot camera daemon for RK3588."""
+"""Right blind-spot camera daemon for RK3588.
+
+Processes the USB-converted side camera, broadcasts the frame via VisionIPC,
+and publishes `rightRearCameraObjects` using YOLO detections fused with
+DepthAnything monocular range estimates.
+"""
 
 from __future__ import annotations
 
+import json
+import math
 import os
 import time
+from pathlib import Path
+from typing import Dict, List, Tuple
 
 import cv2
+import numpy as np
 import cereal.messaging as messaging
+from cereal import log
 from msgq.visionipc import VisionIpcServer, VisionStreamType
+from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
-from selfdrive.camerad.camera import RK3588Camera
 from selfdrive.camerad.rga_resize import RGAResize
+from selfdrive.vision.yolo_rknn import YoloRKNNDetector, Detection
+from selfdrive.vision.depth_anything_rknn import DepthAnythingRKNN
 
 RIGHT_CAMERA_PATH = os.getenv("REAR_RIGHT_CAMERA", "/dev/video3")
 RIGHT_CAMERA_WIDTH = int(os.getenv("REAR_RIGHT_CAMERA_WIDTH", "1280"))
@@ -43,12 +56,80 @@ class RightD:
     self.frame_id = 0
     self.period = 1.0 / self.fps
     self.rga = RGAResize()
+    self.detector: YoloRKNNDetector | None = None
+    self.depth_model: DepthAnythingRKNN | None = None
+
+    yolo_model = os.getenv("RIGHT_YOLO_MODEL") or os.getenv("SIDE_YOLO_MODEL")
+    if yolo_model:
+      try:
+        input_shape = os.getenv("RIGHT_YOLO_INPUT", os.getenv("SIDE_YOLO_INPUT", "640x640")).lower().replace(" ", "")
+        width_str, height_str = input_shape.split("x")
+        self.detector = YoloRKNNDetector(
+          yolo_model,
+          model_format=os.getenv("RIGHT_YOLO_FORMAT", os.getenv("SIDE_YOLO_FORMAT", "yolov5")),
+          input_size=(int(width_str), int(height_str)),
+          obj_threshold=float(os.getenv("RIGHT_YOLO_CONF", os.getenv("SIDE_YOLO_CONF", "0.25"))),
+          nms_threshold=float(os.getenv("RIGHT_YOLO_NMS", os.getenv("SIDE_YOLO_NMS", "0.45"))),
+        )
+      except Exception as e:
+        print(f"⚠️ Right YOLO detector unavailable: {e}")
+        self.detector = None
+
+    depth_model_path = os.getenv("RIGHT_DEPTH_MODEL") or os.getenv("SIDE_DEPTH_MODEL")
+    if depth_model_path:
+      try:
+        depth_input = os.getenv("RIGHT_DEPTH_INPUT", os.getenv("SIDE_DEPTH_INPUT", "512x288")).lower().replace(" ", "")
+        dw, dh = depth_input.split("x")
+        scale_factor = float(os.getenv("RIGHT_DEPTH_SCALE", os.getenv("SIDE_DEPTH_SCALE", "1.0")))
+        self.depth_model = DepthAnythingRKNN(
+          depth_model_path,
+          input_size=(int(dw), int(dh)),
+          scale_factor=scale_factor,
+          min_depth_m=float(os.getenv("RIGHT_DEPTH_MIN", os.getenv("SIDE_DEPTH_MIN", "0.5"))),
+          max_depth_m=float(os.getenv("RIGHT_DEPTH_MAX", os.getenv("SIDE_DEPTH_MAX", "80.0"))),
+        )
+      except Exception as e:
+        print(f"⚠️ Right depth model unavailable: {e}")
+        self.depth_model = None
+    self.depth_interval = max(1, int(os.getenv("RIGHT_DEPTH_INTERVAL", os.getenv("SIDE_DEPTH_INTERVAL", "1"))))
+    self._depth_frame_count = 0
+    self._last_depth_map: np.ndarray | None = None
+
+    self.K, self.dist, self.R_cam_to_road, self.t_cam_to_road = self._load_calibration(self.width, self.height)
+    self.undistort_map1 = None
+    self.undistort_map2 = None
+    if np.any(np.abs(self.dist) > 1e-6):
+      self.undistort_map1, self.undistort_map2 = cv2.initUndistortRectifyMap(
+        self.K, self.dist, None, self.K, (self.width, self.height), cv2.CV_32FC1)
+
+    self.prev_tracks: Dict[Tuple[int, int], Tuple[float, float]] = {}
 
   def _publish_frame(self, frame) -> None:
-    if self.rga.available:
-      nv12 = self.rga.resize_bgr_to_nv12(frame, self.width, self.height)
-    else:
-      nv12 = RK3588Camera._bgr_to_nv12(frame)
+    frame_proc = frame
+    if self.undistort_map1 is not None:
+      frame_proc = cv2.remap(frame, self.undistort_map1, self.undistort_map2, cv2.INTER_LINEAR)
+
+    detections: List[Detection] = []
+    if self.detector is not None:
+      try:
+        detections = self.detector.infer(frame_proc)
+      except Exception as e:
+        print(f"⚠️ Right YOLO inference failed: {e}")
+
+    depth_map: np.ndarray | None = None
+    if self.depth_model is not None:
+      try:
+        if self._depth_frame_count % self.depth_interval == 0:
+          depth_map = self.depth_model.infer(frame_proc)
+          self._last_depth_map = depth_map
+        else:
+          depth_map = self._last_depth_map
+      except Exception as e:
+        print(f"⚠️ Right depth inference failed: {e}")
+        depth_map = self._last_depth_map
+    self._depth_frame_count += 1
+
+    nv12 = self.rga.resize_bgr_to_nv12(frame_proc, self.width, self.height)
     ts = int(time.time() * 1e9)
 
     self.vipc.send(VisionStreamType.VISION_STREAM_REAR_RIGHT, nv12, self.frame_id, ts, ts)
@@ -61,8 +142,9 @@ class RightD:
     dat.transform = [1., 0., 0., 0., 1., 0., 0., 0., 1.]
     self.pm.send('rearRightCameraState', state_msg)
 
+    camera_objects = self._detections_to_objects(detections, depth_map, time.monotonic()) if depth_map is not None else []
     objects_msg = messaging.new_message('rightRearCameraObjects')
-    objects_msg.rightRearCameraObjects.objects = []
+    objects_msg.rightRearCameraObjects.objects = camera_objects
     self.pm.send('rightRearCameraObjects', objects_msg)
 
     self.frame_id += 1
@@ -79,6 +161,149 @@ class RightD:
         rk.keep_time()
     finally:
       self.cap.release()
+
+  def _load_calibration(self, width: int, height: int) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    params = Params()
+    calib_bytes = params.get("RightCameraCalibrationParams", block=False)
+    if calib_bytes:
+      try:
+        data = json.loads(calib_bytes.decode('utf-8'))
+        K = np.array(data["K"], dtype=np.float32)
+        R = np.array(data.get("R_cam_to_road", np.eye(3)), dtype=np.float32)
+        t = np.array(data.get("t_cam_to_road", [0.0, 0.0, 0.0]), dtype=np.float32).reshape(3, 1)
+        dist = np.array(data.get("dist", [0, 0, 0, 0, 0]), dtype=np.float32).reshape(-1)
+        return K, dist, R, t
+      except Exception as e:
+        print(f"⚠️ Failed to parse RightCameraCalibrationParams: {e}")
+
+    calib_path = os.getenv("RIGHT_CALIB_JSON")
+    if calib_path and Path(calib_path).exists():
+      try:
+        with open(calib_path, "r", encoding="utf-8") as f:
+          data = json.load(f)
+        K = np.array(data["K"], dtype=np.float32)
+        R = np.array(data.get("R_cam_to_road", np.eye(3)), dtype=np.float32)
+        t = np.array(data.get("t_cam_to_road", [0.0, 0.0, 0.0]), dtype=np.float32).reshape(3, 1)
+        dist = np.array(data.get("dist", [0, 0, 0, 0, 0]), dtype=np.float32).reshape(-1)
+        return K, dist, R, t
+      except Exception as e:
+        print(f"⚠️ Failed to load right camera calibration ({calib_path}): {e}")
+
+    fx = float(os.getenv("RIGHT_FOCAL_PX", str(0.75 * width)))
+    fy = float(os.getenv("RIGHT_FOCAL_PY", str(fx)))
+    cx = float(os.getenv("RIGHT_CX", str(width / 2)))
+    cy = float(os.getenv("RIGHT_CY", str(height / 2)))
+    K = np.array([[fx, 0.0, cx],
+                  [0.0, fy, cy],
+                  [0.0, 0.0, 1.0]], dtype=np.float32)
+    dist = np.zeros((5,), dtype=np.float32)
+
+    yaw_deg = float(os.getenv("RIGHT_YAW_DEG", "90.0"))
+    pitch_deg = float(os.getenv("RIGHT_PITCH_DEG", "0.0"))
+    roll_deg = float(os.getenv("RIGHT_ROLL_DEG", "0.0"))
+
+    def rot_x(theta: float) -> np.ndarray:
+      c, s = math.cos(theta), math.sin(theta)
+      return np.array([[1, 0, 0],
+                       [0, c, -s],
+                       [0, s, c]], dtype=np.float32)
+
+    def rot_y(theta: float) -> np.ndarray:
+      c, s = math.cos(theta), math.sin(theta)
+      return np.array([[c, 0, s],
+                       [0, 1, 0],
+                       [-s, 0, c]], dtype=np.float32)
+
+    def rot_z(theta: float) -> np.ndarray:
+      c, s = math.cos(theta), math.sin(theta)
+      return np.array([[c, -s, 0],
+                       [s, c, 0],
+                       [0, 0, 1]], dtype=np.float32)
+
+    yaw = math.radians(yaw_deg)
+    pitch = math.radians(pitch_deg)
+    roll = math.radians(roll_deg)
+    R = rot_z(roll) @ rot_y(pitch) @ rot_x(yaw)
+    t = np.array([
+      float(os.getenv("RIGHT_TX", "0.0")),
+      float(os.getenv("RIGHT_TY", "0.0")),
+      float(os.getenv("RIGHT_TZ", "0.0")),
+    ], dtype=np.float32).reshape(3, 1)
+    return K, dist, R.astype(np.float32), t
+
+  def _detections_to_objects(self, detections: List[Detection], depth_map: np.ndarray, timestamp: float) -> List[log.CameraObject]:
+    fx = self.K[0, 0]
+    fy = self.K[1, 1]
+    cx = self.K[0, 2]
+    cy = self.K[1, 2]
+
+    objects: List[log.CameraObject] = []
+    for det in detections:
+      x1, y1, x2, y2 = det.bbox
+      x1_i, y1_i = int(max(0, min(self.width - 1, math.floor(x1)))), int(max(0, min(self.height - 1, math.floor(y1))))
+      x2_i, y2_i = int(max(0, min(self.width - 1, math.ceil(x2)))), int(max(0, min(self.height - 1, math.ceil(y2))))
+      if x2_i <= x1_i or y2_i <= y1_i:
+        continue
+
+      depth_roi = depth_map[y1_i:y2_i, x1_i:x2_i].astype(np.float32)
+      valid_mask = np.isfinite(depth_roi) & (depth_roi > 0.1)
+      if not np.any(valid_mask):
+        continue
+
+      h_roi, w_roi = depth_roi.shape
+      yy, xx = np.meshgrid(np.linspace(0, 1, h_roi), np.linspace(0, 1, w_roi), indexing='ij')
+      cx_norm = 0.5
+      cy_norm = 0.5
+      sigma = 0.25
+      weights = np.exp(-(((xx - cx_norm) ** 2 + (yy - cy_norm) ** 2) / (2 * sigma ** 2)))
+      weights[~valid_mask] = 0.0
+      weight_sum = float(np.sum(weights))
+      if weight_sum < 1e-3:
+        continue
+
+      depth = float(np.sum(weights * depth_roi) / weight_sum)
+      if depth <= 0.1 or not np.isfinite(depth):
+        continue
+
+      u_pixels = np.linspace(x1_i, x2_i - 1, w_roi)
+      v_pixels = np.linspace(y1_i, y2_i - 1, h_roi)
+      uu, vv = np.meshgrid(u_pixels, v_pixels, indexing='xy')
+
+      u_weighted = float(np.sum(weights * uu) / weight_sum)
+      v_weighted = float(np.sum(weights * vv) / weight_sum)
+
+      x_cam = (u_weighted - cx) * depth / fx
+      y_cam = (v_weighted - cy) * depth / fy
+      cam_point = np.array([x_cam, y_cam, depth], dtype=np.float32).reshape(3, 1)
+      road_point = self.R_cam_to_road @ cam_point + self.t_cam_to_road
+
+      centroid_u = 0.5 * (x1 + x2)
+      centroid_v = 0.5 * (y1 + y2)
+      key = (int(det.cls_id), int(centroid_u // 20))
+      prev = self.prev_tracks.get(key)
+      v_rel = 0.0
+      if prev is not None:
+        prev_time, prev_depth = prev
+        dt = timestamp - prev_time
+        if dt > 1e-3:
+          v_rel = (depth - prev_depth) / dt
+      self.prev_tracks[key] = (timestamp, depth)
+
+      obj = log.CameraObject.new_message()
+      obj.trackId = -1
+      obj.dRel = float(road_point[0, 0])
+      obj.yRel = float(road_point[1, 0])
+      obj.vRel = float(v_rel)
+      obj.prob = det.score
+      obj.x = [float(x1), float(x2)]
+      obj.y = [float(y1), float(y2)]
+      obj.v = []
+      obj.xStd = float(np.sqrt(np.sum(weights * (depth_roi - depth) ** 2) / weight_sum)) if weight_sum > 0 else 0.5
+      obj.yStd = 0.5
+      obj.vStd = 1.0
+      objects.append(obj)
+
+    return objects
 
 
 def main() -> None:

@@ -68,7 +68,7 @@ PATH_WIDTH = 1.8  # meters (standard lane width, approximate)
 MIN_TTC_THRESHOLD = 0.5  # seconds (minimum time-to-collision before emergency braking)
 SAFE_TTC_THRESHOLD = 3.0  # seconds (comfortable time-to-collision)
 
-def compute_speed_reduction(tracked_objects, model_v2, ego_velocity):
+def compute_speed_reduction(tracked_objects, predicted_objects, model_v2, ego_velocity):
   """
   Trajectory-based collision prediction for messy city driving.
 
@@ -141,6 +141,8 @@ def compute_speed_reduction(tracked_objects, model_v2, ego_velocity):
         return True
     return False
 
+  predictions_by_id = {obj.trackId: obj for obj in predicted_objects} if predicted_objects else {}
+
   # Find all NEW objects in predicted path (not just closest)
   threats = []
 
@@ -163,11 +165,16 @@ def compute_speed_reduction(tracked_objects, model_v2, ego_velocity):
     # FIX Gap #4: Path prediction - check current position AND future position
     current_lateral = obj.yRel
 
-    # Predict lateral position 2 seconds ahead (if object has trajectory)
+    pred_obj = predictions_by_id.get(obj.trackId)
+
+    # Predict lateral position 2 seconds ahead using predicted trajectory if available
     future_lateral = current_lateral
-    if hasattr(obj, 'y') and len(obj.y) > 4:
-      # Use trajectory prediction (index 4 ≈ 2s ahead at 20Hz)
-      future_lateral = obj.y[4] if math.isfinite(obj.y[4]) else current_lateral
+    if pred_obj and getattr(pred_obj, 'y', None):
+      future_lateral = current_lateral
+      for t_val, y_val in zip(pred_obj.t, pred_obj.y):
+        if t_val >= 0.0 and t_val <= SAFE_TTC_THRESHOLD and math.isfinite(y_val):
+          future_lateral = y_val
+          break
 
     # Object threatens us if either current OR future position is in our path
     in_path_now = abs(current_lateral) <= PATH_WIDTH
@@ -204,21 +211,39 @@ def compute_speed_reduction(tracked_objects, model_v2, ego_velocity):
       continue  # Not in our path
 
     # FIX Gap #6: Compute closing speed correctly (handle stationary objects)
-    # vRel is relative velocity: negative = closing, positive = separating
-    # For stationary object: vRel ≈ -ego_velocity
-    closing_speed = -obj.vRel  # Positive = closing
+    closing_speed = -obj.vRel  # Positive = closing by default
+    if pred_obj and getattr(pred_obj, 'v', None):
+      closing_speed = 0.0
+      for t_val, v_val in zip(pred_obj.t, pred_obj.v):
+        if t_val >= 0.0:
+          closing_speed = max(closing_speed, -v_val)
+          break
+      if closing_speed <= 0.0:
+        closing_speed = -obj.vRel
 
     # Only brake if we're closing on object (not if it's moving away faster)
     if closing_speed < 0.5:  # Less than 0.5 m/s closing
       continue
 
     # FIX Gap #2: Track ALL threats, not just closest
+    predicted_ttc = None
+    if pred_obj and getattr(pred_obj, 'x', None):
+      for t_val, x_val in zip(pred_obj.t, pred_obj.x):
+        if not math.isfinite(t_val) or not math.isfinite(x_val):
+          continue
+        if t_val < 0.0:
+          continue
+        if x_val <= COLLISION_BUFFER:
+          predicted_ttc = t_val
+          break
+
     threats.append({
       'distance': obj.dRel,
       'closing_speed': closing_speed,
       'lateral': current_lateral,
       'future_lateral': future_lateral,
-      'prob': obj.prob
+      'prob': obj.prob,
+      'predicted_ttc': predicted_ttc
     })
 
   # No new threats - return inf to signal "no braking needed"
@@ -232,7 +257,9 @@ def compute_speed_reduction(tracked_objects, model_v2, ego_velocity):
   min_ttc = float('inf')
 
   for threat in threats:
-    ttc = threat['distance'] / max(threat['closing_speed'], 0.1)  # Avoid div/0
+    ttc = threat['distance'] / max(threat['closing_speed'], 0.1)
+    if threat['predicted_ttc'] is not None:
+      ttc = min(ttc, threat['predicted_ttc'])
     if ttc < min_ttc:
       min_ttc = ttc
       most_critical = threat
@@ -287,7 +314,7 @@ def compute_speed_reduction(tracked_objects, model_v2, ego_velocity):
 
   return speed_reduction
 
-def compute_smart_offset(tracked_objects, soc_controller, ego_velocity, ego_acceleration, model_v2):
+def compute_smart_offset(tracked_objects, predicted_objects, soc_controller, ego_velocity, ego_acceleration, model_v2):
   """
   Smart offsetting (SOC): smooth lateral offset from large vehicles AND road edges.
 
@@ -311,6 +338,8 @@ def compute_smart_offset(tracked_objects, soc_controller, ego_velocity, ego_acce
   """
   # Convert trackedObjects to SOC detection format
   # Prefer side cameras for lateral tracking (better coverage)
+  predictions_by_id = {obj.trackId: obj for obj in predicted_objects} if predicted_objects else {}
+
   soc_detections = []
 
   for tracked_obj in tracked_objects:
@@ -324,9 +353,18 @@ def compute_smart_offset(tracked_objects, soc_controller, ego_velocity, ego_acce
       side_cameras = ['leftFront', 'leftRear', 'rightFront', 'rightRear']
       has_side_camera = any(cam in tracked_obj.cameraSources for cam in side_cameras)
 
-    # For lateral offset, we want objects in adjacent lanes (not directly ahead)
-    # Typical adjacent lane offset: 2.5-4m lateral
-    in_adjacent_lane = 2.0 < abs(tracked_obj.yRel) < 4.5
+    future_lateral = tracked_obj.yRel
+    pred_obj = predictions_by_id.get(tracked_obj.trackId)
+    if pred_obj and getattr(pred_obj, 'y', None):
+      for t_val, y_val in zip(pred_obj.t, pred_obj.y):
+        if not math.isfinite(y_val):
+          continue
+        if t_val > 2.0:
+          break
+        future_lateral = y_val
+        break
+
+    in_adjacent_lane = (2.0 < abs(tracked_obj.yRel) < 4.5) or (2.0 < abs(future_lateral) < 4.5)
 
     # Only use for smart offset if:
     # 1. In adjacent lane (not our path) AND
@@ -348,9 +386,10 @@ def compute_smart_offset(tracked_objects, soc_controller, ego_velocity, ego_acce
       'confidence': tracked_obj.prob,
       'position3D': {
         'x': tracked_obj.dRel,     # Distance ahead
-        'y': tracked_obj.yRel,     # Lateral position
+        'y': tracked_obj.yRel,     # Current lateral position
         'z': 0.0                   # Height (not used)
-      }
+      },
+      'futureLateral': future_lateral
     }
     soc_detections.append(soc_detection)
 
@@ -456,7 +495,7 @@ def compute_smart_offset(tracked_objects, soc_controller, ego_velocity, ego_acce
 
   return smart_offset
 
-def check_lane_change_safety(tracked_objects, direction, ego_velocity):
+def check_lane_change_safety(tracked_objects, predicted_objects, direction, ego_velocity):
   """
   Check if lane change is safe based on side camera detections.
 
@@ -485,6 +524,8 @@ def check_lane_change_safety(tracked_objects, direction, ego_velocity):
   min_gap = float('inf')
   objects_in_target_lane = []
 
+  predictions_by_id = {obj.trackId: obj for obj in predicted_objects} if predicted_objects else {}
+
   for obj in tracked_objects:
     if obj.prob < 0.5:
       continue
@@ -498,8 +539,21 @@ def check_lane_change_safety(tracked_objects, direction, ego_velocity):
       if not any(cam in obj.cameraSources for cam in side_cameras):
         continue  # Not from target side cameras
 
-    # Check if object is in target lane
-    if not (target_lateral_min <= obj.yRel <= target_lateral_max):
+    in_lane_now = target_lateral_min <= obj.yRel <= target_lateral_max
+
+    pred_obj = predictions_by_id.get(obj.trackId)
+    in_lane_future = False
+    if pred_obj and getattr(pred_obj, 'y', None):
+      for t_val, y_val in zip(pred_obj.t, pred_obj.y):
+        if not math.isfinite(y_val):
+          continue
+        if t_val > 3.0:
+          break
+        if target_lateral_min <= y_val <= target_lateral_max:
+          in_lane_future = True
+          break
+
+    if not (in_lane_now or in_lane_future):
       continue
 
     # Object in target lane - check safety distance
@@ -522,7 +576,7 @@ def check_lane_change_safety(tracked_objects, direction, ego_velocity):
   # No objects in target lane, or all objects at safe distance
   return (True, min_gap if min_gap != float('inf') else 100.0)
 
-def compute_speed_reduction_with_nav(tracked_objects, model_v2, ego_velocity, nav_data):
+def compute_speed_reduction_with_nav(tracked_objects, predicted_objects, model_v2, ego_velocity, nav_data):
   """
   Enhanced collision detection with navigation context.
 
@@ -539,7 +593,7 @@ def compute_speed_reduction_with_nav(tracked_objects, model_v2, ego_velocity, na
   Returns: speed_reduction (m/s, negative = brake)
   """
   # Base collision detection (always runs)
-  base_reduction = compute_speed_reduction(tracked_objects, model_v2, ego_velocity)
+  base_reduction = compute_speed_reduction(tracked_objects, predicted_objects, model_v2, ego_velocity)
 
   # If no navigation data, return base reduction (standalone mode)
   if nav_data is None:
@@ -561,6 +615,7 @@ class StarD:
     # If navInstruction/navigationData not available, system works standalone
     self.sm = messaging.SubMaster([
       'trackedObjects',
+      'predictedObjects',
       'modelV2',
       'carState',
       'navInstruction',    # Optional: SunnyPilot UI navigation
@@ -602,6 +657,7 @@ class StarD:
       model_v2 = None
 
     tracked_objects = self.sm['trackedObjects'].objects if self.sm.updated['trackedObjects'] else []
+    predicted_objects = self.sm['predictedObjects'].objects if self.sm.updated.get('predictedObjects', False) else []
 
     # Get ego vehicle state
     car_state = self.sm['carState']
@@ -637,6 +693,7 @@ class StarD:
       if self.lane_change_direction:
         safe, min_gap = check_lane_change_safety(
           tracked_objects,
+          predicted_objects,
           self.lane_change_direction,
           ego_velocity
         )
@@ -656,7 +713,7 @@ class StarD:
 
     # 1. Compute smart lateral offset (SOC)
     # FIXES Issue #6: Always call SOC to keep state updated
-    smart_offset = compute_smart_offset(tracked_objects, self.soc, ego_velocity, ego_acceleration, model_v2)
+    smart_offset = compute_smart_offset(tracked_objects, predicted_objects, self.soc, ego_velocity, ego_acceleration, model_v2)
     smart_offset = max(-MAX_SMART_OFFSET, min(MAX_SMART_OFFSET, smart_offset))
 
     # NaN safety after clamp (in case clamp inputs were NaN)
@@ -665,7 +722,7 @@ class StarD:
 
     # 2. Compute speed reduction for NEW objects in our path
     # MODULAR: Use navigation-aware version (falls back to standalone if nav_data is None)
-    speed_reduction_raw = compute_speed_reduction_with_nav(tracked_objects, model_v2, ego_velocity, nav_data)
+    speed_reduction_raw = compute_speed_reduction_with_nav(tracked_objects, predicted_objects, model_v2, ego_velocity, nav_data)
 
     # FIX Gap #7: Apply low-pass filter for smooth transitions
     # Handle inf case (no braking) - don't filter inf values

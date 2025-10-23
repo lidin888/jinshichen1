@@ -1,217 +1,313 @@
 #!/usr/bin/env python3
-"""
-Trajectory prediction with road geometry awareness.
-Uses modelV2 trajectory curvature to compensate for curves.
+"""Multi-camera object tracking and fusion.
 
-CRITICAL FIXES:
-- Issue #3: Proper time interpolation (not index-based)
-- Issue #5: modelV2 timeout/staleness check
-- NaN safety checks in trajectory calculations
+Consumes calibrated camera detections and publishes unified `trackedObjects`
+with stable IDs, bias compensation, and occlusion handling. This replaces the
+previous fused.py + trackd.py combo with a single daemon responsible for
+association and state maintenance.
 """
-import time
+
+from __future__ import annotations
+
+import json
 import math
+import os
+import time
+from collections import defaultdict, deque
+from typing import Dict, List, Tuple
+
 import cereal.messaging as messaging
 from cereal import log
+from openpilot.common.params import Params
+from openpilot.common.realtime import DT_MDL
+from openpilot.selfdrive.controls.radard import Track, KalmanParams, laplacian_pdf
 
-T = [0.0, 0.5, 1.0, 2.0, 3.0, 4.0, 5.0]  # Prediction times
+# Association / tracking parameters
+ASSOCIATION_THRESHOLD = 0.01
+TRACK_TIMEOUT = 0.5  # seconds
 
-def interpolate_at_time(times, values, target_t):
-  """
-  Linear interpolation at target time.
+def _env_float(name: str, default: float) -> float:
+  try:
+    return float(os.getenv(name, str(default)))
+  except (TypeError, ValueError):
+    return default
 
-  FIXES Issue #3: Correctly interpolates to exact time points instead of
-  assuming modelV2 has same sampling as T.
+# Per-camera blending/bias parameters (fallback to defaults if not provided)
+DEPTH_BLEND = {
+  'leftRear': _env_float("LEFT_DEPTH_BLEND", 0.3),
+  'rightRear': _env_float("RIGHT_DEPTH_BLEND", 0.3),
+}
 
-  NaN safety: Returns 0.0 for any invalid inputs.
-  """
-  if not times or not values or len(times) != len(values):
-    return 0.0
+LATERAL_BLEND = {
+  'leftRear': _env_float("LEFT_LATERAL_BLEND", 0.5),
+  'rightRear': _env_float("RIGHT_LATERAL_BLEND", 0.5),
+}
 
-  # NaN safety checks
-  if not math.isfinite(target_t):
-    return 0.0
+BIAS_ALPHA = {
+  'leftRear': _env_float("LEFT_BIAS_ALPHA", 0.05),
+  'rightRear': _env_float("RIGHT_BIAS_ALPHA", 0.05),
+}
 
-  if target_t <= times[0]:
-    return values[0] if math.isfinite(values[0]) else 0.0
-  if target_t >= times[-1]:
-    return values[-1] if math.isfinite(values[-1]) else 0.0
+BIAS_SAVE_INTERVAL = _env_float("BIAS_SAVE_INTERVAL", 30.0)
 
-  # Find surrounding points
-  for i in range(len(times) - 1):
-    if times[i] <= target_t <= times[i+1]:
-      # NaN safety: check all values before interpolation
-      if not (math.isfinite(times[i]) and math.isfinite(times[i+1]) and
-              math.isfinite(values[i]) and math.isfinite(values[i+1])):
-        return 0.0
+BIAS_PARAM_KEYS = {
+  'leftRear': 'LeftCameraCalibrationBias',
+  'rightRear': 'RightCameraCalibrationBias',
+}
 
-      # Linear interpolation
-      dt = times[i+1] - times[i]
-      if abs(dt) < 1e-6:  # Avoid division by zero
-        return values[i]
-
-      alpha = (target_t - times[i]) / dt
-      result = values[i] + alpha * (values[i+1] - values[i])
-
-      # NaN safety: check result
-      return result if math.isfinite(result) else 0.0
-
-  return values[-1] if math.isfinite(values[-1]) else 0.0
-
-def extract_road_curvature(model_v2):
-  """
-  Extract road curvature with CORRECT time interpolation.
-
-  CRITICAL FIX (Issue #3): Interpolates to exact T = [0, 0.5, 1, 2, 3, 4, 5]
-  instead of assuming modelV2 uses same time points.
-  """
-  if not model_v2 or not hasattr(model_v2, 'position'):
-    return [0.0] * 7
-
-  if not model_v2.position.y or len(model_v2.position.y) == 0:
-    return [0.0] * 7
-
-  # Get time and lateral arrays
-  ego_t = list(model_v2.position.t) if model_v2.position.t else []
-  ego_y = list(model_v2.position.y)
-
-  if not ego_t or len(ego_t) != len(ego_y):
-    # No time data - fallback to straight line
-    return [0.0] * 7
-
-  # Current lateral position
-  y_current = ego_y[0]
-
-  # Interpolate to EXACT time points
-  curvature_offsets = []
-  for target_time in T:
-    y_at_time = interpolate_at_time(ego_t, ego_y, target_time)
-    curvature_offsets.append(y_at_time - y_current)
-
-  return curvature_offsets
-
-def predict(obj, road_curvature):
-  """
-  Predict object trajectory with road curvature compensation.
-
-  Longitudinal: x(t) = x0 + v*t + 0.5*a*t² (constant velocity model)
-  Lateral: y(t) = y0 + road_curvature(t) (follows road geometry)
-
-  Args:
-    obj: FusedObject with dRel, yRel, vRel, aRel
-    road_curvature: List of 7 lateral offsets from road curvature
-
-  Returns:
-    t_list, x_list, y_list, v_list (trajectory arrays)
-
-  NaN safety: Replaces any NaN values with safe defaults.
-  """
-  # NaN safety: ensure inputs are finite
-  x0 = obj.dRel if math.isfinite(obj.dRel) else 0.0
-  y0 = obj.yRel if math.isfinite(obj.yRel) else 0.0
-  v0 = obj.vRel if math.isfinite(obj.vRel) else 0.0
-  a0 = obj.aRel if math.isfinite(obj.aRel) else 0.0
-
-  t_list, x_list, y_list, v_list = [], [], [], []
-
-  for i, t in enumerate(T):
-    # Longitudinal: constant velocity model (unchanged)
-    x = x0 + v0*t + 0.5*a0*t*t
-    v = v0 + a0*t
-
-    # Lateral: add road curvature compensation
-    # Assumes object follows road geometry (like ego does)
-    curve_offset = road_curvature[i] if math.isfinite(road_curvature[i]) else 0.0
-    y = y0 + curve_offset
-
-    # NaN safety: clamp to reasonable bounds to prevent propagation
-    x_safe = x if math.isfinite(x) else 0.0
-    y_safe = y if math.isfinite(y) else 0.0
-    v_safe = v if math.isfinite(v) else 0.0
-
-    x_list.append(x_safe)
-    y_list.append(y_safe)  # Now includes road curvature!
-    v_list.append(v_safe)
-    t_list.append(t)
-
-  return t_list, x_list, y_list, v_list
 
 class TrackD:
-  def __init__(self):
+  def __init__(self) -> None:
     self.pm = messaging.PubMaster(['trackedObjects'])
-    # Subscribe to both fusedObjects (tracking) and modelV2 (road geometry)
-    self.sm = messaging.SubMaster(['fusedObjects', 'modelV2'])
+    self.sm = messaging.SubMaster([
+      'carState',
+      'modelV2',
+      'stereoCameraObjects',
+      'leftRearCameraObjects',
+      'rightRearCameraObjects',
+    ])
 
-    # FIXES Issue #5: modelV2 timeout tracking
-    self.last_model_v2 = None
-    self.last_model_time = 0.0
-    self.MAX_MODEL_AGE = 0.5  # seconds - max staleness allowed
+    self.kp = KalmanParams(DT_MDL)
+    self.tracks: Dict[int, Track] = {}
+    self.track_sources: Dict[int, set[str]] = defaultdict(set)
+    self.track_active_sources: Dict[int, set[str]] = defaultdict(set)
+    self.track_last_updated: Dict[int, float] = {}
+    self.next_id = 0
 
-  def update(self):
-    self.sm.update(0)
-    if not self.sm.updated['fusedObjects']:
+    self.v_ego = 0.0
+    self.v_ego_hist = deque([0.0], maxlen=2)
+    self.last_v_ego_frame = -1
+    self.last_update_time = time.time()
+    self.last_matched_ids: set[int] = set()
+
+    self.params = Params()
+    self.camera_bias = {
+      'leftRear': {'d': 0.0, 'y': 0.0},
+      'rightRear': {'d': 0.0, 'y': 0.0},
+    }
+    self._load_camera_bias()
+    self.last_bias_save = time.time()
+
+  # ---------------------------------------------------------------------
+  # Bias management
+  # ---------------------------------------------------------------------
+  def _load_camera_bias(self) -> None:
+    for source, key in BIAS_PARAM_KEYS.items():
+      stored = self.params.get(key, block=False)
+      if not stored:
+        continue
+      try:
+        data = json.loads(stored.decode('utf-8'))
+        self.camera_bias[source]['d'] = float(data.get('d', 0.0))
+        self.camera_bias[source]['y'] = float(data.get('y', 0.0))
+      except Exception as e:
+        print(f"⚠️ Failed to parse {key}: {e}")
+
+  def _maybe_save_camera_bias(self) -> None:
+    now = time.time()
+    if now - self.last_bias_save < BIAS_SAVE_INTERVAL:
       return
+    for source, key in BIAS_PARAM_KEYS.items():
+      payload = json.dumps(self.camera_bias[source]).encode('utf-8')
+      self.params.put(key, payload)
+    self.last_bias_save = now
 
-    fused = self.sm['fusedObjects']
+  # ---------------------------------------------------------------------
+  # Data association
+  # ---------------------------------------------------------------------
+  def _collect_detections(self) -> List[Tuple[str, log.CameraObject]]:
+    detections: List[Tuple[str, log.CameraObject]] = []
 
-    # FIXES Issue #5: Use modelV2 with timeout check
-    if self.sm.updated['modelV2']:
-      self.last_model_v2 = self.sm['modelV2']
-      self.last_model_time = time.time()
+    for source in ['stereo', 'leftRear', 'rightRear']:
+      msg = self.sm.get(f'{source}CameraObjects')
+      if msg and hasattr(msg, 'objects') and msg.objects:
+        detections.extend((source, obj) for obj in msg.objects)
 
-    # Check if modelV2 is fresh enough
+    model_v2 = self.sm.get('modelV2')
+    if model_v2 and hasattr(model_v2, 'leadsV3'):
+      for lead in model_v2.leadsV3:
+        if lead.prob > 0.5:
+          vision_obj = log.CameraObject.new_message()
+          vision_obj.trackId = -1
+          vision_obj.dRel = lead.x[0] if len(lead.x) > 0 else 0.0
+          vision_obj.yRel = -lead.y[0] if len(lead.y) > 0 else 0.0
+          vision_obj.vRel = lead.v[0] if len(lead.v) > 0 else 0.0
+          vision_obj.prob = lead.prob
+          detections.append(('modelV2', vision_obj))
+
+    priority = {"stereo": 0, "leftRear": 1, "rightRear": 1, "modelV2": 2}
+    detections.sort(key=lambda c: priority.get(c[0], 3))
+    return detections
+
+  def _find_match(self, camera_obj: log.CameraObject) -> Tuple[Track | None, float]:
+    if not self.tracks:
+      return None, 0.0
+
+    def match_prob(track: Track) -> float:
+      prob_distance = laplacian_pdf(track.dRel, camera_obj.dRel, max(abs(camera_obj.dRel) * 0.1, 1.0))
+      prob_lateral = laplacian_pdf(track.yRel, camera_obj.yRel, 0.5)
+      prob_velocity = laplacian_pdf(track.vRel + self.v_ego, camera_obj.vRel + self.v_ego, 2.0)
+      return prob_distance * prob_lateral * prob_velocity
+
+    best_track = max(self.tracks.values(), key=match_prob)
+    probability = match_prob(best_track)
+    return (best_track, probability) if probability > ASSOCIATION_THRESHOLD else (None, 0.0)
+
+  def _update_tracks(self) -> None:
+    detections = self._collect_detections()
+    matched_ids = set()
+    stereo_updated = set()
+    measurement_log: Dict[int, Dict[str, Dict[str, float]]] = defaultdict(dict)
+
     current_time = time.time()
-    model_age = current_time - self.last_model_time
-    if model_age < self.MAX_MODEL_AGE and self.last_model_v2 is not None:
-      model_v2 = self.last_model_v2
-    else:
-      # Too stale or never received - fallback to straight line
-      model_v2 = None
+    for camera_source, camera_obj in detections:
+      matched_track, _ = self._find_match(camera_obj)
+      lead_velocity = camera_obj.vRel + self.v_ego_hist[0]
+      original_measurement = {'d': camera_obj.dRel, 'y': camera_obj.yRel}
 
-    # Extract road curvature from ego's planned trajectory
-    road_curvature = extract_road_curvature(model_v2)
+      if matched_track:
+        if camera_source in ('leftRear', 'rightRear') and matched_track.identifier in stereo_updated:
+          continue
+
+        meas_d = camera_obj.dRel
+        meas_y = camera_obj.yRel
+        meas_v = camera_obj.vRel
+
+        if camera_source in ('leftRear', 'rightRear'):
+          bias = self.camera_bias[camera_source]
+          meas_d -= bias['d']
+          meas_y -= bias['y']
+          blend_z = DEPTH_BLEND.get(camera_source, 0.3)
+          blend_y = LATERAL_BLEND.get(camera_source, 0.5)
+          meas_d = blend_z * meas_d + (1.0 - blend_z) * matched_track.dRel
+          meas_y = blend_y * meas_y + (1.0 - blend_y) * matched_track.yRel
+          meas_v = blend_z * meas_v + (1.0 - blend_z) * matched_track.vRel
+
+        matched_track.update(meas_d, meas_y, meas_v, lead_velocity, True)
+        track_id = matched_track.identifier
+        if track_id not in matched_ids:
+          self.track_active_sources[track_id] = set()
+        matched_ids.add(track_id)
+        self.track_sources[track_id].add(camera_source)
+        self.track_active_sources[track_id].add(camera_source)
+        measurement_log[track_id][camera_source] = original_measurement
+        self.track_last_updated[track_id] = current_time
+        if camera_source == 'stereo':
+          stereo_updated.add(track_id)
+        elif camera_source in ('leftRear', 'rightRear') and 'stereo' in measurement_log[track_id]:
+          stereo_meas = measurement_log[track_id]['stereo']
+          diff_d = original_measurement['d'] - stereo_meas['d']
+          diff_y = original_measurement['y'] - stereo_meas['y']
+          bias = self.camera_bias[camera_source]
+          alpha = BIAS_ALPHA.get(camera_source, 0.05)
+          bias['d'] = (1.0 - alpha) * bias['d'] + alpha * diff_d
+          bias['y'] = (1.0 - alpha) * bias['y'] + alpha * diff_y
+      else:
+        new_track = Track(self.next_id, lead_velocity, self.kp)
+        meas_d = camera_obj.dRel
+        meas_y = camera_obj.yRel
+        meas_v = camera_obj.vRel
+        if camera_source in ('leftRear', 'rightRear'):
+          bias = self.camera_bias[camera_source]
+          meas_d -= bias['d']
+          meas_y -= bias['y']
+        new_track.update(meas_d, meas_y, meas_v, lead_velocity, True)
+        self.tracks[self.next_id] = new_track
+        matched_ids.add(self.next_id)
+        self.track_sources[self.next_id].add(camera_source)
+        self.track_active_sources[self.next_id] = {camera_source}
+        measurement_log[self.next_id][camera_source] = original_measurement
+        self.track_last_updated[self.next_id] = current_time
+        self.next_id += 1
+
+    # Save bias if needed
+    self._maybe_save_camera_bias()
+
+    # Prune stale tracks
+    for track_id in list(self.tracks.keys()):
+      if track_id not in matched_ids:
+        age = current_time - self.track_last_updated.get(track_id, current_time)
+        if age > TRACK_TIMEOUT:
+          self.tracks.pop(track_id, None)
+          self.track_sources.pop(track_id, None)
+          self.track_active_sources.pop(track_id, None)
+          self.track_last_updated.pop(track_id, None)
+        else:
+          track = self.tracks[track_id]
+          track.measured = False
+          self.track_active_sources[track_id].clear()
+
+    self.last_update_time = current_time
+    self.last_matched_ids = matched_ids
+
+  # ---------------------------------------------------------------------
+  # Main loop
+  # ---------------------------------------------------------------------
+  def update(self) -> None:
+    self.sm.update(0)
+
+    if self.sm.recv_frame['carState'] != self.last_v_ego_frame:
+      car_state = self.sm['carState']
+      self.v_ego = car_state.vEgo
+      self.v_ego_hist.append(self.v_ego)
+      self.last_v_ego_frame = self.sm.recv_frame['carState']
+
+    self._update_tracks()
 
     msg = messaging.new_message('trackedObjects')
-    tracked = []
+    msg.trackedObjects.mdMonoTime = self.sm.logMonoTime.get('carState', 0)
+    msg.trackedObjects.carStateMonoTime = self.sm.logMonoTime.get('carState', 0)
 
-    for fused_obj in fused.objects:
-      # Predict trajectory with road curvature compensation
-      times, distances, lateral_positions, velocities = predict(fused_obj, road_curvature)
+    tracked_list: List[log.TrackedObjects.TrackedObject] = []
+    current_time = self.last_update_time
+    for track_id, track in self.tracks.items():
+      obj = log.TrackedObjects.TrackedObject.new_message()
+      obj.trackId = track_id
 
-      # Create tracked object message
-      tracked_obj = log.TrackedObjects.TrackedObject.new_message()
+      age = current_time - self.track_last_updated.get(track_id, current_time)
+      base_prob = 0.9 if track.cnt > 5 else 0.6
+      if track_id in self.last_matched_ids:
+        prob = base_prob
+        measured_flag = True
+      else:
+        decay = max(0.0, 1.0 - age / TRACK_TIMEOUT)
+        prob = max(0.1, base_prob * decay)
+        measured_flag = False
+      track.measured = measured_flag
 
-      # Copy current state from fused object
-      tracked_obj.trackId = fused_obj.trackId
-      tracked_obj.dRel = fused_obj.dRel      # Current distance
-      tracked_obj.yRel = fused_obj.yRel      # Current lateral position
-      tracked_obj.vRel = fused_obj.vRel      # Current relative velocity
-      tracked_obj.aRel = fused_obj.aRel      # Current relative acceleration
-      tracked_obj.prob = fused_obj.prob      # Detection probability
-      tracked_obj.measured = fused_obj.measured
-      tracked_obj.stationary = fused_obj.stationary
-      tracked_obj.oncoming = fused_obj.oncoming
+      obj.prob = float(min(1.0, prob))
+      obj.dRel = float(track.dRel)
+      obj.yRel = float(track.yRel)
+      obj.vRel = float(track.vRel)
+      obj.aRel = float(track.aLeadK)
+      obj.measured = measured_flag
+      obj.stationary = abs(track.vRel) < 1.0
+      obj.oncoming = track.vRel < -5.0
+      obj.cameraSources = list(self.track_sources.get(track_id, []))
 
-      # CRITICAL: Copy camera sources for stard.py camera filtering
-      if hasattr(fused_obj, 'cameraSources'):
-        tracked_obj.cameraSources = fused_obj.cameraSources
+      obj.t = [0.0]
+      obj.x = [float(track.dRel)]
+      obj.y = [float(track.yRel)]
+      obj.v = [float(track.vRel)]
+      obj.a = [float(track.aLeadK)]
+      obj.xStd = [0.0]
+      obj.yStd = [0.0]
+      obj.vStd = [0.0]
+      obj.aStd = [0.0]
 
-      # Set predicted trajectory (includes road curvature!)
-      tracked_obj.t = times                  # [0, 0.5, 1, 2, 3, 4, 5] seconds
-      tracked_obj.x = distances              # Predicted longitudinal positions
-      tracked_obj.y = lateral_positions      # Predicted lateral (WITH road curve!)
-      tracked_obj.v = velocities             # Predicted velocities
+      tracked_list.append(obj)
 
-      tracked.append(tracked_obj)
-
-    msg.trackedObjects.objects = tracked
+    msg.trackedObjects.objects = tracked_list
     self.pm.send('trackedObjects', msg)
 
-  def run(self):
+  def run(self) -> None:
     while True:
       self.update()
 
-def main():
+
+def main() -> None:
   TrackD().run()
+
 
 if __name__ == "__main__":
   main()
