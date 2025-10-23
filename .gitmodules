@@ -6,7 +6,3 @@
 	path = teleoprtc_repo
 	url = git@github.com:commaai/teleoprtc.git
 	branch = master
-[submodule "opendbc_repo"]
-	path = opendbc_repo
-	url = git@github.com:commaai/opendbc.git
-	branch = master
