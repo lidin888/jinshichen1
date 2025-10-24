@@ -9,7 +9,7 @@ from collections import defaultdict
 from cereal import log, messaging
 from cereal.services import SERVICE_LIST
 from openpilot.common.transformations.orientation import rot_from_euler
-from openpilot.common.realtime import config_realtime_process, BIG_CORES
+from openpilot.common.realtime import config_realtime_process, LITTLE_CORES
 from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.locationd.helpers import rotate_std
@@ -254,8 +254,8 @@ def sensor_all_checks(acc_msgs, gyro_msgs, sensor_valid, sensor_recv_time, senso
 
 
 def main():
-  # Run on big cores (A76) for GPS/pose fusion - ADAS critical path
-  config_realtime_process(BIG_CORES, 5)
+  # Run on little cores (A55) - GPS/pose for navigation only, not ADAS control
+  config_realtime_process(LITTLE_CORES, 5)
 
   DEBUG = bool(int(os.getenv("DEBUG", "0")))
   SIMULATION = bool(int(os.getenv("SIMULATION", "0")))
