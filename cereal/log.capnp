@@ -784,11 +784,25 @@ struct CameraObject @0xf3d1e4a9b2c5d6e7 {
   yStd @9 :Float32;
   vStd @10 :Float32;
   depthSource @11 :DepthSource = bboxCenter;  # How depth was computed
+  obstacleType @12 :ObstacleType = unknown;   # Type of obstacle (for control strategy)
 
   enum DepthSource {
     bboxCenter @0;          # Fallback: depth from bbox center (legacy, less accurate for overlapping objects)
     maskMedian @1;          # Preferred: median depth from segmentation mask pixels (accurate for overlapping objects)
     stereoTriangulation @2; # Future: direct triangulation from dual stereo views
+  }
+
+  enum ObstacleType {
+    unknown @0;       # Unknown/unclassified obstacle
+    vehicle @1;       # Vehicle (car, truck, bus, van)
+    motorcycle @2;    # Motorcycle, scooter, bicycle
+    person @3;        # Person, pedestrian, cyclist
+    animal @4;        # Dog, cat, cow, buffalo, elephant (common in Thailand)
+    bump @5;          # Small bump on road (< 15cm height from depth)
+    speedBump @6;     # Speed bump (long + wide geometry)
+    debris @7;        # Small debris/object on road
+    cone @8;          # Traffic cone, barrier, construction marker
+    tollGate @9;      # Highway toll gate/barrier (vertical obstacle from voxel, height > 1.5m)
   }
 }
 
@@ -810,6 +824,39 @@ struct RightFrontCameraObjects @0xd4e5f67890123456 {
 
 struct RightRearCameraObjects @0xe4f5a6b789012345 {
   objects @0 :List(CameraObject);
+}
+
+# ******* stereo drivable area @ 15hz *******
+
+struct Point2D @0xa1b2c3d4e5f6a7b8 {
+  x @0 :Float32;
+  y @1 :Float32;
+}
+
+struct StereoDrivableArea @0xf7e8d9c1b2a3f4e5 {
+  # Drivable area from stereo depth + road segmentation fusion
+  # Combines: PP-LiteSeg road mask + valid stereo depth + height analysis
+  # Missing stereo depth = pothole/hole (implicitly non-drivable)
+
+  timestamp @0 :UInt64;  # Monotonic time (nanoseconds)
+
+  # Lateral boundaries at fixed forward distances (for trajectory planning)
+  leftBoundary @1 :List(Float32);   # Left edge at [0,5,10,15,20,25,30]m (meters, lateral offset)
+  rightBoundary @2 :List(Float32);  # Right edge at [0,5,10,15,20,25,30]m (meters, lateral offset)
+
+  # Forward distance constraints
+  minDrivableDistance @3 :Float32;  # Closest non-drivable obstacle/edge (meters, for emergency braking)
+  maxDrivableDistance @4 :Float32;  # Farthest visible drivable surface (meters)
+  drivableWidth @5 :Float32;        # Average drivable lane width (meters)
+
+  # Confidence map (downsampled 4x for efficiency: 320×180)
+  confidenceMap @6 :Data;           # Flattened uint8 array (0-255 confidence per pixel)
+  confidenceMapShape @7 :List(UInt16);  # [height, width] of confidence map
+
+  # Data source flags
+  hasStereoDepth @8 :Bool;      # Stereo depth map available
+  hasSegmentation @9 :Bool;     # PP-LiteSeg road segmentation available
+  hasGroundPlane @10 :Bool;     # Ground plane estimation successful
 }
 
 struct FusedObjects @0xe5f678901234567a {
