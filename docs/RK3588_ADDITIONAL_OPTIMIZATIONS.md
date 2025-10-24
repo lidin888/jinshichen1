@@ -73,7 +73,7 @@ Found in `/home/vcar/lubancat/lubancat_ai_manual_code/dev_env/rknpu2/3rdparty/`:
 
 **Benefits**:
 - **20-30% latency reduction** through parallel processing
-- Better NPU core utilization (3 cores × 6 TOPS each = 18 TOPS total)
+- Better NPU core utilization (3 cores × 2 TOPS each = 6 TOPS total)
 - Higher throughput without adding hardware
 
 **Implementation**: Lubancat pattern for multi-threaded RKNN

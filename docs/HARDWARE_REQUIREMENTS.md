@@ -122,104 +122,143 @@ Total: 6 TOPS (100% utilized by modeld)
 **File**: `system/hardware/capabilities.py` (new)
 
 ```python
+import os
 from pathlib import Path
+from typing import Tuple
 from openpilot.common.params import Params
 
 class HardwareCapabilities:
     """Detect and manage hardware capabilities."""
 
     @staticmethod
-    def has_ax_m1_accelerator() -> bool:
-        """Check if AX-M1 PCIe accelerator is present and functional."""
-        # Check device file
-        if not Path("/dev/axera0").exists():
-            return False
+    def has_ax_m1_accelerator() -> Tuple[bool, str]:
+        """Check if AX-M1 PCIe accelerator is present and healthy.
 
-        # Check driver loaded
+        Returns:
+            (available, status_message)
+        """
+        # Import here to avoid circular dependency
         try:
-            with open("/proc/modules", "r") as f:
-                if "axcl" not in f.read():
-                    return False
-        except:
-            return False
-
-        # Check library available
-        if not Path("/usr/lib/libaxcl.so").exists():
-            return False
-
-        # Check at least one model present
-        model_paths = [
-            "/data/models/yolov8s_blindspot.axmodel",
-            "/data/models/yolov8n_driver.axmodel",
-        ]
-        if not any(Path(p).exists() for p in model_paths):
-            return False
-
-        return True
+            from openpilot.common.axcl_runtime import AXCLHealthMonitor
+            return AXCLHealthMonitor.is_healthy()
+        except ImportError:
+            return False, "AXCL runtime module not available"
+        except Exception as e:
+            return False, f"Health check failed: {e}"
 
     @staticmethod
-    def has_usb_cameras() -> bool:
-        """Check if USB cameras are connected."""
+    def has_usb_blind_spot_cameras() -> Tuple[bool, str]:
+        """Check if USB blind-spot cameras are connected.
+
+        Returns:
+            (available, status_message)
+        """
         # Check rear-left camera
         left_cam = Path(os.getenv("REAR_LEFT_CAMERA", "/dev/video2"))
         if not left_cam.exists():
-            return False
+            return False, f"Left camera not found: {left_cam}"
 
         # Check rear-right camera
         right_cam = Path(os.getenv("REAR_RIGHT_CAMERA", "/dev/video3"))
         if not right_cam.exists():
-            return False
+            return False, f"Right camera not found: {right_cam}"
 
-        return True
+        return True, "✅ USB blind-spot cameras detected"
 
     @staticmethod
-    def has_driver_webcam() -> bool:
-        """Check if driver-facing webcam is connected."""
+    def has_driver_webcam() -> Tuple[bool, str]:
+        """Check if driver-facing webcam is connected.
+
+        Returns:
+            (available, status_message)
+        """
         webcam = Path(os.getenv("WEBCAM_DRIVER_DEVICE", "/dev/video4"))
-        return webcam.exists()
+        if not webcam.exists():
+            return False, f"Webcam not found: {webcam}"
+
+        return True, "✅ Driver webcam detected"
 
     @staticmethod
     def update_capabilities(params: Params) -> None:
-        """Update Params with current hardware capabilities."""
-        # AX-M1 accelerator
-        has_ax_m1 = HardwareCapabilities.has_ax_m1_accelerator()
-        params.put_bool("HasAXM1Accelerator", has_ax_m1)
+        """Update Params with current hardware capabilities.
 
-        # USB cameras for blind-spot
-        has_usb_cams = HardwareCapabilities.has_usb_cameras()
-        params.put_bool("HasBlindSpotCameras", has_usb_cams)
+        This is called at system startup by manager.py to detect
+        available hardware and enable/disable features.
+        """
+        print("\n" + "="*60)
+        print("Hardware Capabilities Detection")
+        print("="*60)
 
-        # Driver webcam
-        has_webcam = HardwareCapabilities.has_driver_webcam()
-        params.put_bool("HasDriverWebcam", has_webcam)
+        # Check AX-M1 accelerator
+        ax_m1_avail, ax_m1_status = HardwareCapabilities.has_ax_m1_accelerator()
+        params.put_bool("HasAXM1Accelerator", ax_m1_avail)
+        print(f"AX-M1 Accelerator: {ax_m1_status}")
 
-        # Blind-spot monitoring (requires both AX-M1 and cameras)
-        enable_blindspot = has_ax_m1 and has_usb_cams
+        # Check USB cameras
+        blindspot_cams_avail, blindspot_status = HardwareCapabilities.has_usb_blind_spot_cameras()
+        params.put_bool("HasBlindSpotCameras", blindspot_cams_avail)
+        print(f"Blind-Spot Cameras: {blindspot_status}")
+
+        # Check driver webcam
+        webcam_avail, webcam_status = HardwareCapabilities.has_driver_webcam()
+        params.put_bool("HasDriverWebcam", webcam_avail)
+        print(f"Driver Webcam: {webcam_status}")
+
+        # Check YOLO models
+        if ax_m1_avail:
+            models_avail, models_status = HardwareCapabilities.has_yolo_models_for_ax_m1()
+            params.put_bool("HasYOLOModels", models_avail)
+            print(f"YOLO Models: {models_status}")
+        else:
+            params.put_bool("HasYOLOModels", False)
+            print("YOLO Models: Skipped (AX-M1 not available)")
+
+        print("-"*60)
+
+        # Determine feature availability (requires BOTH hardware AND models)
+        #
+        # Blind-spot monitoring: AX-M1 + USB cameras + models
+        enable_blindspot = ax_m1_avail and blindspot_cams_avail and models_avail
         params.put_bool("BlindSpotMonitoringAvailable", enable_blindspot)
 
-        # Driver monitoring (requires both AX-M1 and webcam)
-        enable_dm = has_ax_m1 and has_webcam
+        if enable_blindspot:
+            print("✅ Blind-Spot Monitoring: ENABLED")
+        else:
+            missing = []
+            if not ax_m1_avail:
+                missing.append("AX-M1")
+            if not blindspot_cams_avail:
+                missing.append("USB cameras")
+            if ax_m1_avail and not models_avail:
+                missing.append("YOLO models")
+            print(f"⚠️  Blind-Spot Monitoring: DISABLED (missing: {', '.join(missing)})")
+
+        # Driver monitoring: AX-M1 + webcam + models
+        enable_dm = ax_m1_avail and webcam_avail and models_avail
         params.put_bool("DriverMonitoringAvailable", enable_dm)
 
-        # Voice commands (requires webcam only, CPU processing)
-        enable_voice = has_webcam
+        if enable_dm:
+            print("✅ Driver Monitoring: ENABLED")
+        else:
+            missing = []
+            if not ax_m1_avail:
+                missing.append("AX-M1")
+            if not webcam_avail:
+                missing.append("webcam")
+            if ax_m1_avail and not models_avail:
+                missing.append("YOLO models")
+            print(f"⚠️  Driver Monitoring: DISABLED (missing: {', '.join(missing)})")
+
+        # Voice commands: Webcam only (CPU processing)
+        enable_voice = webcam_avail
         params.put_bool("VoiceCommandsAvailable", enable_voice)
 
-        # Log capabilities
-        if has_ax_m1:
-            print("✅ AX-M1 PCIe accelerator detected")
+        if enable_voice:
+            print("✅ Voice Commands: ENABLED (CPU processing)")
         else:
-            print("ℹ️ AX-M1 not available - blind-spot and driver monitoring disabled")
+            print("⚠️  Voice Commands: DISABLED (webcam required)")
 
-        if enable_blindspot:
-            print("✅ Blind-spot monitoring enabled (leftd + rightd)")
-        else:
-            print("⚠️ Blind-spot monitoring disabled (requires AX-M1 + USB cameras)")
-
-        if enable_dm:
-            print("✅ Driver monitoring enabled (driverd)")
-        else:
-            print("⚠️ Driver monitoring disabled (requires AX-M1 + webcam)")
+        print("="*60 + "\n")
 ```
 
 ### Process Manager Integration
@@ -396,7 +435,7 @@ else:
 - **Hailo-8 AI Accelerator** (PCIe 3.0 ×4, 26 TOPS) ~$200-250
 
 **Additional Capacity**:
-- 68 TOPS total (18 RK3588 + 24 AX-M1 + 26 Hailo-8)
+- 56 TOPS total (6 RK3588 + 24 AX-M1 + 26 Hailo-8)
 - Room for future models (traffic sign recognition, pedestrian prediction, etc.)
 
 ---

@@ -20,7 +20,7 @@ The **Radxa AICore AX-M1** is an M.2 2280 PCIe AI accelerator featuring the **AX
 | Specification | Value | Notes |
 |---------------|-------|-------|
 | **SoC** | AXERA AX8850 | Octa-core ARM Cortex-A55 @ 1.5 GHz |
-| **NPU Performance** | 24 TOPS @ INT8 | 33% more than RK3588 NPU (18 TOPS) |
+| **NPU Performance** | 24 TOPS @ INT8 | 4× more than RK3588 NPU (6 TOPS) |
 | **Memory** | 8GB LPDDR4X | Dedicated, separate from host |
 | **PCIe Interface** | PCIe 2.0 ×2 | ~1 GB/s bidirectional bandwidth |
 | **Form Factor** | M.2 2280 M-Key | Standard slot compatibility |
@@ -45,7 +45,7 @@ The **Radxa AICore AX-M1** is an M.2 2280 PCIe AI accelerator featuring the **AX
 
 | Platform | TOPS (INT8) | Cores | Use Case |
 |----------|-------------|-------|----------|
-| **RK3588 NPU** | 18 TOPS | 3× 6 TOPS | modeld (vision + policy) |
+| **RK3588 NPU** | 6 TOPS | 3× 2 TOPS | modeld (vision + policy) |
 | **AX-M1 (AX8850)** | 24 TOPS | Unified | webcamd, leftd, rightd |
 | **Hailo-8** (future) | 26 TOPS | 2× 13 TOPS | TBD (additional models) |
 
@@ -123,7 +123,7 @@ int axcl_engine_get_output(axcl_engine_handle_t engine, int index, void **data, 
                            ▼
                     ┌──────────────┐
                     │  RK3588 NPU  │ YOLO inference
-                    │  (18 TOPS)   │ (RKNN runtime)
+                    │  (6 TOPS)    │ (RKNN runtime)
                     └──────┬───────┘
                            │
                            ▼
@@ -454,12 +454,12 @@ PCIe 3.0 Lane 1 + Lane 2 → Combined ×4 link for Hailo-8
 
 ```
 RK3588 SoC
-├─ Built-in NPU (18 TOPS) → modeld (vision + policy)
+├─ Built-in NPU (6 TOPS) → modeld (vision + policy)
 ├─ PCIe 2.0_2 (×2) → AX-M1 (24 TOPS) → leftd, rightd, webcamd
 └─ PCIe 3.0 (×4) → Hailo-8 (26 TOPS) → TBD (future models)
 ```
 
-**Total NPU Capacity**: 18 + 24 + 26 = **68 TOPS** across 3 NPUs!
+**Total NPU Capacity**: 6 + 24 + 26 = **56 TOPS** across 3 NPUs!
 
 ---
 
