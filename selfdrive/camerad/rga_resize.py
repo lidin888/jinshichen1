@@ -1,9 +1,37 @@
 #!/usr/bin/env python3
 """
-RGA Hardware Resize for RK3588
-Based on lubancat rga_func.h and main_video.cc proven patterns
-Provides zero-CPU image scaling using RK3588 RGA hardware
+DEPRECATED: This module is replaced by openpilot.common.rga_pool
+
+This module provided basic RGA hardware acceleration but has been superseded
+by a superior implementation with the following improvements:
+
+Upgrade to openpilot.common.rga_pool.RGAPool for:
+- Output buffer caching (avoids reallocation)
+- Shared YOLO buffer manager (all 3 YOLO models → 1 buffer)
+- Both DMA-BUF zero-copy AND numpy array support
+- Automatic software fallback with clear logging
+- Proven pattern from lubancat RK3588 SDK examples
+
+Migration example:
+  OLD: from selfdrive.camerad.rga_resize import RGAResize
+       self.rga = RGAResize()
+       resized = self.rga.resize(input_bgr, 640, 640)
+
+  NEW: from openpilot.common.rga_pool import RGAPool
+       self.rga_pool = RGAPool(width, height, stream_type)
+       self.rga_pool.set_input_array(input_bgr)
+       resized = self.rga_pool.resize_for_yolo(input_bgr)
+
+This file will be removed in a future release.
 """
+
+import warnings
+warnings.warn(
+    "rga_resize is deprecated. Use openpilot.common.rga_pool.RGAPool instead. "
+    "See module docstring for migration guide.",
+    DeprecationWarning,
+    stacklevel=2
+)
 
 import ctypes
 import numpy as np

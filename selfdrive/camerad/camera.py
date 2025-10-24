@@ -16,7 +16,8 @@ except ImportError:
     HAS_AV = False
     print("⚠️ PyAV not available, using manual YUV conversion")
 
-from selfdrive.camerad.rga_resize import RGAResize
+from openpilot.common.rga_pool import RGAPool, RgaSURF_FORMAT
+from msgq.visionipc import VisionStreamType
 
 class RK3588Camera:
     """
@@ -41,8 +42,6 @@ class RK3588Camera:
             'bayer_pattern': 'GRGR'  # CAM_ISP_PATTERN_BAYER_GRGRGR
         }
 
-        self.rga = RGAResize()
-
         print(f"🎬 Initializing {cam_id} camera: {device_path}")
         self._init_v4l2_capture()
         self._configure_ox03c10_sensor()
@@ -51,6 +50,9 @@ class RK3588Camera:
         self.W = int(self.cap.get(cv2.CAP_PROP_FRAME_WIDTH))
         self.H = int(self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
         self.actual_fps = self.cap.get(cv2.CAP_PROP_FPS)
+
+        # Initialize RGA hardware acceleration pool (replaces old RGAResize)
+        self.rga_pool = RGAPool(self.W, self.H, stream_type)
 
         print(f"✅ {cam_id} configured: {self.W}x{self.H} @ {self.actual_fps}fps")
 
@@ -146,7 +148,10 @@ class RK3588Camera:
                 nv12_frame = frame.reformat(format='nv12')
                 return nv12_frame.to_ndarray().data.tobytes()
 
-            return self.rga.bgr_to_nv12(contiguous)
+            # Use RGA hardware for BGR → NV12 conversion
+            self.rga_pool.set_input_array(contiguous)
+            nv12_output = self.rga_pool.get_output(self.W, self.H, RgaSURF_FORMAT.RK_FORMAT_YCbCr_420_SP)
+            return nv12_output.to_numpy().tobytes() if nv12_output.valid else self._bgr_to_nv12_manual(contiguous)
         except Exception as e:
             print(f"❌ Frame conversion error: {e}")
             raise

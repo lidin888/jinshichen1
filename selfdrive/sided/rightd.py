@@ -22,7 +22,7 @@ from cereal import log
 from msgq.visionipc import VisionIpcServer, VisionStreamType
 from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
-from selfdrive.camerad.rga_resize import RGAResize
+from openpilot.common.rga_pool import RGAPool, RgaSURF_FORMAT
 from selfdrive.modeld.vision.yolo_rknn import YoloRKNNDetector, Detection
 from selfdrive.modeld.vision.depth_anything_rknn import DepthAnythingRKNN
 
@@ -55,7 +55,10 @@ class RightD:
 
     self.frame_id = 0
     self.period = 1.0 / self.fps
-    self.rga = RGAResize()
+
+    # RGA hardware acceleration pool (replaces old RGAResize)
+    self.rga_pool = RGAPool(self.width, self.height, VisionStreamType.VISION_STREAM_REAR_RIGHT)
+
     self.detector: YoloRKNNDetector | None = None
     self.depth_model: DepthAnythingRKNN | None = None
 
@@ -104,6 +107,36 @@ class RightD:
 
     self.prev_tracks: Dict[Tuple[int, int], Tuple[float, float]] = {}
 
+  def _bgr_to_nv12_fallback(self, bgr_frame: np.ndarray) -> bytes:
+    """Software fallback for BGR → NV12 conversion."""
+    try:
+      yuv_frame = cv2.cvtColor(bgr_frame, cv2.COLOR_BGR2YUV_I420)
+      height, width = bgr_frame.shape[:2]
+
+      # Extract Y, U, V planes from I420
+      y_plane = yuv_frame[:height, :]
+      u_plane = yuv_frame[height:height + height//4, :width//2]
+      v_plane = yuv_frame[height + height//4:height + height//2, :width//2]
+
+      # Reshape and interleave U and V for NV12
+      u_reshaped = u_plane.reshape(-1)
+      v_reshaped = v_plane.reshape(-1)
+      uv_interleaved = np.empty((u_reshaped.size + v_reshaped.size,), dtype=np.uint8)
+      uv_interleaved[0::2] = u_reshaped
+      uv_interleaved[1::2] = v_reshaped
+
+      # Combine Y + UV
+      nv12_data = np.concatenate([y_plane.flatten(), uv_interleaved])
+      return nv12_data.tobytes()
+    except Exception as e:
+      print(f"❌ NV12 conversion failed: {e}")
+      # Fallback: grayscale
+      gray = cv2.cvtColor(bgr_frame, cv2.COLOR_BGR2GRAY)
+      height, width = gray.shape
+      y_plane = gray.flatten()
+      uv_plane = np.zeros(height * width // 2, dtype=np.uint8)
+      return np.concatenate([y_plane, uv_plane]).tobytes()
+
   def _publish_frame(self, frame) -> None:
     frame_proc = frame
     if self.undistort_map1 is not None:
@@ -112,7 +145,9 @@ class RightD:
     detections: List[Detection] = []
     if self.detector is not None:
       try:
-        detections = self.detector.infer(frame_proc)
+        # Use RGA hardware preprocessing for YOLO (resize to 640x640)
+        yolo_input = self.rga_pool.resize_for_yolo(frame_proc)
+        detections = self.detector.infer(yolo_input)
       except Exception as e:
         print(f"⚠️ Right YOLO inference failed: {e}")
 
@@ -129,7 +164,10 @@ class RightD:
         depth_map = self._last_depth_map
     self._depth_frame_count += 1
 
-    nv12 = self.rga.resize_bgr_to_nv12(frame_proc, self.width, self.height)
+    # Use RGA hardware for BGR → NV12 conversion
+    self.rga_pool.set_input_array(frame_proc)
+    nv12_output = self.rga_pool.get_output(self.width, self.height, RgaSURF_FORMAT.RK_FORMAT_YCbCr_420_SP)
+    nv12 = nv12_output.to_numpy().tobytes() if nv12_output.valid else self._bgr_to_nv12_fallback(frame_proc)
     ts = int(time.time() * 1e9)
 
     self.vipc.send(VisionStreamType.VISION_STREAM_REAR_RIGHT, nv12, self.frame_id, ts, ts)

@@ -28,6 +28,7 @@ from cereal import log
 from msgq.visionipc import VisionIpcServer, VisionStreamType
 from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
+from openpilot.common.rga_pool import RGAPool, RgaSURF_FORMAT
 from openpilot.system.hardware import HARDWARE
 from selfdrive.camerad.camera import RK3588Camera
 from selfdrive.modeld.vision.yolo_rknn import YoloRKNNDetector, Detection
@@ -125,6 +126,10 @@ class StereoD:
     self.matcher_block_size = self._sanitize_block_size(base_block)
     self.stereo_matcher = self._build_matcher()
     self.log_counter = 0
+
+    # RGA hardware acceleration pool for YOLO preprocessing
+    self.rga_pool = RGAPool(self.left_cam.W, self.left_cam.H, VisionStreamType.VISION_STREAM_STEREO_LEFT)
+
     self.detector: YoloRKNNDetector | None = None
     if STEREO_YOLO_MODEL:
       try:
@@ -446,8 +451,17 @@ class StereoD:
           try:
             left_bgr = self._nv12_to_bgr(left_nv12)
             left_bgr_rect = cv2.remap(left_bgr, self.left_map1, self.left_map2, cv2.INTER_LINEAR)
-            yolo_detections = self.detector.infer(left_bgr_rect)
-            camera_objects = self._detections_to_camera_objects(yolo_detections, xyz_map)
+
+            # Use RGA hardware preprocessing for YOLO (resize to 640x640)
+            yolo_input = self.rga_pool.resize_for_yolo(left_bgr_rect)
+
+            # Validate RGA output before feeding to detector
+            if yolo_input is None or (isinstance(yolo_input, np.ndarray) and yolo_input.size == 0):
+              print(f"⚠️ RGA preprocessing failed, skipping YOLO inference")
+              camera_objects = []
+            else:
+              yolo_detections = self.detector.infer(yolo_input)
+              camera_objects = self._detections_to_camera_objects(yolo_detections, xyz_map)
           except Exception as e:
             print(f"⚠️ Stereo YOLO inference failed: {e}")
             camera_objects = []
