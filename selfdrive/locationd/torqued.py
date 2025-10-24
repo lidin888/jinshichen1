@@ -6,7 +6,7 @@ import cereal.messaging as messaging
 from cereal import car, log
 from openpilot.common.constants import ACCELERATION_DUE_TO_GRAVITY
 from openpilot.common.params import Params
-from openpilot.common.realtime import config_realtime_process, DT_MDL, LITTLE_CORES
+from openpilot.common.realtime import config_realtime_process, DT_MDL, BIG_CORES
 from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.locationd.helpers import PointBuckets, ParameterEstimator, PoseCalibrator, Pose
@@ -240,8 +240,8 @@ class TorqueEstimator(ParameterEstimator):
 
 
 def main(demo=False):
-  # Run on little cores (A55) for torque estimation - support function, energy efficient
-  config_realtime_process(LITTLE_CORES, 5)
+  # Run on big cores (A76) for torque estimation - feeds control loop, ADAS critical
+  config_realtime_process(BIG_CORES, 5)
 
   pm = messaging.PubMaster(['liveTorqueParameters'])
   sm = messaging.SubMaster(['carControl', 'carOutput', 'carState', 'liveCalibration', 'livePose', 'liveDelay'], poll='livePose')
