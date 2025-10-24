@@ -460,6 +460,7 @@ class StereoD:
       obj.xStd = max(cluster.extent[2] * 0.3, 0.5)
       obj.yStd = max(np.hypot(cluster.extent[0], cluster.extent[1]) * 0.3, 0.5)
       obj.vStd = 1.0
+      obj.depthSource = log.CameraObject.DepthSource.bboxCenter  # Voxel-based (no mask available)
       objects.append(obj)
 
     return objects
