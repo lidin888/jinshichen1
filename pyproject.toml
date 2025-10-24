@@ -35,6 +35,7 @@ dependencies = [
   # with the latest release
   "pyopenssl < 24.3.0",
   "pyaudio",
+  "webrtcvad",
 
   # panda
   "libusb1",
