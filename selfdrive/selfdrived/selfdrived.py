@@ -80,7 +80,7 @@ class SelfdriveD:
       # no vipc in replay will make them ignored anyways
       ignore += ['roadCameraState', 'wideRoadCameraState']
     self.sm = messaging.SubMaster(['deviceState', 'peripheralState', 'modelV2', 'liveCalibration',
-                                   'carOutput', 'longitudinalPlan', 'livePose', 'liveDelay',
+                                   'carOutput', 'driverStateV2', 'longitudinalPlan', 'livePose', 'liveDelay',
                                    'managerState', 'liveParameters', 'radarState', 'liveTorqueParameters',
                                    'controlsState', 'carControl', 'driverAssistance', 'alertDebug', 'modelExt'] + \
                                    self.camera_packets + self.sensor_packets + self.gps_packets,
@@ -173,6 +173,10 @@ class SelfdriveD:
     resume_pressed = any(be.type in (ButtonType.accelCruise, ButtonType.resumeCruise) for be in CS.buttonEvents)
     if not self.CP.pcmCruise and CS.vCruise > 250 and resume_pressed:
       self.events.add(EventName.resumeBlocked)
+
+    # Add driver monitoring events
+    if not self.CP.notCar:
+      self.events.add_from_msg(self.sm['driverStateV2'].events)
 
     # Add car events, ignore if CAN isn't valid
     if CS.canValid:

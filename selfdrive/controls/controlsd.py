@@ -160,7 +160,7 @@ class Controls:
     self.CI = interfaces[self.CP.carFingerprint](self.CP)
 
     self.sm = messaging.SubMaster(['liveParameters', 'liveTorqueParameters', 'modelV2', 'selfdriveState',
-                                   'enhancedTrajectory',
+                                   'enhancedTrajectory', 'driverStateV2',
                                    'liveCalibration', 'livePose', 'longitudinalPlan', 'carState', 'carOutput',
                                    'onroadEvents', 'driverAssistance', 'remoteDriveStick'], poll='selfdriveState')
     self.pm = messaging.PubMaster(['carControl', 'controlsState', 'npControlsState'])
@@ -419,7 +419,8 @@ class Controls:
     cs.upAccelCmd = float(self.LoC.pid.p)
     cs.uiAccelCmd = float(self.LoC.pid.i)
     cs.ufAccelCmd = float(self.LoC.pid.f)
-    cs.forceDecel = bool(self.sm['selfdriveState'].state == State.softDisabling)
+    cs.forceDecel = bool((self.sm['driverStateV2'].awarenessStatus < 0.) or
+                         (self.sm['selfdriveState'].state == State.softDisabling))
 
     lat_tuning = self.CP.lateralTuning.which()
     if lac_log is not None:
