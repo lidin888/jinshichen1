@@ -11,6 +11,8 @@
 <h3>
   <a href="https://docs.comma.ai">Docs</a>
   <span> · </span>
+  <a href="docs/VOICE_COMMAND_PIPELINE.md">Voice/Webcam Pipeline</a>
+  <span> · </span>
   <a href="https://docs.comma.ai/contributing/roadmap/">Roadmap</a>
   <span> · </span>
   <a href="https://github.com/commaai/openpilot/blob/master/docs/CONTRIBUTING.md">Contribute</a>
