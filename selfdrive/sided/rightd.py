@@ -270,6 +270,10 @@ class RightD:
     return K, dist, R.astype(np.float32), t
 
   def _detections_to_objects(self, detections: List[Detection], depth_map: np.ndarray, timestamp: float) -> List[log.CameraObject]:
+    """
+    Convert YOLO detections to 3D camera objects.
+    Uses mask-based depth when available (YOLOv8-seg), falls back to bbox-based depth otherwise.
+    """
     fx = self.K[0, 0]
     fy = self.K[1, 1]
     cx = self.K[0, 2]
@@ -284,31 +288,70 @@ class RightD:
         continue
 
       depth_roi = depth_map[y1_i:y2_i, x1_i:x2_i].astype(np.float32)
-      valid_mask = np.isfinite(depth_roi) & (depth_roi > 0.1)
-      if not np.any(valid_mask):
-        continue
 
-      h_roi, w_roi = depth_roi.shape
-      yy, xx = np.meshgrid(np.linspace(0, 1, h_roi), np.linspace(0, 1, w_roi), indexing='ij')
-      cx_norm = 0.5
-      cy_norm = 0.5
-      sigma = 0.25
-      weights = np.exp(-(((xx - cx_norm) ** 2 + (yy - cy_norm) ** 2) / (2 * sigma ** 2)))
-      weights[~valid_mask] = 0.0
-      weight_sum = float(np.sum(weights))
-      if weight_sum < 1e-3:
-        continue
+      # NEW: Use mask-based depth if segmentation mask is available
+      if det.has_mask:
+        # Resize mask to match camera resolution if needed
+        mask_resized = det.mask
+        if det.mask.shape != (self.height, self.width):
+          mask_resized = cv2.resize(det.mask.astype(np.uint8), (self.width, self.height), interpolation=cv2.INTER_NEAREST).astype(bool)
 
-      depth = float(np.sum(weights * depth_roi) / weight_sum)
+        # Extract mask region within bbox
+        mask_roi = mask_resized[y1_i:y2_i, x1_i:x2_i]
+
+        # Combine mask with depth validity
+        valid_mask = np.isfinite(depth_roi) & (depth_roi > 0.1) & mask_roi
+
+        if not np.any(valid_mask):
+          continue
+
+        # Compute median depth from mask pixels (robust to outliers)
+        depth = float(np.median(depth_roi[valid_mask]))
+        depth_source = log.CameraObject.DepthSource.maskMedian
+
+      else:
+        # FALLBACK: Use weighted average (bbox-based depth) for non-segmentation models
+        valid_mask = np.isfinite(depth_roi) & (depth_roi > 0.1)
+        if not np.any(valid_mask):
+          continue
+
+        h_roi, w_roi = depth_roi.shape
+        yy, xx = np.meshgrid(np.linspace(0, 1, h_roi), np.linspace(0, 1, w_roi), indexing='ij')
+        cx_norm = 0.5
+        cy_norm = 0.5
+        sigma = 0.25
+        weights = np.exp(-(((xx - cx_norm) ** 2 + (yy - cy_norm) ** 2) / (2 * sigma ** 2)))
+        weights[~valid_mask] = 0.0
+        weight_sum = float(np.sum(weights))
+        if weight_sum < 1e-3:
+          continue
+
+        depth = float(np.sum(weights * depth_roi) / weight_sum)
+        depth_source = log.CameraObject.DepthSource.bboxCenter
+
       if depth <= 0.1 or not np.isfinite(depth):
         continue
 
+      # Compute weighted centroid based on mask or bbox weights
+      h_roi, w_roi = depth_roi.shape
       u_pixels = np.linspace(x1_i, x2_i - 1, w_roi)
       v_pixels = np.linspace(y1_i, y2_i - 1, h_roi)
       uu, vv = np.meshgrid(u_pixels, v_pixels, indexing='xy')
 
-      u_weighted = float(np.sum(weights * uu) / weight_sum)
-      v_weighted = float(np.sum(weights * vv) / weight_sum)
+      if det.has_mask:
+        # Use mask pixels for weighted centroid
+        mask_weights = valid_mask.astype(np.float32)
+        mask_weight_sum = float(np.sum(mask_weights))
+        if mask_weight_sum < 1e-3:
+          continue
+        u_weighted = float(np.sum(mask_weights * uu) / mask_weight_sum)
+        v_weighted = float(np.sum(mask_weights * vv) / mask_weight_sum)
+        depth_std = float(np.std(depth_roi[valid_mask])) if np.sum(valid_mask) > 1 else 0.5
+      else:
+        # Use Gaussian weights for weighted centroid
+        u_weighted = float(np.sum(weights * uu) / weight_sum)
+        v_weighted = float(np.sum(weights * vv) / weight_sum)
+        depth_std = float(np.sqrt(np.sum(weights * (depth_roi - depth) ** 2) / weight_sum)) if weight_sum > 0 else 0.5
 
       x_cam = (u_weighted - cx) * depth / fx
       y_cam = (v_weighted - cy) * depth / fy
@@ -336,9 +379,10 @@ class RightD:
       obj.x = [float(x1), float(x2)]
       obj.y = [float(y1), float(y2)]
       obj.v = []
-      obj.xStd = float(np.sqrt(np.sum(weights * (depth_roi - depth) ** 2) / weight_sum)) if weight_sum > 0 else 0.5
+      obj.xStd = depth_std
       obj.yStd = 0.5
       obj.vStd = 1.0
+      obj.depthSource = depth_source  # maskMedian (accurate) or bboxCenter (fallback)
       objects.append(obj)
 
     return objects

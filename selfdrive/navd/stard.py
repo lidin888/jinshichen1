@@ -147,8 +147,13 @@ def compute_speed_reduction(tracked_objects, predicted_objects, model_v2, ego_ve
   threats = []
 
   for obj in tracked_objects:
+    # OCCLUSION HANDLING: Keep occluded tracks in consideration
+    # Even if occluded (not currently visible), use predicted position
+    # This prevents sudden acceleration when front car changes lane revealing truck behind
     if obj.prob < 0.5:
-      continue  # Skip low-confidence
+      # Lower threshold for occluded objects (they have lower confidence during occlusion)
+      if not (hasattr(obj, 'occluded') and obj.occluded and obj.prob > 0.3):
+        continue  # Skip low-confidence unless it's an occluded track
 
     # FIX Gap #9: Only consider objects AHEAD of us
     if obj.dRel <= 0:
@@ -237,13 +242,34 @@ def compute_speed_reduction(tracked_objects, predicted_objects, model_v2, ego_ve
           predicted_ttc = t_val
           break
 
+    # DEPTH SOURCE PRIORITY: Prefer mask-based depth (more accurate for overlapping objects)
+    depth_confidence = 1.0  # Default
+    if hasattr(obj, 'cameraSources') and obj.cameraSources:
+      # Check if from stereo (more reliable depth)
+      if 'stereo' in obj.cameraSources:
+        depth_confidence = 1.2  # Stereo gets 20% boost
+        # Check if mask-based depth (even more accurate)
+        if hasattr(obj, 'depthSource'):
+          # Need to access the enum value - import it at top if not already
+          try:
+            if obj.depthSource == 1:  # maskMedian enum value
+              depth_confidence = 1.5  # Mask-based stereo gets 50% boost (highest confidence)
+          except (AttributeError, TypeError):
+            pass  # Field not available, use default stereo boost
+
+    # OCCLUSION BOOST: Slightly boost occluded objects to prevent sudden acceleration
+    # when front car changes lane revealing previously occluded truck
+    if hasattr(obj, 'occluded') and obj.occluded:
+      depth_confidence *= 1.1  # 10% boost for occluded tracks (maintain continuity)
+
     threats.append({
       'distance': obj.dRel,
       'closing_speed': closing_speed,
       'lateral': current_lateral,
       'future_lateral': future_lateral,
-      'prob': obj.prob,
-      'predicted_ttc': predicted_ttc
+      'prob': obj.prob * depth_confidence,  # Apply confidence boost
+      'predicted_ttc': predicted_ttc,
+      'occluded': hasattr(obj, 'occluded') and obj.occluded
     })
 
   # No new threats - return inf to signal "no braking needed"
