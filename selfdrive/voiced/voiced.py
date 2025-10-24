@@ -18,7 +18,7 @@ from typing import List, Optional
 import cereal.messaging as messaging
 from cereal import log
 from openpilot.common.params import Params
-from openpilot.common.realtime import Ratekeeper
+from openpilot.common.realtime import Ratekeeper, config_realtime_process, LITTLE_CORES
 from openpilot.common.swaglog import cloudlog
 
 from .pipeline import VoicedPipeline, VoiceCaptureJob
@@ -219,6 +219,8 @@ class VoicedDaemon:
 
 
 def main() -> None:
+  # Run on little cores (A55) - voice recognition, support function
+  config_realtime_process(LITTLE_CORES, 5)
   daemon = VoicedDaemon()
   daemon.run()
 

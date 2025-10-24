@@ -22,7 +22,7 @@ from cereal import log, messaging
 from cereal.messaging import PubMaster, SubMaster
 from msgq.visionipc import VisionIpcClient, VisionStreamType
 from openpilot.common.params import Params
-from openpilot.common.realtime import config_realtime_process, ALL_CORES
+from openpilot.common.realtime import config_realtime_process, LITTLE_CORES
 from openpilot.common.swaglog import cloudlog
 from openpilot.common.transformations.model import DM_INPUT_SIZE
 from openpilot.common.rga_pool import RGAPool, RgaSURF_FORMAT
@@ -194,8 +194,8 @@ class DriverAttentionTracker:
 
 
 def run_driverd() -> None:
-  # Run on all cores - non-critical, allows automatic migration for flexibility
-  config_realtime_process(ALL_CORES, 5)
+  # Run on little cores (A55) - driver monitoring, not control-critical
+  config_realtime_process(LITTLE_CORES, 5)
 
   params = Params()
   params.put_bool_nonblocking("WebcamDriverHealthy", False)

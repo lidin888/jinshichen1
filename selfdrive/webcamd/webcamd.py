@@ -31,8 +31,9 @@ from cereal import log
 import cereal.messaging as messaging
 from msgq.visionipc import VisionIpcServer, VisionStreamType
 from openpilot.common.params import Params
-from openpilot.common.realtime import Ratekeeper
+from openpilot.common.realtime import Ratekeeper, config_realtime_process, LITTLE_CORES
 from openpilot.common.rga_pool import RGAPool, RgaSURF_FORMAT
+from openpilot.common.swaglog import cloudlog
 
 DEFAULT_DEVICE = os.getenv("WEBCAM_DRIVER_DEVICE", os.getenv("WEBCAM_DEVICE", "/dev/video4"))
 DEFAULT_WIDTH = int(os.getenv("WEBCAM_DRIVER_WIDTH", os.getenv("WEBCAM_WIDTH", "1280")))
@@ -121,7 +122,7 @@ class AudioCapture(threading.Thread):
     while not self._stop_event.is_set():
       if self._stream is None:
         if not self._open_stream():
-          time.sleep(2.0)
+          self._stop_event.wait(timeout=2.0)  # Responsive to stop signal
           continue
 
       try:
@@ -134,7 +135,7 @@ class AudioCapture(threading.Thread):
       except Exception:
         self.available = False
         self._close_stream()
-        time.sleep(1.0)
+        self._stop_event.wait(timeout=1.0)  # Responsive to stop signal
 
   def latest_chunk(self) -> Optional[bytes]:
     return self._latest[-1] if self._latest else None
@@ -153,20 +154,37 @@ class AudioCapture(threading.Thread):
     return items
 
   def _open_stream(self) -> bool:
+    audio = None
+    stream = None
     try:
       device_index = _select_audio_input(self.preferred_device)
       if device_index is None:
         return False
 
-      self._audio = pyaudio.PyAudio()
-      self._stream = self._audio.open(format=pyaudio.paInt16,
-                                      channels=self.channels,
-                                      rate=self.rate,
-                                      frames_per_buffer=self.chunk_size,
-                                      input=True,
-                                      input_device_index=device_index)
+      audio = pyaudio.PyAudio()
+      stream = audio.open(format=pyaudio.paInt16,
+                         channels=self.channels,
+                         rate=self.rate,
+                         frames_per_buffer=self.chunk_size,
+                         input=True,
+                         input_device_index=device_index)
+      # Only assign to instance variables if successful
+      self._audio = audio
+      self._stream = stream
       return True
     except Exception:
+      # Clean up local variables if they exist
+      if stream is not None:
+        try:
+          stream.close()
+        except Exception:
+          pass
+      if audio is not None:
+        try:
+          audio.terminate()
+        except Exception:
+          pass
+      # Also clean up any instance variables that might be set
       self._close_stream()
       return False
 
@@ -226,6 +244,7 @@ class WebcamDaemon:
   def run(self) -> None:
     rk = Ratekeeper(self.fps, warning=False)
     consecutive_failures = 0
+    reconnect_attempts = 0
 
     try:
       while True:
@@ -233,11 +252,35 @@ class WebcamDaemon:
         if not ok or frame is None:
           consecutive_failures += 1
           if consecutive_failures > 30:
-            raise RuntimeError("Driver webcam stream lost")
-          time.sleep(0.02)
+            cloudlog.error("Driver webcam stream lost after %d failures", consecutive_failures)
+            self.params.put_bool(PARAM_KEY_VIDEO, False)
+
+            # Attempt reconnection with exponential backoff
+            if self.cap is not None:
+              self.cap.release()
+              self.cap = None
+
+            backoff = min(2.0 ** reconnect_attempts, 30.0)  # Max 30 seconds
+            cloudlog.warning("Attempting webcam reconnection in %.1f seconds (attempt %d)", backoff, reconnect_attempts + 1)
+            time.sleep(backoff)
+
+            if self._open_camera():
+              cloudlog.info("Webcam reconnected successfully")
+              self.params.put_bool(PARAM_KEY_VIDEO, True)
+              consecutive_failures = 0
+              reconnect_attempts = 0
+              continue
+            else:
+              reconnect_attempts += 1
+              if reconnect_attempts >= 10:
+                raise RuntimeError("Driver webcam reconnection failed after 10 attempts")
+              continue
+
+          time.sleep(0.05)  # Longer sleep to avoid tight loop
           continue
 
         consecutive_failures = 0
+        reconnect_attempts = 0  # Reset on successful frame
         self._publish_frame(frame)
 
         if self.audio_capture:
@@ -443,6 +486,8 @@ class WebcamDaemon:
 
 
 def main() -> None:
+  # Run on little cores (A55) - webcam/voice capture, support function
+  config_realtime_process(LITTLE_CORES, 5)
   daemon = WebcamDaemon()
   daemon.run()
 
