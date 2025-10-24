@@ -170,6 +170,13 @@ const EncoderInfo main_wide_road_encoder_info = {
   INIT_ENCODE_FUNCTIONS(WideRoadEncode),
 };
 
+const EncoderInfo webcam_encoder_info = {
+  .publish_name = "webcamEncodeData",
+  .filename = "webcam.hevc",
+  .get_settings = [](int in_width){return EncoderSettings::MainEncoderSettings(in_width);},
+  INIT_ENCODE_FUNCTIONS(WebcamEncode),
+};
+
 const EncoderInfo stream_road_encoder_info = {
   .publish_name = "livestreamRoadEncodeData",
   //.thumbnail_name = "thumbnail",
@@ -183,6 +190,13 @@ const EncoderInfo stream_wide_road_encoder_info = {
   .record = false,
   .get_settings = [](int){return EncoderSettings::StreamEncoderSettings(VISION_STREAM_WIDE_ROAD);},
   INIT_ENCODE_FUNCTIONS(LivestreamWideRoadEncode),
+};
+
+const EncoderInfo stream_webcam_encoder_info = {
+  .publish_name = "livestreamWebcamEncodeData",
+  .record = false,
+  .get_settings = [](int){return EncoderSettings::StreamEncoderSettings(VISION_STREAM_DRIVER);},
+  INIT_ENCODE_FUNCTIONS(LivestreamWebcamEncode),
 };
 
 const EncoderInfo stream_stereo_left_encoder_info = {
@@ -270,6 +284,12 @@ const LogCameraInfo wide_road_camera_info{
   .encoder_infos = {main_wide_road_encoder_info}
 };
 
+const LogCameraInfo webcam_camera_info{
+  .thread_name = "webcam_cam_encoder",
+  .stream_type = VISION_STREAM_DRIVER,
+  .encoder_infos = {webcam_encoder_info}
+};
+
 const LogCameraInfo stream_road_camera_info{
   .thread_name = "road_cam_encoder",
   .stream_type = VISION_STREAM_ROAD,
@@ -280,6 +300,12 @@ const LogCameraInfo stream_wide_road_camera_info{
   .thread_name = "wide_road_cam_encoder",
   .stream_type = VISION_STREAM_WIDE_ROAD,
   .encoder_infos = {stream_wide_road_encoder_info}
+};
+
+const LogCameraInfo stream_webcam_camera_info{
+  .thread_name = "webcam_livestream_encoder",
+  .stream_type = VISION_STREAM_DRIVER,
+  .encoder_infos = {stream_webcam_encoder_info}
 };
 
 const LogCameraInfo stream_stereo_left_camera_info{
@@ -340,6 +366,7 @@ const LogCameraInfo stereo_depth_map_info{
 const LogCameraInfo cameras_logged[] = {
   road_camera_info,
   wide_road_camera_info,
+  webcam_camera_info,
   stereo_left_camera_info,
   stereo_right_camera_info,
   left_camera_info,
@@ -349,6 +376,7 @@ const LogCameraInfo cameras_logged[] = {
 const LogCameraInfo stream_cameras_logged[] = {
   stream_road_camera_info,
   stream_wide_road_camera_info,
+  stream_webcam_camera_info,
   stream_stereo_left_camera_info,
   stream_stereo_right_camera_info,
   stream_left_camera_info,

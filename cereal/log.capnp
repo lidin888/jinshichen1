@@ -2640,6 +2640,25 @@ struct Touch {
   value @4 :Int32;
 }
 
+struct VoiceAudioChunk {
+  timestamp @0 :UInt64;      # nanoseconds
+  sampleRate @1 :UInt32;     # Hz
+  sampleWidth @2 :UInt8;     # bytes per sample
+  channels @3 :UInt8;
+  sequenceId @4 :UInt64;
+  chunk @5 :Data;            # interleaved PCM
+}
+
+struct VoiceCommand {
+  timestamp @0 :UInt64;      # nanoseconds
+  wakeWord @1 :Bool;
+  transcript @2 :Text;
+  language @3 :Text;
+  confidence @4 :Float32;
+  latencyMs @5 :Float32;
+  error @6 :Text;
+}
+
 struct Event {
   logMonoTime @0 :UInt64;  # nanoseconds
   valid @67 :Bool = true;
@@ -2769,6 +2788,10 @@ struct Event {
     rightCameraEncodeData @161 :EncodeData;
     # Stereo depth map
     stereoDepthMapEncodeData @167 :EncodeData;
+
+    # voice pipeline
+    voiceAudioChunk @168 :VoiceAudioChunk;
+    voiceCommand @169 :VoiceCommand;
 
     # *********** Custom: reserved for forks ***********
 

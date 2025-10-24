@@ -48,11 +48,11 @@ bool sync_encoders(EncoderdState *s, VisionStreamType cam_type, uint32_t frame_i
 }
 
 
-void encoder_thread(EncoderdState *s, const LogCameraInfo &cam_info) {
+void encoder_thread(const char *ipc_server, EncoderdState *s, const LogCameraInfo &cam_info) {
   util::set_thread_name(cam_info.thread_name);
 
   std::vector<std::unique_ptr<Encoder>> encoders;
-  VisionIpcClient vipc_client = VisionIpcClient("camerad", cam_info.stream_type, false);
+  VisionIpcClient vipc_client = VisionIpcClient(ipc_server, cam_info.stream_type, false);
 
   std::unique_ptr<JpegEncoder> jpeg_encoder;
 
@@ -128,12 +128,12 @@ void encoder_thread(EncoderdState *s, const LogCameraInfo &cam_info) {
 }
 
 template <size_t N>
-void encoderd_thread(const LogCameraInfo (&cameras)[N]) {
+void encoderd_thread(const char *ipc_server, const LogCameraInfo (&cameras)[N]) {
   EncoderdState s;
 
   std::set<VisionStreamType> streams;
   while (!do_exit) {
-    streams = VisionIpcClient::getAvailableStreams("camerad", false);
+    streams = VisionIpcClient::getAvailableStreams(ipc_server, false);
     if (!streams.empty()) {
       break;
     }
@@ -147,7 +147,7 @@ void encoderd_thread(const LogCameraInfo (&cameras)[N]) {
                              [stream](auto &cam) { return cam.stream_type == stream; });
       assert(it != std::end(cameras));
       ++s.max_waiting;
-      encoder_threads.push_back(std::thread(encoder_thread, &s, *it));
+      encoder_threads.push_back(std::thread(encoder_thread, ipc_server, &s, *it));
     }
 
     for (auto &t : encoder_threads) t.join();
@@ -162,15 +162,29 @@ int main(int argc, char* argv[]) {
     ret = util::set_core_affinity({3});
     assert(ret == 0);
   }
+  bool webcam_enabled = getenv("USE_WEBCAM") != nullptr;
+
   if (argc > 1) {
     std::string arg1(argv[1]);
     if (arg1 == "--stream") {
-      encoderd_thread(stream_cameras_logged);
+      std::vector<std::thread> threads;
+      threads.emplace_back(encoderd_thread<sizeof(stream_cameras_logged) / sizeof(LogCameraInfo)>, "camerad", stream_cameras_logged);
+      if (webcam_enabled) {
+        static const LogCameraInfo stream_webcam_cameras_logged[] = {stream_webcam_camera_info};
+        threads.emplace_back(encoderd_thread<sizeof(stream_webcam_cameras_logged) / sizeof(LogCameraInfo)>, "webcamd", stream_webcam_cameras_logged);
+      }
+      for (auto &t : threads) t.join();
     } else {
       LOGE("Argument '%s' is not supported", arg1.c_str());
     }
   } else {
-    encoderd_thread(cameras_logged);
+    std::vector<std::thread> threads;
+    threads.emplace_back(encoderd_thread<sizeof(cameras_logged) / sizeof(LogCameraInfo)>, "camerad", cameras_logged);
+    if (webcam_enabled) {
+      static const LogCameraInfo webcam_cameras_logged[] = {webcam_camera_info};
+      threads.emplace_back(encoderd_thread<sizeof(webcam_cameras_logged) / sizeof(LogCameraInfo)>, "webcamd", webcam_cameras_logged);
+    }
+    for (auto &t : threads) t.join();
   }
   return 0;
 }
