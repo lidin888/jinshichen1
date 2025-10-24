@@ -67,4 +67,8 @@ int msgq_msg_recv(msgq_msg_t *msg, msgq_queue_t *q);
 int msgq_msg_ready(msgq_queue_t * q);
 int msgq_poll(msgq_pollitem_t * items, size_t nitems, int timeout);
 
+// Zero-copy API for RK3588 optimization (eliminates heap allocation)
+int msgq_msg_send_zerocopy(const char *data, size_t size, msgq_queue_t *q);
+int msgq_msg_recv_zerocopy(msgq_msg_t *msg, msgq_queue_t *q);
+
 bool msgq_all_readers_updated(msgq_queue_t *q);
