@@ -2292,6 +2292,24 @@ struct DriverStateV2 {
   leftDriverData @6 :DriverData;
   rightDriverData @7 :DriverData;
 
+  # Processed tracking/awareness fields (merged from DriverMonitoringState)
+  events @9 :List(OnroadEvent);
+  faceDetected @10 :Bool;
+  isDistracted @11 :Bool;
+  distractedType @12 :UInt32;
+  awarenessStatus @13 :Float32;
+  posePitchOffset @14 :Float32;
+  posePitchValidCount @15 :UInt32;
+  poseYawOffset @16 :Float32;
+  poseYawValidCount @17 :UInt32;
+  stepChange @18 :Float32;
+  awarenessActive @19 :Float32;
+  awarenessPassive @20 :Float32;
+  isLowStd @21 :Bool;
+  hiStdCount @22 :UInt32;
+  isActiveMode @23 :Bool;
+  isRHD @24 :Bool;
+
   struct DriverData {
     faceOrientation @0 :List(Float32);
     faceOrientationStd @1 :List(Float32);

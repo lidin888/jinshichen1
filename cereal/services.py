@@ -68,6 +68,7 @@ _services: dict[str, tuple] = {
   "wideRoadEncodeIdx": (False, 20., 1),
   "wideRoadCameraState": (True, 20., 20),
   "driverCameraState": (True, 20., 20),
+  "driverStateV2": (True, 20., 20),
   "driverEncodeIdx": (False, 20., 1),
   "rearLeftCameraState": (True, 20., 20),
   "rearRightCameraState": (True, 20., 20),
