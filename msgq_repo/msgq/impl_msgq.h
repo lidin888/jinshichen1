@@ -31,6 +31,34 @@ public:
   ~MSGQMessage();
 };
 
+// Zero-copy message wrapper (points to ring buffer, no ownership)
+class MSGQMessageZeroCopy : public Message {
+private:
+  char * data_ref;  // Points to ring buffer, NOT owned
+  size_t size;
+  bool valid;
+public:
+  MSGQMessageZeroCopy() : data_ref(nullptr), size(0), valid(false) {}
+
+  void init_zerocopy(char *ref, size_t sz) {
+    data_ref = ref;
+    size = sz;
+    valid = true;
+  }
+
+  size_t getSize() override { return size; }
+  char * getData() override { return data_ref; }
+
+  void close() override {
+    // NO deallocation - data is in ring buffer
+    valid = false;
+    data_ref = nullptr;
+    size = 0;
+  }
+
+  ~MSGQMessageZeroCopy() { close(); }
+};
+
 class MSGQSubSocket : public SubSocket {
 private:
   msgq_queue_t * q = NULL;
@@ -40,6 +68,7 @@ public:
   void setTimeout(int timeout);
   void * getRawSocket() {return (void*)q;}
   Message *receive(bool non_blocking=false);
+  Message *receive_zerocopy(bool non_blocking=false);  // Zero-copy variant
   ~MSGQSubSocket();
 };
 
@@ -50,6 +79,7 @@ public:
   int connect(Context *context, std::string endpoint, bool check_endpoint=true);
   int sendMessage(Message *message);
   int send(char *data, size_t size);
+  int send_zerocopy(const char *data, size_t size);  // Zero-copy variant
   bool all_readers_updated();
   ~MSGQPubSocket();
 };

@@ -96,6 +96,42 @@ Message * MSGQSubSocket::receive(bool non_blocking){
   return (Message*)r;
 }
 
+// Zero-copy receive: Returns pointer to ring buffer (no heap allocation)
+Message * MSGQSubSocket::receive_zerocopy(bool non_blocking){
+  msgq_msg_t msg;
+
+  MSGQMessageZeroCopy *r = NULL;
+
+  int rc = msgq_msg_recv_zerocopy(&msg, q);
+
+  // Hack to implement blocking read with a poller. Don't use this
+  while (!non_blocking && rc == 0){
+    msgq_pollitem_t items[1];
+    items[0].q = q;
+
+    int t = (timeout != -1) ? timeout : 100;
+
+    int n = msgq_poll(items, 1, t);
+    rc = msgq_msg_recv_zerocopy(&msg, q);
+
+    // The poll indicated a message was ready, but the receive failed. Try again
+    if (n == 1 && rc == 0){
+      continue;
+    }
+
+    if (timeout != -1){
+      break;
+    }
+  }
+
+  if (rc > 0){
+    r = new MSGQMessageZeroCopy;
+    r->init_zerocopy(msg.data, msg.size);  // Points to ring buffer
+  }
+
+  return (Message*)r;
+}
+
 void MSGQSubSocket::setTimeout(int t){
   timeout = t;
 }
@@ -140,6 +176,11 @@ int MSGQPubSocket::send(char *data, size_t size){
   msg.size = size;
 
   return msgq_msg_send(&msg, q);
+}
+
+// Zero-copy send: Write directly to ring buffer (no heap allocation)
+int MSGQPubSocket::send_zerocopy(const char *data, size_t size){
+  return msgq_msg_send_zerocopy(data, size, q);
 }
 
 bool MSGQPubSocket::all_readers_updated() {

@@ -303,6 +303,12 @@ int msgq_msg_send(msgq_msg_t * msg, msgq_queue_t *q){
 
 // Zero-copy send: Write directly to ring buffer without intermediate heap allocation
 int msgq_msg_send_zerocopy(const char *data, size_t size, msgq_queue_t *q){
+  // Validate input parameters
+  if (data == nullptr || size == 0) {
+    errno = EINVAL;
+    return -1;
+  }
+
   // Die if we are no longer the active publisher
   if (q->write_uid_local != *q->write_uid){
     std::cout << "Killing old publisher: " << q->endpoint << std::endl;
@@ -567,10 +573,10 @@ int msgq_msg_recv_zerocopy(msgq_msg_t *msg, msgq_queue_t *q){
   }
 
   // ZERO-COPY: Point directly to ring buffer (no heap allocation, no memcpy)
+  __sync_synchronize();  // Ensure data is visible before reading
   msg->data = p + sizeof(int64_t);
   msg->size = size;
-
-  __sync_synchronize();
+  __sync_synchronize();  // Ensure pointer assignment is visible
 
   // Update read pointer
   PACK64(*q->read_pointers[id], read_cycles, new_read_pointer);
