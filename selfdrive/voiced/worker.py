@@ -39,11 +39,23 @@ class TranscriptionWorker:
 
   def stop(self) -> None:
     self._stop_event.set()
+
+    # Clear the queue first to make room for sentinel
+    while not self.queue.empty():
+      try:
+        self.queue.get_nowait()
+      except Empty:
+        break
+
+    # Now guaranteed to have space for sentinel
     try:
-      self.queue.put(None, timeout=0.1)
+      self.queue.put(None, timeout=0.5)
     except (Full, Exception):
-      pass
-    self._thread.join(timeout=2.0)
+      logger.warning("Failed to send stop sentinel to transcription worker")
+
+    self._thread.join(timeout=3.0)
+    if self._thread.is_alive():
+      logger.error("Transcription worker did not stop cleanly")
 
   def submit(self, job: VoiceCaptureJob) -> None:
     try:
