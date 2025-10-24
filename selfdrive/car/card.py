@@ -18,8 +18,7 @@ from opendbc.car.carlog import carlog
 from opendbc.car.fw_versions import ObdCallback
 from opendbc.car.car_helpers import get_car, interfaces
 from opendbc.car.interfaces import CarInterfaceBase, RadarInterfaceBase
-from selfdrive.socketd.can_capnp import can_capnp_to_list, can_list_to_can_capnp
-from selfdrive.socketd.socketd import SocketCANTx
+from openpilot.selfdrive.socketd import can_capnp_to_list, can_list_to_can_capnp, cansend
 from openpilot.selfdrive.car.cruise import VCruiseHelper
 from openpilot.selfdrive.car.car_specific import MockCarState
 from opendbc.safety import ALTERNATIVE_EXPERIENCE
@@ -82,16 +81,16 @@ class Car:
     self.params = Params()
 
     # Direct SocketCAN transmitter to bypass the legacy panda pubsub path.
-    self.socketcan_tx: Optional[SocketCANTx] = None
-    self.socketcan_tx_enabled = os.getenv("SOCKETCAN_DIRECT_TX", "1").lower() not in ("0", "false", "off")
-    if self.socketcan_tx_enabled:
+    self.cansend: Optional[cansend] = None
+    self.cansend_enabled = os.getenv("SOCKETCAN_DIRECT_TX", "1").lower() not in ("0", "false", "off")
+    if self.cansend_enabled:
       try:
-        self.socketcan_tx = SocketCANTx()
-        cloudlog.info(f"SocketCAN direct TX enabled on {', '.join(self.socketcan_tx.interfaces)}")
+        self.cansend = cansend()
+        cloudlog.info(f"cansend enabled on {', '.join(self.cansend.interfaces)}")
       except Exception as e:
-        cloudlog.error(f"SocketCAN direct TX init failed: {e}", exc_info=True)
-        self.socketcan_tx = None
-        self.socketcan_tx_enabled = False
+        cloudlog.error(f"cansend init failed: {e}", exc_info=True)
+        self.cansend = None
+        self.cansend_enabled = False
 
     self.can_callbacks = can_comm_callbacks(self.can_sock, self.pm.sock['sendcan'])
 
@@ -284,13 +283,13 @@ class Car:
       now_nanos = self.can_log_mono_time if REPLAY else int(time.monotonic() * 1e9)
       self.last_actuators_output, can_sends = self.CI.apply(CC, now_nanos)
 
-      if self.socketcan_tx is not None and can_sends:
+      if self.cansend is not None and can_sends:
         try:
-          self.socketcan_tx.send_batch((msg.address, bytes(msg.dat), msg.src) for msg in can_sends)
+          self.cansend.send_batch((msg.address, bytes(msg.dat), msg.src) for msg in can_sends)
         except Exception as e:
-          cloudlog.error(f"SocketCAN direct TX failed: {e}", exc_info=True)
-          self.socketcan_tx = None
-          self.socketcan_tx_enabled = False
+          cloudlog.error(f"cansend failed: {e}", exc_info=True)
+          self.cansend = None
+          self.cansend_enabled = False
 
       self.pm.send('sendcan', can_list_to_can_capnp(can_sends, msgtype='sendcan', valid=CS.canValid))
 
@@ -328,9 +327,9 @@ class Car:
       t.join()
 
   def __del__(self):
-    if getattr(self, 'socketcan_tx', None) is not None:
+    if getattr(self, 'cansend', None) is not None:
       try:
-        self.socketcan_tx.close()
+        self.cansend.close()
       except Exception:
         pass
 

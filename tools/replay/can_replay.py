@@ -8,7 +8,7 @@ import threading
 os.environ['FILEREADER_CACHE'] = '1'
 
 from openpilot.common.realtime import config_realtime_process, Ratekeeper, DT_CTRL
-from selfdrive.socketd.can_capnp import can_capnp_to_list
+from openpilot.selfdrive.socketd import can_capnp_to_list
 from openpilot.tools.lib.logreader import LogReader
 from panda import PandaJungle
 

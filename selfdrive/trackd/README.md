@@ -1,4 +1,4 @@
-# selfdrive/tracking
+# selfdrive/trackd
 
 Runtime processes responsible for object tracking and motion prediction.
 
@@ -7,6 +7,6 @@ Runtime processes responsible for object tracking and motion prediction.
 - `predictd.py` — projects tracked obstacles into the future for planners
   and driver monitoring.
 
-Both daemons are now grouped under `selfdrive.tracking` to reflect their
+Both daemons are now grouped under `selfdrive.trackd` to reflect their
 shared responsibility.  Update `system/manager/process_config.py`
 whenever you add another tracking-stage process.

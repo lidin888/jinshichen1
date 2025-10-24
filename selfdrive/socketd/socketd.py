@@ -38,7 +38,7 @@ def create_raw_socket(interface: str, recv_buffer_size: int, fd: bool) -> socket
   return sock
 
 
-class SocketCANDevice:
+class candevice:
   """Simple wrapper around a raw CAN socket."""
 
   def __init__(self, interface: str, bus: int, fd: bool = False, recv_buffer_size: int = 212992) -> None:
@@ -79,7 +79,7 @@ class SocketCANDevice:
     self.close()
 
 
-class Cansend:
+class cansend:
   """Thread-safe helper that multicasts CAN frames to SocketCAN interfaces.
 
   Follows Linux SocketCAN naming convention (cansend utility).
@@ -93,7 +93,7 @@ class Cansend:
 
     self._lock = threading.Lock()
     self._interfaces = list(interfaces)
-    self._devices = [SocketCANDevice(interface=iface, bus=idx) for idx, iface in enumerate(self._interfaces)]
+    self._devices = [candevice(interface=iface, bus=idx) for idx, iface in enumerate(self._interfaces)]
 
   def send_batch(self, can_msgs: Iterable[CANMsg]) -> None:
     with self._lock:
@@ -116,10 +116,10 @@ class Cansend:
     return list(self._interfaces)
 
 
-class SocketCANBridge:
+class canbridge:
   """Bridges SocketCAN messages to/from the messaging system."""
 
-  def __init__(self, devices: List[SocketCANDevice], enable_send: bool = True):
+  def __init__(self, devices: List[candevice], enable_send: bool = True):
     self.devices = devices
     self.enable_send = enable_send
     self.running = False
@@ -150,7 +150,7 @@ class SocketCANBridge:
       thread.join(timeout=1.0)
     print("✅ SocketCAN bridge stopped")
 
-  def _can_recv_loop(self, device: SocketCANDevice) -> None:
+  def _can_recv_loop(self, device: CanDevice) -> None:
     print(f"📨 starting CAN receive loop for {device.interface}")
     while self.running:
       try:
@@ -189,13 +189,13 @@ class SocketCANBridge:
       time.sleep(0.001)
 
 
-class SocketCANDaemon:
+class socketd:
   """Main SocketCAN daemon replacing the legacy pandad process."""
 
   def __init__(self) -> None:
-    self.devices: List[SocketCANDevice] = []
+    self.devices: List[candevice] = []
     self.running = False
-    self.message_bridge: Optional[SocketCANBridge] = None
+    self.message_bridge: Optional[canbridge] = None
     self.disable_bridge_tx = os.getenv("SOCKETCAN_DISABLE_BRIDGE_TX", "0").lower() in ("1", "true", "on")
 
   def initialize(self) -> None:
@@ -215,7 +215,7 @@ class SocketCANDaemon:
         if not HARDWARE.configure_can_interface(interface, DEFAULT_BITRATE, fd=False):
           print(f"⚠️ Skipping {interface}; failed to configure")
           continue
-        device = SocketCANDevice(interface=interface, bus=idx)
+        device = candevice(interface=interface, bus=idx)
         self.devices.append(device)
         print(f"✅ Created CAN device for {interface} (bus {idx})")
       except Exception as e:
@@ -225,7 +225,7 @@ class SocketCANDaemon:
       raise RuntimeError("Failed to initialize any SocketCAN interfaces")
 
     enable_bridge_send = not self.disable_bridge_tx
-    self.message_bridge = SocketCANBridge(self.devices, enable_send=enable_bridge_send)
+    self.message_bridge = canbridge(self.devices, enable_send=enable_bridge_send)
     if enable_bridge_send:
       print("✅ SocketCAN bridge initialized")
     else:
@@ -259,7 +259,7 @@ class SocketCANDaemon:
 
 def main() -> int:
   try:
-    daemon = SocketCANDaemon()
+    daemon = socketd()
     daemon.initialize()
     daemon.start()
   except Exception as e:
