@@ -3,8 +3,8 @@
 
 Consumes frames from `webcamd` (VISION_STREAM_DRIVER), resizes them to the
 legacy driver monitoring input resolution (1440x960), and feeds an RKNN model
-placeholder to emit `driverStateV2` messages. Downstream processes (dmonitoringd)
-continue to operate on the familiar interface.
+to emit `driverStateV2` messages. This combines both raw neural network outputs
+and processed attention tracking into a single message.
 
 The RKNN model wrapper is currently a stub; when a real converted model becomes
 available drop it under `selfdrive/driverd/models/driver_monitor.rknn` and the
@@ -200,7 +200,7 @@ def run_driverd() -> None:
   params = Params()
   params.put_bool_nonblocking("WebcamDriverHealthy", False)
 
-  pm = PubMaster(["driverStateV2", "driverMonitoringState"])
+  pm = PubMaster(["driverStateV2"])
   sm = SubMaster(["liveCalibration", "carState"])
 
   runner = DriverMonitoringRKNN()
@@ -259,35 +259,34 @@ def run_driverd() -> None:
     _fill_driver_state(ds.rightDriverData, result.right_driver)
     ds.features = result.features.astype(np.float32).tolist()
 
-    pm.send("driverStateV2", msg)
-
+    # Add processed tracking/awareness fields
     car_state = sm["carState"]
     steering_pressed = bool(car_state.steeringPressed) if car_state is not None else False
     face_detected, dm_events = attention_tracker.update(face_prob, steering_pressed)
 
-    dmon_msg = messaging.new_message("driverMonitoringState", valid=True)
-    dmon = dmon_msg.driverMonitoringState
-    dmon.faceDetected = face_detected
-    dmon.isDistracted = attention_tracker.stage >= 1
-    dmon.distractedType = 0
-    dmon.awarenessStatus = 0.0 if attention_tracker.stage >= 2 else (0.5 if attention_tracker.stage == 1 else 1.0)
-    dmon.awarenessActive = dmon.awarenessStatus
-    dmon.awarenessPassive = dmon.awarenessStatus
-    dmon.isLowStd = True
-    dmon.hiStdCount = 0
-    dmon.isActiveMode = True
-    dmon.isRHD = False
-    dmon.posePitchOffset = 0.0
-    dmon.posePitchValidCount = 0
-    dmon.poseYawOffset = 0.0
-    dmon.poseYawValidCount = 0
-    dmon.stepChange = 0.0
-    dmon.events = []
+    ds.faceDetected = face_detected
+    ds.isDistracted = attention_tracker.stage >= 1
+    ds.distractedType = 0
+    # awarenessStatus: 1.0 = OK, 0.5 = warning, -0.1 = critical (triggers forceDecel when < 0)
+    ds.awarenessStatus = -0.1 if attention_tracker.stage >= 2 else (0.5 if attention_tracker.stage == 1 else 1.0)
+    ds.awarenessActive = ds.awarenessStatus
+    ds.awarenessPassive = ds.awarenessStatus
+    ds.isLowStd = True
+    ds.hiStdCount = 0
+    ds.isActiveMode = True
+    ds.isRHD = False
+    ds.posePitchOffset = 0.0
+    ds.posePitchValidCount = 0
+    ds.poseYawOffset = 0.0
+    ds.poseYawValidCount = 0
+    ds.stepChange = 0.0
+    ds.events = []
     for evt in dm_events:
       event = log.OnroadEvent.new_message()
       event.name = evt
-      dmon.events.append(event)
-    pm.send("driverMonitoringState", dmon_msg)
+      ds.events.append(event)
+
+    pm.send("driverStateV2", msg)
 
     now = time.monotonic()
     if now - last_health_update >= 1.0:
