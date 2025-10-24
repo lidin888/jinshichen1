@@ -9,7 +9,7 @@ from cereal import car, log
 import cereal.messaging as messaging
 from openpilot.common.constants import CV
 from openpilot.common.params import Params
-from openpilot.common.realtime import config_realtime_process, Priority, Ratekeeper
+from openpilot.common.realtime import config_realtime_process, Priority, Ratekeeper, BIG_CORES
 from openpilot.common.swaglog import cloudlog
 
 from opendbc.car.car_helpers import interfaces
@@ -448,7 +448,8 @@ class Controls:
 
 
 def main():
-  config_realtime_process(4, Priority.CTRL_HIGH)
+  # Run on big cores (A76) for ADAS critical path - low latency control loop
+  config_realtime_process(BIG_CORES, Priority.CTRL_HIGH)
   controls = Controls()
   controls.run()
 

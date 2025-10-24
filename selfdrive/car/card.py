@@ -9,7 +9,7 @@ import cereal.messaging as messaging
 from cereal import car, log
 
 from openpilot.common.params import Params
-from openpilot.common.realtime import config_realtime_process, Priority, Ratekeeper
+from openpilot.common.realtime import config_realtime_process, Priority, Ratekeeper, BIG_CORES
 from openpilot.common.swaglog import cloudlog, ForwardingHandler
 
 from opendbc.car import DT_CTRL, structs
@@ -335,7 +335,8 @@ class Car:
 
 
 def main():
-  config_realtime_process(4, Priority.CTRL_HIGH)
+  # Run on big cores (A76) for CAN communication - ADAS critical path
+  config_realtime_process(BIG_CORES, Priority.CTRL_HIGH)
   car = Car()
   car.card_thread()
 

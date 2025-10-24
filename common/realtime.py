@@ -27,12 +27,40 @@ class Priority:
   CTRL_HIGH = 53
 
 
+# RK3588 Core Groups (lubancat proven pattern)
+# Big cores (A76) for ADAS critical path - high performance, low latency
+BIG_CORES = [4, 5, 6, 7]  # A76 @ 2.256 GHz
+# Small cores (A55) for support functions - energy efficient
+LITTLE_CORES = [0, 1, 2, 3]  # A55 @ 1.8 GHz
+# All cores - for non-critical processes (allows automatic migration)
+ALL_CORES = [0, 1, 2, 3, 4, 5, 6, 7]
+
+
 def set_core_affinity(cores: list[int]) -> None:
+  """Set CPU affinity to specified cores with automatic failover.
+
+  Uses sched_setaffinity which allows kernel to migrate between assigned cores
+  if one fails or overheats. No hard isolation - flexible allocation.
+
+  Args:
+    cores: List of CPU cores (0-7 for RK3588)
+  """
   if sys.platform == 'linux':
     os.sched_setaffinity(0, cores)
 
 
 def config_realtime_process(cores: int | list[int], priority: int) -> None:
+  """Configure process for real-time execution.
+
+  Args:
+    cores: Single core or list of cores to run on
+    priority: SCHED_FIFO priority (1-99, higher = more important)
+
+  RK3588 Best Practices (lubancat pattern):
+  - ADAS critical path (controlsd, modeld, plannerd): Use BIG_CORES
+  - Support functions (logging, bluetooth, calibration): Use LITTLE_CORES
+  - Non-critical (debugging, telemetry): Use ALL_CORES for flexibility
+  """
   gc.disable()
   if sys.platform == 'linux':
     os.sched_setscheduler(0, os.SCHED_FIFO, os.sched_param(priority))

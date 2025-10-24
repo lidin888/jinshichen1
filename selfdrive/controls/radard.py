@@ -8,7 +8,7 @@ import capnp
 from cereal import messaging, log, car
 from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.common.params import Params
-from openpilot.common.realtime import DT_MDL, Priority, config_realtime_process
+from openpilot.common.realtime import DT_MDL, Priority, config_realtime_process, BIG_CORES
 from openpilot.common.swaglog import cloudlog
 from openpilot.common.simple_kalman import KF1D
 
@@ -253,7 +253,8 @@ class RadarD:
 
 # fuses camera and radar data for best lead detection
 def main() -> None:
-  config_realtime_process(5, Priority.CTRL_LOW)
+  # Run on big cores (A76) for radar fusion - ADAS critical path
+  config_realtime_process(BIG_CORES, Priority.CTRL_LOW)
 
   # wait for stats about the car to come in from controls
   cloudlog.info("radard is waiting for CarParams")

@@ -16,7 +16,7 @@ import cereal.messaging as messaging
 from openpilot.system.hardware import HARDWARE
 from openpilot.common.constants import CV
 from openpilot.common.params import Params
-from openpilot.common.realtime import config_realtime_process
+from openpilot.common.realtime import config_realtime_process, LITTLE_CORES
 from openpilot.common.transformations.orientation import rot_from_euler, euler_from_rot
 from openpilot.common.swaglog import cloudlog
 
@@ -259,7 +259,8 @@ class Calibrator:
 
 
 def main() -> NoReturn:
-  config_realtime_process([0, 1, 2, 3], 5)
+  # Run on little cores (A55) for calibration - support function, energy efficient
+  config_realtime_process(LITTLE_CORES, 5)
 
   pm = messaging.PubMaster(['liveCalibration'])
   sm = messaging.SubMaster(['cameraOdometry', 'carState'], poll='cameraOdometry')

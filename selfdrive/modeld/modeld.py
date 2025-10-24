@@ -13,7 +13,7 @@ from opendbc.car.car_helpers import get_demo_car_params
 from openpilot.common.swaglog import cloudlog
 from openpilot.common.params import Params
 from openpilot.common.filter_simple import FirstOrderFilter
-from openpilot.common.realtime import config_realtime_process, DT_MDL
+from openpilot.common.realtime import config_realtime_process, DT_MDL, BIG_CORES
 from openpilot.common.transformations.camera import DEVICE_CAMERAS
 from openpilot.common.transformations.model import get_warp_matrix
 from openpilot.selfdrive.controls.lib.desire_helper import DesireHelper
@@ -210,7 +210,8 @@ class ModelState:
 
 def main(demo=False):
   cloudlog.warning("modeld init")
-  config_realtime_process(7, 54)
+  # Run on big cores (A76) for NPU inference - ADAS critical path
+  config_realtime_process(BIG_CORES, 54)
 
   st = time.monotonic()
   cloudlog.warning("setting up CL context")

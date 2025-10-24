@@ -4,7 +4,7 @@ import threading
 
 import cereal.messaging as messaging
 from cereal.services import SERVICE_LIST
-from openpilot.common.realtime import config_realtime_process, Ratekeeper
+from openpilot.common.realtime import config_realtime_process, Ratekeeper, LITTLE_CORES
 from openpilot.common.swaglog import cloudlog
 
 from openpilot.system.hardware import HARDWARE
@@ -44,7 +44,8 @@ def polling_loop(sensor: Sensor, service: str, event: threading.Event) -> None:
     rk.keep_time()
 
 def main() -> None:
-  config_realtime_process([1, ], 1)
+  # Run on little cores (A55) for IMU polling - support function, energy efficient
+  config_realtime_process(LITTLE_CORES, 1)
 
   # RK3588 hardware with I2C0 polling sensors - dedicated configuration
   sensors_cfg = [

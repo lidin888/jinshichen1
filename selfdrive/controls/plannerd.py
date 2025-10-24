@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 from cereal import car
 from openpilot.common.params import Params
-from openpilot.common.realtime import Priority, config_realtime_process
+from openpilot.common.realtime import Priority, config_realtime_process, BIG_CORES
 from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.controls.lib.ldw import LaneDepartureWarning
 from openpilot.selfdrive.controls.lib.longitudinal_planner import LongitudinalPlanner, NPFlags
@@ -9,7 +9,8 @@ import cereal.messaging as messaging
 
 
 def main():
-  config_realtime_process(5, Priority.CTRL_LOW)
+  # Run on big cores (A76) for path planning - ADAS critical path
+  config_realtime_process(BIG_CORES, Priority.CTRL_LOW)
 
   cloudlog.info("plannerd is waiting for CarParams")
   params = Params()
