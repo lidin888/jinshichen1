@@ -11,6 +11,7 @@ from typing import Iterable, List, Optional, Sequence, Tuple
 
 import cereal.messaging as messaging
 from openpilot.system.hardware import HARDWARE
+from .can_capnp import encode_can_id, sanitize_can_id
 
 # Typing alias used for CAN tuples (address, data, bus)
 CANMsg = Tuple[int, bytes, int]
@@ -52,7 +53,10 @@ class candevice:
 
   def send(self, address: int, data: bytes) -> None:
     msg_len = len(data)
-    frame = struct.pack(CAN_HEADER_FMT, address, msg_len, self.flags) + data.ljust(self.data_len, b'\x00')
+    if msg_len > self.data_len:
+      raise ValueError(f"CAN payload too large for bus {self.bus}: {msg_len} bytes")
+    can_id = encode_can_id(address)
+    frame = struct.pack(CAN_HEADER_FMT, can_id, msg_len, self.flags) + data.ljust(self.data_len, b'\x00')
     self.socket.send(frame)
 
   def recv(self) -> list[CANMsg]:
@@ -64,8 +68,13 @@ class candevice:
           break
         can_id, msg_len, _ = struct.unpack(CAN_HEADER_FMT, payload[:CAN_HEADER_LEN])
         data = payload[CAN_HEADER_LEN:CAN_HEADER_LEN + msg_len]
-        msgs.append((can_id, data, self.bus))
+        address = sanitize_can_id(can_id)
+        if address is None:
+          continue
+        msgs.append((address, data[:self.data_len], self.bus))
       except BlockingIOError:
+        break
+      except OSError:
         break
     return msgs
 
@@ -150,13 +159,14 @@ class canbridge:
       thread.join(timeout=1.0)
     print("✅ SocketCAN bridge stopped")
 
-  def _can_recv_loop(self, device: CanDevice) -> None:
+  def _can_recv_loop(self, device: candevice) -> None:
     print(f"📨 starting CAN receive loop for {device.interface}")
     while self.running:
       try:
         messages = device.recv()
         if messages:
           msg = messaging.new_message('can', len(messages))
+          msg.valid = True
           for i, (can_id, data, bus) in enumerate(messages):
             msg.can[i].address = can_id
             msg.can[i].dat = data

@@ -3,8 +3,9 @@ SocketCAN message conversion functions compatible with openpilot messaging.
 """
 from __future__ import annotations
 
+import socket
 import struct
-from typing import Iterable, List, Sequence, Tuple, Union
+from typing import Iterable, List, Optional, Sequence, Tuple, Union
 
 import cereal.messaging as messaging
 from cereal import log
@@ -15,6 +16,31 @@ RawCanInput = Union[bytes, log.Event, Sequence[bytes], Sequence[log.Event]]
 CAN_HEADER_FMT = "=IBB2x"
 CAN_HEADER_LEN = struct.calcsize(CAN_HEADER_FMT)
 CAN_MAX_DLEN = 8
+
+CAN_SFF_MASK = getattr(socket, "CAN_SFF_MASK", 0x7FF)
+CAN_EFF_MASK = getattr(socket, "CAN_EFF_MASK", 0x1FFFFFFF)
+CAN_EFF_FLAG = getattr(socket, "CAN_EFF_FLAG", 0x80000000)
+CAN_ERR_FLAG = getattr(socket, "CAN_ERR_FLAG", 0x20000000)
+
+
+def sanitize_can_id(raw_id: int) -> Optional[int]:
+    """Return a clean arbitration ID stripped of SocketCAN flags."""
+    if raw_id & CAN_ERR_FLAG:
+        return None
+    if raw_id & CAN_EFF_FLAG:
+        return raw_id & CAN_EFF_MASK
+    return raw_id & CAN_SFF_MASK
+
+
+def encode_can_id(address: int) -> int:
+    """Return a SocketCAN-ready CAN ID with the proper flag bits."""
+    if address < 0:
+        raise ValueError(f"CAN address must be non-negative, got {address}")
+    if address & ~CAN_EFF_MASK:
+        raise ValueError(f"CAN address out of range: 0x{address:x}")
+    if address > CAN_SFF_MASK:
+        return address | CAN_EFF_FLAG
+    return address & CAN_SFF_MASK
 
 
 def _as_event(capnp_msg: Union[bytes, log.Event]) -> log.Event | None:
@@ -86,9 +112,12 @@ def socketcan_frame_to_can_message(frame_data: bytes) -> CANMessageTuple:
     if len(frame_data) < CAN_HEADER_LEN:
         raise ValueError(f"Invalid SocketCAN frame: too short ({len(frame_data)} bytes)")
 
-    can_id, msg_len, _ = struct.unpack(CAN_HEADER_FMT, frame_data[:CAN_HEADER_LEN])
+    raw_id, msg_len, _ = struct.unpack(CAN_HEADER_FMT, frame_data[:CAN_HEADER_LEN])
+    address = sanitize_can_id(raw_id)
+    if address is None:
+        raise ValueError("SocketCAN frame contains error flag")
     payload = frame_data[CAN_HEADER_LEN:CAN_HEADER_LEN + msg_len]
-    return can_id, payload, 0
+    return address, payload, 0
 
 
 def can_message_to_socketcan_frame(address: int, data: bytes, bus: int = 0) -> bytes:
@@ -98,5 +127,5 @@ def can_message_to_socketcan_frame(address: int, data: bytes, bus: int = 0) -> b
         raise ValueError(f"CAN message too long: {msg_len} > {CAN_MAX_DLEN}")
 
     padded = data.ljust(CAN_MAX_DLEN, b'\x00')
-    flags = 0  # standard CAN frame
-    return struct.pack(CAN_HEADER_FMT, address, msg_len, flags) + padded
+    can_id = encode_can_id(address)
+    return struct.pack(CAN_HEADER_FMT, can_id, msg_len, 0) + padded

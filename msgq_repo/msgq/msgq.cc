@@ -304,7 +304,7 @@ int msgq_msg_send(msgq_msg_t * msg, msgq_queue_t *q){
 // Zero-copy send: Write directly to ring buffer without intermediate heap allocation
 int msgq_msg_send_zerocopy(const char *data, size_t size, msgq_queue_t *q){
   // Validate input parameters
-  if (data == nullptr || size == 0) {
+  if (data == NULL || size == 0) {
     errno = EINVAL;
     return -1;
   }
@@ -584,7 +584,7 @@ int msgq_msg_recv_zerocopy(msgq_msg_t *msg, msgq_queue_t *q){
   // Check if the pointer we returned is still valid
   if (!*q->read_valids[id]){
     msg->size = 0;
-    msg->data = nullptr;
+    msg->data = NULL;
     msgq_reset_reader(q);
     goto start;
   }

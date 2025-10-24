@@ -166,7 +166,7 @@ class LeftD:
     self._depth_frame_count += 1
 
     # Use RGA hardware for BGR → NV12 conversion
-    self.rga_pool.set_input_array(frame_proc)
+    # Note: set_input_array already called by resize_for_yolo above, no need to call again
     nv12_output = self.rga_pool.get_output(self.width, self.height, RgaSURF_FORMAT.RK_FORMAT_YCbCr_420_SP)
     nv12 = nv12_output.to_numpy().tobytes() if nv12_output.valid else self._bgr_to_nv12_fallback(frame_proc)
     ts = int(time.time() * 1e9)

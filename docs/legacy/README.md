@@ -52,7 +52,7 @@ Cameras (4) → stereod, leftd, rightd
 2. `selfdrive/sided/leftd.py` (36 lines)
 3. `selfdrive/sided/rightd.py` (36 lines)
 4. `selfdrive/controls/fused.py` (117 lines)
-5. `selfdrive/tracking/trackd.py` (58 lines)
+5. `selfdrive/trackd/trackd.py` (58 lines)
 6. `selfdrive/navd/stard.py` (99 lines)
 
 ### Files Modified

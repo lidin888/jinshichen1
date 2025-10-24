@@ -38,7 +38,18 @@ private:
   size_t size;
   bool valid;
 public:
-  MSGQMessageZeroCopy() : data_ref(nullptr), size(0), valid(false) {}
+  MSGQMessageZeroCopy() : data_ref(NULL), size(0), valid(false) {}
+
+  // Stub implementations to satisfy abstract base class (should not be called)
+  void init(size_t sz) override {
+    (void)sz;  // Unused
+    throw std::runtime_error("init(size_t) not supported for zero-copy - use init_zerocopy()");
+  }
+
+  void init(char *data, size_t sz) override {
+    (void)data; (void)sz;  // Unused
+    throw std::runtime_error("init(char*, size_t) not supported for zero-copy - use init_zerocopy()");
+  }
 
   void init_zerocopy(char *ref, size_t sz) {
     data_ref = ref;
@@ -52,7 +63,7 @@ public:
   void close() override {
     // NO deallocation - data is in ring buffer
     valid = false;
-    data_ref = nullptr;
+    data_ref = NULL;
     size = 0;
   }
 
