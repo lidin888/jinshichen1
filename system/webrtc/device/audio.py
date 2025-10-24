@@ -10,6 +10,8 @@ import av
 import numpy as np
 import pyaudio
 
+from cereal import messaging
+
 
 logger = logging.getLogger("webrtcd.audio")
 
@@ -198,3 +200,46 @@ class AudioOutputSpeaker:
     self.stream.stop_stream()
     self.stream.close()
     self.p.terminate()
+
+
+class VoiceChunkAudioStreamTrack(aiortc.mediastreams.AudioStreamTrack):
+  """Audio stream sourced from the `voiceAudioChunk` service."""
+
+  kind = "audio"
+
+  def __init__(self, sample_rate: int = 16000, channels: int = 1):
+    super().__init__()
+    self.sample_rate = sample_rate
+    self.channels = channels
+    self.sock = messaging.sub_sock("voiceAudioChunk", conflate=True)
+    self.pts = 0
+
+  @classmethod
+  def create_if_available(cls) -> Optional['VoiceChunkAudioStreamTrack']:
+    try:
+      return cls()
+    except Exception as err:
+      logger.warning("Unable to subscribe to voiceAudioChunk: %s", err)
+      return None
+
+  async def recv(self):
+    while True:
+      msg = messaging.recv_one_or_none(self.sock)
+      if msg is None:
+        await asyncio.sleep(0)
+        continue
+
+      chunk = msg.voiceAudioChunk.chunk
+      if not chunk:
+        continue
+
+      sample_rate = msg.voiceAudioChunk.sampleRate or self.sample_rate
+      samples = np.frombuffer(chunk, dtype=np.int16)
+      frame = av.AudioFrame.from_ndarray(samples.reshape(1, -1), format='s16', layout='mono')
+      frame.rate = sample_rate
+      frame.pts = self.pts
+      self.pts += frame.samples
+      return frame
+
+  def stop(self):
+    super().stop()

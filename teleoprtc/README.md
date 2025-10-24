@@ -7,9 +7,10 @@ optional audio I/O between a NagasPilot device and a remote operator.
 ## Capabilities
 
 * **Multi-camera video** – Request any combination of the following live streams:  
-  `wideRoad`, `road`, `stereoLeft`, `stereoRight`, `left`, `right`
-* **Bidirectional audio** – If a USB microphone is present, the device can stream mic
-  audio outbound and play inbound audio over the speaker.
+  `driver`, `road`, `wideRoad`, `stereoLeft`, `stereoRight`, `left`, `right`
+* **Always-on voice audio** – The outbound stream is sourced from `voiceAudioChunk`
+  (produced by `voiced`), so wake-word capture stays active even when a physical
+  microphone is absent or muted. Inbound audio is still supported via the speaker.
 * **Control + telemetry bridge** – Remote clients send vetted cereal messages
   (`remoteDriveStick` for steering/throttle) while the device publishes telemetry
   (`carState`, `modelV2`, …) over a WebRTC data channel.
@@ -28,14 +29,14 @@ optional audio I/O between a NagasPilot device and a remote operator.
   ```json
   {
     "sdp": "...",
-    "cameras": ["stereoLeft", "stereoRight", "wideRoad"],
+    "cameras": ["stereoLeft", "stereoRight", "driver"],
     "bridge_services_in": ["remoteDriveStick"],
     "bridge_services_out": ["carState"],
     "camera_profiles": {}
   }
   ```
 
-  The default assist view is `wideRoad`. Swap it for `road`, `left`, or `right`
+  The default assist view is `road`. Swap it for `wideRoad`, `left`, or `right`
   to change the secondary feed; omit it entirely to stream only the stereo pair.
 
   To trim bandwidth, populate the optional `camera_profiles` map with

@@ -10,6 +10,7 @@ from aiortc.mediastreams import VIDEO_CLOCK_RATE, VIDEO_TIME_BASE
 SUPPORTED_CAMERA_TYPES = [
     "wideRoad",
     "road",
+    "driver",
     "stereoLeft",
     "stereoRight",
     "left",

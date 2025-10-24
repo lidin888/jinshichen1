@@ -126,7 +126,7 @@ class StreamSession:
     from aiortc.mediastreams import VideoStreamTrack, AudioStreamTrack
     from aiortc.contrib.media import MediaBlackhole
     from openpilot.system.webrtc.device.video import LiveStreamVideoStreamTrack
-    from openpilot.system.webrtc.device.audio import AudioInputStreamTrack, AudioOutputSpeaker
+from openpilot.system.webrtc.device.audio import AudioInputStreamTrack, AudioOutputSpeaker, VoiceChunkAudioStreamTrack
     from teleoprtc import WebRTCAnswerBuilder
     from teleoprtc.info import parse_info_from_offer
 
@@ -146,11 +146,16 @@ class StreamSession:
       track = LiveStreamVideoStreamTrack(cam, frame_divisor=frame_divisor) if not debug_mode else VideoStreamTrack()
       builder.add_video_stream(cam, track)
     if config.expected_audio_track:
-      audio_track = AudioStreamTrack() if debug_mode else AudioInputStreamTrack.create_if_available()
+      if debug_mode:
+        audio_track = AudioStreamTrack()
+      else:
+        audio_track = VoiceChunkAudioStreamTrack.create_if_available()
+        if audio_track is None:
+          audio_track = AudioInputStreamTrack.create_if_available()
       if audio_track is not None:
         builder.add_audio_stream(audio_track)
       else:
-        self.logger.warning("Remote requested microphone stream but no audio input device was found")
+        self.logger.warning("Remote requested microphone stream but no audio input source was available")
       self.audio_input_track = audio_track
     if config.incoming_audio_track:
       self.audio_output_cls = AudioOutputSpeaker if not debug_mode else MediaBlackhole

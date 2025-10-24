@@ -11,6 +11,7 @@ class LiveStreamVideoStreamTrack(TiciVideoStreamTrack):
   camera_to_sock_mapping = {
     "wideRoad": "livestreamWideRoadEncodeData",
     "road": "livestreamRoadEncodeData",
+    "driver": "livestreamDriverEncodeData",
     "stereoLeft": "livestreamStereoLeftEncodeData",
     "stereoRight": "livestreamStereoRightEncodeData",
     "left": "livestreamLeftEncodeData",
@@ -21,6 +22,7 @@ class LiveStreamVideoStreamTrack(TiciVideoStreamTrack):
     "stereoRight": 1,
     "road": 1,
     "wideRoad": 1,
+    "driver": 1,
     "left": 1,
     "right": 1,
   }
