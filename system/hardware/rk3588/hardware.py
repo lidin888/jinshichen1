@@ -65,9 +65,6 @@ class RK3588Hardware(HardwareBase):
                 "lens_focal_mm": float(os.getenv("RK3588_STEREO_FOCAL_MM", "2.8")),
             },
         ]
-    print(f"🔧 Detected RK3588 hardware: {self.detected}")
-    print(f"📋 Variant: {self.device_variant}")
-    print(f"📋 Capabilities: {self._format_capabilities()}")
 
     def get_os_version(self):
         return None
