@@ -42,6 +42,7 @@ class Detection:
   cls_id: int
   score: float
   bbox: Tuple[float, float, float, float]  # x1, y1, x2, y2 in source image coordinates
+  mask: np.ndarray | None = None  # Segmentation mask [H, W] boolean array, None if not available
 
   @property
   def label(self) -> str:
@@ -49,11 +50,19 @@ class Detection:
       return COCO_CLASSES[self.cls_id]
     return str(self.cls_id)
 
+  @property
+  def has_mask(self) -> bool:
+    return self.mask is not None and self.mask.size > 0
+
 
 def _softmax(x: np.ndarray, axis: int = -1) -> np.ndarray:
   x_max = np.max(x, axis=axis, keepdims=True)
   exp_x = np.exp(x - x_max)
   return exp_x / np.sum(exp_x, axis=axis, keepdims=True)
+
+
+def _sigmoid(x: np.ndarray) -> np.ndarray:
+  return 1.0 / (1.0 + np.exp(-x))
 
 
 class YoloRKNNDetector:
@@ -131,22 +140,30 @@ class YoloRKNNDetector:
     rgb, ratio, dwdh = self._letterbox(frame_bgr)
     outputs = self.rknn.inference(inputs=[rgb])
 
+    # Detect segmentation model: YOLOv8-seg has 13 outputs (12 detection + 1 proto)
+    is_segmentation = len(outputs) == 13 and self.model_format == "yolov8"
+
     if self.model_format == "yolov5":
-      boxes, scores, classes = self._postprocess_v5(outputs)
+      boxes, scores, classes, masks = self._postprocess_v5(outputs, is_segmentation)
     else:
-      boxes, scores, classes = self._postprocess_v8(outputs)
+      boxes, scores, classes, masks = self._postprocess_v8(outputs, is_segmentation)
 
     if boxes is None:
       return []
 
     boxes = self._scale_boxes(frame_bgr.shape[:2], boxes, ratio, dwdh)
 
+    # Scale masks to original frame size if present
+    if masks is not None and is_segmentation:
+      masks = self._scale_masks(frame_bgr.shape[:2], masks, boxes, ratio, dwdh)
+
     detections: List[Detection] = []
-    for box, score, cls in zip(boxes, scores, classes):
+    for i, (box, score, cls) in enumerate(zip(boxes, scores, classes)):
       if cls < 0 or cls >= len(self.classes):
         continue
       x1, y1, x2, y2 = box
-      detections.append(Detection(int(cls), float(score), (float(x1), float(y1), float(x2), float(y2))))
+      mask = masks[i] if masks is not None else None
+      detections.append(Detection(int(cls), float(score), (float(x1), float(y1), float(x2), float(y2)), mask))
     return detections
 
   def _letterbox(self, frame_bgr: np.ndarray, color: Tuple[int, int, int] = (0, 0, 0)) -> Tuple[np.ndarray, float, Tuple[float, float]]:
@@ -183,7 +200,7 @@ class YoloRKNNDetector:
     boxes[:, 3] = np.clip(boxes[:, 3], 0, h - 1)
     return boxes
 
-  def _postprocess_v5(self, outputs: Iterable[np.ndarray]) -> Tuple[np.ndarray | None, np.ndarray | None, np.ndarray | None]:
+  def _postprocess_v5(self, outputs: Iterable[np.ndarray], is_segmentation: bool = False) -> Tuple[np.ndarray | None, np.ndarray | None, np.ndarray | None, np.ndarray | None]:
     processed = []
     confidences = []
     class_scores = []
@@ -205,7 +222,7 @@ class YoloRKNNDetector:
     class_ids = np.argmax(class_probs, axis=-1)
     keep = class_max * box_conf >= self.obj_threshold
     if not np.any(keep):
-      return None, None, None
+      return None, None, None, None
 
     boxes = boxes[keep]
     class_ids = class_ids[keep]
@@ -213,9 +230,10 @@ class YoloRKNNDetector:
 
     keep = self._nms(boxes, scores)
     if keep.size == 0:
-      return None, None, None
+      return None, None, None, None
 
-    return boxes[keep], scores[keep], class_ids[keep]
+    # YOLOv5 segmentation not yet implemented
+    return boxes[keep], scores[keep], class_ids[keep], None
 
   def _decode_yolov5_boxes(self, position: np.ndarray, anchors: Sequence[Tuple[float, float]]) -> np.ndarray:
     grid_h, grid_w = position.shape[2:4]
@@ -239,10 +257,10 @@ class YoloRKNNDetector:
     boxes[:, 3, :, :] = xyxy[:, 1, :, :] + xyxy[:, 3, :, :] / 2
     return boxes
 
-  def _postprocess_v8(self, outputs: Sequence[np.ndarray]) -> Tuple[np.ndarray | None, np.ndarray | None, np.ndarray | None]:
+  def _postprocess_v8(self, outputs: Sequence[np.ndarray], is_segmentation: bool = False) -> Tuple[np.ndarray | None, np.ndarray | None, np.ndarray | None, np.ndarray | None]:
     num_branches = 3
-    pair_per_branch = len(outputs) // num_branches
-    boxes, class_probs, obj_conf = [], [], []
+    pair_per_branch = len(outputs) // num_branches if not is_segmentation else 4
+    boxes, class_probs, obj_conf, seg_coeffs = [], [], [], []
 
     for i in range(num_branches):
       box_dist = outputs[pair_per_branch * i]
@@ -253,25 +271,46 @@ class YoloRKNNDetector:
       class_probs.append(self._flatten(cls_prob))
       obj_conf.append(np.ones_like(class_probs[-1][:, :1], dtype=np.float32))
 
+      if is_segmentation:
+        seg_part = outputs[pair_per_branch * i + 3]  # Mask coefficients
+        seg_coeffs.append(self._flatten(seg_part))
+
     boxes = np.concatenate([self._flatten(b) for b in boxes], axis=0)
     class_probs = np.concatenate(class_probs, axis=0)
     obj_conf = np.concatenate(obj_conf, axis=0).reshape(-1)
+
+    if is_segmentation:
+      seg_coeffs = np.concatenate(seg_coeffs, axis=0)
 
     class_max = np.max(class_probs, axis=-1)
     class_ids = np.argmax(class_probs, axis=-1)
     keep = class_max * obj_conf >= self.obj_threshold
     if not np.any(keep):
-      return None, None, None
+      return None, None, None, None
 
     boxes = boxes[keep]
     class_ids = class_ids[keep]
     scores = (class_max * obj_conf)[keep]
 
+    if is_segmentation:
+      seg_coeffs = seg_coeffs[keep]
+
     keep = self._nms(boxes, scores)
     if keep.size == 0:
-      return None, None, None
+      return None, None, None, None
 
-    return boxes[keep], scores[keep], class_ids[keep]
+    boxes_final = boxes[keep]
+    scores_final = scores[keep]
+    classes_final = class_ids[keep]
+
+    # Process segmentation masks if available
+    masks_final = None
+    if is_segmentation and len(outputs) == 13:
+      seg_coeffs_final = seg_coeffs[keep]
+      proto = outputs[-1]  # Last output is mask prototypes [32, H/4, W/4]
+      masks_final = self._process_masks(proto, seg_coeffs_final, boxes_final)
+
+    return boxes_final, scores_final, classes_final, masks_final
 
   def _box_process_v8(self, position: np.ndarray) -> np.ndarray:
     grid_h, grid_w = position.shape[2:4]
@@ -298,6 +337,108 @@ class YoloRKNNDetector:
     channels = array.shape[1]
     array = array.transpose(0, 2, 3, 1)
     return array.reshape(-1, channels)
+
+  def _process_masks(self, proto: np.ndarray, coeffs: np.ndarray, boxes: np.ndarray, mask_threshold: float = 0.5) -> np.ndarray:
+    """
+    Generate instance segmentation masks from prototypes and coefficients.
+
+    Args:
+      proto: Mask prototypes [32, H/4, W/4] from RKNN output
+      coeffs: Mask coefficients [N, 32] for N detections
+      boxes: Bounding boxes [N, 4] in letterbox coordinates
+      mask_threshold: Threshold for binarizing masks
+
+    Returns:
+      masks: [N, input_h, input_w] boolean masks at model input size (640×640)
+    """
+    n_masks, proto_h, proto_w = proto.shape
+    proto_flat = proto.reshape(n_masks, -1)  # [32, H*W]
+
+    # Matrix multiplication: [N, 32] @ [32, H*W] = [N, H*W]
+    masks_raw = np.matmul(coeffs, proto_flat)
+    masks_raw = _sigmoid(masks_raw)  # Apply sigmoid activation
+    masks_raw = masks_raw.reshape(-1, proto_h, proto_w)  # [N, H/4, W/4]
+
+    # Resize to model input size (640×640)
+    input_h, input_w = self.input_size
+    masks_resized = np.zeros((len(boxes), input_h, input_w), dtype=np.float32)
+
+    for i in range(len(boxes)):
+      mask = cv2.resize(masks_raw[i], (input_w, input_h), interpolation=cv2.INTER_LINEAR)
+      masks_resized[i] = mask
+
+    # Crop masks to bounding boxes (zero out pixels outside bbox)
+    masks_cropped = self._crop_masks_to_boxes(masks_resized, boxes)
+
+    # Binarize
+    masks_binary = masks_cropped > mask_threshold
+    return masks_binary
+
+  def _crop_masks_to_boxes(self, masks: np.ndarray, boxes: np.ndarray) -> np.ndarray:
+    """
+    Crop segmentation masks to their corresponding bounding boxes.
+    Zeros out all pixels outside the bbox for each mask.
+
+    Args:
+      masks: [N, H, W] masks at model input size
+      boxes: [N, 4] bounding boxes (x1, y1, x2, y2) in letterbox coordinates
+
+    Returns:
+      cropped_masks: [N, H, W] masks with pixels outside bbox set to 0
+    """
+    n, h, w = masks.shape
+    cropped = masks.copy()
+
+    for i in range(n):
+      x1, y1, x2, y2 = boxes[i]
+      x1, y1 = max(0, int(x1)), max(0, int(y1))
+      x2, y2 = min(w, int(x2)), min(h, int(y2))
+
+      # Create mask for bbox region
+      crop_mask = np.zeros((h, w), dtype=bool)
+      crop_mask[y1:y2, x1:x2] = True
+
+      # Zero out pixels outside bbox
+      cropped[i] = cropped[i] * crop_mask
+
+    return cropped
+
+  def _scale_masks(self, src_shape: Tuple[int, int], masks: np.ndarray, boxes: np.ndarray,
+                   ratio: float, dwdh: Tuple[float, float]) -> np.ndarray:
+    """
+    Scale segmentation masks from letterbox coordinates to original image size.
+
+    Args:
+      src_shape: Original image (H, W)
+      masks: [N, input_h, input_w] masks in letterbox coordinates
+      boxes: [N, 4] bounding boxes already scaled to source coordinates
+      ratio: Letterbox scale ratio
+      dwdh: Letterbox padding (dw, dh)
+
+    Returns:
+      scaled_masks: [N, src_h, src_w] masks in original image coordinates
+    """
+    src_h, src_w = src_shape
+    n = len(masks)
+    scaled_masks = []
+
+    for i in range(n):
+      # Resize mask to match original image size
+      mask_resized = cv2.resize(masks[i].astype(np.float32), (src_w, src_h), interpolation=cv2.INTER_LINEAR)
+
+      # Crop to bounding box in original coordinates
+      x1, y1, x2, y2 = boxes[i]
+      x1, y1 = max(0, int(x1)), max(0, int(y1))
+      x2, y2 = min(src_w, int(x2)), min(src_h, int(y2))
+
+      # Create final mask cropped to bbox
+      final_mask = np.zeros((src_h, src_w), dtype=bool)
+      bbox_mask = mask_resized[y1:y2, x1:x2] > 0.5
+      final_mask[y1:y2, x1:x2] = bbox_mask
+
+      scaled_masks.append(final_mask)
+
+    return np.array(scaled_masks, dtype=bool)
 
   def _nms(self, boxes: np.ndarray, scores: np.ndarray) -> np.ndarray:
     x1 = boxes[:, 0]

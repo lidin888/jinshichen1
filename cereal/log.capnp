@@ -783,6 +783,13 @@ struct CameraObject @0xf3d1e4a9b2c5d6e7 {
   xStd @8 :Float32;
   yStd @9 :Float32;
   vStd @10 :Float32;
+  depthSource @11 :DepthSource = bboxCenter;  # How depth was computed
+
+  enum DepthSource {
+    bboxCenter @0;          # Fallback: depth from bbox center (legacy, less accurate for overlapping objects)
+    maskMedian @1;          # Preferred: median depth from segmentation mask pixels (accurate for overlapping objects)
+    stereoTriangulation @2; # Future: direct triangulation from dual stereo views
+  }
 }
 
 struct StereoCameraObjects @0xa1b2c3d4e5f67890 {
@@ -859,6 +866,7 @@ struct TrackedObjects @0xa1b2c3d4e5f67891 {
     aRel @16 :Float32;
     stationary @17 :Bool;
     oncoming @18 :Bool;
+    occluded @19 :Bool = false;  # True if track not detected this frame but kept alive via prediction (e.g., behind another vehicle)
   }
 }
 

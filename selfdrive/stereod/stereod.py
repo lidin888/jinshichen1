@@ -312,6 +312,10 @@ class StereoD:
     self.depth_frame += 1
 
   def _detections_to_camera_objects(self, detections: List[Detection], xyz_map: np.ndarray) -> List[log.CameraObject]:
+    """
+    Convert YOLO detections to 3D camera objects.
+    Uses mask-based depth when available (YOLOv8-seg), falls back to bbox-based depth otherwise.
+    """
     objects: List[log.CameraObject] = []
 
     for det in detections:
@@ -324,28 +328,64 @@ class StereoD:
       roi_xyz = xyz_map[y1_i:y2_i, x1_i:x2_i]
       z_vals = roi_xyz[:, :, 2]
       x_vals = roi_xyz[:, :, 0]
-      valid_mask = np.isfinite(z_vals) & (z_vals > 0.1)
-      if not np.any(valid_mask):
-        continue
 
-      h_roi, w_roi = z_vals.shape
-      yy, xx = np.meshgrid(np.linspace(0, 1, h_roi), np.linspace(0, 1, w_roi), indexing='ij')
-      cx = 0.5
-      cy = 0.5
-      sigma = 0.25
-      weights = np.exp(-(((xx - cx) ** 2 + (yy - cy) ** 2) / (2 * sigma ** 2)))
-      weights[~valid_mask] = 0.0
-      weight_sum = float(np.sum(weights))
-      if weight_sum < 1e-3:
-        continue
+      # NEW: Use mask-based depth if segmentation mask is available
+      if det.has_mask:
+        # Resize mask to match camera resolution if needed
+        mask_resized = det.mask
+        if det.mask.shape != (self.left_cam.H, self.left_cam.W):
+          mask_resized = cv2.resize(det.mask.astype(np.uint8), (self.left_cam.W, self.left_cam.H), interpolation=cv2.INTER_NEAREST).astype(bool)
 
-      depth = float(np.sum(weights * z_vals) / weight_sum)
-      lateral = float(-np.sum(weights * x_vals) / weight_sum)
+        # Extract mask region within bbox
+        mask_roi = mask_resized[y1_i:y2_i, x1_i:x2_i]
+
+        # Combine mask with depth validity
+        valid_mask = np.isfinite(z_vals) & (z_vals > 0.1) & mask_roi
+
+        if not np.any(valid_mask):
+          continue
+
+        # Compute median depth from mask pixels (robust to outliers)
+        depth = float(np.median(z_vals[valid_mask]))
+        lateral = float(-np.median(x_vals[valid_mask]))
+
+        # Uncertainty: std dev of masked depth values
+        depth_std = float(np.std(z_vals[valid_mask])) if np.sum(valid_mask) > 1 else 0.5
+        lateral_std = float(np.std(x_vals[valid_mask])) if np.sum(valid_mask) > 1 else 0.5
+
+        # Mark as mask-based depth (accurate for overlapping objects)
+        depth_source = log.CameraObject.DepthSource.maskMedian
+
+      else:
+        # FALLBACK: Use weighted average (bbox-based depth) for non-segmentation models
+        valid_mask = np.isfinite(z_vals) & (z_vals > 0.1)
+        if not np.any(valid_mask):
+          continue
+
+        h_roi, w_roi = z_vals.shape
+        yy, xx = np.meshgrid(np.linspace(0, 1, h_roi), np.linspace(0, 1, w_roi), indexing='ij')
+        cx = 0.5
+        cy = 0.5
+        sigma = 0.25
+        weights = np.exp(-(((xx - cx) ** 2 + (yy - cy) ** 2) / (2 * sigma ** 2)))
+        weights[~valid_mask] = 0.0
+        weight_sum = float(np.sum(weights))
+        if weight_sum < 1e-3:
+          continue
+
+        depth = float(np.sum(weights * z_vals) / weight_sum)
+        lateral = float(-np.sum(weights * x_vals) / weight_sum)
+        depth_std = float(np.sqrt(np.sum(weights * (z_vals - depth) ** 2) / weight_sum)) if weight_sum > 0 else 0.5
+        lateral_std = float(np.sqrt(np.sum(weights * (x_vals + lateral) ** 2) / weight_sum)) if weight_sum > 0 else 0.5
+
+        # Mark as bbox-based depth (legacy, less accurate for overlapping objects)
+        depth_source = log.CameraObject.DepthSource.bboxCenter
+
       if depth <= 0.1 or depth > MAX_DEPTH_METERS:
         continue
 
       obj = log.CameraObject.new_message()
-      obj.trackId = -1
+      obj.trackId = -1  # Will be assigned by tracker
       obj.dRel = depth
       obj.yRel = lateral
       obj.vRel = 0.0
@@ -353,9 +393,10 @@ class StereoD:
       obj.x = [float(x1), float(x2)]
       obj.y = [float(y1), float(y2)]
       obj.v = []
-      obj.xStd = float(np.sqrt(np.sum(weights * (z_vals - depth) ** 2) / weight_sum)) if weight_sum > 0 else 0.5
-      obj.yStd = float(np.sqrt(np.sum(weights * (x_vals + lateral) ** 2) / weight_sum)) if weight_sum > 0 else 0.5
+      obj.xStd = depth_std
+      obj.yStd = lateral_std
       obj.vStd = 1.0
+      obj.depthSource = depth_source  # maskMedian (accurate) or bboxCenter (fallback)
       objects.append(obj)
 
     return objects

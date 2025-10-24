@@ -24,7 +24,8 @@ from openpilot.selfdrive.controls.radard import Track, KalmanParams, laplacian_p
 
 # Association / tracking parameters
 ASSOCIATION_THRESHOLD = 0.01
-TRACK_TIMEOUT = 0.5  # seconds
+TRACK_TIMEOUT = 0.5  # seconds (low confidence)
+TRACK_TIMEOUT_HIGH_CONF = 2.0  # seconds (high confidence stereo + mask)
 
 def _env_float(name: str, default: float) -> float:
   try:
@@ -72,6 +73,7 @@ class TrackD:
     self.track_sources: Dict[int, set[str]] = defaultdict(set)
     self.track_active_sources: Dict[int, set[str]] = defaultdict(set)
     self.track_last_updated: Dict[int, float] = {}
+    self.track_confidence: Dict[int, str] = {}  # 'low', 'medium', 'high' based on depthSource
     self.next_id = 0
 
     self.v_ego = 0.0
@@ -139,7 +141,7 @@ class TrackD:
     detections.sort(key=lambda c: priority.get(c[0], 3))
     return detections
 
-  def _find_match(self, camera_obj: log.CameraObject) -> Tuple[Track | None, float]:
+  def _find_match(self, camera_obj: log.CameraObject, camera_source: str) -> Tuple[Track | None, float]:
     if not self.tracks:
       return None, 0.0
 
@@ -147,7 +149,13 @@ class TrackD:
       prob_distance = laplacian_pdf(track.dRel, camera_obj.dRel, max(abs(camera_obj.dRel) * 0.1, 1.0))
       prob_lateral = laplacian_pdf(track.yRel, camera_obj.yRel, 0.5)
       prob_velocity = laplacian_pdf(track.vRel + self.v_ego, camera_obj.vRel + self.v_ego, 2.0)
-      return prob_distance * prob_lateral * prob_velocity
+      base_prob = prob_distance * prob_lateral * prob_velocity
+
+      # Boost probability for mask-based detections (more reliable depth)
+      if camera_source == 'stereo' and hasattr(camera_obj, 'depthSource') and \
+         camera_obj.depthSource == log.CameraObject.DepthSource.maskMedian:
+        return base_prob * 1.5  # 50% boost for mask-based detections
+      return base_prob
 
     best_track = max(self.tracks.values(), key=match_prob)
     probability = match_prob(best_track)
@@ -161,7 +169,7 @@ class TrackD:
 
     current_time = time.time()
     for camera_source, camera_obj in detections:
-      matched_track, _ = self._find_match(camera_obj)
+      matched_track, _ = self._find_match(camera_obj, camera_source)
       lead_velocity = camera_obj.vRel + self.v_ego_hist[0]
       original_measurement = {'d': camera_obj.dRel, 'y': camera_obj.yRel}
 
@@ -192,6 +200,16 @@ class TrackD:
         self.track_active_sources[track_id].add(camera_source)
         measurement_log[track_id][camera_source] = original_measurement
         self.track_last_updated[track_id] = current_time
+
+        # Update confidence based on depthSource
+        if camera_source == 'stereo' and hasattr(camera_obj, 'depthSource') and \
+           camera_obj.depthSource == log.CameraObject.DepthSource.maskMedian:
+          self.track_confidence[track_id] = 'high'
+        elif camera_source == 'stereo':
+          self.track_confidence[track_id] = 'medium'
+        elif track_id not in self.track_confidence:
+          self.track_confidence[track_id] = 'low'
+
         if camera_source == 'stereo':
           stereo_updated.add(track_id)
         elif camera_source in ('leftRear', 'rightRear') and 'stereo' in measurement_log[track_id]:
@@ -218,20 +236,34 @@ class TrackD:
         self.track_active_sources[self.next_id] = {camera_source}
         measurement_log[self.next_id][camera_source] = original_measurement
         self.track_last_updated[self.next_id] = current_time
+
+        # Set initial confidence based on depthSource
+        if camera_source == 'stereo' and hasattr(camera_obj, 'depthSource') and \
+           camera_obj.depthSource == log.CameraObject.DepthSource.maskMedian:
+          self.track_confidence[self.next_id] = 'high'
+        elif camera_source == 'stereo':
+          self.track_confidence[self.next_id] = 'medium'
+        else:
+          self.track_confidence[self.next_id] = 'low'
+
         self.next_id += 1
 
     # Save bias if needed
     self._maybe_save_camera_bias()
 
-    # Prune stale tracks
+    # Prune stale tracks with adaptive timeout
     for track_id in list(self.tracks.keys()):
       if track_id not in matched_ids:
+        # Adaptive timeout based on track confidence
+        timeout = TRACK_TIMEOUT_HIGH_CONF if self.track_confidence.get(track_id) == 'high' else TRACK_TIMEOUT
+
         age = current_time - self.track_last_updated.get(track_id, current_time)
-        if age > TRACK_TIMEOUT:
+        if age > timeout:
           self.tracks.pop(track_id, None)
           self.track_sources.pop(track_id, None)
           self.track_active_sources.pop(track_id, None)
           self.track_last_updated.pop(track_id, None)
+          self.track_confidence.pop(track_id, None)
         else:
           track = self.tracks[track_id]
           track.measured = False
@@ -269,10 +301,14 @@ class TrackD:
       if track_id in self.last_matched_ids:
         prob = base_prob
         measured_flag = True
+        occluded_flag = False
       else:
-        decay = max(0.0, 1.0 - age / TRACK_TIMEOUT)
+        # Use adaptive timeout for decay calculation
+        timeout = TRACK_TIMEOUT_HIGH_CONF if self.track_confidence.get(track_id) == 'high' else TRACK_TIMEOUT
+        decay = max(0.0, 1.0 - age / timeout)
         prob = max(0.1, base_prob * decay)
         measured_flag = False
+        occluded_flag = True  # Track not detected this frame but kept alive via prediction
       track.measured = measured_flag
 
       obj.prob = float(min(1.0, prob))
@@ -281,6 +317,7 @@ class TrackD:
       obj.vRel = float(track.vRel)
       obj.aRel = float(track.aLeadK)
       obj.measured = measured_flag
+      obj.occluded = occluded_flag
       obj.stationary = abs(track.vRel) < 1.0
       obj.oncoming = track.vRel < -5.0
       obj.cameraSources = list(self.track_sources.get(track_id, []))

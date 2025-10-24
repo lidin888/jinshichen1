@@ -10,6 +10,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 - **Main branch for PRs**: `C3L`
 - **Current development**: Multi-camera tracking, prediction, and STARD control integration
+- **Stereod enhancement**: YOLOv8n-seg + PP-LiteSeg for vehicle/hazard detection + road segmentation
 - **Safety-critical**: Follows ISO26262 automotive functional safety standards
 
 ## Architecture
@@ -20,6 +21,8 @@ openpilot is an **operating system for robotics** organized as a real-time proce
   - `controlsd.py` - Main control loop (steering, acceleration)
   - `car/` - Vehicle-specific interfaces and CAN protocols
   - `modeld/` - Neural network inference (vision models)
+  - `stereod/` - Stereo camera depth + object detection (YOLOv8n-seg + PP-LiteSeg)
+  - `trackd/` - Multi-object tracking and prediction
   - `locationd/` - GPS and pose estimation
   - `ui/` - Driver-facing UI
 - **`nagaspilot/`** - RK3588-specific overrides (NPU inference, RGA camera pipeline)
@@ -180,10 +183,20 @@ Using the test-runner agent ensures:
 - Python bindings auto-generated in `cereal/messaging/`
 
 ### RK3588 Hardware
-- NPU (Neural Processing Unit) for RKNN inference
+- NPU (Neural Processing Unit) for RKNN inference - 3 cores × 2 TOPS = 6 TOPS total
 - Requires model conversion on x86_64 before deployment
 - RGA (Raster Graphics Accelerator) for camera pipeline
 - Special camera pipeline in `nagaspilot/selfdrive/camerad/`
+- PCIe accelerator for driverd (driver monitoring) - frees up main NPU
+
+### NPU Budget (Confirmed Design)
+| Component | Model | TOPS | FPS | Device |
+|-----------|-------|------|-----|--------|
+| modeld | vision + policy | 3.5 | 20 Hz | RK3588 NPU |
+| driverd | driver monitoring | 0.0 | 10 Hz | PCIe accelerator |
+| stereod | YOLOv8n-seg | 1.5 | 15 Hz | RK3588 NPU (left camera) |
+| stereod | PP-LiteSeg | 1.0 | 15 Hz | RK3588 NPU (left camera) |
+| **Total** | | **6.0** | | **Perfect fit** ✅ |
 
 ### Safety-Critical Development
 - openpilot is ALPHA QUALITY research software
@@ -191,3 +204,55 @@ Using the test-runner agent ensures:
 - Continuous testing in "testing closet" with 10 real devices
 - Route replay system in `tools/replay/`
 - Follow ISO26262 automotive functional safety guidelines
+
+## Stereod Enhancement (Confirmed Design - 2025-10-24)
+
+### Overview
+Enhanced `stereod` for multi-object tracking with road surface segmentation. Uses stereo depth maps for accurate 3D positioning of vehicles, potholes, and drivable areas.
+
+### Architecture
+```
+Left + Right Cameras → Stereo Match → Depth Map
+Left Rectified → YOLOv8n-seg → Vehicle/Pothole instances (with pixel masks)
+Left Rectified → PP-LiteSeg → Road/Lane semantic masks
+All detections + Depth → 3D Projection → Temporal Tracking (SORT) → stereoCameraObjects
+```
+
+### Key Decisions
+1. **Single camera inference (LEFT)** - depth map already uses both cameras, no redundancy needed
+2. **YOLOv8n-seg** - pixel-precise masks for accurate 3D positioning (median depth across mask pixels)
+3. **PP-LiteSeg** - semantic road segmentation for continuous drivable surface detection
+4. **SORT tracking** - CPU-based temporal tracking with separate trackers for vehicles/hazards
+5. **NPU Budget**: 6.0 TOPS total (modeld 3.5 + stereod YOLO 1.5 + stereod PP-LiteSeg 1.0)
+
+### Models Required
+- **YOLOv8n-seg**: `~/lubancat/.../yolov8n_seg_rk3588.rknn` (✅ available)
+  - Detects: vehicles (car, truck, bus, motorcycle, bicycle) + potholes/hazards
+  - Output: bounding boxes + segmentation masks
+  - NPU: 1.5 TOPS @ 15 Hz
+- **PP-LiteSeg**: Need ONNX → RKNN conversion on x86_64 PC
+  - Detects: road, lane, background (semantic segmentation)
+  - Output: per-pixel class labels
+  - NPU: 1.0 TOPS @ 15 Hz
+
+### Configuration
+```bash
+export STEREO_YOLO_MODEL="/home/vcar/lubancat/.../yolov8n_seg_rk3588.rknn"
+export STEREO_YOLO_FORMAT="yolov8"
+export STEREO_PPLITESEG_MODEL="/path/to/pp_liteseg_rk3588.rknn"  # After conversion
+export STEREO_REFERENCE_CAMERA="left"
+```
+
+### Implementation Tasks
+1. Extend `yolo_rknn.py` to parse segmentation masks (not just bboxes)
+2. Add PP-LiteSeg RKNN wrapper in stereod
+3. Implement 3D projection using depth map + masks
+4. Add SORT tracking for stable trackIds
+5. Update `stereoCameraObjects` cereal schema
+6. Classify objects by 3D properties (height > 1m = vehicle, ground blob = pothole)
+
+### References
+- Design doc: `selfdrive/stereod/DESIGN.md`
+- Current code: `selfdrive/stereod/stereod.py`
+- YOLO detector: `selfdrive/modeld/vision/yolo_rknn.py`
+- Lubancat examples: `~/lubancat/lubancat_ai_manual_code/example/`
