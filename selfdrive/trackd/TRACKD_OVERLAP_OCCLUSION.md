@@ -9,9 +9,9 @@
 
 ### 1. **Data Flow**
 ```
-stereoCameraObjects  ──┐
-leftRearCameraObjects ─┼──> TrackD._collect_detections()
-rightRearCameraObjects ┘       │
+stereoObjects  ──┐
+leftObjects ─┼──> TrackD._collect_detections()
+rightObjects ┘       │
 modelV2.leadsV3 ───────────────┘
          │
          ▼
