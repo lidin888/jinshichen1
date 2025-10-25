@@ -806,37 +806,32 @@ struct CameraObject @0xf3d1e4a9b2c5d6e7 {
   }
 }
 
-struct StereoCameraObjects @0xa1b2c3d4e5f67890 {
+struct StereoObjects @0xa1b2c3d4e5f67890 {
+  # Objects from stereo pair (left+right front cameras with depth)
   objects @0 :List(CameraObject);
 }
 
-struct LeftFrontCameraObjects @0xb2c3d4e5f6789012 {
+struct LeftObjects @0xb2c3d4e5f6789012 {
+  # Objects from left blindspot camera (rear-left USB)
   objects @0 :List(CameraObject);
 }
 
-struct LeftRearCameraObjects @0xc3d4e5f678901234 {
+struct RightObjects @0xc3d4e5f678901234 {
+  # Objects from right blindspot camera (rear-right USB)
   objects @0 :List(CameraObject);
 }
 
-struct RightFrontCameraObjects @0xd4e5f67890123456 {
-  objects @0 :List(CameraObject);
-}
-
-struct RightRearCameraObjects @0xe4f5a6b789012345 {
-  objects @0 :List(CameraObject);
-}
-
-# ******* stereo drivable area @ 15hz *******
+# ******* stereo ground @ 15hz *******
 
 struct Point2D @0xa1b2c3d4e5f6a7b8 {
   x @0 :Float32;
   y @1 :Float32;
 }
 
-struct StereoDrivableArea @0xf7e8d9c1b2a3f4e5 {
-  # Drivable area from stereo depth + road segmentation fusion
+struct StereoGround @0xf7e8d9c1b2a3f4e5 {
+  # Ground (drivable surface) from stereo depth + road segmentation fusion
   # Combines: PP-LiteSeg road mask + valid stereo depth + height analysis
-  # Missing stereo depth = pothole/hole (implicitly non-drivable)
+  # Missing stereo depth = pothole/hole (implicitly non-ground)
 
   timestamp @0 :UInt64;  # Monotonic time (nanoseconds)
 
@@ -845,9 +840,9 @@ struct StereoDrivableArea @0xf7e8d9c1b2a3f4e5 {
   rightBoundary @2 :List(Float32);  # Right edge at [0,5,10,15,20,25,30]m (meters, lateral offset)
 
   # Forward distance constraints
-  minDrivableDistance @3 :Float32;  # Closest non-drivable obstacle/edge (meters, for emergency braking)
-  maxDrivableDistance @4 :Float32;  # Farthest visible drivable surface (meters)
-  drivableWidth @5 :Float32;        # Average drivable lane width (meters)
+  minGroundDistance @3 :Float32;  # Closest non-ground obstacle/edge (meters, for emergency braking)
+  maxGroundDistance @4 :Float32;  # Farthest visible ground surface (meters)
+  groundWidth @5 :Float32;        # Average ground lane width (meters)
 
   # Confidence map (downsampled 4x for efficiency: 320×180)
   confidenceMap @6 :Data;           # Flattened uint8 array (0-255 confidence per pixel)
@@ -2761,14 +2756,12 @@ struct Event {
     peripheralState @80 :PeripheralState;
     radarState @13 :RadarState;
     liveTracks @131 :Car.RadarData;
-    stereoCameraObjects @150 :StereoCameraObjects;
-    leftFrontCameraObjects @151 :LeftFrontCameraObjects;
-    leftRearCameraObjects @152 :LeftRearCameraObjects;
-    rightFrontCameraObjects @153 :RightFrontCameraObjects;
-    rightRearCameraObjects @154 :RightRearCameraObjects;
-    trackedObjects @155 :TrackedObjects;
-    enhancedTrajectory @156 :EnhancedTrajectory;
-    predictedObjects @157 :PredictedObjects;
+    stereoObjects @150 :StereoObjects;
+    leftObjects @151 :LeftObjects;
+    rightObjects @152 :RightObjects;
+    trackedObjects @153 :TrackedObjects;
+    enhancedTrajectory @154 :EnhancedTrajectory;
+    predictedObjects @155 :PredictedObjects;
     sendcan @17 :List(CanData);
     liveCalibration @19 :LiveCalibrationData;
     carState @22 :Car.CarState;
@@ -2811,11 +2804,11 @@ struct Event {
     livestreamDriverEncodeIdx @119 :EncodeIndex;
 
     # Multi-camera encode indices for RK3588
-    stereoLeftCameraEncodeIdx @162 :EncodeIndex;
-    stereoRightCameraEncodeIdx @163 :EncodeIndex;
-    leftCameraEncodeIdx @164 :EncodeIndex;
-    rightCameraEncodeIdx @165 :EncodeIndex;
-    stereoDepthMapEncodeIdx @166 :EncodeIndex;
+    stereoLeftCameraEncodeIdx @160 :EncodeIndex;
+    stereoRightCameraEncodeIdx @161 :EncodeIndex;
+    leftCameraEncodeIdx @162 :EncodeIndex;
+    rightCameraEncodeIdx @163 :EncodeIndex;
+    stereoDepthMapEncodeIdx @164 :EncodeIndex;
 
     # systems stuff
     androidLog @20 :AndroidLogEntry;
@@ -2854,17 +2847,17 @@ struct Event {
 
     # Multi-camera encode data for RK3588
     # Stereo IMX415 cameras (2.8mm lens, 80mm baseline)
-    stereoLeftCameraEncodeData @158 :EncodeData;
-    stereoRightCameraEncodeData @159 :EncodeData;
+    stereoLeftCameraEncodeData @156 :EncodeData;
+    stereoRightCameraEncodeData @157 :EncodeData;
     # Surround CVBS/AHD cameras (USB converted)
-    leftCameraEncodeData @160 :EncodeData;
-    rightCameraEncodeData @161 :EncodeData;
+    leftCameraEncodeData @158 :EncodeData;
+    rightCameraEncodeData @159 :EncodeData;
     # Stereo depth map
-    stereoDepthMapEncodeData @167 :EncodeData;
+    stereoDepthMapEncodeData @165 :EncodeData;
 
     # voice pipeline
-    voiceAudioChunk @168 :VoiceAudioChunk;
-    voiceCommand @169 :VoiceCommand;
+    voiceAudioChunk @166 :VoiceAudioChunk;
+    voiceCommand @167 :VoiceCommand;
 
     # *********** Custom: reserved for forks ***********
 

@@ -94,7 +94,7 @@ class StereoD:
     lens_focal_mm = left_cfg.get('lens_focal_mm', 2.8)
     self.focal_px = lens_focal_mm / PIXEL_SIZE_MM
 
-    self.pm = messaging.PubMaster(['stereoCameraObjects', 'stereoDrivableArea'])
+    self.pm = messaging.PubMaster(['stereoObjects', 'stereoGround'])
     self.vipc = VisionIpcServer("stereod")
     self.vipc.create_buffers(VisionStreamType.VISION_STREAM_STEREO_LEFT, 20, self.left_cam.W, self.left_cam.H)
     self.vipc.create_buffers(VisionStreamType.VISION_STREAM_STEREO_RIGHT, 20, self.right_cam.W, self.right_cam.H)
@@ -402,9 +402,9 @@ class StereoD:
     return objects
 
   def publish_objects(self, camera_objects: List[log.CameraObject]) -> None:
-    msg = messaging.new_message('stereoCameraObjects')
-    msg.stereoCameraObjects.objects = camera_objects
-    self.pm.send('stereoCameraObjects', msg)
+    msg = messaging.new_message('stereoObjects')
+    msg.stereoObjects.objects = camera_objects
+    self.pm.send('stereoObjects', msg)
 
   @staticmethod
   def _box_iou(box_a: Tuple[float, float, float, float], box_b: Tuple[float, float, float, float]) -> float:
@@ -465,6 +465,7 @@ class StereoD:
       # Classify by geometry (height, width, position)
       height = cluster.extent[1]  # Y extent (vertical)
       width = cluster.extent[0]   # X extent (lateral)
+      length = cluster.extent[2]  # Z extent (longitudinal)
       y_pos = cluster.centroid[1]  # Y position (height above ground)
 
       # Classification by position and geometry
@@ -472,12 +473,16 @@ class StereoD:
         # High overhead obstacle: toll gate, low bridge, overhead sign
         obj.obstacleType = log.CameraObject.ObstacleType.tollGate
         obj.prob = 0.7  # High confidence for overhead obstacles
+      elif width > 2.0 and 0.3 < length < 1.5 and 0.05 < height < 0.25 and y_pos < 0.3:
+        # Speed bump: wide (spans lane), short longitudinally, low height, on ground
+        obj.obstacleType = log.CameraObject.ObstacleType.speedBump
+        obj.prob = 0.75  # High confidence for clear geometry match
       elif height > 0.4 and y_pos > 0.1:
         # Obstacle on road surface: debris, tire, large pothole
         obj.obstacleType = log.CameraObject.ObstacleType.debris
         obj.prob = 0.6
       elif height < 0.2 and y_pos > 0.05:
-        # Small bump or speed bump
+        # Small bump (narrower or irregular shape compared to speed bump)
         obj.obstacleType = log.CameraObject.ObstacleType.bump
         obj.prob = 0.5
       else:
@@ -519,7 +524,7 @@ class StereoD:
     """
     Create mask of pixels covered by YOLO detections (all obstacles).
 
-    Thailand road obstacles to exclude from drivable area:
+    Thailand road obstacles to exclude from ground:
     - Vehicles: car, truck, bus, van, motorcycle, bicycle, tuk-tuk
     - Animals: dog, cat, cow, buffalo, elephant
     - People: person, pedestrian, cyclist, motorcyclist
@@ -543,7 +548,7 @@ class StereoD:
     # }
 
     for det in detections:
-      # Exclude all obstacles from drivable area
+      # Exclude all obstacles from ground
       if det.cls_id not in OBSTACLE_CLASSES:
         continue
 
@@ -561,13 +566,13 @@ class StereoD:
 
     return exclusion_mask
 
-  def _compute_drivable_area(self, xyz_map: np.ndarray, seg_mask: np.ndarray | None,
-                             yolo_detections: List[Detection], ground_plane_map: np.ndarray) -> Tuple[np.ndarray, dict]:
+  def _compute_ground(self, xyz_map: np.ndarray, seg_mask: np.ndarray | None,
+                      yolo_detections: List[Detection], ground_plane_map: np.ndarray) -> Tuple[np.ndarray, dict]:
     """
-    Compute drivable area from stereo depth + segmentation + height analysis.
+    Compute ground (drivable surface) from stereo depth + segmentation + height analysis.
 
     Returns:
-        drivable_mask: H×W bool array (True = drivable)
+        ground_mask: H×W bool array (True = ground)
         metadata: dict with boundaries, distances, etc.
     """
     H, W = xyz_map.shape[:2]
@@ -589,39 +594,39 @@ class StereoD:
     height_deviation = np.where(valid_depth, np.abs(y_actual - y_expected), 999.0)  # Large value for invalid
 
     # Allow up to 15cm deviation (bumps)
-    drivable_by_height = height_deviation < 0.15
+    ground_by_height = height_deviation < 0.15
 
     # Component 4: YOLO vehicle exclusion
     yolo_mask = self._create_yolo_exclusion_mask(yolo_detections)
 
     # Fusion: 4-way AND
-    drivable_mask = road_mask & valid_depth & drivable_by_height & ~yolo_mask
+    ground_mask = road_mask & valid_depth & ground_by_height & ~yolo_mask
 
     # Morphological cleanup
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
-    drivable_mask = cv2.morphologyEx(drivable_mask.astype(np.uint8),
-                                      cv2.MORPH_CLOSE, kernel).astype(bool)
+    ground_mask = cv2.morphologyEx(ground_mask.astype(np.uint8),
+                                    cv2.MORPH_CLOSE, kernel).astype(bool)
 
     # Extract metadata
-    metadata = self._extract_drivable_metadata(drivable_mask, xyz_map)
+    metadata = self._extract_ground_metadata(ground_mask, xyz_map)
 
-    return drivable_mask, metadata
+    return ground_mask, metadata
 
-  def _extract_drivable_metadata(self, drivable_mask: np.ndarray, xyz_map: np.ndarray) -> dict:
-    """Extract boundaries, distances, and statistics from drivable mask."""
-    drivable_points = xyz_map[drivable_mask]
+  def _extract_ground_metadata(self, ground_mask: np.ndarray, xyz_map: np.ndarray) -> dict:
+    """Extract boundaries, distances, and statistics from ground mask."""
+    ground_points = xyz_map[ground_mask]
 
-    if len(drivable_points) == 0:
+    if len(ground_points) == 0:
       return {
         'min_distance': 0.0,
         'max_distance': 0.0,
         'left_boundary': [0.0] * 7,
         'right_boundary': [0.0] * 7,
-        'drivable_width': 0.0
+        'ground_width': 0.0
       }
 
-    min_distance = float(np.min(drivable_points[:, 2]))
-    max_distance = float(np.max(drivable_points[:, 2]))
+    min_distance = float(np.min(ground_points[:, 2]))
+    max_distance = float(np.max(ground_points[:, 2]))
 
     # Extract lateral boundaries at fixed distances
     distances = [0, 5, 10, 15, 20, 25, 30]
@@ -629,9 +634,9 @@ class StereoD:
     right_boundary = []
 
     for d in distances:
-      dist_mask = (drivable_points[:, 2] >= d - 1) & (drivable_points[:, 2] <= d + 1)
+      dist_mask = (ground_points[:, 2] >= d - 1) & (ground_points[:, 2] <= d + 1)
       if np.sum(dist_mask) > 10:
-        lateral_positions = drivable_points[dist_mask, 0]
+        lateral_positions = ground_points[dist_mask, 0]
         left_boundary.append(float(np.max(lateral_positions)))
         right_boundary.append(float(np.min(lateral_positions)))
       else:
@@ -639,14 +644,14 @@ class StereoD:
         right_boundary.append(0.0)
 
     widths = [l - r for l, r in zip(left_boundary, right_boundary) if l != 0 and r != 0]
-    drivable_width = float(np.mean(widths)) if widths else 0.0
+    ground_width = float(np.mean(widths)) if widths else 0.0
 
     return {
       'min_distance': min_distance,
       'max_distance': max_distance,
       'left_boundary': left_boundary,
       'right_boundary': right_boundary,
-      'drivable_width': drivable_width
+      'ground_width': ground_width
     }
 
   def run(self) -> None:
@@ -697,26 +702,26 @@ class StereoD:
         unknown_count = len(unknown_objects)
         camera_objects.extend(unknown_objects)
 
-        # Compute drivable area (TODO: integrate PP-LiteSeg when available)
+        # Compute ground (drivable surface) - TODO: integrate PP-LiteSeg when available
         ground_height, ground_plane_map = self._estimate_ground_plane(xyz_map, None)  # No seg_mask yet
-        drivable_mask, metadata = self._compute_drivable_area(xyz_map, None, yolo_detections if self.detector else [], ground_plane_map)
+        ground_mask, metadata = self._compute_ground(xyz_map, None, yolo_detections if self.detector else [], ground_plane_map)
 
-        # Publish drivable area
-        drivable_msg = messaging.new_message('stereoDrivableArea')
-        drivable_msg.stereoDrivableArea.timestamp = ts_left
-        drivable_msg.stereoDrivableArea.leftBoundary = metadata['left_boundary']
-        drivable_msg.stereoDrivableArea.rightBoundary = metadata['right_boundary']
-        drivable_msg.stereoDrivableArea.minDrivableDistance = metadata['min_distance']
-        drivable_msg.stereoDrivableArea.maxDrivableDistance = metadata['max_distance']
-        drivable_msg.stereoDrivableArea.drivableWidth = metadata['drivable_width']
-        drivable_msg.stereoDrivableArea.hasStereoDepth = True
-        drivable_msg.stereoDrivableArea.hasSegmentation = False  # TODO: True when PP-LiteSeg integrated
-        drivable_msg.stereoDrivableArea.hasGroundPlane = (ground_height != 0.0)
+        # Publish ground
+        ground_msg = messaging.new_message('stereoGround')
+        ground_msg.stereoGround.timestamp = ts_left
+        ground_msg.stereoGround.leftBoundary = metadata['left_boundary']
+        ground_msg.stereoGround.rightBoundary = metadata['right_boundary']
+        ground_msg.stereoGround.minGroundDistance = metadata['min_distance']
+        ground_msg.stereoGround.maxGroundDistance = metadata['max_distance']
+        ground_msg.stereoGround.groundWidth = metadata['ground_width']
+        ground_msg.stereoGround.hasStereoDepth = True
+        ground_msg.stereoGround.hasSegmentation = False  # TODO: True when PP-LiteSeg integrated
+        ground_msg.stereoGround.hasGroundPlane = (ground_height != 0.0)
         # Note: confidenceMap omitted for now (adds overhead, implement when needed)
-        drivable_msg.stereoDrivableArea.confidenceMap = b''  # Empty for now
-        drivable_msg.stereoDrivableArea.confidenceMapShape = [0, 0]
+        ground_msg.stereoGround.confidenceMap = b''  # Empty for now
+        ground_msg.stereoGround.confidenceMapShape = [0, 0]
 
-        self.pm.send('stereoDrivableArea', drivable_msg)
+        self.pm.send('stereoGround', ground_msg)
 
         self.publish_objects(camera_objects)
 
@@ -724,8 +729,8 @@ class StereoD:
           yolo_count = len(camera_objects) - unknown_count
           print(f"📏 Stereo depth - min: {stats['min_depth']:.2f}m max: {stats['max_depth']:.2f}m mean: {stats['mean_depth']:.2f}m "
                 f"detections: {len(camera_objects)} (YOLO {yolo_count} / unknown {unknown_count})")
-          if metadata['drivable_width'] > 0:
-            print(f"🛣️ Drivable area: width={metadata['drivable_width']:.1f}m min_dist={metadata['min_distance']:.1f}m max_dist={metadata['max_distance']:.1f}m")
+          if metadata['ground_width'] > 0:
+            print(f"🛣️ Ground: width={metadata['ground_width']:.1f}m min_dist={metadata['min_distance']:.1f}m max_dist={metadata['max_distance']:.1f}m")
         self.log_counter += 1
 
         self.ratekeeper.keep_time()

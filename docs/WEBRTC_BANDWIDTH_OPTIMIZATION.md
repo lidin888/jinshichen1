@@ -175,7 +175,7 @@ For highway driving, surround cameras (left/right) are low priority:
 | Surround Left | 640x360 | 0.4 Mbps | 20 | 0.4 Mbps |
 | Surround Right | 640x360 | 0.4 Mbps | 20 | 0.4 Mbps |
 | Stereo Left/Right | **Disabled** (bitrate=0) | 0 Mbps | 0 | 0 Mbps |
-| Stereo Telemetry | stereoCameraObjects msg | ~0.05 Mbps | 20 | 0.05 Mbps |
+| Stereo Telemetry | stereoObjects msg | ~0.05 Mbps | 20 | 0.05 Mbps |
 | Telemetry + overhead | modelV2, carState, etc. | N/A | N/A | 1.5 Mbps |
 | **TOTAL** | - | - | - | **4.65 Mbps** ✅ |
 
@@ -374,8 +374,8 @@ if (bandwidth_mode != current_mode) {
 
 ```python
 # selfdrive/stereod/stereod.py - publish only detection results
-msg = messaging.new_message('stereoCameraObjects')
-msg.stereoCameraObjects = [
+msg = messaging.new_message('stereoObjects')
+msg.stereoObjects = [
   {
     'x': object.x,
     'y': object.y,
@@ -385,7 +385,7 @@ msg.stereoCameraObjects = [
   }
   for object in detections
 ]
-pm.send('stereoCameraObjects', msg)
+pm.send('stereoObjects', msg)
 ```
 
 **Bandwidth**: ~0.05 Mbps (50 KB/s) for 100 objects @ 20Hz

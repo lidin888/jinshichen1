@@ -18,14 +18,14 @@ Left Rectified → PP-LiteSeg → Road masks      ║
                               │
                     Temporal Tracking (SORT)
                               │
-                    stereoCameraObjects
+                    stereoObjects
 ```
 
 **NPU Budget:** 2.5 TOPS (YOLOv8n-seg 1.5 + PP-LiteSeg 1.0) @ 15 Hz
 
 ## Modules
 
-* `stereod.py` (was `daemon.py`) – Main process. Handles camera capture, rectification, stereo matching, YOLO segmentation, PP-LiteSeg inference, 3D projection, temporal tracking, and publishing `stereoCameraObjects` + depth stream.
+* `stereod.py` (was `daemon.py`) – Main process. Handles camera capture, rectification, stereo matching, YOLO segmentation, PP-LiteSeg inference, 3D projection, temporal tracking, and publishing `stereoObjects` + depth stream.
 * `voxel.py` – Voxel clustering for unknown obstacles from depth map (fallback when no model detections).
 * `DESIGN.md` – Detailed architecture, NPU budget analysis, and implementation plan.
 
@@ -96,8 +96,8 @@ export STEREO_DOWNSCALE="2"
 
 ## Output Messages
 
-### stereoCameraObjects
-Published on `stereoCameraObjects` topic:
+### stereoObjects
+Published on `stereoObjects` topic:
 - `objects` – All tracked objects with 3D position, velocity, trackId
 - `vehicleObjects` – Filtered vehicles only
 - `hazardObjects` – Filtered potholes/hazards only
@@ -115,7 +115,7 @@ Each `CameraObject` includes:
 
 ## Integration
 
-- **trackd** – Consumes `stereoCameraObjects` for multi-object fusion
+- **trackd** – Consumes `stereoObjects` for multi-object fusion
 - **stard** – Uses hazard detections for speed planning
 - **laterald** – Uses drivable area for path planning
 - **Remote operators** – Early warnings via `remoteDriveStick`

@@ -2,7 +2,7 @@
 """Left blind-spot camera daemon for RK3588.
 
 Captures the left USB camera feed, publishes `rearLeftCameraState`
-frames over VisionIPC, and emits `leftRearCameraObjects` detections with
+frames over VisionIPC, and emits `leftObjects` detections with
 YOLO classes and monocular depth estimates suitable for fusion.
 """
 
@@ -23,8 +23,8 @@ from msgq.visionipc import VisionIpcServer, VisionStreamType
 from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
 from openpilot.common.rga_pool import RGAPool, RgaSURF_FORMAT
-from selfdrive.modeld.vision.yolo_rknn import YoloRKNNDetector, Detection
-from selfdrive.modeld.vision.depth_anything_rknn import DepthAnythingRKNN
+from selfdrive.modeld.vision.yolo_axcl import YoloAXCLDetector, Detection
+from selfdrive.modeld.vision.depth_anything_axcl import DepthAnythingAXCL
 
 LEFT_CAMERA_PATH = os.getenv("REAR_LEFT_CAMERA", "/dev/video2")
 LEFT_CAMERA_WIDTH = int(os.getenv("REAR_LEFT_CAMERA_WIDTH", "1280"))
@@ -49,7 +49,7 @@ class LeftD:
     self.height = int(self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     self.fps = self.cap.get(cv2.CAP_PROP_FPS) or LEFT_CAMERA_FPS
 
-    self.pm = messaging.PubMaster(['rearLeftCameraState', 'leftRearCameraObjects'])
+    self.pm = messaging.PubMaster(['rearLeftCameraState', 'leftObjects'])
     self.vipc = VisionIpcServer("leftd")
     self.vipc.create_buffers(VisionStreamType.VISION_STREAM_REAR_LEFT, 20, self.width, self.height)
     self.vipc.start_listener()
@@ -60,40 +60,42 @@ class LeftD:
     # RGA hardware acceleration pool (replaces old RGAResize)
     self.rga_pool = RGAPool(self.width, self.height, VisionStreamType.VISION_STREAM_REAR_LEFT)
 
-    self.detector: YoloRKNNDetector | None = None
-    self.depth_model: DepthAnythingRKNN | None = None
+    self.detector: YoloAXCLDetector | None = None
+    self.depth_model: DepthAnythingAXCL | None = None
 
     yolo_model = os.getenv("LEFT_YOLO_MODEL") or os.getenv("SIDE_YOLO_MODEL")
     if yolo_model:
       try:
         input_shape = os.getenv("LEFT_YOLO_INPUT", os.getenv("SIDE_YOLO_INPUT", "640x640")).lower().replace(" ", "")
         width_str, height_str = input_shape.split("x")
-        self.detector = YoloRKNNDetector(
+        self.detector = YoloAXCLDetector(
           yolo_model,
-          model_format=os.getenv("LEFT_YOLO_FORMAT", os.getenv("SIDE_YOLO_FORMAT", "yolov5")),
+          model_format=os.getenv("LEFT_YOLO_FORMAT", os.getenv("SIDE_YOLO_FORMAT", "yolov8")),
           input_size=(int(width_str), int(height_str)),
           obj_threshold=float(os.getenv("LEFT_YOLO_CONF", os.getenv("SIDE_YOLO_CONF", "0.25"))),
           nms_threshold=float(os.getenv("LEFT_YOLO_NMS", os.getenv("SIDE_YOLO_NMS", "0.45"))),
         )
+        print(f"✅ Left YOLO (AXCL) loaded: {yolo_model}")
       except Exception as e:
-        print(f"⚠️ Left YOLO detector unavailable: {e}")
+        print(f"⚠️ Left YOLO detector (AXCL) unavailable: {e}")
         self.detector = None
 
     depth_model_path = os.getenv("LEFT_DEPTH_MODEL") or os.getenv("SIDE_DEPTH_MODEL")
     if depth_model_path:
       try:
-        depth_input = os.getenv("LEFT_DEPTH_INPUT", os.getenv("SIDE_DEPTH_INPUT", "512x288")).lower().replace(" ", "")
+        depth_input = os.getenv("LEFT_DEPTH_INPUT", os.getenv("SIDE_DEPTH_INPUT", "518x518")).lower().replace(" ", "")
         dw, dh = depth_input.split("x")
         scale_factor = float(os.getenv("LEFT_DEPTH_SCALE", os.getenv("SIDE_DEPTH_SCALE", "1.0")))
-        self.depth_model = DepthAnythingRKNN(
+        self.depth_model = DepthAnythingAXCL(
           depth_model_path,
           input_size=(int(dw), int(dh)),
           scale_factor=scale_factor,
           min_depth_m=float(os.getenv("LEFT_DEPTH_MIN", os.getenv("SIDE_DEPTH_MIN", "0.5"))),
           max_depth_m=float(os.getenv("LEFT_DEPTH_MAX", os.getenv("SIDE_DEPTH_MAX", "80.0"))),
         )
+        print(f"✅ Left Depth-Anything (AXCL) loaded: {depth_model_path}")
       except Exception as e:
-        print(f"⚠️ Left depth model unavailable: {e}")
+        print(f"⚠️ Left depth model (AXCL) unavailable: {e}")
         self.depth_model = None
     self.depth_interval = max(1, int(os.getenv("LEFT_DEPTH_INTERVAL", os.getenv("SIDE_DEPTH_INTERVAL", "1"))))
     self._depth_frame_count = 0
@@ -182,9 +184,9 @@ class LeftD:
     self.pm.send('rearLeftCameraState', state_msg)
 
     camera_objects = self._detections_to_objects(detections, depth_map, time.monotonic()) if depth_map is not None else []
-    objects_msg = messaging.new_message('leftRearCameraObjects')
-    objects_msg.leftRearCameraObjects.objects = camera_objects
-    self.pm.send('leftRearCameraObjects', objects_msg)
+    objects_msg = messaging.new_message('leftObjects')
+    objects_msg.leftObjects.objects = camera_objects
+    self.pm.send('leftObjects', objects_msg)
 
     self.frame_id += 1
 

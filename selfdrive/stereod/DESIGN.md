@@ -41,7 +41,7 @@ Enhanced stereod for multi-object tracking with road surface segmentation, using
 │                    - Hazard tracker                         │
 │                                    │                        │
 │                                    ▼                        │
-│                    stereoCameraObjects {                    │
+│                    stereoObjects {                    │
 │                      vehicles: [trackId, 3D pos, velocity]  │
 │                      hazards: [trackId, 3D pos, type]       │
 │                      roadSurface: [3D polygons]             │
@@ -130,7 +130,7 @@ Enhanced stereod for multi-object tracking with road surface segmentation, using
 3. Implement 3D projection using depth map + masks
 4. Add object classification (vehicles vs hazards by 3D properties)
 5. Implement SORT tracking for stable trackIds
-6. Update `stereoCameraObjects` cereal message schema
+6. Update `stereoObjects` cereal message schema
 7. Compute depth-based free-space
 
 **NPU:** 5.0 TOPS ✅
@@ -190,7 +190,7 @@ export STEREO_PPLITESEG_INPUT="512x512"
 
 ## Cereal Message Schema Updates
 
-### **Enhanced stereoCameraObjects**
+### **Enhanced stereoObjects**
 
 ```capnp
 struct StereoCameraObjects {

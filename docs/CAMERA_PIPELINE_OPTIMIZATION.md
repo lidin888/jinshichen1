@@ -121,7 +121,7 @@ SGBM stereo matcher
     ↓ [30-50ms CPU]
 YOLO RKNN object detection
     ↓ [15-20ms NPU]
-stereoCameraObjects output
+stereoObjects output
 ```
 
 **File**: `selfdrive/stereo/pipeline.py:78-95`

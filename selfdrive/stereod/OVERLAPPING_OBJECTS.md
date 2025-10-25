@@ -112,7 +112,7 @@ def project_detection_to_3d(detection, depth_map):
 **Implementation in `longitudinald.py`:**
 ```python
 # Get all tracked objects from stereod
-tracked_objects = sm['stereoCameraObjects'].objects
+tracked_objects = sm['stereoObjects'].objects
 
 # Filter by lane and sort by distance
 in_lane_objects = [obj for obj in tracked_objects if is_in_lane(obj)]

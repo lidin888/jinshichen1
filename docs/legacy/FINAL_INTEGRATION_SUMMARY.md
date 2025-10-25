@@ -62,7 +62,7 @@ Complete multi-camera fusion system with full integration into OpenPilot control
 ┌─────────────────────────────────────────────────────────────────┐
 │                    HARDWARE LAYER @ 20Hz                         │
 └─────────────────────────────────────────────────────────────────┘
-Stereo Camera ──→ selfdrive/stereod/stereod.py ──→ stereoCameraObjects
+Stereo Camera ──→ selfdrive/stereod/stereod.py ──→ stereoObjects
 Left Camera ────→ leftd.py ────→ leftCameraObjects (viewDirection)
 Right Camera ───→ rightd.py ───→ rightCameraObjects (viewDirection)
 Front Camera ───→ (future) ────→ frontCameraObjects
@@ -168,7 +168,7 @@ self.mpc.update(sm['radarState'], v_cruise_adjusted, ...)
 
 | Message | Publisher | Subscriber | capnp | services.py | Frequency |
 |---------|-----------|------------|-------|-------------|-----------|
-| stereoCameraObjects | selfdrive/stereod/stereod.py | fused.py | ✅ | ✅ | 20Hz |
+| stereoObjects | selfdrive/stereod/stereod.py | fused.py | ✅ | ✅ | 20Hz |
 | leftCameraObjects | leftd.py | fused.py | ✅ | ✅ | 20Hz |
 | rightCameraObjects | rightd.py | fused.py | ✅ | ✅ | 20Hz |
 | frontCameraObjects | (future) | fused.py | ✅ | ✅ | 20Hz |

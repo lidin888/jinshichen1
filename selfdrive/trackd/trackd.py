@@ -35,25 +35,25 @@ def _env_float(name: str, default: float) -> float:
 
 # Per-camera blending/bias parameters (fallback to defaults if not provided)
 DEPTH_BLEND = {
-  'leftRear': _env_float("LEFT_DEPTH_BLEND", 0.3),
-  'rightRear': _env_float("RIGHT_DEPTH_BLEND", 0.3),
+  'left': _env_float("LEFT_DEPTH_BLEND", 0.3),
+  'right': _env_float("RIGHT_DEPTH_BLEND", 0.3),
 }
 
 LATERAL_BLEND = {
-  'leftRear': _env_float("LEFT_LATERAL_BLEND", 0.5),
-  'rightRear': _env_float("RIGHT_LATERAL_BLEND", 0.5),
+  'left': _env_float("LEFT_LATERAL_BLEND", 0.5),
+  'right': _env_float("RIGHT_LATERAL_BLEND", 0.5),
 }
 
 BIAS_ALPHA = {
-  'leftRear': _env_float("LEFT_BIAS_ALPHA", 0.05),
-  'rightRear': _env_float("RIGHT_BIAS_ALPHA", 0.05),
+  'left': _env_float("LEFT_BIAS_ALPHA", 0.05),
+  'right': _env_float("RIGHT_BIAS_ALPHA", 0.05),
 }
 
 BIAS_SAVE_INTERVAL = _env_float("BIAS_SAVE_INTERVAL", 30.0)
 
 BIAS_PARAM_KEYS = {
-  'leftRear': 'LeftCameraCalibrationBias',
-  'rightRear': 'RightCameraCalibrationBias',
+  'left': 'LeftCameraCalibrationBias',
+  'right': 'RightCameraCalibrationBias',
 }
 
 
@@ -63,9 +63,9 @@ class TrackD:
     self.sm = messaging.SubMaster([
       'carState',
       'modelV2',
-      'stereoCameraObjects',
-      'leftRearCameraObjects',
-      'rightRearCameraObjects',
+      'stereoObjects',
+      'leftObjects',
+      'rightObjects',
     ])
 
     self.kp = KalmanParams(DT_MDL)
@@ -84,8 +84,8 @@ class TrackD:
 
     self.params = Params()
     self.camera_bias = {
-      'leftRear': {'d': 0.0, 'y': 0.0},
-      'rightRear': {'d': 0.0, 'y': 0.0},
+      'left': {'d': 0.0, 'y': 0.0},
+      'right': {'d': 0.0, 'y': 0.0},
     }
     self._load_camera_bias()
     self.last_bias_save = time.time()
@@ -120,8 +120,8 @@ class TrackD:
   def _collect_detections(self) -> List[Tuple[str, log.CameraObject]]:
     detections: List[Tuple[str, log.CameraObject]] = []
 
-    for source in ['stereo', 'leftRear', 'rightRear']:
-      msg = self.sm.get(f'{source}CameraObjects')
+    for source in ['stereo', 'left', 'right']:
+      msg = self.sm.get(f'{source}Objects')
       if msg and hasattr(msg, 'objects') and msg.objects:
         detections.extend((source, obj) for obj in msg.objects)
 
@@ -137,7 +137,7 @@ class TrackD:
           vision_obj.prob = lead.prob
           detections.append(('modelV2', vision_obj))
 
-    priority = {"stereo": 0, "leftRear": 1, "rightRear": 1, "modelV2": 2}
+    priority = {"stereo": 0, "left": 1, "right": 1, "modelV2": 2}
     detections.sort(key=lambda c: priority.get(c[0], 3))
     return detections
 
@@ -174,14 +174,14 @@ class TrackD:
       original_measurement = {'d': camera_obj.dRel, 'y': camera_obj.yRel}
 
       if matched_track:
-        if camera_source in ('leftRear', 'rightRear') and matched_track.identifier in stereo_updated:
+        if camera_source in ('left', 'right') and matched_track.identifier in stereo_updated:
           continue
 
         meas_d = camera_obj.dRel
         meas_y = camera_obj.yRel
         meas_v = camera_obj.vRel
 
-        if camera_source in ('leftRear', 'rightRear'):
+        if camera_source in ('left', 'right'):
           bias = self.camera_bias[camera_source]
           meas_d -= bias['d']
           meas_y -= bias['y']
@@ -212,7 +212,7 @@ class TrackD:
 
         if camera_source == 'stereo':
           stereo_updated.add(track_id)
-        elif camera_source in ('leftRear', 'rightRear') and 'stereo' in measurement_log[track_id]:
+        elif camera_source in ('left', 'right') and 'stereo' in measurement_log[track_id]:
           stereo_meas = measurement_log[track_id]['stereo']
           diff_d = original_measurement['d'] - stereo_meas['d']
           diff_y = original_measurement['y'] - stereo_meas['y']
@@ -225,7 +225,7 @@ class TrackD:
         meas_d = camera_obj.dRel
         meas_y = camera_obj.yRel
         meas_v = camera_obj.vRel
-        if camera_source in ('leftRear', 'rightRear'):
+        if camera_source in ('left', 'right'):
           bias = self.camera_bias[camera_source]
           meas_d -= bias['d']
           meas_y -= bias['y']

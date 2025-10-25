@@ -14,14 +14,6 @@ This directory contains RKNN models for stereod inference on RK3588 NPU.
 - **Classes:** See `taco_labels.txt` (61 garbage classes)
 - **Note:** Needs retraining for vehicles + potholes
 
-### YOLOv5s-seg (Backup)
-- **File:** `yolov5s_seg.rknn`
-- **Size:** 11 MB
-- **Purpose:** Instance segmentation (anchor-based)
-- **Input:** 640×640 RGB
-- **NPU Cost:** ~1.8 TOPS @ 15 Hz
-- **Note:** Larger and slower than YOLOv8n-seg
-
 ## Label Files
 
 ### taco_labels.txt
@@ -84,7 +76,6 @@ Or use absolute path in launch script.
 | Model | Size | TOPS | FPS | Accuracy |
 |-------|------|------|-----|----------|
 | YOLOv8n-seg | 5.9 MB | 1.5 | 15 Hz | mAP 0.80 (TACO) |
-| YOLOv5s-seg | 11 MB | 1.8 | 12 Hz | mAP 0.82 (COCO) |
 
 ## PP-LiteSeg (Future)
 

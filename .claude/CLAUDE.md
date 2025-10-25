@@ -194,9 +194,14 @@ Using the test-runner agent ensures:
 |-----------|-------|------|-----|--------|
 | modeld | vision + policy | 3.5 | 20 Hz | RK3588 NPU |
 | driverd | driver monitoring | 0.0 | 10 Hz | PCIe accelerator |
-| stereod | YOLOv8n-seg | 1.5 | 15 Hz | RK3588 NPU (left camera) |
-| stereod | PP-LiteSeg | 1.0 | 15 Hz | RK3588 NPU (left camera) |
-| **Total** | | **6.0** | | **Perfect fit** ✅ |
+| stereod | YOLOv8n-seg | 1.5 | 15 Hz | RK3588 NPU (stereo left) |
+| stereod | PP-LiteSeg | 1.0 | 15 Hz | RK3588 NPU (stereo left) |
+| leftd | YOLOv8n-seg | 0.0 | 20 Hz | PCIe accelerator (rear-left) |
+| leftd | DepthAnything v2 | 0.0 | 20 Hz | PCIe accelerator (rear-left) |
+| rightd | YOLOv8n-seg | 0.0 | 20 Hz | PCIe accelerator (rear-right) |
+| rightd | DepthAnything v2 | 0.0 | 20 Hz | PCIe accelerator (rear-right) |
+| **Main NPU** | | **6.0** | | **Perfect fit** ✅ |
+| **PCIe NPU** | | **~3.0** | | **Separate budget** ✅ |
 
 ### Safety-Critical Development
 - openpilot is ALPHA QUALITY research software
@@ -215,7 +220,7 @@ Enhanced `stereod` for multi-object tracking with road surface segmentation. Use
 Left + Right Cameras → Stereo Match → Depth Map
 Left Rectified → YOLOv8n-seg → Vehicle/Pothole instances (with pixel masks)
 Left Rectified → PP-LiteSeg → Road/Lane semantic masks
-All detections + Depth → 3D Projection → Temporal Tracking (SORT) → stereoCameraObjects
+All detections + Depth → 3D Projection → Temporal Tracking (SORT) → stereoObjects
 ```
 
 ### Key Decisions
@@ -248,7 +253,7 @@ export STEREO_REFERENCE_CAMERA="left"
 2. Add PP-LiteSeg RKNN wrapper in stereod
 3. Implement 3D projection using depth map + masks
 4. Add SORT tracking for stable trackIds
-5. Update `stereoCameraObjects` cereal schema
+5. Update `stereoObjects` cereal schema
 6. Classify objects by 3D properties (height > 1m = vehicle, ground blob = pothole)
 
 ### References
