@@ -1,16 +1,99 @@
-# Model Requirements for Stereod
+# Model Requirements for NagasPilot ADAS System
 
 **Date:** 2025-10-25
-**Status:** Requirements documented, models pending
+**Status:** Dual-accelerator architecture with optional AXCL
 
 ---
 
 ## Overview
 
-Stereod currently uses voxel-based obstacle detection with optional YOLO integration. For production deployment, two models need to be trained/converted:
+NagasPilot uses a **dual-accelerator architecture** where the system runs on the main RK3588 NPU by default, with optional AX-M1 PCIe accelerator for performance boost. The system degrades gracefully when the accelerator is not available.
 
-1. **PP-LiteSeg** - Road segmentation (replaces geometric fallback)
-2. **YOLOv8-seg** - Thai obstacle detection (vehicles, people, animals)
+### Design Principle:
+- **Base system (RK3588 NPU only)**: Fully functional ADAS with 6.0 TOPS
+- **With AX-M1 accelerator**: Significantly improved performance with 24+ TOPS total
+- **Graceful degradation**: System detects accelerator availability and adjusts workload accordingly
+
+### Models Required:
+1. **PP-LiteSeg** - Road segmentation (both RKNN and AXCL formats)
+2. **YOLOv8n-seg** - Obstacle detection with segmentation (both formats)
+3. **Depth-Anything-V2** - Monocular depth (AXCL only, for blindspot cameras)
+
+---
+
+## Accelerator Modes
+
+### Mode 1: RK3588 NPU Only (Base System)
+
+**Hardware:** RK3588 NPU (6.0 TOPS)
+
+| Camera | Process | Model | Device | TOPS | FPS |
+|--------|---------|-------|--------|------|-----|
+| Stereo Left + Right | stereod | YOLOv8n-seg | RK3588 | 1.5 | 15 Hz |
+| | | PP-LiteSeg | RK3588 | 1.0 | 15 Hz |
+| Vision + Policy | modeld | supercombo | RK3588 | 3.5 | 20 Hz |
+| **Total** | | | **6.0** | | |
+
+**Features:**
+- ✅ Stereo depth estimation
+- ✅ Vehicle/obstacle detection
+- ✅ Road segmentation
+- ✅ Multi-object tracking
+- ❌ No blindspot cameras (left/right rear)
+- ❌ Lower FPS (15 Hz vs 20 Hz)
+
+### Mode 2: RK3588 + AX-M1 Accelerator (Enhanced)
+
+**Hardware:** RK3588 NPU (6.0 TOPS) + AX-M1 PCIe (~24 TOPS)
+
+| Camera | Process | Model | Device | TOPS | FPS |
+|--------|---------|-------|--------|------|-----|
+| Stereo Left | stereod | YOLOv8n-seg | RK3588 | 1.5 | 15 Hz |
+| | | PP-LiteSeg | RK3588 | 1.0 | 15 Hz |
+| Stereo Right | stereod | YOLOv8n-seg | AX-M1 | 1.5 | 20 Hz |
+| | | PP-LiteSeg | AX-M1 | 1.0 | 20 Hz |
+| Left Blindspot | leftd | YOLOv8n-seg | AX-M1 | 1.5 | 20 Hz |
+| | | Depth-Anything-V2 | AX-M1 | 1.0 | 20 Hz |
+| Right Blindspot | rightd | YOLOv8n-seg | AX-M1 | 1.5 | 20 Hz |
+| | | Depth-Anything-V2 | AX-M1 | 1.0 | 20 Hz |
+| Vision + Policy | modeld | supercombo | RK3588 | 3.5 | 20 Hz |
+| **Total** | | | **RK: 6.0, AX: 7.5** | | |
+
+**Features:**
+- ✅ Full 4-camera coverage (360° awareness)
+- ✅ Higher FPS (20 Hz for most models)
+- ✅ Parallel processing (stereo left + right simultaneously)
+- ✅ Blindspot monitoring (left/right rear cameras)
+- ✅ Better latency (<50ms per frame)
+
+### Automatic Fallback Logic
+
+```python
+# selfdrive/stereod/stereod.py
+
+def detect_accelerator():
+  """Check if AX-M1 PCIe accelerator is available."""
+  try:
+    from pyaxengine import InferenceSession
+    session = InferenceSession("dummy", providers=["AXCLRTExecutionProvider"])
+    return True
+  except:
+    return False
+
+# At startup
+has_accelerator = detect_accelerator()
+
+if has_accelerator:
+  # Load AXCL models for stereo right + blindspot cameras
+  logger.info("AX-M1 accelerator detected: enabling enhanced mode")
+  enable_blindspot_cameras()
+  enable_parallel_stereo()
+else:
+  # Use RK3588 NPU only
+  logger.info("No accelerator detected: running in base mode")
+  disable_blindspot_cameras()
+  use_single_stereo_camera()
+```
 
 ---
 
