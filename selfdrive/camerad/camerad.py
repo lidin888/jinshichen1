@@ -4,8 +4,8 @@ RK3588 Camera Daemon - Dual OX03C10 CSI Camera Implementation
 Optimized for RK3588 hardware with dual MIPI CSI cameras
 """
 
-import threading
 import os
+import threading
 import time
 from collections import namedtuple
 
@@ -21,27 +21,42 @@ CameraType = namedtuple("CameraType", ["msg_name", "stream_type", "device_path",
 STREAM_MAP = {
     "road": VisionStreamType.VISION_STREAM_ROAD,
     "wide_road": VisionStreamType.VISION_STREAM_WIDE_ROAD,
-    "driver": VisionStreamType.VISION_STREAM_DRIVER,
-    "driver_wide": VisionStreamType.VISION_STREAM_WIDE_DRIVER,
 }
 
 
+def _default_csi_configs() -> list[CameraType]:
+    road_device = os.getenv("CSI_LANE01_DEVICE", "/dev/video0")
+    wide_device = os.getenv("CSI_LANE23_DEVICE", "/dev/video1")
+    return [
+        CameraType("roadCameraState", VisionStreamType.VISION_STREAM_ROAD, road_device, "road_camera"),
+        CameraType("wideRoadCameraState", VisionStreamType.VISION_STREAM_WIDE_ROAD, wide_device, "wide_camera"),
+    ]
+
+
 def load_camera_configs() -> list[CameraType]:
-    configs = []
+    configs: list[CameraType] = []
     for cam in HARDWARE.get_camera_configs():
         stream_name = cam.get("stream", "road").lower()
-        if stream_name not in ("road", "wide_road"):
+        if stream_name not in STREAM_MAP:
             continue
-        stream = STREAM_MAP.get(stream_name, VisionStreamType.VISION_STREAM_ROAD)
+        stream = STREAM_MAP[stream_name]
         configs.append(CameraType(
             msg_name=cam.get("msg", "roadCameraState"),
             stream_type=stream,
             device_path=cam.get("device", "/dev/video0"),
-            cam_id=cam.get("id", "road_camera")
+            cam_id=cam.get("id", "road_camera"),
         ))
+
     if not configs:
-        configs.append(CameraType("roadCameraState", VisionStreamType.VISION_STREAM_ROAD, "/dev/video0", "road_camera"))
-        configs.append(CameraType("wideRoadCameraState", VisionStreamType.VISION_STREAM_WIDE_ROAD, "/dev/video1", "wide_camera"))
+        configs = _default_csi_configs()
+    elif len(configs) == 1:
+        # Ensure we have both cameras by filling in the missing role with defaults
+        defaults = _default_csi_configs()
+        existing_streams = {c.stream_type for c in configs}
+        for default in defaults:
+            if default.stream_type not in existing_streams:
+                configs.append(default)
+
     return configs
 
 

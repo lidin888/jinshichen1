@@ -854,6 +854,41 @@ struct StereoGround @0xf7e8d9c1b2a3f4e5 {
   hasGroundPlane @10 :Bool;     # Ground plane estimation successful
 }
 
+enum OccupancyGridEncoding @0x9e5a4c3d2b1a0f00 {
+  probability @0;  # uint8 0-255 == 0-100% occupancy
+  cost @1;         # uint16 (little endian) accumulated navigation cost
+  mask @2;         # bitmask (uint8 per cell)
+}
+
+struct OccupancyGridLayer @0x8f7e6d5c4b3a2910 {
+  name @0 :Text;                         # Layer identifier (e.g. "occupancy")
+  encoding @1 :OccupancyGridEncoding;    # Interpretation of raw bytes
+  data @2 :Data;                         # Flattened row-major array
+  scale @3 :Float32;                     # Multiply raw value by scale
+  offset @4 :Float32;                    # Then add offset (metric conversion)
+}
+
+struct OccupancyGrid @0xd4c3b2a1908f7e6d {
+  # Ego-centric 2D grid (typically 1x1 m resolution) for path planning.
+
+  timestamp @0 :UInt64;   # Monotonic time (ns)
+  frameId @1 :UInt32;     # Sequential frame counter
+
+  resolution @2 :Float32; # Cell size in metres (default 1.0)
+  width @3 :UInt16;       # Number of columns (lateral)
+  height @4 :UInt16;      # Number of rows (forward)
+  originX @5 :Float32;    # Grid origin relative to ego (meters, lateral)
+  originY @6 :Float32;    # Grid origin relative to ego (meters, forward)
+  yaw @7 :Float32;        # Heading of grid frame w.r.t vehicle (radians)
+
+  decayTime @8 :Float32;  # Exponential decay time constant (seconds)
+
+  layers @9 :List(OccupancyGridLayer);  # Occupancy / cost / semantic layers
+
+  # Bitmask of contributing sources (1=stereo, 2=left, 4=right, 8=tracked, 16=model, 32=nav)
+  sourceFlags @10 :UInt32;
+}
+
 struct FusedObjects @0xe5f678901234567a {
   mdMonoTime @0 :UInt64;
   carStateMonoTime @1 :UInt64;

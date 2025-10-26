@@ -80,6 +80,7 @@ _services: dict[str, tuple] = {
   "navRoute": (True, 0.),
   "navThumbnail": (True, 0.),
   "navigationData": (True, 1.),  # Navigation control data for stard.py
+  "occupancyGrid": (True, 20.),
   "qRoadEncodeIdx": (False, 20.),
 
   # debug

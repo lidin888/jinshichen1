@@ -1,16 +1,14 @@
-"""
-Side camera pipelines (left/right blind-spot daemons).
+"""Legacy compatibility shims for left/right blind-spot daemons."""
 
-Expose `main_leftd` and `main_rightd` for the process manager.
-"""
+from __future__ import annotations
 
-from .leftd import LeftD  # noqa: F401
-from .rightd import RightD  # noqa: F401
+from selfdrive.leftd import LeftD, main as main_leftd  # noqa: F401
+from selfdrive.rightd import RightD, main as main_rightd  # noqa: F401
 
 
-def main_leftd() -> None:
-  LeftD().run()
-
-
-def main_rightd() -> None:
-  RightD().run()
+__all__ = [
+  "LeftD",
+  "RightD",
+  "main_leftd",
+  "main_rightd",
+]

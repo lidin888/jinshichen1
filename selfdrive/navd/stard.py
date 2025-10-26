@@ -1,4 +1,6 @@
 #!/usr/bin/env python3
+from __future__ import annotations
+
 """
 Smart Trajectory Adjustment Daemon (STARD)
 Lateral offset + longitudinal speed control using multi-camera fusion data.
@@ -49,6 +51,9 @@ CRITICAL FIXES:
 """
 import time
 import math
+from dataclasses import dataclass
+
+import numpy as np
 import cereal.messaging as messaging
 from cereal import log
 from selfdrive.controls.lib.np_soc_controller import NpSOCController
@@ -68,7 +73,175 @@ PATH_WIDTH = 1.8  # meters (standard lane width, approximate)
 MIN_TTC_THRESHOLD = 0.5  # seconds (minimum time-to-collision before emergency braking)
 SAFE_TTC_THRESHOLD = 3.0  # seconds (comfortable time-to-collision)
 
-def compute_speed_reduction(tracked_objects, predicted_objects, model_v2, ego_velocity):
+# Occupancy grid fusion parameters
+GRID_SCORE_THRESHOLD = 0.6
+GRID_OFFSET_STEP = 0.12
+GRID_LOOKAHEAD_M = 45.0
+GRID_STALE_TIMEOUT = 0.5
+
+
+@dataclass
+class OccupancyGridView:
+  resolution: float
+  width: int
+  height: int
+  origin_x: float
+  origin_y: float
+  occupancy: np.ndarray
+  cost: np.ndarray
+  cost_norm: float
+
+  @classmethod
+  def from_message(cls, grid_msg: log.OccupancyGrid) -> "OccupancyGridView":
+    width = int(grid_msg.width)
+    height = int(grid_msg.height)
+    resolution = float(grid_msg.resolution or 1.0)
+    origin_x = float(grid_msg.originX)
+    origin_y = float(grid_msg.originY)
+
+    occ_layer = None
+    cost_layer = None
+    for layer in grid_msg.layers:
+      if layer.name == "occupancy":
+        occ_layer = layer
+      elif layer.name == "cost":
+        cost_layer = layer
+
+    if occ_layer is None or not occ_layer.data:
+      raise ValueError("Occupancy layer missing in occupancyGrid")
+
+    occ_raw = np.frombuffer(occ_layer.data, dtype=np.uint8, count=width * height)
+    occ = occ_raw.reshape((height, width)).astype(np.float32)
+    occ_scale = occ_layer.scale if occ_layer.scale != 0.0 else (1.0 / 255.0)
+    occ = occ * occ_scale + occ_layer.offset
+
+    if cost_layer is not None and cost_layer.data:
+      cost_raw = np.frombuffer(cost_layer.data, dtype=np.uint16, count=width * height)
+      cost = cost_raw.reshape((height, width)).astype(np.float32)
+      cost_scale = cost_layer.scale if cost_layer.scale != 0.0 else 1.0
+      cost = cost * cost_scale + cost_layer.offset
+    else:
+      cost = np.zeros((height, width), dtype=np.float32)
+
+    cost_norm = float(np.max(cost)) if cost.size else 1.0
+    cost_norm = max(10.0, min(cost_norm, 200.0))
+
+    return cls(
+      resolution=resolution,
+      width=width,
+      height=height,
+      origin_x=origin_x,
+      origin_y=origin_y,
+      occupancy=occ,
+      cost=cost,
+      cost_norm=cost_norm,
+    )
+
+  @property
+  def forward_max(self) -> float:
+    return self.origin_y + self.height * self.resolution
+
+  def _cell_indices(self, forward: float, lateral: float) -> tuple[int, int] | None:
+    row = int(math.floor((forward - self.origin_y) / self.resolution))
+    col = int(math.floor((lateral - self.origin_x) / self.resolution))
+    if row < 0 or row >= self.height or col < 0 or col >= self.width:
+      return None
+    return row, col
+
+  def occupancy_at(self, forward: float, lateral: float) -> float | None:
+    idx = self._cell_indices(forward, lateral)
+    if idx is None:
+      return None
+    return float(self.occupancy[idx])
+
+  def cost_at(self, forward: float, lateral: float) -> float | None:
+    idx = self._cell_indices(forward, lateral)
+    if idx is None:
+      return None
+    return float(self.cost[idx])
+
+  def score_at(self, forward: float, lateral: float) -> float | None:
+    idx = self._cell_indices(forward, lateral)
+    if idx is None:
+      return None
+    occ = float(self.occupancy[idx])
+    cost = float(self.cost[idx])
+    score = max(0.0, occ)
+    if self.cost_norm > 0.0:
+      score = max(score, min(cost / self.cost_norm, 1.0))
+    return score
+
+  def first_high_score_along_path(self, distances, laterals, score_threshold: float = GRID_SCORE_THRESHOLD,
+                                  max_distance: float | None = GRID_LOOKAHEAD_M) -> tuple[float, float, float] | None:
+    if not distances or not laterals:
+      return None
+    for dist, lat in zip(distances, laterals):
+      if not math.isfinite(dist) or not math.isfinite(lat):
+        continue
+      if dist < 0.0:
+        continue
+      if max_distance is not None and dist > max_distance:
+        break
+      score = self.score_at(dist, lat)
+      if score is None:
+        continue
+      if score >= score_threshold:
+        return dist, lat, score
+    return None
+
+
+def _nearest_lateral(path_x, path_y, target_distance: float) -> float | None:
+  if not path_x or not path_y:
+    return None
+  best_idx = None
+  best_delta = float('inf')
+  for idx, dist in enumerate(path_x):
+    if idx >= len(path_y):
+      break
+    if not math.isfinite(dist):
+      continue
+    if dist < 0.0:
+      continue
+    delta = abs(dist - target_distance)
+    if delta < best_delta:
+      best_delta = delta
+      best_idx = idx
+  if best_idx is None or best_idx >= len(path_y):
+    return None
+  return float(path_y[best_idx])
+
+
+def compute_grid_lateral_adjustment(path_x, path_y, grid_view: OccupancyGridView | None, max_offset: float) -> float:
+  if grid_view is None or not path_x or not path_y:
+    return 0.0
+
+  bias = 0.0
+  for target in (5.0, 10.0, 15.0):
+    lateral = _nearest_lateral(path_x, path_y, target)
+    if lateral is None:
+      continue
+    center_score = grid_view.score_at(target, lateral)
+    if center_score is None or center_score < GRID_SCORE_THRESHOLD:
+      continue
+
+    left_score = grid_view.score_at(target, lateral + 0.8)
+    right_score = grid_view.score_at(target, lateral - 0.8)
+
+    if left_score is None:
+      left_score = 1.0
+    if right_score is None:
+      right_score = 1.0
+
+    if left_score + 0.05 < right_score:
+      bias += GRID_OFFSET_STEP
+    elif right_score + 0.05 < left_score:
+      bias -= GRID_OFFSET_STEP
+
+  bias = max(-max_offset * 0.75, min(max_offset * 0.75, bias))
+  return bias
+
+def compute_speed_reduction(tracked_objects, predicted_objects, model_v2, ego_velocity,
+                            grid_view: OccupancyGridView | None = None):
   """
   Trajectory-based collision prediction for messy city driving.
 
@@ -115,8 +288,8 @@ def compute_speed_reduction(tracked_objects, predicted_objects, model_v2, ego_ve
   Returns: distance to closest obstacle in our trajectory (meters)
            Returns inf if no collision predicted
   """
-  if not tracked_objects or len(tracked_objects) == 0:
-    return float('inf')
+  tracked_objects = tracked_objects or []
+  predicted_objects = predicted_objects or []
 
   # NaN safety on ego velocity
   if not math.isfinite(ego_velocity):
@@ -271,6 +444,23 @@ def compute_speed_reduction(tracked_objects, predicted_objects, model_v2, ego_ve
       'predicted_ttc': predicted_ttc,
       'occluded': hasattr(obj, 'occluded') and obj.occluded
     })
+
+  if grid_view is not None and model_v2 and getattr(model_v2, 'position', None):
+    path_x = list(model_v2.position.x) if model_v2.position.x else []
+    path_y = list(model_v2.position.y) if model_v2.position.y else []
+    grid_hit = grid_view.first_high_score_along_path(path_x, path_y)
+    if grid_hit is not None:
+      dist, lateral, score = grid_hit
+      closing_speed = max(ego_velocity, 0.1) + 1.0
+      threats.append({
+        'distance': max(0.1, dist),
+        'closing_speed': closing_speed,
+        'lateral': lateral,
+        'future_lateral': lateral,
+        'prob': score,
+        'predicted_ttc': dist / max(closing_speed, 0.1),
+        'occluded': False,
+      })
 
   # No new threats - return inf to signal "no braking needed"
   # (consistent with return at line 119)
@@ -602,7 +792,8 @@ def check_lane_change_safety(tracked_objects, predicted_objects, direction, ego_
   # No objects in target lane, or all objects at safe distance
   return (True, min_gap if min_gap != float('inf') else 100.0)
 
-def compute_speed_reduction_with_nav(tracked_objects, predicted_objects, model_v2, ego_velocity, nav_data):
+def compute_speed_reduction_with_nav(tracked_objects, predicted_objects, model_v2, ego_velocity,
+                                     nav_data, grid_view: OccupancyGridView | None = None):
   """
   Enhanced collision detection with navigation context.
 
@@ -619,7 +810,7 @@ def compute_speed_reduction_with_nav(tracked_objects, predicted_objects, model_v
   Returns: speed_reduction (m/s, negative = brake)
   """
   # Base collision detection (always runs)
-  base_reduction = compute_speed_reduction(tracked_objects, predicted_objects, model_v2, ego_velocity)
+  base_reduction = compute_speed_reduction(tracked_objects, predicted_objects, model_v2, ego_velocity, grid_view)
 
   # If no navigation data, return base reduction (standalone mode)
   if nav_data is None:
@@ -645,7 +836,8 @@ class StarD:
       'modelV2',
       'carState',
       'navInstruction',    # Optional: SunnyPilot UI navigation
-      'navigationData'     # Optional: Control data (future integration)
+      'navigationData',    # Optional: Control data (future integration)
+      'occupancyGrid',     # Gridd fused occupancy/cost map
     ])
 
     # Initialize SOC controller for smart offsetting
@@ -665,8 +857,24 @@ class StarD:
     self.lane_change_direction = None  # 'left', 'right', or None
     self.prev_blinker_state = (False, False)  # (left, right)
 
+    self.grid_view: OccupancyGridView | None = None
+    self._grid_last_time = 0.0
+
   def update(self):
     self.sm.update(0)
+
+    if self.sm.updated.get('occupancyGrid', False):
+      try:
+        grid_msg = self.sm['occupancyGrid'].occupancyGrid
+        self.grid_view = OccupancyGridView.from_message(grid_msg)
+        self._grid_last_time = time.time()
+      except Exception:
+        self.grid_view = None
+        self._grid_last_time = 0.0
+
+    grid_view = None
+    if self.grid_view is not None and (time.time() - self._grid_last_time) < GRID_STALE_TIMEOUT:
+      grid_view = self.grid_view
 
     # FIXES Issue #5: Use modelV2 with timeout check
     if self.sm.updated['modelV2']:
@@ -695,6 +903,27 @@ class StarD:
     if self.sm.updated.get('navigationData', False):
       nav_data = self.sm['navigationData']
       # Navigation available - can use for enhanced decision making
+
+    path_t = []
+    path_x = []
+    path_y = []
+    vel_x = []
+    if model_v2 and getattr(model_v2, 'position', None):
+      try:
+        path_t = list(model_v2.position.t) if model_v2.position.t else []
+      except Exception:
+        path_t = []
+      try:
+        path_x = list(model_v2.position.x) if model_v2.position.x else []
+        path_y = list(model_v2.position.y) if model_v2.position.y else []
+      except Exception:
+        path_x = []
+        path_y = []
+    if model_v2 and getattr(model_v2, 'velocity', None):
+      try:
+        vel_x = list(model_v2.velocity.x) if model_v2.velocity.x else []
+      except Exception:
+        vel_x = []
 
     # TURN SIGNAL SUPPORT: Detect lane change intent
     left_blinker = car_state.leftBlinker if self.sm.updated['carState'] else False
@@ -740,6 +969,7 @@ class StarD:
     # 1. Compute smart lateral offset (SOC)
     # FIXES Issue #6: Always call SOC to keep state updated
     smart_offset = compute_smart_offset(tracked_objects, predicted_objects, self.soc, ego_velocity, ego_acceleration, model_v2)
+    smart_offset += compute_grid_lateral_adjustment(path_x, path_y, grid_view, MAX_SMART_OFFSET)
     smart_offset = max(-MAX_SMART_OFFSET, min(MAX_SMART_OFFSET, smart_offset))
 
     # NaN safety after clamp (in case clamp inputs were NaN)
@@ -748,7 +978,14 @@ class StarD:
 
     # 2. Compute speed reduction for NEW objects in our path
     # MODULAR: Use navigation-aware version (falls back to standalone if nav_data is None)
-    speed_reduction_raw = compute_speed_reduction_with_nav(tracked_objects, predicted_objects, model_v2, ego_velocity, nav_data)
+    speed_reduction_raw = compute_speed_reduction_with_nav(
+      tracked_objects,
+      predicted_objects,
+      model_v2,
+      ego_velocity,
+      nav_data,
+      grid_view,
+    )
 
     # FIX Gap #7: Apply low-pass filter for smooth transitions
     # Handle inf case (no braking) - don't filter inf values
@@ -778,11 +1015,11 @@ class StarD:
       return
 
     # Copy base trajectory from modelV2
-    enhanced_traj.t = list(model_v2.position.t) if model_v2.position.t else []
-    enhanced_traj.x = list(model_v2.position.x) if model_v2.position.x else []
+    enhanced_traj.t = list(path_t)
+    enhanced_traj.x = list(path_x)
 
     # Apply constant smart offset to all trajectory points
-    num_points = len(model_v2.position.y) if model_v2 and model_v2.position.y else 0
+    num_points = len(path_y)
     lateral_adjustments = [smart_offset] * num_points
 
     # FIX Gap #10: Distance-dependent speed reduction (stronger near, weaker far)
@@ -790,10 +1027,10 @@ class StarD:
     speed_adjustments = []
     if math.isfinite(speed_reduction):
       # Have speed reduction - apply with distance-based fade
-      if model_v2 and model_v2.position.x:
+      if path_x:
         for i in range(num_points):
           # Get distance at this trajectory point
-          dist = model_v2.position.x[i] if i < len(model_v2.position.x) else 0.0
+          dist = path_x[i] if i < len(path_x) else 0.0
 
           # Fade out speed reduction for far points (focus on near-term)
           if dist < 10.0:
@@ -811,15 +1048,15 @@ class StarD:
       speed_adjustments = [0.0] * num_points
 
     enhanced_traj.y = [
-      model_v2.position.y[i] + smart_offset
+      path_y[i] + smart_offset
       for i in range(num_points)
-    ] if model_v2 and model_v2.position.y else []
+    ] if path_y else []
 
     # Apply distance-dependent speed reduction
     enhanced_traj.v = [
-      model_v2.velocity.x[i] + speed_adjustments[i]
+      (vel_x[i] if i < len(vel_x) else 0.0) + speed_adjustments[i]
       for i in range(num_points)
-    ] if model_v2 and model_v2.velocity.x and num_points > 0 else []
+    ] if num_points > 0 else []
 
     # Set adjustment metadata
     enhanced_traj.lateralAdjustment = lateral_adjustments
