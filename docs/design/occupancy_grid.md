@@ -7,7 +7,7 @@
 
 ## Goals
 - Provide a 1×1 m top-down grid around the ego vehicle with fused obstacle and free-space information.
-- Publish both occupancy probability and navigation cost layers for downstream consumers (stard, navd, planners).
+- Publish both occupancy probability and navigation cost layers for downstream consumers (pathd, navd, planners). See `navigation.md` for how these layers feed path adjustments.
 - Fuse detections from stereo, side cameras, voxel-based unknown obstacles, tracked objects, and road boundaries.
 - Maintain short-term history so transient dropouts do not instantly clear obstacles.
 
@@ -74,9 +74,9 @@ Each `OccupancyGridLayer` contains:
 ## Publication & Consumers
 - New cereal service: `occupancyGrid` @ 20 Hz.
 - Publisher: `mapd` daemon (`selfdrive/mapd/mapd.py`).
-- Publication rate: 20 Hz to align with `trackedObjects`/`stard` update cadence.
+- Publication rate: 20 Hz to align with `trackedObjects`/`pathd` update cadence.
 - Subscribers:
-  - `stard` for collision-aware path and speed adjustments (lateral bias + forward braking cues).
+  - `pathd` for collision-aware path and speed adjustments (lateral bias + forward braking cues).
   - `navd` for cost-aware routing.
   - Future planners (`longitudinalPlan`, `lateralPlan`) for grid-based trajectory evaluation.
 

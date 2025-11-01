@@ -1,7 +1,7 @@
 # Repository Guidelines
 
 ## Project Structure & Module Organization
-- `selfdrive/` hosts planners, model daemons, and supporting agents; place new services beside their runtime peers and reuse helpers under `selfdrive/test/`.
+- `selfdrive/` hosts planners, perception, and mapping (`mapd`, `pathd`); co-locate new services with their runtime peers and reuse helpers under `selfdrive/test/`. See `docs/design/navigation.md` for the navigation → trajectory flow.
 - `system/manager/` orchestrates startup, with device daemons under `system/*`; tweak configs there instead of cloning scripts.
 - Shared math, params, and cap'n proto schemas live in `common/` and `cereal/`; import via the `openpilot.*` namespace to satisfy lint guards.
 - Developer tooling sits in `tools/` and `scripts/`, while design history and release notes live in `docs/` and `release/`. Tests stay next to code (`common/tests`, `system/**/tests`, `tools/lib/tests`).
