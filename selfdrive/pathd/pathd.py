@@ -2,11 +2,11 @@
 from __future__ import annotations
 
 """
-Smart Trajectory Adjustment Daemon (STARD)
+Path Trajectory Adjustment Daemon (pathd)
 Lateral offset + longitudinal speed control using multi-camera fusion data.
 
 ARCHITECTURE:
-  trackd.py → trackedObjects → stard.py → enhancedTrajectory → controlsd.py
+  trackd.py → trackedObjects → pathd.py → enhancedTrajectory → controlsd.py
                                    ↓                              ↓
                         (uses np_soc_controller)      longitudinal_planner.py
 

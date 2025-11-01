@@ -296,7 +296,7 @@ class Controls:
     """
     Apply multi-object collision avoidance adjustments to base curvature.
 
-    Integrates enhancedTrajectory from stard.py with full fallback to modelV2.
+    Integrates enhancedTrajectory from pathd.py with full fallback to modelV2.
     Falls back if: not available, stale, or no objects detected.
 
     Args:

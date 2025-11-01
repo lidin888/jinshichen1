@@ -116,7 +116,7 @@ Each `CameraObject` includes:
 ## Integration
 
 - **trackd** – Consumes `stereoObjects` for multi-object fusion
-- **stard** – Uses hazard detections for speed planning
+- **pathd** – Uses hazard detections for speed planning
 - **laterald** – Uses drivable area for path planning
 - **Remote operators** – Early warnings via `remoteDriveStick`
 

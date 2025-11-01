@@ -107,7 +107,7 @@ procs = [
   PythonProcess("driverd", "selfdrive.driverd.driverd", driverview, enabled=WEBCAM),
   PythonProcess("trackd", "selfdrive.trackd.trackd", only_onroad),
   PythonProcess("predictd", "selfdrive.trackd.predictd", only_onroad),
-  PythonProcess("stard", "selfdrive.navd.stard", only_onroad),
+  PythonProcess("pathd", "selfdrive.pathd", only_onroad),
   PythonProcess("navd", "selfdrive.navd.navd", only_onroad),
   PythonProcess("hardwared", "system.hardware.hardwared", always_run),
   PythonProcess("tombstoned", "system.tombstoned", always_run),

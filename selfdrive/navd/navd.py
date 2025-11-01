@@ -4,12 +4,12 @@ Navigation Daemon - Adapted from FrogPilot for NagasPilot
 
 MODULAR DESIGN:
 - Publishes navInstruction (SunnyPilot format) for UI
-- Publishes navigationData (our control format) for stard.py
+- Publishes navigationData (our control format) for pathd.py
 - Optional: Only runs if NavDestination is set
 
 INTEGRATION:
-- stard.py subscribes to both messages
-- Graceful: If navd not running, stard.py works standalone
+- pathd.py subscribes to both messages
+- Graceful: If navd not running, pathd.py works standalone
 
 Based on FrogPilot's navd.py with adaptations for NagasPilot architecture.
 """
