@@ -1,0 +1,22 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(cat .gitattributes)",
+      "Bash(git diff:*)",
+      "Bash(cat:*)",
+      "Bash(git add:*)",
+      "Bash(awk:*)",
+      "Bash(xargs:*)",
+      "Bash(git reset:*)",
+      "Bash(git restore:*)",
+      "Bash(git commit:*)",
+      "Bash(while read f)",
+      "Bash(do file \"$f\")",
+      "Bash(echo:*)",
+      "Bash(done)",
+      "Bash(git config:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}
