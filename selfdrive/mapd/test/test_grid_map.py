@@ -1,4 +1,4 @@
-from selfdrive.gridd.grid import GridConfig, GridMap
+from selfdrive.mapd.grid import GridConfig, GridMap
 
 
 def test_mark_box_updates_occupancy_and_cost():
