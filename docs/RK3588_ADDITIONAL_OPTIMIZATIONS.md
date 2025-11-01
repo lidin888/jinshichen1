@@ -86,7 +86,7 @@ vision_ctx.init_runtime(core_mask=RKNNLite.NPU_CORE_0);
 RKNNLite policy_ctx;
 policy_ctx.init_runtime(core_mask=RKNNLite.NPU_CORE_1);
 
-// Core 2: Stereo/sided models
+// Core 2: Stereo + blind-spot models
 RKNNLite stereo_ctx;
 stereo_ctx.init_runtime(core_mask=RKNNLite.NPU_CORE_2);
 

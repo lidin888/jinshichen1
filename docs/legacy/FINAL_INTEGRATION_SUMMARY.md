@@ -24,8 +24,8 @@ Complete multi-camera fusion system with full integration into OpenPilot control
 | File | Lines | Purpose |
 |------|-------|---------|
 | `selfdrive/stereo/pipeline.py` | 38 | Stereo camera object detection |
-| `selfdrive/sided/leftd.py` | 36 | Left camera (forward/rearward switching) |
-| `selfdrive/sided/rightd.py` | 36 | Right camera (forward/rearward switching) |
+| `selfdrive/leftd/leftd.py` | 36 | Left camera (forward/rearward switching) |
+| `selfdrive/rightd/rightd.py` | 36 | Right camera (forward/rearward switching) |
 | `selfdrive/controls/fused.py` | 117 | Multi-camera fusion (Laplacian PDF + Kalman) |
 | `selfdrive/trackd/trackd.py` | 58 | Trajectory prediction (kinematic model) |
 | `selfdrive/navd/stard.py` | 99 | Reactive collision avoidance |
@@ -302,8 +302,8 @@ scons -j$(nproc)
 ```bash
 cd /home/vcar/nagaspilot
 python3 -m py_compile selfdrive/stereo/pipeline.py
-python3 -m py_compile selfdrive/sided/leftd.py
-python3 -m py_compile selfdrive/sided/rightd.py
+python3 -m py_compile selfdrive/leftd/leftd.py
+python3 -m py_compile selfdrive/rightd/rightd.py
 python3 -m py_compile selfdrive/controls/fused.py
 python3 -m py_compile selfdrive/trackd/trackd.py
 python3 -m py_compile selfdrive/navd/stard.py
@@ -327,8 +327,8 @@ python3 -c "from system.manager.process_config import procs; print([p.name for p
 ```bash
 # Test each daemon starts without errors
 PYTHONPATH=/home/vcar/nagaspilot python3 selfdrive/stereo/pipeline.py &
-PYTHONPATH=/home/vcar/nagaspilot python3 selfdrive/sided/leftd.py &
-PYTHONPATH=/home/vcar/nagaspilot python3 selfdrive/sided/rightd.py &
+PYTHONPATH=/home/vcar/nagaspilot python3 selfdrive/leftd/leftd.py &
+PYTHONPATH=/home/vcar/nagaspilot python3 selfdrive/rightd/rightd.py &
 PYTHONPATH=/home/vcar/nagaspilot python3 selfdrive/controls/fused.py &
 PYTHONPATH=/home/vcar/nagaspilot python3 selfdrive/trackd/trackd.py &
 PYTHONPATH=/home/vcar/nagaspilot python3 selfdrive/navd/stard.py &

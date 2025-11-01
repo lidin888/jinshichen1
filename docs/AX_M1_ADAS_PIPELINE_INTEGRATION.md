@@ -40,8 +40,8 @@ class YoloRKNNDetector:
 ```
 
 **Used in**:
-- `selfdrive/sided/leftd.py` (line 71): `YoloRKNNDetector(yolo_model, ...)`
-- `selfdrive/sided/rightd.py` (similar)
+- `selfdrive/leftd/leftd.py` (line 71): `YoloRKNNDetector(yolo_model, ...)`
+- `selfdrive/rightd/rightd.py` (similar)
 
 ---
 
@@ -494,7 +494,7 @@ Modify processes to use detector factory.
 
 #### 3.1 Update leftd.py
 
-**File**: `selfdrive/sided/leftd.py` (lines 63-80)
+**File**: `selfdrive/leftd/leftd.py` (lines 63-80)
 
 **Before**:
 ```python
@@ -690,7 +690,7 @@ axcl_run_model -m /data/models/yolov8s_blindspot.axmodel -w 3 -r 100
 
 ```bash
 # Test leftd with AX-M1
-LEFT_YOLO_MODEL=/data/models/yolov8s_blindspot.axmodel python selfdrive/sided/leftd.py
+LEFT_YOLO_MODEL=/data/models/yolov8s_blindspot.axmodel python selfdrive/leftd/leftd.py
 
 # Expected logs:
 # ✅ Using AX-M1 PCIe accelerator: /data/models/yolov8s_blindspot.axmodel

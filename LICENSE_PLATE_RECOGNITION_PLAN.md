@@ -159,8 +159,8 @@ def process_frame(left_frame, right_frame):
 **Use Case:** Read plates of vehicles passing/behind
 
 ```python
-# selfdrive/sided/leftd.py
-# selfdrive/sided/rightd.py
+# selfdrive/leftd/leftd.py
+# selfdrive/rightd/rightd.py
 
 def process_frame(frame):
     # Existing processing

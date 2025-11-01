@@ -122,9 +122,9 @@ if [ -f "$OUTPUT_AXMODEL" ]; then
   echo ""
   echo "Next steps:"
   echo "  1. Copy model to device:"
-  echo "     scp $OUTPUT_AXMODEL vcar@device:/home/vcar/nagaspilot/selfdrive/sided/models/"
+  echo "     scp $OUTPUT_AXMODEL vcar@device:/home/vcar/nagaspilot/selfdrive/modeld/models/blindspot/"
   echo "  2. Set environment variable:"
-  echo "     export SIDE_YOLO_MODEL=/home/vcar/nagaspilot/selfdrive/sided/models/$(basename "$OUTPUT_AXMODEL")"
+  echo "     export SIDE_YOLO_MODEL=/home/vcar/nagaspilot/selfdrive/modeld/models/blindspot/$(basename "$OUTPUT_AXMODEL")"
   echo "  3. Test inference:"
   echo "     python3 -c 'from selfdrive.modeld.vision.yolo_axcl import YoloAXCLDetector; d = YoloAXCLDetector(\"$OUTPUT_AXMODEL\")'"
 else

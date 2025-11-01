@@ -64,14 +64,17 @@ nagaspilot/
 │   │       ├── pp_liteseg_rk3588.rknn    # ✅ Exists (9.4 MB)
 │   │       ├── pp_liteseg_ax650.axmodel  # ⏳ Need to convert
 │   │       └── pp_liteseg.hef            # ⏳ Need to convert
-│   ├── sided/
+│   ├── leftd/
 │   │   └── models/
-│   │       ├── yolov8n_seg_ax650.axmodel      # ⏳ For leftd/rightd
-│   │       ├── pp_liteseg_ax650.axmodel       # ⏳ For leftd/rightd
+│   │       ├── yolov8n_seg_ax650.axmodel      # ⏳ For left blind spot
+│   │       ├── pp_liteseg_ax650.axmodel       # ⏳ Optional semantic mask
 │   │       ├── depth_anything_v2_ax650.axmodel # ✅ Exists (27MB)
-│   │       ├── yolov8n_seg.hef                # ⏳ Backup
-│   │       ├── pp_liteseg.hef                 # ⏳ Backup
-│   │       └── depth_anything_v2.hef          # ⏳ Backup
+│   │       └── (optional) *.hef backups       # ⏳ Backup conversions
+│   ├── rightd/
+│   │   └── models/
+│   │       ├── yolov8n_seg_ax650.axmodel      # Link/copy from leftd
+│   │       ├── pp_liteseg_ax650.axmodel       # Link/copy from leftd
+│   │       └── depth_anything_v2_ax650.axmodel # Link/copy from leftd
 │   └── driverd/
 │       └── models/
 │           ├── dmonitoring_model.onnx    # ✅ Exists (6.9 MB, from sunnypilot)
@@ -124,7 +127,7 @@ cd /home/vcar/nagaspilot/tools/axcl
 ./convert_whisper_to_axmodel.sh whisper_decoder_base_20s.onnx whisper_decoder_ax650.axmodel
 
 # Copy to device
-scp *.axmodel vcar@device:/home/vcar/nagaspilot/selfdrive/sided/models/
+scp *.axmodel vcar@device:/home/vcar/nagaspilot/selfdrive/modeld/models/blindspot/
 ```
 
 ### ONNX → HEF (for Hailo)

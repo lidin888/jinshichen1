@@ -57,13 +57,14 @@ cd /home/vcar/nagaspilot/tools/axcl
 
 ### 3. Deploy AXModel Files to Device
 ```bash
-# Copy to sided/models (for leftd/rightd):
-scp *.axmodel vcar@device:/home/vcar/nagaspilot/selfdrive/sided/models/
+# Copy to shared blindspot directory on device:
+scp yolov8n_seg_ax650.axmodel vcar@device:/home/vcar/nagaspilot/selfdrive/modeld/models/blindspot/
+scp pp_liteseg_ax650.axmodel vcar@device:/home/vcar/nagaspilot/selfdrive/modeld/models/blindspot/
 
 # Also use for stereod (shared models):
-ln -s /home/vcar/nagaspilot/selfdrive/sided/models/yolov8n_seg_ax650.axmodel \
+ln -s /home/vcar/nagaspilot/selfdrive/modeld/models/blindspot/yolov8n_seg_ax650.axmodel \
       /home/vcar/nagaspilot/selfdrive/stereod/models/
-ln -s /home/vcar/nagaspilot/selfdrive/sided/models/pp_liteseg_ax650.axmodel \
+ln -s /home/vcar/nagaspilot/selfdrive/modeld/models/blindspot/pp_liteseg_ax650.axmodel \
       /home/vcar/nagaspilot/selfdrive/stereod/models/
 ```
 
@@ -81,13 +82,13 @@ from openpilot.selfdrive.modeld.vision.pp_liteseg_axcl import PPLiteSegAXCL
 
 # Initialize with .axmodel files
 yolo = YoloAXCLDetector(
-    model_path="/home/vcar/nagaspilot/selfdrive/sided/models/yolov8n_seg_ax650.axmodel",
+    model_path="/home/vcar/nagaspilot/selfdrive/modeld/models/blindspot/yolov8n_seg_ax650.axmodel",
     model_format="yolov8",
     input_size=(640, 640)
 )
 
 ppliteseg = PPLiteSegAXCL(
-    model_path="/home/vcar/nagaspilot/selfdrive/sided/models/pp_liteseg_ax650.axmodel",
+    model_path="/home/vcar/nagaspilot/selfdrive/modeld/models/blindspot/pp_liteseg_ax650.axmodel",
     input_size=(512, 512)
 )
 ```

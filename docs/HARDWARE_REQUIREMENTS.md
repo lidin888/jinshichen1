@@ -291,8 +291,8 @@ procs = [
     # ... etc
 
     # Luxury features (require AX-M1)
-    PythonProcess("leftd", "selfdrive.sided.leftd", has_ax_m1_and_blindspot_cams),
-    PythonProcess("rightd", "selfdrive.sided.rightd", has_ax_m1_and_blindspot_cams),
+    PythonProcess("leftd", "selfdrive.leftd", has_ax_m1_and_blindspot_cams),
+    PythonProcess("rightd", "selfdrive.rightd", has_ax_m1_and_blindspot_cams),
     PythonProcess("webcamd", "selfdrive.webcamd.webcamd", has_ax_m1_and_webcam),
     PythonProcess("driverd", "selfdrive.driverd.driverd", has_ax_m1_and_webcam),
     PythonProcess("voiced", "selfdrive.voiced.voiced", has_driver_webcam),  # CPU-only, just needs webcam

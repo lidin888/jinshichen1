@@ -31,7 +31,7 @@ V4l2Cam::V4l2Cam(uint videoNum) : fd(-1) {
 ```
 
 ### Pattern Applied in nagaspilot
-**USB blind-spot cameras:** handled by `selfdrive.sided.left` / `selfdrive.sided.right`.
+**USB blind-spot cameras:** handled by `selfdrive.leftd` / `selfdrive.rightd`.
 
 ```python
 class USBCamera:
@@ -63,7 +63,7 @@ m_cmd->start("gst-launch-1.0 -v v4l2src device=/dev/video1 ! "
 ```
 
 ### Pattern Applied in nagaspilot
-**File**: `selfdrive/sided/leftd.py`
+**File**: `selfdrive/leftd/leftd.py`
 
 ```python
 cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc('M', 'J', 'P', 'G'))
@@ -218,7 +218,7 @@ int V4l2Cam::memsetCam() {
 ```
 
 ### Current Implementation
-**File**: `selfdrive/sided/leftd.py`
+**File**: `selfdrive/leftd/leftd.py`
 
 OpenCV handles buffer management internally:
 ```python

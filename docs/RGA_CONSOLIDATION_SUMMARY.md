@@ -305,8 +305,8 @@ ret = self._imresize(src_buf, dst_buf)
 ### Modified (7 files)
 1. `common/rga_pool.py` - Enhanced with validation and numpy support
 2. `selfdrive/camerad/camera.py` - Migrated to common RGA pool
-3. `selfdrive/sided/leftd.py` - Migrated to common RGA pool
-4. `selfdrive/sided/rightd.py` - Migrated to common RGA pool
+3. `selfdrive/leftd/leftd.py` - Migrated to common RGA pool
+4. `selfdrive/rightd/rightd.py` - Migrated to common RGA pool
 5. `selfdrive/stereod/stereod.py` - Added RGA preprocessing
 6. `selfdrive/camerad/rga_resize.py` - Deprecated with warning
 7. `docs/RGA_USAGE_AUDIT.md` - Comprehensive audit document
@@ -432,7 +432,7 @@ Closes: boundary check audit findings
 
 ### Commit 2: Consolidate all RGA usage to common library
 ```
-refactor(camerad,sided,stereod): consolidate RGA to common/rga_pool
+refactor(camerad,leftd,rightd,stereod): consolidate RGA to common/rga_pool
 
 Replace separate camera RGA implementation with centralized common library.
 

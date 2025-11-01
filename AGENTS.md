@@ -25,7 +25,7 @@
 - Avoid `pytest.main`; rely on utilities in `selfdrive/test/helpers.py` for custom harnessing.
 
 ## Commit & Pull Request Guidelines
-- Favor imperative commit titles with optional scope, e.g. `feat(sided): implement AXCL runtime` or `Add mapd daemon and split side camera processes`.
+- Favor imperative commit titles with optional scope, e.g. `feat(pathd): implement AXCL runtime` or `Add mapd daemon and split side camera processes`.
 - Squash fixups and note linked issues, new params, or artifacts in the body.
 - PRs should outline motivation, testing evidence, and rollout risks; attach screenshots or drive logs when UI or perception outputs change.
 - Track the active target branch from `BRANCHES.md` and avoid force-pushing while reviews are in flight.

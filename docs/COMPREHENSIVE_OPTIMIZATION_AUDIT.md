@@ -21,8 +21,8 @@ Deep audit of ALL optimization work reveals **CRITICAL compilation and logic err
 ## 🔴 CRITICAL ISSUE #1: RGA Redundant set_input_array() Calls
 
 ### Location
-- `selfdrive/sided/leftd.py` (lines 150, 169)
-- `selfdrive/sided/rightd.py` (lines 149, 168)
+- `selfdrive/leftd/leftd.py` (lines 150, 169)
+- `selfdrive/rightd/rightd.py` (lines 149, 168)
 
 ### Problem
 
@@ -98,8 +98,8 @@ nv12_output = self.rga_pool.get_output(self.width, self.height, RgaSURF_FORMAT.R
 **Recommendation**: Use Option A (less wasteful, still clear)
 
 ### Files to Fix
-- `selfdrive/sided/leftd.py` (remove line 169)
-- `selfdrive/sided/rightd.py` (remove line 168)
+- `selfdrive/leftd/leftd.py` (remove line 169)
+- `selfdrive/rightd/rightd.py` (remove line 168)
 
 ---
 

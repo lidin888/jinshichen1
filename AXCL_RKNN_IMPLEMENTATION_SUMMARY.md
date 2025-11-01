@@ -32,9 +32,10 @@ Complete implementation of dual-accelerator architecture for NagasPilot.
    - Need: `selfdrive/modeld/vision/pp_liteseg_rknn.py` - PP-LiteSeg wrapper
 
 3. **Daemon Updates**
-   - `selfdrive/sided/leftd.py` - Uses AXCL wrappers
-   - `selfdrive/sided/rightd.py` - Uses AXCL wrappers
+   - `selfdrive/leftd/leftd.py` - Uses AXCL wrappers
+   - `selfdrive/rightd/rightd.py` - Uses AXCL wrappers
    - `selfdrive/stereod/stereod.py` - Needs PP-LiteSeg integration
+   - Models stored in `selfdrive/modeld/models/blindspot/`
 
 4. **Message Schema**
    - Renamed to shorter names (stereoObjects, leftObjects, rightObjects)
@@ -44,7 +45,7 @@ Complete implementation of dual-accelerator architecture for NagasPilot.
 5. **Documentation**
    - `docs/AX_M1_AXCL_INTEGRATION.md` - Complete AX-M1 guide
    - `tools/axcl/README.md` - Model conversion guide
-   - `selfdrive/sided/models/README.md` - Model status
+   - Models stored in `selfdrive/modeld/models/blindspot/`
 
 6. **Git Commits**
    - `a9abd85` - Message rename
@@ -104,8 +105,10 @@ Complete implementation of dual-accelerator architecture for NagasPilot.
    cp yolov8n_seg_rk3588.rknn /home/vcar/nagaspilot/selfdrive/stereod/models/
    cp pp_liteseg_rk3588.rknn /home/vcar/nagaspilot/selfdrive/stereod/models/
 
-   # AXModel → sided
-   cp yolov8n_seg_ax650.axmodel /home/vcar/nagaspilot/selfdrive/sided/models/
+   # AXModel → shared blindspot directory
+   mkdir -p /home/vcar/nagaspilot/selfdrive/modeld/models/blindspot/
+   cp yolov8n_seg_ax650.axmodel /home/vcar/nagaspilot/selfdrive/modeld/models/blindspot/
+   cp pp_liteseg_ax650.axmodel /home/vcar/nagaspilot/selfdrive/modeld/models/blindspot/
    ```
 
 5. **Configuration**
@@ -117,8 +120,8 @@ Complete implementation of dual-accelerator architecture for NagasPilot.
    export STEREO_REFERENCE_CAMERA="left"
 
    # Blindspot (AX-M1 PCIe)
-   export SIDE_YOLO_MODEL="/home/vcar/nagaspilot/selfdrive/sided/models/yolov8n_seg_ax650.axmodel"
-   export SIDE_DEPTH_MODEL="/home/vcar/nagaspilot/selfdrive/sided/models/depth_anything_v2_vits_ax650.axmodel"
+   export SIDE_YOLO_MODEL="/home/vcar/nagaspilot/selfdrive/modeld/models/blindspot/yolov8n_seg_ax650.axmodel"
+   export SIDE_DEPTH_MODEL="/home/vcar/nagaspilot/selfdrive/modeld/models/blindspot/depth_anything_v2_vits_ax650.axmodel"
    ```
 
 ## Model Sources

@@ -184,13 +184,13 @@ def process_frame(self):
 
 ### 6. Integrate RGA with leftd/rightd ⏳ PENDING (Structure Changes)
 
-**Status**: Awaiting sided structure finalization
+**Status**: Daemons moved under `selfdrive/leftd` and `selfdrive/rightd`
 
 **Files to Modify**:
-- `selfdrive/sided/leftd.py`
-- `selfdrive/sided/rightd.py`
+- `selfdrive/leftd/leftd.py`
+- `selfdrive/rightd/rightd.py`
 
-**Note**: Recently moved from selfdrive/controls/ to selfdrive/sided/
+**Note**: Recently moved from `selfdrive/sided/` to dedicated `selfdrive/leftd/` and `selfdrive/rightd/`
 
 **Current State**: Uses OpenCV CPU resize (10ms each)
 **Target State**: Use RGA hardware resize (1-2ms each)
@@ -552,7 +552,7 @@ See `docs/RK3588_ADDITIONAL_OPTIMIZATIONS.md` for complete analysis.
     - **Upgrade**: Use our DMA-BUF RGA pool for zero-copy
 
 13. **🔽 DEFERRED**: Upgrade leftd/rightd to RGA buffer pool
-    - **Current Location**: `selfdrive/sided/{leftd.py,rightd.py}` ✅
+    - **Current Location**: `selfdrive/{leftd,rightd}/leftd.py|rightd.py` ✅
     - **Already using RGA!** (`RGAResize` via `selfdrive/camerad/rga_resize.py`)
     - BUT: Uses ctypes + virt_addr (not DMA-BUF!)
     - Uses YoloRKNNDetector (640x640 input)
@@ -611,7 +611,7 @@ See `docs/RK3588_ADDITIONAL_OPTIMIZATIONS.md` for complete analysis.
 
 **Camera System Integration Status** (Deferred):
 - 🔽 stereod RGA integration: DEFERRED (awaiting structure changes)
-- 🔽 leftd/rightd RGA integration: DEFERRED (awaiting sided finalization)
+- 🔽 leftd/rightd RGA integration: DEFERRED (awaiting blind-spot pipeline tuning)
 
 **Testing**: ⏳ All testing requires RK3588 hardware
 

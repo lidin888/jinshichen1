@@ -305,7 +305,7 @@ pulsar2 convert \
 #### 3.1 Modify leftd.py
 
 ```python
-# selfdrive/sided/leftd.py
+# selfdrive/leftd/leftd.py
 
 from openpilot.common.axcl_runner import AXCLRunner  # New
 from openpilot.common.rga_pool import RGAPool
