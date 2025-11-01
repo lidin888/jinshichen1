@@ -31,6 +31,13 @@ RIGHT_CAMERA_WIDTH = int(os.getenv("REAR_RIGHT_CAMERA_WIDTH", "1280"))
 RIGHT_CAMERA_HEIGHT = int(os.getenv("REAR_RIGHT_CAMERA_HEIGHT", "720"))
 RIGHT_CAMERA_FPS = int(os.getenv("REAR_RIGHT_CAMERA_FPS", "20"))
 
+MODEL_ROOT = Path(__file__).resolve().parents[1] / "modeld" / "models" / "blindspot"
+
+
+def _default_model(filename: str) -> str | None:
+  candidate = MODEL_ROOT / filename
+  return str(candidate) if candidate.exists() else None
+
 
 class RightD:
   def __init__(self) -> None:
@@ -62,7 +69,7 @@ class RightD:
     self.detector: YoloAXCLDetector | None = None
     self.depth_model: DepthAnythingAXCL | None = None
 
-    yolo_model = os.getenv("RIGHT_YOLO_MODEL") or os.getenv("SIDE_YOLO_MODEL")
+    yolo_model = os.getenv("RIGHT_YOLO_MODEL") or os.getenv("SIDE_YOLO_MODEL") or _default_model("yolov8n_seg_ax650.axmodel")
     if yolo_model:
       try:
         input_shape = os.getenv("RIGHT_YOLO_INPUT", os.getenv("SIDE_YOLO_INPUT", "640x640")).lower().replace(" ", "")
@@ -79,7 +86,7 @@ class RightD:
         print(f"⚠️ Right YOLO detector (AXCL) unavailable: {e}")
         self.detector = None
 
-    depth_model_path = os.getenv("RIGHT_DEPTH_MODEL") or os.getenv("SIDE_DEPTH_MODEL")
+    depth_model_path = os.getenv("RIGHT_DEPTH_MODEL") or os.getenv("SIDE_DEPTH_MODEL") or _default_model("depth_anything_v2_vits_ax650.axmodel")
     if depth_model_path:
       try:
         depth_input = os.getenv("RIGHT_DEPTH_INPUT", os.getenv("SIDE_DEPTH_INPUT", "518x518")).lower().replace(" ", "")
