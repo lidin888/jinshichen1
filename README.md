@@ -39,70 +39,157 @@ Quick start: `bash <(curl -fsSL openpilot.comma.ai)`
   </tr>
 </table>
 
+---
 
-Using openpilot in a car
-------
+<div align="center" style="text-align: center;">
 
-To use openpilot in a car, you need four things:
-1. **Supported Device:** a comma 3/3X, available at [comma.ai/shop](https://comma.ai/shop/comma-3x).
-2. **Software:** The setup procedure for the comma 3/3X allows users to enter a URL for custom software. Use the URL `openpilot.comma.ai` to install the release version.
-3. **Supported Car:** Ensure that you have one of [the 275+ supported cars](docs/CARS.md).
-4. **Car Harness:** You will also need a [car harness](https://comma.ai/shop/car-harness) to connect your comma 3/3X to your car.
+<h1>EnhancedOpenpilot 🚀</h1>
 
-We have detailed instructions for [how to install the harness and device in a car](https://comma.ai/setup). Note that it's possible to run openpilot on [other hardware](https://blog.comma.ai/self-driving-car-for-free/), although it's not plug-and-play.
+[![Enhanced Docs](https://img.shields.io/badge/Docs-Navigation%20Design-blue)](docs/design/navigation.md)
+[![NPU Accelerated](https://img.shields.io/badge/RK3588-NPU%20Accelerated-orange)](#-architecture-highlights)
+[![Stereo Fusion](https://img.shields.io/badge/Multi--camera-Fusion-brightgreen)](#-architecture-highlights)
+[![Community](https://img.shields.io/badge/Discord-comma.ai-5865F2?logo=discord&logoColor=white)](https://discord.comma.ai)
 
-### Branches
-| branch           | URL                                    | description                                                                         |
-|------------------|----------------------------------------|-------------------------------------------------------------------------------------|
-| `release3`         | openpilot.comma.ai                      | This is openpilot's release branch.                                                 |
-| `release3-staging` | openpilot-test.comma.ai                | This is the staging branch for releases. Use it to get new releases slightly early. |
-| `nightly`          | openpilot-nightly.comma.ai             | This is the bleeding edge development branch. Do not expect this to be stable.      |
-| `nightly-dev`      | installer.comma.ai/commaai/nightly-dev | Same as nightly, but includes experimental development features for some cars.      |
-| `secretgoodopenpilot` | installer.comma.ai/commaai/secretgoodopenpilot | This is a preview branch from the autonomy team where new driving models get merged earlier than master. |
+</div>
 
-To start developing openpilot
-------
+---
 
-openpilot is developed by [comma](https://comma.ai/) and by users like you. We welcome both pull requests and issues on [GitHub](http://github.com/commaai/openpilot).
+**EnhancedOpenpilot** layers NagasPilot intelligence, RK3588 hardware acceleration, and multi-camera depth perception on top of upstream openpilot. The goal is simple: deliver richer situational awareness and smoother planning while staying compatible with the broader openpilot ecosystem.
 
-* Join the [community Discord](https://discord.comma.ai)
-* Check out [the contributing docs](docs/CONTRIBUTING.md)
-* Check out the [openpilot tools](tools/)
-* Code documentation lives at https://docs.comma.ai
-* Information about running openpilot lives on the [community wiki](https://github.com/commaai/openpilot/wiki)
+### openpilot vs **EnhancedOpenpilot**
 
-Want to get paid to work on openpilot? [comma is hiring](https://comma.ai/jobs#open-positions) and offers lots of [bounties](https://comma.ai/bounties) for external contributors.
+| Capability | openpilot | **EnhancedOpenpilot** |
+|------------|:---------:|:---------------------:|
+| RK3588 edge accelerator | ❌ | ✅ |
+| Multi-camera fusion (stereo + lateral) | ❌ | ✅ |
+| NagasPilot dynamic control suite | ❌ | ✅ |
+| Smart lateral offset (SOC) | ❌ | ✅* |
+| Stereo depth + YOLOv8 perception | ❌ | ✅* |
+| External buzzer + CAN annunciation | ❌ | ✅ |
 
-Safety and Testing
-----
+*Available on EOP2 and above.
 
-* openpilot observes [ISO26262](https://en.wikipedia.org/wiki/ISO_26262) guidelines, see [SAFETY.md](docs/SAFETY.md) for more details.
-* openpilot has software-in-the-loop [tests](.github/workflows/selfdrive_tests.yaml) that run on every commit.
-* The code enforcing the safety model lives in panda and is written in C, see [code rigor](https://github.com/commaai/panda#code-rigor) for more details.
-* panda has software-in-the-loop [safety tests](https://github.com/commaai/panda/tree/master/tests/safety).
-* We run the latest openpilot in a testing closet containing 10 comma devices continuously replaying routes.
+### 📦 Product Lineup
+
+| Product | Camera Stack | NPU | Highlights |
+|---------|--------------|-----|------------|
+| **EOP2 SE** | modeld (forward) | RK3588 (6 TOPS) | Six NagasPilot controllers |
+| **EOP2** | modeld + stereod | RK3588 (6 TOPS) | SE feature set + SOC + stereo depth |
+| **EOP2 Pro** | modeld + stereod + leftd + rightd | RK3588 + PCIe | Full NagasPilot suite + 360° perception |
+| **EOP2 ProMax** | modeld + stereod + leftd + rightd | RK3588 + PCIe + Hailo8 | Pro feature set + onboard 4G + extra model capacity |
+
+### 🧠 NagasPilot Feature Suites
+
+**Universal (EOP2 SE and above)**
+
+| Feature | Description | Status |
+|---------|-------------|--------|
+| **DEC** | Dynamic mode switching (ACC ↔ blended) with Kalman filtering | ✅ Superior to DragonPilot AEM |
+| **RED** | Road edge detection with Kalman filtering | ✅ Enhanced DragonPilot RED |
+| **VTSC** | Vision-based turn speed control | ✅ Brand-new |
+| **MTSC** | Map-driven turn speed control (GPS / OSM) | ✅ Brand-new |
+| **Trip Tracking** | Distance and drive statistics | ✅ Standard |
+| **External Buzzer** | CAN-based audible alerts | ✅ Hardware integrated |
+
+**Premium Add-ons (EOP2 / Pro / ProMax)**
+
+| Feature | Description | Availability | Status |
+|---------|-------------|--------------|--------|
+| **SOC** | Smart lateral offset for vehicle avoidance | EOP2, Pro, ProMax | ✅ Embedded in pathd |
+| **Stereo Depth** | YOLOv8 object detection + depth perception | EOP2, Pro, ProMax | ✅ stereod |
+| **360° Awareness** | Blind spot + lane change safety envelope | Pro, ProMax | ✅ Surround coverage |
+
+### 🗂️ Feature Matrix
+
+| Feature | EOP2 SE | EOP2 | EOP2 Pro | EOP2 ProMax |
+|---------|:-------:|:----:|:--------:|:-----------:|
+| DEC | ✅ | ✅ | ✅ | ✅ |
+| RED | ✅ | ✅ | ✅ | ✅ |
+| VTSC | ✅ | ✅ | ✅ | ✅ |
+| MTSC | ✅ | ✅ | ✅ | ✅ |
+| Trip Tracking | ✅ | ✅ | ✅ | ✅ |
+| External Buzzer | ✅ | ✅ | ✅ | ✅ |
+| SOC | ❌ | ✅ | ✅ | ✅ |
+| Stereo Depth | ❌ | ✅ | ✅ | ✅ |
+| 360° Awareness | ❌ | ❌ | ✅ | ✅ |
+| PCIe NPU Expansion | ❌ | ❌ | ✅ | ✅ |
+| Peripheral Camera Pair (leftd/rightd) | ❌ | ❌ | ✅ | ✅ |
+| Integrated 4G Connectivity | ❌ | ❌ | ❌ | ✅ |
+| Additional Hailo8 Acceleration | ❌ | ❌ | ❌ | ✅ |
+| Future Flagship Enhancements | ❌ | ❌ | ❌ | 🚧 In development |
+
+### 🏗️ Architecture Highlights
+
+- **RK3588 NPU:** 6 TOPS running `modeld` + `stereod` (YOLOv8 + PP-LiteSeg)
+- **PCIe Accelerator:** +3 TOPS for `driverd`, `leftd`, and `rightd` on EOP2 Pro
+- **Hailo8 Co-processor:** Extra edge capacity reserved for upcoming perception models on EOP2 ProMax
+- **Multi-camera fusion:** `trackd → pathd` integration for consistent situational awareness
+- **STARD replacement:** `pathd` embeds SOC for stereo-assisted lateral control
+
+---
+
+### ⚙️ Getting on the Road
+
+To drive with openpilot (and EnhancedOpenpilot), you need:
+1. **Device:** comma 3 / 3X from [comma.ai/shop](https://comma.ai/shop/comma-3x)
+2. **Software:** install via `openpilot.comma.ai` or your EnhancedOpenpilot fork URL
+3. **Supported vehicle:** check the [275+ supported cars](docs/CARS.md)
+4. **Harness:** pick the right [car harness](https://comma.ai/shop/car-harness)
+
+Install instructions live at [comma.ai/setup](https://comma.ai/setup). Advanced users can target other hardware—expect extra integration work.
+
+### 🪵 Branches
+
+| Branch | Install URL | Description |
+|--------|-------------|-------------|
+| `release3` | openpilot.comma.ai | Stable release cadence |
+| `release3-staging` | openpilot-test.comma.ai | Pre-release testing |
+| `nightly` | openpilot-nightly.comma.ai | Bleeding-edge development |
+| `nightly-dev` | installer.comma.ai/commaai/nightly-dev | Nightly + experimental features |
+| `secretgoodopenpilot` | installer.comma.ai/commaai/secretgoodopenpilot | Early access to new driving models |
+
+### 🧰 Development Setup
+
+- Join the [comma community Discord](https://discord.comma.ai)
+- Review [CONTRIBUTING](docs/CONTRIBUTING.md) and the [tooling directory](tools/)
+- Study the navigation flow in [docs/design/navigation.md](docs/design/navigation.md)
+- Browse the [openpilot wiki](https://github.com/commaai/openpilot/wiki)
+- Want to work on openpilot full-time? [comma is hiring](https://comma.ai/jobs#open-positions) and sponsors [bounties](https://comma.ai/bounties)
+
+### 🛡️ Safety & Testing
+
+- openpilot follows [ISO26262](https://en.wikipedia.org/wiki/ISO_26262) guidance—see [SAFETY.md](docs/SAFETY.md)
+- Continuous integration runs [.github/workflows/selfdrive_tests.yaml](.github/workflows/selfdrive_tests.yaml) on every commit
+- The safety-critical `panda` firmware lives in C—read about [code rigor](https://github.com/commaai/panda#code-rigor)
+- `panda` also ships hardware-in-the-loop [safety tests](https://github.com/commaai/panda/tree/master/tests/safety)
+- comma soaks nightly builds on a closet of comma devices replaying routes 24/7
+
+### 🔏 Data & Privacy
+
+<details>
+<summary>User data and comma account</summary>
+
+By default, openpilot uploads drive data to comma servers and exposes it through [comma connect](https://connect.comma.ai/).
+
+You can disable data collection at any time. Logged channels include road-facing cameras, CAN, GPS, IMU, magnetometer, thermal sensors, crash telemetry, and OS logs. Driver-facing camera and microphone remain opt-in.
+
+Using openpilot implies agreement with the [comma Privacy Policy](https://comma.ai/privacy). comma may retain data to train better models—it’s on the user to comply with local regulations.
+
+</details>
+
+### 📜 License
 
 <details>
 <summary>MIT Licensed</summary>
 
-openpilot is released under the MIT license. Some parts of the software are released under other licenses as specified.
+openpilot ships under the MIT license unless otherwise noted.
 
-Any user of this software shall indemnify and hold harmless Comma.ai, Inc. and its directors, officers, employees, agents, stockholders, affiliates, subcontractors and customers from and against all allegations, claims, actions, suits, demands, damages, liabilities, obligations, losses, settlements, judgments, costs and expenses (including without limitation attorneys’ fees and costs) which arise out of, relate to or result from any use of this software by user.
+Any user of this software shall indemnify and hold harmless Comma.ai, Inc. and its directors, officers, employees, agents, stockholders, affiliates, subcontractors and customers from and against all allegations, claims, actions, suits, demands, damages, liabilities, obligations, losses, settlements, judgments, costs and expenses (including without limitation attorneys’ fees and costs) arising from use of this software.
 
-**THIS IS ALPHA QUALITY SOFTWARE FOR RESEARCH PURPOSES ONLY. THIS IS NOT A PRODUCT.
-YOU ARE RESPONSIBLE FOR COMPLYING WITH LOCAL LAWS AND REGULATIONS.
-NO WARRANTY EXPRESSED OR IMPLIED.**
-</details>
+**THIS IS ALPHA QUALITY SOFTWARE FOR RESEARCH PURPOSES ONLY. THIS IS NOT A PRODUCT.**
 
-<details>
-<summary>User Data and comma Account</summary>
+**YOU ARE RESPONSIBLE FOR COMPLYING WITH LOCAL LAWS AND REGULATIONS.**
 
-By default, openpilot uploads the driving data to our servers. You can also access your data through [comma connect](https://connect.comma.ai/). We use your data to train better models and improve openpilot for everyone.
+**NO WARRANTY EXPRESSED OR IMPLIED.**
 
-openpilot is open source software: the user is free to disable data collection if they wish to do so.
-
-openpilot logs the road-facing cameras, CAN, GPS, IMU, magnetometer, thermal sensors, crashes, and operating system logs.
-The driver-facing camera and microphone are only logged if you explicitly opt-in in settings.
-
-By using openpilot, you agree to [our Privacy Policy](https://comma.ai/privacy). You understand that use of this software or its related services will generate certain types of user data, which may be logged and stored at the sole discretion of comma. By accepting this agreement, you grant an irrevocable, perpetual, worldwide right to comma for the use of this data.
 </details>
