@@ -98,6 +98,16 @@ void EopPanel::add_longitudinal_toggles() {
       tr("Dynamic Experimental Controller (DEC)"),
       tr("Enable the DEC longitudinal mode switcher (ACC ↔ blended)."),
     },
+    {
+      "eop_vtsc_enabled",
+      tr("Vision Turn Speed Control (VTSC)"),
+      tr("Slow down for curves detected by the vision model.\nUses camera-based curvature detection."),
+    },
+    {
+      "eop_mtsc_enabled",
+      tr("Map Turn Speed Control (MTSC)"),
+      tr("Slow down for upcoming curves using GPS + OSM map data.\nRequires GPS and mapd daemon."),
+    },
   };
 
   QWidget *label = nullptr;
@@ -123,6 +133,23 @@ void EopPanel::add_longitudinal_toggles() {
     addItem(toggle);
     toggles[param.toStdString()] = toggle;
   }
+
+  // Add lateral acceleration sliders
+  vtsc_lat_accel_toggle = new ParamDoubleSpinBoxControl(
+      "eop_vtsc_target_lat_accel",
+      QString::fromUtf8("　") + tr("VTSC Target Lateral Acceleration:"),
+      tr("Maximum comfortable lateral acceleration for VTSC.\nLower = more cautious. Higher = sportier."),
+      "", 1.0, 2.5, 0.1, tr(" m/s²"), tr("")
+  );
+  addItem(vtsc_lat_accel_toggle);
+
+  mtsc_lat_accel_toggle = new ParamDoubleSpinBoxControl(
+      "eop_mtsc_target_lat_accel",
+      QString::fromUtf8("　") + tr("MTSC Target Lateral Acceleration:"),
+      tr("Maximum comfortable lateral acceleration for MTSC.\nLower = more cautious. Higher = sportier."),
+      "", 1.0, 2.5, 0.1, tr(" m/s²"), tr("")
+  );
+  addItem(mtsc_lat_accel_toggle);
 
   // If no toggles were added, hide the label
   if (!has_toggle && label) {
@@ -281,6 +308,8 @@ void EopPanel::updateStates() {
   // do fs_watch here
   fs_watch->addParam("eop_lat_lca_speed");
   fs_watch->addParam("eop_lon_ext_radar");
+  fs_watch->addParam("eop_vtsc_enabled");
+  fs_watch->addParam("eop_mtsc_enabled");
 
   if (!isVisible()) {
     return;
@@ -290,6 +319,9 @@ void EopPanel::updateStates() {
   if (vehicle_has_long_ctrl) {
   }
 
+  // Show/hide lateral acceleration sliders based on toggle states
+  vtsc_lat_accel_toggle->setVisible(params.getBool("eop_vtsc_enabled"));
+  mtsc_lat_accel_toggle->setVisible(params.getBool("eop_mtsc_enabled"));
 }
 
 void EopPanel::expandToggleDescription(const QString &param) {

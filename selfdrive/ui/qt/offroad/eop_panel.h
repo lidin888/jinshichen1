@@ -26,4 +26,7 @@ private:
   void add_device_toggles();
   void updateStates();
   void showEvent(QShowEvent *event) override;
+
+  ParamDoubleSpinBoxControl* vtsc_lat_accel_toggle;
+  ParamDoubleSpinBoxControl* mtsc_lat_accel_toggle;
 };
