@@ -96,7 +96,10 @@ class Car:
 
     is_release = self.params.get_bool("IsReleaseBranch")
 
-    np_params = 0
+    # EnhancedOpenpilot feature flags
+    # NOTE: DPFlags enum is from upstream opendbc (DragonPilot legacy naming)
+    # TODO: Upstream should rename DPFlags -> EopFlags or VehicleFlags
+    eop_params = 0
 
     if CI is None:
       # wait for one pandaState and one CAN packet
@@ -115,28 +118,28 @@ class Car:
         with car.CarParams.from_bytes(cached_params_raw) as _cached_params:
           cached_params = _cached_params
 
-      if self.params.get_bool("np_lat_alka"):
-        np_params |= structs.DPFlags.LateralALKA
+      if self.params.get_bool("eop_lat_alcc"):
+        eop_params |= structs.DPFlags.LateralALKA  # TODO: Rename DPFlags to EopFlags upstream
 
-      if self.params.get_bool("np_toyota_door_auto_lock_unlock"):
-        np_params |= structs.DPFlags.ToyotaLockCtrl
+      if self.params.get_bool("eop_toyota_door_auto_lock_unlock"):
+        eop_params |= structs.DPFlags.ToyotaLockCtrl
 
-      if self.params.get_bool("np_toyota_tss1_sng"):
-        np_params |= structs.DPFlags.ToyotaTSS1SnG
+      if self.params.get_bool("eop_toyota_tss1_sng"):
+        eop_params |= structs.DPFlags.ToyotaTSS1SnG
 
-      if self.params.get_bool("np_toyota_stock_lon"):
-        np_params |= structs.DPFlags.ToyotaStockLon
+      if self.params.get_bool("eop_toyota_stock_lon"):
+        eop_params |= structs.DPFlags.ToyotaStockLon
 
-      if self.params.get_bool("np_vag_a0_sng"):
-        np_params |= structs.DPFlags.VagA0SnG
+      if self.params.get_bool("eop_vag_a0_sng"):
+        eop_params |= structs.DPFlags.VagA0SnG
 
-      if self.params.get_bool("np_vag_pq_steering_patch"):
-        np_params |= structs.DPFlags.VAGPQSteeringPatch
+      if self.params.get_bool("eop_vag_pq_steering_patch"):
+        eop_params |= structs.DPFlags.VAGPQSteeringPatch
 
-      if self.params.get_bool("np_vag_avoid_eps_lockout"):
-        np_params |= structs.DPFlags.VagAvoidEPSLockout
+      if self.params.get_bool("eop_vag_avoid_eps_lockout"):
+        eop_params |= structs.DPFlags.VagAvoidEPSLockout
 
-      self.CI = get_car(*self.can_callbacks, obd_callback(self.params), alpha_long_allowed, is_release, num_pandas, np_params, cached_params)
+      self.CI = get_car(*self.can_callbacks, obd_callback(self.params), alpha_long_allowed, is_release, num_pandas, eop_params, cached_params)
       self.RI = interfaces[self.CI.CP.carFingerprint].RadarInterface(self.CI.CP)
       self.CP = self.CI.CP
 
@@ -146,12 +149,12 @@ class Car:
       self.CI, self.CP = CI, CI.CP
       self.RI = RI
 
-    if self.params.get_bool("np_lon_ext_radar"):
+    if self.params.get_bool("eop_lon_ext_radar"):
       from opendbc.car.radar_interface import RadarInterface
       self.RI = RadarInterface(self.CI.CP)
 
     self.CP.alternativeExperience = 0
-    if np_params & structs.DPFlags.LateralALKA:
+    if eop_params & structs.DPFlags.LateralALKA:
       self.CP.alternativeExperience |= ALTERNATIVE_EXPERIENCE.ALKA
 
     openpilot_enabled_toggle = self.params.get_bool("OpenpilotEnabledToggle")
