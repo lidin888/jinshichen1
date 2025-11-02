@@ -138,7 +138,7 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"eop_device_model_selected", {PERSISTENT, STRING}},
     {"eop_device_model_list", {PERSISTENT, STRING}},
     {"eop_lat_lca_speed", {PERSISTENT, INT, "60"}},
-    {"eop_lat_lca_auto_sec", {PERSISTENT, FLOAT, "2.0"}},
+    {"eop_lat_lca_auto_sec", {PERSISTENT, FLOAT, "0.0"}},
     {"eop_dec_enabled", {PERSISTENT, BOOL, "0"}},
     {"eop_device_go_off_road", {CLEAR_ON_MANAGER_START, BOOL}},
     {"eop_ui_hide_hud_speed_kph", {PERSISTENT, INT, "40"}},
