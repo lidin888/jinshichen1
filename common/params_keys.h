@@ -147,6 +147,8 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"eop_dlp_curves_enabled", {PERSISTENT, BOOL, "1"}},
     {"eop_vtsc_enabled", {PERSISTENT, BOOL, "1"}},
     {"eop_vtsc_target_lat_accel", {PERSISTENT, STRING, "1.9"}},
+    {"eop_mtsc_enabled", {PERSISTENT, BOOL, "0"}},
+    {"eop_mtsc_target_lat_accel", {PERSISTENT, STRING, "1.9"}},
     {"eop_lat_road_edge_detection", {PERSISTENT, BOOL, "1"}},
     {"eop_ui_rainbow", {PERSISTENT, BOOL, "1"}},
     {"TotalDistance", {PERSISTENT, FLOAT, "0.0"}},

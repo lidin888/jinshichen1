@@ -102,6 +102,7 @@ procs = [
   PythonProcess("leftd", "selfdrive.leftd", only_onroad),
   PythonProcess("rightd", "selfdrive.rightd", only_onroad),
   PythonProcess("gridd", "selfdrive.gridd.gridd", only_onroad),
+  PythonProcess("mapd", "selfdrive.mapd.mapd", only_onroad),
   PythonProcess("webcamd", "selfdrive.webcamd.webcamd", only_onroad, enabled=WEBCAM),
   PythonProcess("voiced", "selfdrive.voiced.voiced", only_onroad, enabled=WEBCAM),
   PythonProcess("driverd", "selfdrive.driverd.driverd", driverview, enabled=WEBCAM),

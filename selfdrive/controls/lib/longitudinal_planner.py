@@ -15,6 +15,7 @@ from openpilot.selfdrive.controls.lib.drive_helpers import CONTROL_N, get_accel_
 from openpilot.selfdrive.car.cruise import V_CRUISE_MAX, V_CRUISE_UNSET
 from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.controls.lib.eop_vtsc_controller import EopVtscController
+from openpilot.selfdrive.controls.lib.eop_mtsc_controller import EopMtscController
 
 LON_MPC_STEP = 0.2  # first step is 0.2s
 A_CRUISE_MAX_VALS = [1.6, 1.2, 0.8, 0.6]
@@ -71,6 +72,9 @@ class LongitudinalPlanner:
 
     # EnhancedOpenpilot: Vision Turn Speed Controller
     self.vtsc = EopVtscController()
+
+    # EnhancedOpenpilot: Map Turn Speed Controller
+    self.mtsc = EopMtscController()
 
 
   @staticmethod
@@ -215,6 +219,21 @@ class LongitudinalPlanner:
     except Exception as e:
       # Safety: never crash on VTSC error, just log and continue
       cloudlog.warning(f"VTSC error: {e}")
+
+    # EnhancedOpenpilot: Apply MTSC map-based curve speed limiting
+    # Uses GPS + OSM map data to reduce speed before mapped curves
+    # Requires GPS fix and mapd binary running
+    # Complements VTSC with longer lookahead (~500m vs ~2-3s)
+    try:
+      import time
+      t_since_boot = time.monotonic()
+      mtsc_speed_limit = self.mtsc.update(sm['carState'].vEgo, sm['carState'].aEgo, t_since_boot)
+      if mtsc_speed_limit is not None:
+        # Apply the more restrictive limit (VTSC vs MTSC vs cruise)
+        v_cruise_adjusted = min(v_cruise_adjusted, mtsc_speed_limit)
+    except Exception as e:
+      # Safety: never crash on MTSC error, just log and continue
+      cloudlog.warning(f"MTSC error: {e}")
 
     return v_cruise_adjusted
 
