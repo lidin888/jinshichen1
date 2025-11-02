@@ -37,10 +37,9 @@ void EopPanel::add_lateral_toggles() {
       tr("When using AUTO lane profile, pre-emptively switch to laneless for upcoming tight curves."),
     },
   };
-  auto lca_speed_toggle = new ParamSpinBoxControl("eop_lat_lca_speed", tr("Lane Change Assist (LCA) Speed:"), 
-    tr("Off = Disable Lane Change Assist"), 
+  auto lca_speed_toggle = new ParamSpinBoxControl("eop_lat_lca_speed", tr("Lane Change Assist (LCA) Speed:"),
+    tr("Off = Disable Lane Change Assist"),
     "", 0, 160, 5, tr(" km/h"), tr("Off"));
-  lca_sec_toggle = new ParamDoubleSpinBoxControl("eop_lat_lca_auto_sec", QString::fromUtf8("　") + tr("Auto Lane Change Assist (LCA) after:"), tr("Off = Disable Auto Lane Change Assist."), "", 0, 5.0, 0.5, tr(" sec"), tr("Off"));
   auto alcc_brake_mode = new ButtonParamControl("eop_alcc_brake_mode", QString::fromUtf8("　") + tr("ALCC Brake Behaviour"),
     tr("Choose how ALCC responds when the brake pedal is pressed."
        "\nMaintain - keep steering active."
@@ -62,7 +61,6 @@ void EopPanel::add_lateral_toggles() {
       label = new LabelControl(title, "");
       addItem(label);
       addItem(lca_speed_toggle);
-      addItem(lca_sec_toggle);
       addItem(alcc_brake_mode);
       addItem(dlp_mode_control);
       has_toggle = true;
@@ -289,7 +287,6 @@ void EopPanel::updateStates() {
   }
 
   // do state change logic here
-  lca_sec_toggle->setVisible(std::atoi(params.get("eop_lat_lca_speed").c_str()) > 0);
   if (vehicle_has_long_ctrl) {
   }
 

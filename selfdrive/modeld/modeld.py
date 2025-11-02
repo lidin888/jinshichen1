@@ -287,8 +287,7 @@ def main(demo=False):
   prev_action = log.ModelDataV2.Action()
 
   eop_lat_lca_speed = int(params.get("eop_lat_lca_speed"))
-  eop_lat_lca_auto_sec = float(params.get("eop_lat_lca_auto_sec"))
-  DH = DesireHelper(eop_lat_lca_speed=eop_lat_lca_speed, eop_lat_lca_auto_sec=eop_lat_lca_auto_sec)
+  DH = DesireHelper(eop_lat_lca_speed=eop_lat_lca_speed)
   RED = EopRedController(params.get_bool("eop_lat_road_edge_detection"))
 
   while True:

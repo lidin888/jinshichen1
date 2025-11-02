@@ -1,7 +1,6 @@
 from cereal import log
 from openpilot.common.constants import CV
 from openpilot.common.realtime import DT_MDL
-import time
 
 LaneChangeState = log.LaneChangeState
 LaneChangeDirection = log.LaneChangeDirection
@@ -32,7 +31,7 @@ DESIRES = {
 
 
 class DesireHelper:
-  def __init__(self, eop_lat_lca_speed=LANE_CHANGE_SPEED_MIN, eop_lat_lca_auto_sec=0.):
+  def __init__(self, eop_lat_lca_speed=LANE_CHANGE_SPEED_MIN):
     self.lane_change_state = LaneChangeState.off
     self.lane_change_direction = LaneChangeDirection.none
     self.lane_change_timer = 0.0
@@ -41,8 +40,6 @@ class DesireHelper:
     self.prev_one_blinker = False
     self.desire = log.Desire.none
     self.eop_lat_lca_speed = float(eop_lat_lca_speed * CV.KPH_TO_MS)
-    self.eop_lat_lca_auto_sec = eop_lat_lca_auto_sec
-    self.eop_lat_lca_auto_sec_start = 0.
 
   def update(self, carstate, lateral_active, lane_change_prob, left_edge_detected, right_edge_detected):
     v_ego = carstate.vEgo
@@ -54,12 +51,9 @@ class DesireHelper:
       self.lane_change_direction = LaneChangeDirection.none
     else:
       # LaneChangeState.off
-      c_time = time.monotonic()
       if self.lane_change_state == LaneChangeState.off and one_blinker and not self.prev_one_blinker and not below_lane_change_speed:
         self.lane_change_state = LaneChangeState.preLaneChange
         self.lane_change_ll_prob = 1.0
-        if self.eop_lat_lca_auto_sec > 0.:
-          self.eop_lat_lca_auto_sec_start = c_time
 
       # LaneChangeState.preLaneChange
       elif self.lane_change_state == LaneChangeState.preLaneChange:
@@ -73,14 +67,6 @@ class DesireHelper:
 
         blindspot_detected = (((carstate.leftBlindspot or left_edge_detected) and self.lane_change_direction == LaneChangeDirection.left) or
                               ((carstate.rightBlindspot or right_edge_detected) and self.lane_change_direction == LaneChangeDirection.right))
-
-        # reset timer
-        if self.eop_lat_lca_auto_sec > 0.:
-          if blindspot_detected:
-            self.eop_lat_lca_auto_sec_start = c_time
-          else:
-            if (c_time - self.eop_lat_lca_auto_sec_start) >= self.eop_lat_lca_auto_sec:
-              torque_applied = True
 
         if not one_blinker or below_lane_change_speed:
           self.lane_change_state = LaneChangeState.off
