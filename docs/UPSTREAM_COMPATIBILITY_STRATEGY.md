@@ -17,7 +17,7 @@
 `msgq_repo` is a **git submodule** pointing to openpilot's messaging infrastructure:
 - **VisionIPC**: Zero-copy buffer sharing via fd passing (already optimal)
 - **msgq**: Cap'n Proto pub-sub messaging
-- **Path**: `msgq/` directory in nagaspilot
+- **Path**: `msgq/` directory in EnhancedOpenpilot
 
 **Current Issue:** `visionbuf_ion.cc` uses Qualcomm ION API (not available on RK3588)
 
@@ -73,12 +73,12 @@ msgq/visionipc/
 
 **Option A: Build System Selection (RECOMMENDED)**
 
-In `SConstruct` (NagasPilot root, NOT in msgq_repo):
+In `SConstruct` (EnhancedOpenpilot root, NOT in msgq_repo):
 
 ```python
 # Platform detection
 if arch == "aarch64":
-  # Check if RK3588 (or just assume for NagasPilot)
+  # Check if RK3588 (or just assume for EnhancedOpenpilot)
   env['ROCKCHIP'] = True
   env.Append(CPPDEFINES=['USE_DMA_BUF'])
 else:
@@ -122,7 +122,7 @@ v4l2_buf.m.planes[0].m.fd = buf->fd;   // ← DMA-BUF fd from VisionIPC
 ioctl(camera_fd, VIDIOC_QBUF, &v4l2_buf);
 ```
 
-**Change Scope:** Camera driver only (nagaspilot-specific)
+**Change Scope:** Camera driver only (EnhancedOpenpilot-specific)
 
 ### 2. VisionIPC → Model (RKNN)
 **Location:** `selfdrive/modeld/thneed/thneed.cc` (NOT in msgq_repo)
@@ -139,7 +139,7 @@ rga_import_dmabuf(rga_ctx, buf->fd);  // ← Same fd, no memcpy
 rknn_set_io_mem(rknn_ctx, input_mem, RKNN_TENSOR_UINT8);
 ```
 
-**Change Scope:** Model inference only (nagaspilot-specific)
+**Change Scope:** Model inference only (EnhancedOpenpilot-specific)
 
 ### 3. DMA-BUF Cache Sync
 **Location:** `msgq/visionipc/visionbuf_dma.cc` (NEW FILE in msgq_repo)
@@ -166,7 +166,7 @@ int VisionBuf::sync(int dir) {
 | VisionIPC server/client | `msgq/visionipc/visionipc*.cc` | ❌ NO | ✅ Can sync freely |
 | VisionBuf API | `msgq/visionipc/visionbuf.h` | ❌ NO | ✅ Can sync freely |
 | VisionBuf ION backend | `msgq/visionipc/visionbuf_ion.cc` | ❌ NO | ✅ Keep for upstream |
-| VisionBuf DMA backend | `msgq/visionipc/visionbuf_dma.cc` | ✅ YES (new file) | ⚠️ NagasPilot-specific |
+| VisionBuf DMA backend | `msgq/visionipc/visionbuf_dma.cc` | ✅ YES (new file) | ⚠️ EnhancedOpenpilot-specific |
 | Build system | `SConstruct` (root) | ✅ YES | ✅ Outside msgq_repo |
 | Camera drivers | `system/camerad/` | ✅ YES | ✅ Outside msgq_repo |
 | Model inference | `selfdrive/modeld/` | ✅ YES | ✅ Outside msgq_repo |
@@ -190,7 +190,7 @@ git diff HEAD@{1} msgq/visionipc/visionbuf.h
 # (Usually won't change - API is stable)
 
 # 4. Rebuild with DMA-BUF backend
-cd /home/vcar/nagaspilot
+cd /home/vcar/eop
 scons -u -j$(nproc)
 ```
 
@@ -210,18 +210,18 @@ scons -u -j$(nproc)
 **If upstream compatibility becomes too difficult:**
 
 ```bash
-# Fork msgq_repo to NagasPilot org
-git remote add nagaspilot git@github.com:nagaspilot/msgq_repo.git
+# Fork msgq_repo to EnhancedOpenpilot org
+git remote add EnhancedOpenpilot git@github.com:EnhancedOpenpilot/msgq_repo.git
 
 # Add DMA-BUF backend
 git checkout -b rk3588-dmabuf
 # ... add visionbuf_dma.cc
 git commit -m "feat(visionipc): add DMA-BUF backend for RK3588"
-git push nagaspilot rk3588-dmabuf
+git push EnhancedOpenpilot rk3588-dmabuf
 
 # Update submodule reference
-cd /home/vcar/nagaspilot
-git config -f .gitmodules submodule.msgq_repo.url git@github.com:nagaspilot/msgq_repo.git
+cd /home/vcar/eop
+git config -f .gitmodules submodule.msgq_repo.url git@github.com:EnhancedOpenpilot/msgq_repo.git
 git config -f .gitmodules submodule.msgq_repo.branch rk3588-dmabuf
 git submodule sync
 git submodule update --remote
@@ -248,10 +248,10 @@ git submodule update --remote
 
 **If works well and upstream might benefit:**
 - Submit PR to openpilot with DMA-BUF backend as alternative
-- Benefit entire Linux community (not just NagasPilot)
+- Benefit entire Linux community (not just EnhancedOpenpilot)
 
 **If too RK3588-specific:**
-- Keep as NagasPilot-only enhancement
+- Keep as EnhancedOpenpilot-only enhancement
 - Continue syncing msgq_repo, just skip merging visionbuf_dma.cc
 
 ---
@@ -262,7 +262,7 @@ git submodule update --remote
 - **1 new file:** `msgq/visionipc/visionbuf_dma.cc` (~150 lines)
 - **0 modified files** (keeping VisionBuf API unchanged)
 
-### In nagaspilot (outside msgq_repo)
+### In EnhancedOpenpilot (outside msgq_repo)
 - **SConstruct:** Add conditional backend selection
 - **system/camerad/cameras/camera_common.cc:** V4L2 DMABUF mode
 - **selfdrive/modeld/thneed/thneed.cc:** RKNN external memory
@@ -270,7 +270,7 @@ git submodule update --remote
 
 ### Upstream Sync Strategy
 - ✅ Keep msgq_repo as submodule pointing to upstream
-- ✅ Add visionbuf_dma.cc as NagasPilot-specific file
+- ✅ Add visionbuf_dma.cc as EnhancedOpenpilot-specific file
 - ✅ Build system selects backend (no msgq_repo changes)
 - ✅ Pull upstream changes anytime (no conflicts expected)
 

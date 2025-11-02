@@ -1,9 +1,9 @@
-# Lubancat RK3588 Optimization Opportunities for NagasPilot
+# Lubancat RK3588 Optimization Opportunities for EnhancedOpenpilot
 
 **Date:** 2025-10-23
 **Status:** Implementation In Progress
 **Source:** Comprehensive analysis of ~/lubancat examples and SDK
-**Target:** NagasPilot autonomous driving system on RK3588 hardware
+**Target:** EnhancedOpenpilot autonomous driving system on RK3588 hardware
 **Upstream Compatibility:** All optimizations are RK3588-specific, outside msgq_repo submodule
 
 ## Executive Summary
@@ -19,14 +19,14 @@ Found **10 major optimization categories** with potential for:
 ## 1. RGA Hardware Acceleration (CRITICAL - Immediate Impact)
 
 ### Current State
-NagasPilot uses OpenCV `cv::resize()` for image preprocessing - **CPU-based, slow**
+EnhancedOpenpilot uses OpenCV `cv::resize()` for image preprocessing - **CPU-based, slow**
 
 ### Improvement
 Replace with RK3588 RGA (Raster Graphics Accelerator) - **dedicated hardware, 100x+ faster**
 
 ### Integration Code
 ```cpp
-// Location: nagaspilot/selfdrive/modeld/thneed/thneed.cc (or preprocessing)
+// Location: EnhancedOpenpilot/selfdrive/modeld/thneed/thneed.cc (or preprocessing)
 
 #include <rga/rga.h>
 #include <rga/im2d.hpp>
@@ -66,7 +66,7 @@ DMA heap allocation for true zero-copy: `V4L2 → DMA → RGA → RKNN`
 
 ### Integration Code
 ```cpp
-// Location: nagaspilot/system/camerad/cameras/camera_common.cc
+// Location: EnhancedOpenpilot/system/camerad/cameras/camera_common.cc
 
 #include "dma_alloc.h"  // From lubancat examples
 
@@ -118,7 +118,7 @@ Asynchronous pipelined inference for parallel model execution
 
 ### Integration Code
 ```cpp
-// Location: nagaspilot/selfdrive/modeld/models/driving.cc
+// Location: EnhancedOpenpilot/selfdrive/modeld/models/driving.cc
 
 // Initialize with async flag
 rknn_init(&ctx, model_data, model_size,
@@ -251,7 +251,7 @@ Fixed high-frequency mode for deterministic real-time performance
 ### Integration Script
 ```bash
 #!/bin/bash
-# Location: nagaspilot/scripts/rk3588_performance.sh
+# Location: EnhancedOpenpilot/scripts/rk3588_performance.sh
 
 # RK3588 optimal settings
 echo 2256000 > /sys/devices/system/cpu/cpufreq/policy0/scaling_setspeed  # CPU
@@ -287,7 +287,7 @@ Real-time priority with CPU affinity for critical threads
 
 ### Integration Code
 ```cpp
-// Location: nagaspilot/selfdrive/controls/controlsd.py or main loop
+// Location: EnhancedOpenpilot/selfdrive/controls/controlsd.py or main loop
 
 #include <pthread.h>
 #include <sched.h>

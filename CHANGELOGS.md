@@ -13,7 +13,7 @@ dragonpilot 0.10.0 r1 (2025-09-05)
 * ✅ LAT: Road Edge Detection (2025-04-01)
 * ✅ LAT: LCA Speed Changer (2025-03-21)
 * ✅ LAT: ALKA (2025-03-14)
-* ✅ 🚧 LON: Adaptive Experimental Mode (AEM) (2025-05-14)
+* ✅ 🚧 LON: Dynamic Experimental Controller (DEC) (2025-05-14)
 * ❌ ~~LON: No Gas Gating Mode (NoGG) Toggle (2025-04-19)~~
 * ✅ LON: Ext Radar Support (2025-03-31)
 * ❌ ~~MISC: FileServ - Quick Access QR Code (2025-06-18)~~
@@ -676,7 +676,7 @@ TWEAK: Only show road name bar when it's not empty.
 TWEAK: Enlarged lead car distance text.
 TWEAK: TOYOTA - Updated lowest speed override feature.
 FIXED: Fixed Panda Flash/Recovery buttons.
-FIXED: Included np_patcher.py execution.
+FIXED: Included eop_patcher.py execution.
 
 dragonpilot [2022.08.07]
 ========================
@@ -695,7 +695,7 @@ dragonpilot 2022.07.27
 * TWEAK: Enlarged lead car distance text.
 * TWEAK: TOYOTA - Updated lowest speed override feature.
 * FIXED: Fixed Panda Flash/Recovery buttons.
-* FIXED: Included np_patcher.py execution.
+* FIXED: Included eop_patcher.py execution.
 
 dragonpilot 2022.07.01
 ========================
@@ -944,14 +944,14 @@ dragonpilot 0.7.10.1
 * HYUNDAI_GENESIS uses INDI controller. (Thanks to @donfyffe)
 * HYUNDAI_GENESIS 加入 Cruise 按紐 和 lkMode 支援。(感謝 @donfyffe 建議)
 * HYUNDAI_GENESIS added Cruise button event and lkMode feature. (Thanks to @donfyffe)
-* 支援台灣版 2018 Huyndai IONIQ + smart MDPS (np_hkg_smart_mdps) (感謝 @andy741217 提供)
-* Support 2018 Taiwan Hyundai IONIQ + smart MDPS (np_hkg_smart_mdps) (Thanks to @andy741217)
+* 支援台灣版 2018 Huyndai IONIQ + smart MDPS (eop_hkg_smart_mdps) (感謝 @andy741217 提供)
+* Support 2018 Taiwan Hyundai IONIQ + smart MDPS (eop_hkg_smart_mdps) (Thanks to @andy741217)
 * 使用 openpilot v0.8 的模型。(感謝 @eisenheim)
 * Use openpilot v0.8 model. (Thanks to @eisenheim)
 * 加入 0.8 測試版的部分優化。
 * Added optimizations from pre-0.8.
-* 加入 np_honda_eps_mod 設定來使用更高的扭力 (需 eps mod)。(感謝 @Wuxl_369 提供)
-* Added np_honda_eps_mod setting to enable higher torque (eps mod required). (Thanks to @Wuxl_369)
+* 加入 eop_honda_eps_mod 設定來使用更高的扭力 (需 eps mod)。(感謝 @Wuxl_369 提供)
+* Added eop_honda_eps_mod setting to enable higher torque (eps mod required). (Thanks to @Wuxl_369)
 * 修正 VW 對白/灰熊的支援 (感謝 @lirudy 提供)
 * Fixed issue with white/grey panda support for VW (Thanks to @lirudy)
 * GENESIS_G70 優化 (感謝 @sebastian4k 提供)
@@ -962,8 +962,8 @@ dragonpilot 0.7.10.1
 * Added Dynamic Gas Lite. (Thanks to @toyboxZ)
 * 加入來自 afa 的 Honda inspire, accord, crv SnG 優化。(感謝 @menwenliang 提供)
 * Added Honda inspire, accord, crv SnG optimisation from afa fork. (Thanks to @menwenliang)
-* 加入 np_toyota_lowest_cruise_override_vego。(感謝 @toyboxZ 提供)
-* Added np_toyota_lowest_cruise_override_vego. (Thanks to @toyboxZ)
+* 加入 eop_toyota_lowest_cruise_override_vego。(感謝 @toyboxZ 提供)
+* Added eop_toyota_lowest_cruise_override_vego. (Thanks to @toyboxZ)
 
 dragonpilot 0.7.10.0
 ========================
@@ -990,7 +990,7 @@ dragonpilot 0.7.10.0
 dragonpilot 0.7.8.3
 ========================
 * VW 加入 6 分鐘時間方向盤控制限制輔助方案。(特別感謝 @actuallylemoncurd 提供代碼)
-* VW added 6 minutes timebomb assist. (np_timebomb_assist, special thanks to @actuallylemoncurd)
+* VW added 6 minutes timebomb assist. (eop_timebomb_assist, special thanks to @actuallylemoncurd)
 
 dragonpilot 0.7.8.2
 ========================
@@ -1033,12 +1033,12 @@ dragonpilot 0.7.7.3
 * Fixed screen frozen issue when "screen off while driving" toggle is enabled. (Thanks to @salmankhan, @stevej99, @bobbydough)
 * 加回 Dev Mini UI 開關。(感謝 @Ninjaa 建議)
 * Re-added Dev Mini UI. (Thanks to @Ninjaa)
-* 新增 (np_reset_live_parameters_on_start) 每次發車重設 LiveParameters 值。(感謝 @eisenheim)
-* Added ability (np_reset_live_param_on_start) to reset LiveParameters on each start. (Thanks @eisenheim)
-* 修正同時開啟 np_toyota_zss 和 np_lqr 產生的錯誤。(感謝 @bobbydough)
-* Fixed error cuased by enabling both np_toyota_zss and np_lqr at the same time. (Thanks to @bobbydough)
-* 新增 (np_gpxd) 將 GPS 軌跡導出至 GPX 格式 (/sdcard/gpx_logs/）的功能。 （感謝 @mageymoo1）
-* Added ability (np_gpxd) to export GPS track into GPX files (/sdcard/gpx_logs/). (Thanks to @mageymoo1)
+* 新增 (eop_reset_live_parameters_on_start) 每次發車重設 LiveParameters 值。(感謝 @eisenheim)
+* Added ability (eop_reset_live_param_on_start) to reset LiveParameters on each start. (Thanks @eisenheim)
+* 修正同時開啟 eop_toyota_zss 和 eop_lqr 產生的錯誤。(感謝 @bobbydough)
+* Fixed error cuased by enabling both eop_toyota_zss and eop_lqr at the same time. (Thanks to @bobbydough)
+* 新增 (eop_gpxd) 將 GPS 軌跡導出至 GPX 格式 (/sdcard/gpx_logs/）的功能。 （感謝 @mageymoo1）
+* Added ability (eop_gpxd) to export GPS track into GPX files (/sdcard/gpx_logs/). (Thanks to @mageymoo1)
 * 使用德國的車道寬度估算值。 （感謝 @arne182）
 * Used lane width estimate value from Germany. (Thanks to @arne182)
 
@@ -1061,8 +1061,8 @@ dragonpilot 0.7.7.1
 * Added "Assisted Lane Change Min Engage Speed" and "Auto Lane Change Min Engage Speed" settings.
 * 加入回調校介面。(感謝 @Kent)
 * Re-added Dev UI. (Thanks to @Kent)
-* 加入 "np_lqr" 設定來強制使用 RAV4 的 lqr 調校。(感謝 @eisenheim)
-* Added "np_lqr" setting to force enable lqr tuning from RAV4. (Thanks to eisenheim)
+* 加入 "eop_lqr" 設定來強制使用 RAV4 的 lqr 調校。(感謝 @eisenheim)
+* Added "eop_lqr" setting to force enable lqr tuning from RAV4. (Thanks to eisenheim)
 
 dragonpilot 0.7.7.0
 ========================

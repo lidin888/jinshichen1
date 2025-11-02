@@ -8,7 +8,7 @@
 
 **Risk Level:** MEDIUM (mitigated by phased approach with fallback)
 
-**Gap Analysis:** See `/home/vcar/nagaspilot/porting/UI_MIGRATION_GAP_ANALYSIS.md` for comprehensive validation
+**Gap Analysis:** See `/home/vcar/eop/porting/UI_MIGRATION_GAP_ANALYSIS.md` for comprehensive validation
 
 ---
 
@@ -73,7 +73,7 @@ python3 -c "from msgq.visionipc import VisionIpcClient; print('✅ VisionIPC OK'
 **Backup:**
 ```bash
 # Create backup branch
-cd /home/vcar/nagaspilot
+cd /home/vcar/eop
 git checkout -b backup/pre-pyqt5-migration
 git add -A
 git commit -m "backup: Pre-PyQt5 migration snapshot"
@@ -122,7 +122,7 @@ system/manager/process_config.py:
 
 #### 1.2 Archive Python UI files (don't delete - keep for reference)
 ```bash
-cd /home/vcar/nagaspilot
+cd /home/vcar/eop
 
 # Create archive directory
 mkdir -p archive/raylib_ui_backup_$(date +%Y%m%d)
@@ -198,7 +198,7 @@ ps aux | grep "./ui" | grep -v grep
 ### 2.1 Create PyQt5 Module Structure (Day 2 Morning)
 
 ```bash
-cd /home/vcar/nagaspilot
+cd /home/vcar/eop
 
 # Create PyQt5 module structure
 mkdir -p selfdrive/ui/pyqt5/{bridge,views,widgets,utils,config,resources}
@@ -217,7 +217,7 @@ touch selfdrive/ui/pyqt5/utils/__init__.py
 # Create placeholder main.py
 cat > selfdrive/ui/pyqt5/__init__.py << 'EOF'
 """
-nagaspilot PyQt5 UI
+EnhancedOpenpilot PyQt5 UI
 Based on nagasware architecture with cereal/VisionIPC integration
 """
 __version__ = "0.1.0"
@@ -352,7 +352,7 @@ if __name__ == '__main__':
 **Test:**
 ```bash
 # Run standalone test
-cd /home/vcar/nagaspilot
+cd /home/vcar/eop
 python3 selfdrive/ui/pyqt5/bridge/cereal_bridge.py
 
 # Expected output:
@@ -583,7 +583,7 @@ python3 selfdrive/ui/pyqt5/bridge/test_bridges.py
 ### 3.1 Copy Direct-Port Components (Day 4 Morning)
 
 ```bash
-cd /home/vcar/nagaspilot
+cd /home/vcar/eop
 
 # Copy BorderOverlay (production-ready)
 cp /home/vcar/nagasware/pyqt5/src/ui/components/onroad/border_overlay.py \
@@ -742,7 +742,7 @@ class OnroadController(QObject):
 ```python
 #!/usr/bin/env python3
 """
-nagaspilot PyQt5 UI - Main Entry Point
+EnhancedOpenpilot PyQt5 UI - Main Entry Point
 Based on nagasware architecture with cereal/VisionIPC integration
 """
 import sys
@@ -765,7 +765,7 @@ class MainWindow(QMainWindow):
 
     def __init__(self):
         super().__init__()
-        self.setWindowTitle("nagaspilot PyQt5 UI")
+        self.setWindowTitle("EnhancedOpenpilot PyQt5 UI")
         self.setFixedSize(1920, 1080)
 
         # Initialize bridges
@@ -838,7 +838,7 @@ def main():
     os.environ['QT_QPA_EGLFS_INTEGRATION'] = 'eglfs_kms'
 
     app = QApplication(sys.argv)
-    app.setApplicationName("nagaspilot PyQt5")
+    app.setApplicationName("EnhancedOpenpilot PyQt5")
 
     window = MainWindow()
     window.show()
@@ -1272,7 +1272,7 @@ journalctl -u comma --since "10 minutes ago" | grep -i error
 
 ```bash
 # Emergency rollback (if PyQt5 has critical issues)
-cd /home/vcar/nagaspilot
+cd /home/vcar/eop
 git checkout system/manager/process_config.py  # Re-enable C++ UI
 sudo systemctl restart comma
 
@@ -1486,7 +1486,7 @@ git push origin think/N1 --tags
 **Emergency Rollback:**
 ```bash
 # Re-enable C++ UI immediately
-cd /home/vcar/nagaspilot
+cd /home/vcar/eop
 git checkout system/manager/process_config.py
 sudo systemctl restart comma
 

@@ -53,7 +53,7 @@ ps aux | grep "pyqt5_ui"         # PyQt5 UI
 ### Automated Monitor
 
 ```bash
-cd /home/vcar/nagaspilot
+cd /home/vcar/eop
 ./selfdrive/ui/pyqt5/monitor_performance.sh
 ```
 

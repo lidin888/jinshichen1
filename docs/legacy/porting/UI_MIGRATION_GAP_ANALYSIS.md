@@ -1,8 +1,8 @@
 # PYQT5 MIGRATION - COMPREHENSIVE GAP ANALYSIS & RISK ASSESSMENT
 
 **Date:** 2025-09-30
-**Baseline Codebases:** nagaspilot (current), nagasware (PyQt5), lubancat (RK3588 examples)
-**Migration Plan:** `/home/vcar/nagaspilot/porting/ui_migration_plan.md` (7 phases, 15 days)
+**Baseline Codebases:** EnhancedOpenpilot (current), nagasware (PyQt5), lubancat (RK3588 examples)
+**Migration Plan:** `/home/vcar/eop/porting/ui_migration_plan.md` (7 phases, 15 days)
 
 ---
 
@@ -15,7 +15,7 @@ Completed comprehensive validation of PyQt5 migration plan against actual codeba
 - ✅ **RGA hardware acceleration already implemented** in nagasware (surprise bonus)
 - ⚠️ **UI resource files missing from plan** (critical gap)
 - ⚠️ **Cereal bridge must be built from scratch** (ROS2 → cereal conversion)
-- ⚠️ **Current nagaspilot UI is Raylib-based Python** (not C++ Qt as assumed)
+- ⚠️ **Current EnhancedOpenpilot UI is Raylib-based Python** (not C++ Qt as assumed)
 
 ### Risk Level: **MEDIUM**
 - Architecture solid, dependencies manageable
@@ -26,12 +26,12 @@ Completed comprehensive validation of PyQt5 migration plan against actual codeba
 
 ## 1. CURRENT STATE AUDIT
 
-### 1.1 nagaspilot UI Architecture (CORRECTED UNDERSTANDING)
+### 1.1 EnhancedOpenpilot UI Architecture (CORRECTED UNDERSTANDING)
 
 **CRITICAL CORRECTION:** Migration plan assumed C++ Qt UI replacement. **Reality:**
 
 ```python
-# /home/vcar/nagaspilot/system/manager/process_config.py:92-95
+# /home/vcar/eop/system/manager/process_config.py:92-95
 NativeProcess("ui", "selfdrive/ui", ["./ui"], ...)           # C++ Qt (active)
 PythonProcess("raylib_ui", "...", enabled=False, ...)        # Python Raylib (DISABLED)
 ```
@@ -242,7 +242,7 @@ class VisionIPCWidget(QWidget):
 
 4. **Shared Folder Architecture:**
    - nagasware uses `../shared/` pattern for configs
-   - Must establish equivalent in nagaspilot
+   - Must establish equivalent in EnhancedOpenpilot
    - File watcher expects this structure
 
 **Impact:** +2 days for resource migration and path adaptation
@@ -364,9 +364,9 @@ class CerealBridge(QObject):
 | **AccelerationManager** | nagasware | 200 | 100% | Copy | **Bonus!** |
 | **MVC Pattern** | nagasware | 740 | 70% | Refactor | Simplify deps |
 | **CerealBridge** | NEW | ~200 | 0% | Build | 1-2 days |
-| **VisionIPCWidget** | nagaspilot | ~150 | 60% | Adapt | Convert from Raylib |
-| **ModelRenderer** | nagaspilot | 400 | 50% | Rewrite | Raylib → QPainter |
-| **AlertRenderer** | nagaspilot | 200 | 50% | Rewrite | Raylib → QPainter |
+| **VisionIPCWidget** | EnhancedOpenpilot | ~150 | 60% | Adapt | Convert from Raylib |
+| **ModelRenderer** | EnhancedOpenpilot | 400 | 50% | Rewrite | Raylib → QPainter |
+| **AlertRenderer** | EnhancedOpenpilot | 200 | 50% | Rewrite | Raylib → QPainter |
 
 **Totals:**
 - **Direct copy:** 1493 lines (35%)

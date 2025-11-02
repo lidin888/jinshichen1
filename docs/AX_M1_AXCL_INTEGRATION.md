@@ -1,6 +1,6 @@
 # AX-M1 PCIe Accelerator Integration
 
-This document describes the integration of Radxa AICore AX-M1 PCIe accelerator for blindspot camera inference in NagasPilot.
+This document describes the integration of Radxa AICore AX-M1 PCIe accelerator for blindspot camera inference in EnhancedOpenpilot.
 
 ## Hardware Architecture
 
@@ -47,7 +47,7 @@ This document describes the integration of Radxa AICore AX-M1 PCIe accelerator f
 
 ### YOLOv8n-seg ONNX → axmodel
 ```bash
-cd /home/vcar/nagaspilot/tools/axcl
+cd /home/vcar/eop/tools/axcl
 ./convert_yolov8_to_axmodel.sh yolov8n-seg.onnx yolov8n_seg_ax650.axmodel
 ```
 
@@ -58,7 +58,7 @@ cd /home/vcar/nagaspilot/tools/axcl
 
 ### Depth-Anything-V2 ONNX → axmodel
 ```bash
-cd /home/vcar/nagaspilot/tools/axcl
+cd /home/vcar/eop/tools/axcl
 ./convert_depth_anything_to_axmodel.sh depth_anything_v2_vitb.onnx depth_anything_v2_ax650.axmodel
 ```
 
@@ -72,13 +72,13 @@ cd /home/vcar/nagaspilot/tools/axcl
 
 **Left blindspot camera:**
 ```bash
-export LEFT_YOLO_MODEL="/home/vcar/nagaspilot/selfdrive/modeld/models/blindspot/yolov8n_seg_ax650.axmodel"
+export LEFT_YOLO_MODEL="/home/vcar/eop/selfdrive/modeld/models/blindspot/yolov8n_seg_ax650.axmodel"
 export LEFT_YOLO_FORMAT="yolov8"
 export LEFT_YOLO_INPUT="640x640"
 export LEFT_YOLO_CONF="0.25"
 export LEFT_YOLO_NMS="0.45"
 
-export LEFT_DEPTH_MODEL="/home/vcar/nagaspilot/selfdrive/modeld/models/blindspot/depth_anything_v2_ax650.axmodel"
+export LEFT_DEPTH_MODEL="/home/vcar/eop/selfdrive/modeld/models/blindspot/depth_anything_v2_ax650.axmodel"
 export LEFT_DEPTH_INPUT="518x518"
 export LEFT_DEPTH_SCALE="1.0"
 export LEFT_DEPTH_MIN="0.5"
@@ -88,16 +88,16 @@ export LEFT_DEPTH_INTERVAL="1"
 
 **Right blindspot camera:**
 ```bash
-export RIGHT_YOLO_MODEL="/home/vcar/nagaspilot/selfdrive/modeld/models/blindspot/yolov8n_seg_ax650.axmodel"
+export RIGHT_YOLO_MODEL="/home/vcar/eop/selfdrive/modeld/models/blindspot/yolov8n_seg_ax650.axmodel"
 export RIGHT_YOLO_FORMAT="yolov8"
-export RIGHT_DEPTH_MODEL="/home/vcar/nagaspilot/selfdrive/modeld/models/blindspot/depth_anything_v2_ax650.axmodel"
+export RIGHT_DEPTH_MODEL="/home/vcar/eop/selfdrive/modeld/models/blindspot/depth_anything_v2_ax650.axmodel"
 # ... same as left camera
 ```
 
 **Fallback (both cameras):**
 ```bash
-export SIDE_YOLO_MODEL="/home/vcar/nagaspilot/selfdrive/modeld/models/blindspot/yolov8n_seg_ax650.axmodel"
-export SIDE_DEPTH_MODEL="/home/vcar/nagaspilot/selfdrive/modeld/models/blindspot/depth_anything_v2_ax650.axmodel"
+export SIDE_YOLO_MODEL="/home/vcar/eop/selfdrive/modeld/models/blindspot/yolov8n_seg_ax650.axmodel"
+export SIDE_DEPTH_MODEL="/home/vcar/eop/selfdrive/modeld/models/blindspot/depth_anything_v2_ax650.axmodel"
 ```
 
 ## Implementation Files

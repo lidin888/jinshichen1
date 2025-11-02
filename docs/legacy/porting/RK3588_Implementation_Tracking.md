@@ -1,5 +1,5 @@
 # RK3588 Dual Camera Implementation Tracking
-**NagasPilot RK3588 Porting Project - COMPLETE**
+**EnhancedOpenpilot RK3588 Porting Project - COMPLETE**
 
 ---
 
@@ -13,7 +13,7 @@
 ### **Overall Progress**
 ```
 Phase 1: V4L2 Foundation        [■■■■■] 100% - Complete ✅
-Phase 2: NagasPilot Integration [■■■■■] 100% - Complete ✅
+Phase 2: EnhancedOpenpilot Integration [■■■■■] 100% - Complete ✅
 Phase 3: Dual Camera Sync       [■■■■■] 100% - Complete ✅
 Phase 4: Production Ready       [■■■■■] 100% - Complete ✅
 ```
@@ -103,11 +103,11 @@ Phase 4: Production Ready       [■■■■■] 100% - Complete ✅
 
 ## 🎯 Executive Summary
 
-### **Strategic Decision: RK3588-Only V4L2 + NagasPilot Approach**
+### **Strategic Decision: RK3588-Only V4L2 + EnhancedOpenpilot Approach**
 
 **Why This Approach**:
 - ✅ **LubanCat V4L2 Method**: Proven working on RK3588 hardware
-- ✅ **NagasPilot Pipeline**: Reuse existing vision architecture
+- ✅ **EnhancedOpenpilot Pipeline**: Reuse existing vision architecture
 - ✅ **RK3588-Specific**: No fallback to Qualcomm needed
 - ✅ **Simplified Architecture**: Single platform, single method
 
@@ -133,7 +133,7 @@ This implementation is **RK3588-only**. No Qualcomm Spectra fallback or PC compa
 
 **Implementation**:
 ```python
-# File: /home/exo/nagaspilot/system/hardware/__init__.py
+# File: /home/exo/eop/system/hardware/__init__.py
 def _is_rk3588():
     """Detect RK3588 platform using verified lubancat method"""
     try:
@@ -165,7 +165,7 @@ HARDWARE = cast(HardwareBase, RK3588Hardware())
 
 **Implementation**:
 ```python
-# File: /home/exo/nagaspilot/system/camerad/cameras/v4l2_camera.py
+# File: /home/exo/eop/system/camerad/cameras/v4l2_camera.py
 class V4L2Camera:
     def __init__(self, device_path, camera_config):
         self.device_path = device_path  # /dev/video0, /dev/video1
@@ -221,7 +221,7 @@ class V4L2Camera:
 
 **Implementation**:
 ```python
-# File: /home/exo/nagaspilot/system/camerad/sensors/ox03c10_rk3588.py
+# File: /home/exo/eop/system/camerad/sensors/ox03c10_rk3588.py
 class OX03C10_RK3588(SensorBase):
     def __init__(self, camera_type='road'):
         super().__init__()
@@ -267,7 +267,7 @@ class OX03C10_RK3588(SensorBase):
 
 **Test Implementation**:
 ```python
-# File: /home/exo/nagaspilot/system/camerad/test/test_rk3588_single_camera.py
+# File: /home/exo/eop/system/camerad/test/test_rk3588_single_camera.py
 def test_single_camera_capture():
     """Test complete single camera pipeline"""
 
@@ -300,15 +300,15 @@ def test_single_camera_capture():
 
 ---
 
-### **Phase 2: NagasPilot Integration** (Week 2)
-**Goal**: Integrate V4L2 camera with NagasPilot vision pipeline
+### **Phase 2: EnhancedOpenpilot Integration** (Week 2)
+**Goal**: Integrate V4L2 camera with EnhancedOpenpilot vision pipeline
 
 #### **Task 2.1: VisionIPC Integration**
 **Priority**: High | **Effort**: 8 hours | **Status**: Not Started
 
 **Implementation Strategy**:
 ```python
-# File: /home/exo/nagaspilot/system/camerad/cameras/rk3588_camera_adapter.py
+# File: /home/exo/eop/system/camerad/cameras/rk3588_camera_adapter.py
 class RK3588CameraAdapter:
     def __init__(self, v4l2_camera, vision_server):
         self.v4l2_camera = v4l2_camera
@@ -324,7 +324,7 @@ class RK3588CameraAdapter:
             # 2. Convert RAW12 to YUV format
             yuv_frame = self.converter.convert(raw_frame)
 
-            # 3. Send to VisionIPC (compatible with NagasPilot)
+            # 3. Send to VisionIPC (compatible with EnhancedOpenpilot)
             extra = VisionIpcBufExtra(
                 frame_id=self.frame_id,
                 timestamp_sof=raw_frame.timestamp_sof,
@@ -352,7 +352,7 @@ class RK3588CameraAdapter:
 
 **Implementation**:
 ```python
-# File: /home/exo/nagaspilot/system/camerad/cameras/rk3588_hw.h
+# File: /home/exo/eop/system/camerad/cameras/rk3588_hw.h
 const CameraConfig RK3588_ROAD_CAMERA_CONFIG = {
     .camera_num = 0,
     .stream_type = VISION_STREAM_ROAD,
@@ -393,7 +393,7 @@ const CameraConfig RK3588_WIDE_CAMERA_CONFIG = {
 
 **Implementation**:
 ```python
-# File: /home/exo/nagaspilot/system/camerad/cameras/dual_camera_manager.py
+# File: /home/exo/eop/system/camerad/cameras/dual_camera_manager.py
 class DualCameraManager:
     def __init__(self):
         self.road_camera = None
@@ -441,7 +441,7 @@ class DualCameraManager:
 
 **Mali-G610 GPU Acceleration**:
 ```python
-# File: /home/exo/nagaspilot/system/camerad/gpu/mali_g610_accel.py
+# File: /home/exo/eop/system/camerad/gpu/mali_g610_accel.py
 class MaliG610Accelerator:
     def __init__(self):
         self.opencl_context = self.setup_opencl()
@@ -484,10 +484,10 @@ class MaliG610Accelerator:
 
 **Complete System Test**:
 ```python
-# File: /home/exo/nagaspilot/system/camerad/test/test_rk3588_production.py
+# File: /home/exo/eop/system/camerad/test/test_rk3588_production.py
 class TestRK3588Production:
     def test_complete_system(self):
-        """Test complete NagasPilot integration"""
+        """Test complete EnhancedOpenpilot integration"""
 
         # 1. Hardware detection
         assert HARDWARE.get_device_type() == "rk3588"

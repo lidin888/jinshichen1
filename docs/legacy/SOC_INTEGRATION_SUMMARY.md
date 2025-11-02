@@ -13,7 +13,7 @@ Integrated Smart Offset Controller (SOC) into `stard.py` for combined safety and
 - **Collision avoidance (SAFETY)**: Always active, reactive emergency avoidance
 - **Comfort offset (SOC)**: Optional smart offsetting from large vehicles
 - **Priority logic**: Safety ALWAYS wins - SOC suppressed when collision detected
-- **Enable/disable**: Via `np_soc_enabled` and `np_dlp_mode` parameters
+- **Enable/disable**: Via `eop_soc_enabled` and `eop_dlp_mode` parameters
 - **Zero new daemons**: SOC library imported into existing `stard.py`
 
 ---
@@ -34,14 +34,14 @@ trackd → trackedObjects → socd.py → lateralOffset → controlsd
 ```
 trackd → trackedObjects → stard.py → enhancedTrajectory → controlsd
                              ↓   ↑
-                             ↓   └─ np_soc_controller.py (library)
+                             ↓   └─ eop_soc_controller.py (library)
 ```
 **Benefits:**
 - Single daemon for all lateral planning (collision + comfort)
 - Single integration point in controlsd (enhancedTrajectory)
 - Clear priority logic (safety > comfort)
-- Clean boundary: `np_soc_controller.py` is a library, not a daemon
-- Foundation (`controls/`) uses add-on features (`np_*`) when available
+- Clean boundary: `eop_soc_controller.py` is a library, not a daemon
+- Foundation (`controls/`) uses add-on features (`eop_*`) when available
 
 ---
 
@@ -57,7 +57,7 @@ trackd → trackedObjects → stard.py → enhancedTrajectory → controlsd
 4. stard.py
    ├─ compute_collision_avoidance() → lat_adj_safety, spd_adj
    ├─ compute_comfort_offset() → comfort_offset
-   │  └─ Uses np_soc_controller.py (library)
+   │  └─ Uses eop_soc_controller.py (library)
    └─ Combine with priority logic
    ↓ enhancedTrajectory
 5. controlsd.py (lateral control)
@@ -120,7 +120,7 @@ lat_adj_combined = clamp(lat_adj_combined, -0.9m, +0.9m)
 
 ### Scenario 5: SOC Disabled
 - **Safety:** 0.0m (no collision)
-- **Comfort:** 0.0m (np_soc_enabled = 0)
+- **Comfort:** 0.0m (eop_soc_enabled = 0)
 - **Result:** 0.0m (no adjustment)
 
 ### Scenario 6: Collision with SOC Disabled
@@ -140,18 +140,18 @@ lat_adj_combined = clamp(lat_adj_combined, -0.9m, +0.9m)
 ### Comfort Offset (SOC)
 Controlled by parameter chain:
 ```
-1. np_dlp_mode > 0  (DLP foundation must be active)
+1. eop_dlp_mode > 0  (DLP foundation must be active)
    ↓
-2. np_soc_enabled = 1  (user enables SOC)
+2. eop_soc_enabled = 1  (user enables SOC)
    ↓
-3. np_soc_controller.py checks both
+3. eop_soc_controller.py checks both
    ↓
 4. If either false → returns lateral_offset = 0.0
    ↓
 5. stard.py uses 0.0 for comfort_offset
 ```
 
-**Code location:** `/home/vcar/nagaspilot/nagaspilot/selfdrive/controls/lib/np_soc_controller.py:109-118`
+**Code location:** `/home/vcar/eop/eop/selfdrive/controls/lib/eop_soc_controller.py:109-118`
 
 ---
 
@@ -182,7 +182,7 @@ Controlled by parameter chain:
 - None! (socd.py removed - SOC integrated into stard)
 
 ### Library Used (existing file)
-- `/home/vcar/nagaspilot/nagaspilot/selfdrive/controls/lib/np_soc_controller.py`
+- `/home/vcar/eop/eop/selfdrive/controls/lib/eop_soc_controller.py`
   - 850 lines (unchanged)
   - Used as library by `stard.py`
 
@@ -269,7 +269,7 @@ No additional performance cost:
 
 ### 1. Compilation
 ```bash
-cd /home/vcar/nagaspilot/cereal
+cd /home/vcar/eop/cereal
 scons -j$(nproc)
 ```
 
@@ -287,7 +287,7 @@ print([p.name for p in procs if p.name == 'stard'])"
 ### 4. Integration Testing
 ```bash
 # Test with mock data
-PYTHONPATH=/home/vcar/nagaspilot python3 selfdrive/navd/stard.py &
+PYTHONPATH=/home/vcar/eop python3 selfdrive/navd/stard.py &
 
 # Monitor output
 cereal_dump enhancedTrajectory
@@ -296,11 +296,11 @@ cereal_dump enhancedTrajectory
 ### 5. Parameter Testing
 ```bash
 # Test SOC disable
-params set np_soc_enabled 0
+params set eop_soc_enabled 0
 
 # Test SOC enable
-params set np_soc_enabled 1
-params set np_dlp_mode 1
+params set eop_soc_enabled 1
+params set eop_dlp_mode 1
 ```
 
 ---
@@ -312,13 +312,13 @@ params set np_dlp_mode 1
 **What changed:**
 - SOC integrated into `stard.py` (single daemon for safety + comfort)
 - Priority logic ensures safety always wins
-- Enable/disable via existing `np_soc_enabled` parameter
+- Enable/disable via existing `eop_soc_enabled` parameter
 - Clean boundary: foundation code uses add-on library
 
 **What stayed the same:**
 - All existing messages and data flow
 - Performance characteristics
-- `np_soc_controller.py` library unchanged
+- `eop_soc_controller.py` library unchanged
 - controlsd and planner integration unchanged
 
 **Safety guarantee:**

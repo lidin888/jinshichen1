@@ -1,8 +1,8 @@
-# NagasPilot RK3588 Hardware Optimization Analysis
+# EnhancedOpenpilot RK3588 Hardware Optimization Analysis
 
 ## Overview
 
-This directory contains a comprehensive analysis of RK3588 hardware optimization opportunities for the NagasPilot autonomous driving system.
+This directory contains a comprehensive analysis of RK3588 hardware optimization opportunities for the EnhancedOpenpilot autonomous driving system.
 
 ## Key Document
 
@@ -75,7 +75,7 @@ A detailed analysis identifying **15+ specific optimization opportunities** with
 ## Repository Structure
 
 ```
-/home/vcar/nagaspilot/
+/home/vcar/eop/
 ├── RK3588_OPTIMIZATION_ANALYSIS.md    ← FULL ANALYSIS (13,000+ words)
 ├── OPTIMIZATION_README.md              ← This file
 │

@@ -118,7 +118,7 @@ sudo chmod 666 /dev/video0 /dev/video1
 ### **4. Test Camera Capture**
 ```bash
 # Test individual camera
-cd /home/exo/nagaspilot
+cd /home/exo/EnhancedOpenpilot
 python3 -c "
 import sys
 sys.path.append('.')
@@ -133,7 +133,7 @@ except Exception as e:
 ### **5. Run Integration Tests**
 ```bash
 # Run comprehensive test suite
-cd /home/exo/nagaspilot
+cd /home/exo/EnhancedOpenpilot
 python3 test_rk3588_integration.py
 
 # Expected output: All tests pass (some may show warnings on dev machines)
@@ -142,7 +142,7 @@ python3 test_rk3588_integration.py
 ### **6. Launch RK3588 Camera Daemon**
 ```bash
 # Method 1: Direct launch (testing)
-cd /home/exo/nagaspilot
+cd /home/exo/EnhancedOpenpilot
 python3 selfdrive/camerad/camerad.py
 
 # Method 2: Via openpilot manager (production)
@@ -200,7 +200,7 @@ groups $USER | grep video
 ### **Import Errors**
 ```bash
 # Check Python path
-cd /home/exo/nagaspilot
+cd /home/exo/EnhancedOpenpilot
 python3 -c "import sys; print('\n'.join(sys.path))"
 
 # Check dependencies

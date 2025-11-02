@@ -30,7 +30,7 @@ V4l2Cam::V4l2Cam(uint videoNum) : fd(-1) {
 }
 ```
 
-### Pattern Applied in nagaspilot
+### Pattern Applied in EnhancedOpenpilot
 **USB blind-spot cameras:** handled by `selfdrive.leftd` / `selfdrive.rightd`.
 
 ```python
@@ -62,7 +62,7 @@ m_cmd->start("gst-launch-1.0 -v v4l2src device=/dev/video1 ! "
              "videoconvert ! fbdevsink");
 ```
 
-### Pattern Applied in nagaspilot
+### Pattern Applied in EnhancedOpenpilot
 **File**: `selfdrive/leftd/leftd.py`
 
 ```python
@@ -122,7 +122,7 @@ Key headers:
 - `im2d_type.h`: Buffer and rectangle types
 - `RgaApi.h`: Legacy RGA API
 
-### Future Application in nagaspilot
+### Future Application in EnhancedOpenpilot
 **File**: `selfdrive/camerad/rearcamerad.py` (to be added)
 
 ```python
@@ -353,7 +353,7 @@ while True:
 
 ## Summary of Pattern Mappings
 
-| Lubancat Pattern | nagaspilot Implementation | Performance Gain |
+| Lubancat Pattern | EnhancedOpenpilot Implementation | Performance Gain |
 |------------------|---------------------------|------------------|
 | V4L2 raw ioctls | cv2.VideoCapture wrapper | Simpler API, same result |
 | GStreamer pipeline | cv2 + VisionIPC | Native Python integration |
@@ -389,7 +389,7 @@ top -p $(pgrep leftd) -d 1
 ```bash
 # Copy from lubancat
 cp -r ~/lubancat/lubancat_ai_manual_code/example/3rdparty/librga \
-      ~/nagaspilot/third_party/
+      ~/eop/third_party/
 ```
 
 ### Phase 2: Create Python Bindings

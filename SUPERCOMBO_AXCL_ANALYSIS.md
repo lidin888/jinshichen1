@@ -126,7 +126,7 @@ AX-M1 PCIe (24 TOPS):
 ```bash
 # On x86_64 PC with Pulsar2 installed
 
-cd /home/vcar/nagaspilot/tools/axcl
+cd /home/vcar/eop/tools/axcl
 
 # Create conversion scripts
 ./convert_vision_to_axmodel.sh driving_vision.onnx driving_vision_ax650.axmodel
@@ -278,8 +278,8 @@ if os.path.exists("/dev/axcl"):
     from openpilot.selfdrive.modeld.vision.supercombo_axcl import SupercomboAXCL
 
     model = SupercomboAXCL(
-        vision_model_path="/home/vcar/nagaspilot/selfdrive/modeld/models/driving_vision_ax650.axmodel",
-        policy_model_path="/home/vcar/nagaspilot/selfdrive/modeld/models/driving_policy_ax650.axmodel"
+        vision_model_path="/home/vcar/eop/selfdrive/modeld/models/driving_vision_ax650.axmodel",
+        policy_model_path="/home/vcar/eop/selfdrive/modeld/models/driving_policy_ax650.axmodel"
     )
 
 elif os.path.exists("/dev/hailo0"):
@@ -304,7 +304,7 @@ else:
 **Steps:**
 ```bash
 # 1. Transfer ONNX models to x86_64 PC
-scp /home/vcar/nagaspilot/selfdrive/modeld/models/driving_*.onnx user@x86pc:/tmp/
+scp /home/vcar/eop/selfdrive/modeld/models/driving_*.onnx user@x86pc:/tmp/
 
 # 2. On x86_64 PC with Pulsar2:
 cd /tmp
@@ -322,7 +322,7 @@ pulsar2 build \
   --input_shapes "desire:1x25x8,traffic_convention:1x2,lateral_control_params:1x2,prev_desired_curv:1x25x1,features_buffer:1x25x512"
 
 # 3. Transfer back to device
-scp driving_*_ax650.axmodel vcar@device:/home/vcar/nagaspilot/selfdrive/modeld/models/
+scp driving_*_ax650.axmodel vcar@device:/home/vcar/eop/selfdrive/modeld/models/
 ```
 
 ### Phase 5: Testing & Validation ✅
@@ -475,7 +475,7 @@ Hailo NPU (TBD TOPS):
 
 ## References
 
-- **ONNX Models:** `/home/vcar/nagaspilot/selfdrive/modeld/models/driving_{vision,policy}.onnx`
+- **ONNX Models:** `/home/vcar/eop/selfdrive/modeld/models/driving_{vision,policy}.onnx`
 - **Pulsar2 Docs:** https://pulsar2-docs.readthedocs.io/
 - **AXCL Guide:** https://docs.radxa.com/en/aicore/ax-m1/axcl-smi
-- **Conversion Script:** `/home/vcar/nagaspilot/tools/rknn/convert_vision_policy.py` (adapt for AXCL)
+- **Conversion Script:** `/home/vcar/eop/tools/rknn/convert_vision_policy.py` (adapt for AXCL)

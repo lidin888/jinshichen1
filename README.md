@@ -1,12 +1,12 @@
 # EnhancedOpenpilot 🚀
 
-EnhancedOpenpilot is a community build of comma's openpilot tuned for comma 3/3X devices. It adds RK3588 acceleration, multi-camera fusion, and NagasPilot safety controllers while staying install-compatible with upstream openpilot.
+EnhancedOpenpilot is a community build of comma's openpilot tuned for comma 3/3X devices. It adds RK3588 acceleration, multi-camera fusion, and a refreshed EOP controller stack while staying install-compatible with upstream openpilot.
 
 **Why drivers choose it**
 
 - Drop-in upgrade for comma 3/3X with RK3588 acceleration already on the device.
 - Multi-camera awareness that combines stereo depth with side-camera fusion for 360° context.
-- NagasPilot controllers that smooth steering, speed, and lane changes without breaking upstream compatibility.
+- EnhancedOpenpilot (EOP) controllers that smooth longitudinal behavior and lateral safety without breaking upstream compatibility.
 
 **Need something fast?**
 
@@ -45,7 +45,7 @@ EnhancedOpenpilot is a community build of comma's openpilot tuned for comma 3/3X
 |------------|:---------:|:---------------------:|
 | RK3588 edge accelerator | ❌ | ✅ |
 | Multi-camera fusion (stereo + lateral) | ❌ | ✅ |
-| NagasPilot dynamic control suite | ❌ | ✅ |
+| EOP longitudinal controllers (DEC) | ❌ | ✅ |
 | Smart lateral offset (SOC) | ❌ | ✅* |
 | Stereo depth + YOLOv8 perception | ❌ | ✅* |
 | External buzzer + CAN annunciation | ❌ | ✅ |
@@ -58,33 +58,31 @@ EnhancedOpenpilot is a community build of comma's openpilot tuned for comma 3/3X
 
 | Product | Camera Stack | NPU | Highlights |
 |---------|--------------|-----|------------|
-| **EOP2 SE** | modeld (forward) | RK3588 (6 TOPS) | Six NagasPilot controllers |
+| **EOP2 SE** | modeld (forward) | RK3588 (6 TOPS) | DEC + RED + trip tracking |
 | **EOP2** | modeld + stereod | RK3588 (6 TOPS) | SE feature set + SOC + stereo depth |
-| **EOP2 Pro** | modeld + stereod + leftd + rightd | RK3588 + PCIe | Full NagasPilot suite + 360° perception |
+| **EOP2 Pro** | modeld + stereod + leftd + rightd | RK3588 + PCIe | Full EOP suite + 360° perception |
 | **EOP2 ProMax** | modeld + stereod + leftd + rightd | RK3588 + PCIe + Hailo8 | Pro feature set + onboard 4G + extra model capacity |
 
 ---
 
-## NagasPilot Feature Suites
+## Controller Highlights
 
 ### Universal (EOP2 SE and above)
 
 | Feature | Description | Status |
 |---------|-------------|--------|
-| **DEC** | Dynamic mode switching (ACC ↔ blended) with Kalman filtering | ✅ Superior to DragonPilot AEM |
-| **RED** | Road edge detection with Kalman filtering | ✅ Enhanced DragonPilot RED |
-| **VTSC** | Vision-based turn speed control | ✅ Brand-new |
-| **MTSC** | Map-driven turn speed control (GPS / OSM) | ✅ Brand-new |
-| **Trip Tracking** | Distance and drive statistics | ✅ Standard |
-| **External Buzzer** | CAN-based audible alerts | ✅ Hardware integrated |
+| **DEC** | Dynamic Experimental Controller: adaptive ACC ↔ blended switching with Kalman filtering | ✅ Shipping |
+| **RED** | Road Edge Detection to guard lane changes near drop-offs | ✅ Shipping |
+| **Trip Tracking** | Distance, drive counter, and engagement ratios exposed via params | ✅ Shipping |
+| **External Buzzer** | CAN-based audible alerts via `soundd` shim | ✅ Shipping |
 
 ### Premium add-ons (EOP2 / Pro / ProMax)
 
 | Feature | Description | Availability | Status |
 |---------|-------------|--------------|--------|
-| **SOC** | Smart lateral offset for vehicle avoidance | EOP2, Pro, ProMax | ✅ Embedded in pathd |
-| **Stereo Depth** | YOLOv8 object detection + depth perception | EOP2, Pro, ProMax | ✅ stereod |
-| **360° Awareness** | Blind spot + lane change safety envelope | Pro, ProMax | ✅ Surround coverage |
+| **SOC** | Smart lateral offset integrated into `pathd` | EOP2, Pro, ProMax | ✅ Embedded |
+| **Stereo Depth** | YOLOv8 + PP-LiteSeg stereo perception pipeline | EOP2, Pro, ProMax | ✅ stereod |
+| **360° Awareness** | Blind spot plus lane change safety envelope | Pro, ProMax | ✅ Surround coverage |
 
 ---
 
@@ -94,8 +92,6 @@ EnhancedOpenpilot is a community build of comma's openpilot tuned for comma 3/3X
 |---------|:-------:|:----:|:--------:|:-----------:|
 | DEC | ✅ | ✅ | ✅ | ✅ |
 | RED | ✅ | ✅ | ✅ | ✅ |
-| VTSC | ✅ | ✅ | ✅ | ✅ |
-| MTSC | ✅ | ✅ | ✅ | ✅ |
 | Trip Tracking | ✅ | ✅ | ✅ | ✅ |
 | External Buzzer | ✅ | ✅ | ✅ | ✅ |
 | SOC | ❌ | ✅ | ✅ | ✅ |
@@ -195,4 +191,3 @@ EnhancedOpenpilot starts from comma's open-source [openpilot](https://github.com
 - Community Discord: [discord.comma.ai](https://discord.comma.ai).
 - Device store: [comma.ai/shop](https://comma.ai/shop).
 - Stock installer command: `bash <(curl -fsSL openpilot.comma.ai)`.
-

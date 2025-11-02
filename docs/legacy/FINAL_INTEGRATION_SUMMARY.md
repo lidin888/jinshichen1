@@ -291,7 +291,7 @@ If all camera daemons fail:
 ### Step 1: Compile Cereal
 
 ```bash
-cd /home/vcar/nagaspilot/cereal
+cd /home/vcar/eop/cereal
 scons -j$(nproc)
 ```
 
@@ -300,7 +300,7 @@ scons -j$(nproc)
 ### Step 2: Verify Syntax
 
 ```bash
-cd /home/vcar/nagaspilot
+cd /home/vcar/eop
 python3 -m py_compile selfdrive/stereo/pipeline.py
 python3 -m py_compile selfdrive/leftd/leftd.py
 python3 -m py_compile selfdrive/rightd/rightd.py
@@ -326,12 +326,12 @@ python3 -c "from system.manager.process_config import procs; print([p.name for p
 
 ```bash
 # Test each daemon starts without errors
-PYTHONPATH=/home/vcar/nagaspilot python3 selfdrive/stereo/pipeline.py &
-PYTHONPATH=/home/vcar/nagaspilot python3 selfdrive/leftd/leftd.py &
-PYTHONPATH=/home/vcar/nagaspilot python3 selfdrive/rightd/rightd.py &
-PYTHONPATH=/home/vcar/nagaspilot python3 selfdrive/controls/fused.py &
-PYTHONPATH=/home/vcar/nagaspilot python3 selfdrive/trackd/trackd.py &
-PYTHONPATH=/home/vcar/nagaspilot python3 selfdrive/navd/stard.py &
+PYTHONPATH=/home/vcar/eop python3 selfdrive/stereo/pipeline.py &
+PYTHONPATH=/home/vcar/eop python3 selfdrive/leftd/leftd.py &
+PYTHONPATH=/home/vcar/eop python3 selfdrive/rightd/rightd.py &
+PYTHONPATH=/home/vcar/eop python3 selfdrive/controls/fused.py &
+PYTHONPATH=/home/vcar/eop python3 selfdrive/trackd/trackd.py &
+PYTHONPATH=/home/vcar/eop python3 selfdrive/navd/stard.py &
 
 # Monitor messages
 cereal_dump enhancedTrajectory

@@ -28,7 +28,7 @@ Cameras (4) → stereod, leftd, rightd
                     ↓
               stard.py (collision + comfort)
                     ↓   ↑
-                    ↓   └─ np_soc_controller.py (library)
+                    ↓   └─ eop_soc_controller.py (library)
                     ↓
          controlsd + longitudinal_planner
               (steering + speed)
@@ -36,7 +36,7 @@ Cameras (4) → stereod, leftd, rightd
 
 **Note:** `stard.py` combines two functions:
 - **Collision avoidance (SAFETY)**: Always active, cannot disable
-- **Comfort offset (SOC)**: Enable/disable via `np_soc_enabled` param
+- **Comfort offset (SOC)**: Enable/disable via `eop_soc_enabled` param
 - **Priority:** Safety > Comfort (SOC suppressed when collision detected)
 
 ---

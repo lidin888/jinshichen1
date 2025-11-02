@@ -1,4 +1,4 @@
-# Multi-Accelerator Model Strategy for NagasPilot
+# Multi-Accelerator Model Strategy for EnhancedOpenpilot
 
 **Date:** 2025-10-25
 **Status:** All models available in RKNN, AXCL, and Hailo formats for maximum flexibility
@@ -45,7 +45,7 @@ All models MUST exist in all three formats for runtime flexibility.
 ## Model Locations in Repository
 
 ```
-nagaspilot/
+EnhancedOpenpilot/
 ├── selfdrive/
 │   ├── modeld/
 │   │   └── models/
@@ -117,7 +117,7 @@ python convert.py ../model/whisper_decoder_base_20s.onnx rk3588
 
 ```bash
 # On x86_64 PC with Pulsar2 installed
-cd /home/vcar/nagaspilot/tools/axcl
+cd /home/vcar/eop/tools/axcl
 
 # Run conversion scripts
 ./convert_yolov8_to_axmodel.sh yolov8n-seg.onnx yolov8n_seg_ax650.axmodel
@@ -127,7 +127,7 @@ cd /home/vcar/nagaspilot/tools/axcl
 ./convert_whisper_to_axmodel.sh whisper_decoder_base_20s.onnx whisper_decoder_ax650.axmodel
 
 # Copy to device
-scp *.axmodel vcar@device:/home/vcar/nagaspilot/selfdrive/modeld/models/blindspot/
+scp *.axmodel vcar@device:/home/vcar/eop/selfdrive/modeld/models/blindspot/
 ```
 
 ### ONNX → HEF (for Hailo)
@@ -181,11 +181,11 @@ def load_yolo_detector():
 ### 1. Download ONNX Models
 ```bash
 # YOLOv8n-seg + PP-LiteSeg (from RKNN Model Zoo)
-cd /home/vcar/nagaspilot/tools/axcl
+cd /home/vcar/eop/tools/axcl
 ./download_onnx_models.sh
 
 # Driver monitoring (already copied from sunnypilot)
-# Location: /home/vcar/nagaspilot/selfdrive/driverd/models/dmonitoring_model.onnx ✅
+# Location: /home/vcar/eop/selfdrive/driverd/models/dmonitoring_model.onnx ✅
 
 # Whisper (downloading in background)
 # Will be in: ~/lubancat/rknn_model_zoo/examples/whisper/model/

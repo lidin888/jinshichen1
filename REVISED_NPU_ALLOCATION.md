@@ -41,7 +41,7 @@ Total: 7.5 TOPS (31% utilized, 16.5 TOPS free)
 
 ### 1. Download ONNX Models
 ```bash
-cd /home/vcar/nagaspilot/tools/axcl
+cd /home/vcar/eop/tools/axcl
 ./download_onnx_models.sh
 # Downloads:
 # - yolov8n-seg.onnx (6.2 MB)
@@ -58,14 +58,14 @@ cd /home/vcar/nagaspilot/tools/axcl
 ### 3. Deploy AXModel Files to Device
 ```bash
 # Copy to shared blindspot directory on device:
-scp yolov8n_seg_ax650.axmodel vcar@device:/home/vcar/nagaspilot/selfdrive/modeld/models/blindspot/
-scp pp_liteseg_ax650.axmodel vcar@device:/home/vcar/nagaspilot/selfdrive/modeld/models/blindspot/
+scp yolov8n_seg_ax650.axmodel vcar@device:/home/vcar/eop/selfdrive/modeld/models/blindspot/
+scp pp_liteseg_ax650.axmodel vcar@device:/home/vcar/eop/selfdrive/modeld/models/blindspot/
 
 # Also use for stereod (shared models):
-ln -s /home/vcar/nagaspilot/selfdrive/modeld/models/blindspot/yolov8n_seg_ax650.axmodel \
-      /home/vcar/nagaspilot/selfdrive/stereod/models/
-ln -s /home/vcar/nagaspilot/selfdrive/modeld/models/blindspot/pp_liteseg_ax650.axmodel \
-      /home/vcar/nagaspilot/selfdrive/stereod/models/
+ln -s /home/vcar/eop/selfdrive/modeld/models/blindspot/yolov8n_seg_ax650.axmodel \
+      /home/vcar/eop/selfdrive/stereod/models/
+ln -s /home/vcar/eop/selfdrive/modeld/models/blindspot/pp_liteseg_ax650.axmodel \
+      /home/vcar/eop/selfdrive/stereod/models/
 ```
 
 ### 4. Update stereod.py to Use AXCL
@@ -82,13 +82,13 @@ from openpilot.selfdrive.modeld.vision.pp_liteseg_axcl import PPLiteSegAXCL
 
 # Initialize with .axmodel files
 yolo = YoloAXCLDetector(
-    model_path="/home/vcar/nagaspilot/selfdrive/modeld/models/blindspot/yolov8n_seg_ax650.axmodel",
+    model_path="/home/vcar/eop/selfdrive/modeld/models/blindspot/yolov8n_seg_ax650.axmodel",
     model_format="yolov8",
     input_size=(640, 640)
 )
 
 ppliteseg = PPLiteSegAXCL(
-    model_path="/home/vcar/nagaspilot/selfdrive/modeld/models/blindspot/pp_liteseg_ax650.axmodel",
+    model_path="/home/vcar/eop/selfdrive/modeld/models/blindspot/pp_liteseg_ax650.axmodel",
     input_size=(512, 512)
 )
 ```

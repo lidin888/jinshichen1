@@ -37,12 +37,12 @@
 
 Use these instead:
 
-- **`/home/vcar/nagaspilot/porting/UI_MIGRATION_STATUS.md`**
+- **`/home/vcar/eop/porting/UI_MIGRATION_STATUS.md`**
   - Master tracker with current status
   - Correct 1024x600 resolution
   - Updated daily
 
-- **`/home/vcar/nagaspilot/porting/UI_MIGRATION_GAP_ANALYSIS.md`**
+- **`/home/vcar/eop/porting/UI_MIGRATION_GAP_ANALYSIS.md`**
   - Validation results
   - Component analysis
   - Keep for reference

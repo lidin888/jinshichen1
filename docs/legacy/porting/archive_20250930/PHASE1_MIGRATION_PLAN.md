@@ -12,7 +12,7 @@
 
 ## Executive Summary
 
-Phase 1 consolidates the existing nagaspilot legacy system (modeld, controlsd, plannerd) to:
+Phase 1 consolidates the existing EnhancedOpenpilot legacy system (modeld, controlsd, plannerd) to:
 - **NPU Core 0**: Vision + Policy RKNN models (isolated from future multi-camera NPU work)
 - **CPU Core 4 (A76)**: ALL control processes on single big core
 
@@ -113,7 +113,7 @@ self.policy_rknn_runner = RKNNRunner(str(POLICY_RKNN_PATH), use_npu_cores="all",
 
 ### Change 1: Pin NPU Models to Core 0
 
-**File:** `/home/vcar/nagaspilot/selfdrive/modeld/modeld.py`
+**File:** `/home/vcar/eop/selfdrive/modeld/modeld.py`
 
 **Lines 107-108:**
 ```python
@@ -131,7 +131,7 @@ self.policy_rknn_runner = RKNNRunner(str(POLICY_RKNN_PATH), use_npu_cores="0", .
 
 ### Change 2: Move modeld to Core 4
 
-**File:** `/home/vcar/nagaspilot/selfdrive/modeld/modeld.py`
+**File:** `/home/vcar/eop/selfdrive/modeld/modeld.py`
 
 **Line 204:**
 ```python
@@ -147,7 +147,7 @@ config_realtime_process(4, 54)
 
 ### Change 3: Move plannerd to Core 4
 
-**File:** `/home/vcar/nagaspilot/selfdrive/controls/plannerd.py`
+**File:** `/home/vcar/eop/selfdrive/controls/plannerd.py`
 
 **Line 12:**
 ```python
@@ -163,7 +163,7 @@ config_realtime_process(4, Priority.CTRL_LOW)
 
 ### Change 4: Disable dmonitoringmodeld
 
-**File:** `/home/vcar/nagaspilot/system/manager/process_config.py`
+**File:** `/home/vcar/eop/system/manager/process_config.py`
 
 **Line 89:**
 ```python
@@ -213,7 +213,7 @@ All already correctly pinned to Core 4. No changes required.
 
 ### Test 1: Verify NPU Core 0 Isolation
 ```bash
-# After starting nagaspilot, monitor NPU usage
+# After starting EnhancedOpenpilot, monitor NPU usage
 watch -n 1 'cat /sys/kernel/debug/rknpu/load'
 
 # EXPECTED:
@@ -320,7 +320,7 @@ watch -n 1 'cat /sys/kernel/debug/rknpu/load'
 # Immediate rollback if issues occur
 git stash  # Save changes if needed
 git checkout C3L  # Return to main branch
-systemctl restart nagaspilot
+systemctl restart EnhancedOpenpilot
 ```
 
 **When to Rollback:**

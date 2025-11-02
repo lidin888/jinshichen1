@@ -1,4 +1,4 @@
-# PyQt5 UI Migration Analysis for nagaspilot
+# PyQt5 UI Migration Analysis for EnhancedOpenpilot
 
 **Date:** 2025-09-30
 **Target Platform:** RK3588 (4x Cortex-A55 @ 2.4GHz, Mali-G610 GPU)
@@ -11,7 +11,7 @@
 
 ### Feasibility Assessment: ✅ **APPROVED WITH CONDITIONS**
 
-PyQt5 hybrid approach is **technically feasible** and **more stable** than the existing disabled Python Raylib UI. The migration can preserve all nagaspilot backend logic while enabling rapid UI development in Python.
+PyQt5 hybrid approach is **technically feasible** and **more stable** than the existing disabled Python Raylib UI. The migration can preserve all EnhancedOpenpilot backend logic while enabling rapid UI development in Python.
 
 **Key Findings:**
 - **CPU overhead:** +50% vs C++ (18-22% of single core @ 30Hz)
@@ -38,7 +38,7 @@ PyQt5 hybrid approach is **technically feasible** and **more stable** than the e
 
 ### 1.1 Triple UI Implementation
 
-nagaspilot currently has **THREE** UI implementations:
+EnhancedOpenpilot currently has **THREE** UI implementations:
 
 #### A. Qt5/C++ UI (Production) - `selfdrive/ui/`
 - **Status:** Active, production-ready
@@ -325,9 +325,9 @@ PyQt5SharedInterface
 PyQt5 UI Widgets
 ```
 
-**For nagaspilot, replace with:**
+**For EnhancedOpenpilot, replace with:**
 ```
-nagaspilot Backend
+EnhancedOpenpilot Backend
     ↓ (cereal msgq)
 CerealBridge (new)
     ↓ (Qt signals)
@@ -367,7 +367,7 @@ class HMICameraWidget(QWidget):
             painter.drawPixmap(self.rect(), self.current_frame)
 ```
 
-**For nagaspilot, replace with VisionIPC:**
+**For EnhancedOpenpilot, replace with VisionIPC:**
 ```python
 class VisionCameraWidget(QOpenGLWidget):
     def __init__(self, stream_type):
@@ -924,7 +924,7 @@ class VisionIpcThread(QThread):
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                  nagaspilot Backend (Unchanged)              │
+│                  EnhancedOpenpilot Backend (Unchanged)              │
 ├─────────────────────────────────────────────────────────────┤
 │  modeld  │ plannerd │ controlsd │ camerad │ (other daemons) │
 └────┬──────────┬──────────┬──────────┬────────────────────────┘
@@ -1391,7 +1391,7 @@ from .widgets.overlays import TopOverlay, BottomOverlay, BorderOverlay
 from .utils.performance import PerformanceMonitor
 
 class PyQt5UI(QMainWindow):
-    """Main PyQt5 UI window for nagaspilot"""
+    """Main PyQt5 UI window for EnhancedOpenpilot"""
 
     def __init__(self):
         super().__init__()
@@ -1401,7 +1401,7 @@ class PyQt5UI(QMainWindow):
         gc.disable()  # Manual GC during safe periods
 
         # Window setup
-        self.setWindowTitle("nagaspilot UI")
+        self.setWindowTitle("EnhancedOpenpilot UI")
         self.setFixedSize(1920, 1080)  # Adjust for your display
 
         # Performance monitoring
@@ -1513,7 +1513,7 @@ class PyQt5UI(QMainWindow):
 def main():
     """Application entry point"""
     app = QApplication(sys.argv)
-    app.setApplicationName("nagaspilot PyQt5 UI")
+    app.setApplicationName("EnhancedOpenpilot PyQt5 UI")
 
     window = PyQt5UI()
     window.show()
@@ -2080,7 +2080,7 @@ Memory:
 ## Appendix B: Migration Checklist
 
 ### B.1 Pre-Migration
-- [ ] Fork nagaspilot repository
+- [ ] Fork EnhancedOpenpilot repository
 - [ ] Set up development environment (PyQt5, cereal bindings)
 - [ ] Review existing C++ UI codebase
 - [ ] Study nagasware PyQt5 patterns

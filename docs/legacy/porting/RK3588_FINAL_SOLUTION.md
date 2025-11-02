@@ -163,7 +163,7 @@ RK3588 = _is_rk3588()
 2. **Launch Camera System**
    ```bash
    # Automatic selection (recommended)
-   cd /path/to/nagaspilot
+   cd /path/to/EnhancedOpenpilot
    python3 system/manager/manager.py
 
    # Manual launch (testing)

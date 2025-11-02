@@ -5,7 +5,7 @@
 
 ## 🎯 **PROJECT OVERVIEW**
 
-**Mission**: Implement production-ready RK3588 autonomous driving platform for nagaspilot
+**Mission**: Implement production-ready RK3588 autonomous driving platform for EnhancedOpenpilot
 **Strategy**: **LUBANCAT FIRST** (hardware foundation) → **SUNNYPILOT-PC SECOND** (advanced features)
 **Timeline**: 2-3 weeks to production-ready implementation
 
@@ -65,7 +65,7 @@ Foundation First Approach:
 
 ```bash
 # Implementation commands
-cd /home/exo/nagaspilot
+cd /home/exo/EnhancedOpenpilot
 git checkout -b rk3588-lubancat-foundation
 ```
 
@@ -450,7 +450,7 @@ python3 tools/integration/test_camera_pipeline.py
 ### **Setup Commands**
 ```bash
 # Initial setup
-cd /home/exo/nagaspilot
+cd /home/exo/EnhancedOpenpilot
 git checkout -b rk3588-master-implementation
 
 # Phase 1: Lubancat foundation

@@ -26,7 +26,7 @@
 
 ## 📦 COMPONENT REUSE ANALYSIS
 
-### From nagaspilot (Existing C++ UI)
+### From EnhancedOpenpilot (Existing C++ UI)
 
 | Component | File | Status | Use For |
 |-----------|------|--------|---------|

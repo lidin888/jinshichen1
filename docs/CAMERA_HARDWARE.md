@@ -1,4 +1,4 @@
-# NagasPilot Camera Hardware Configuration (RK3588)
+# EnhancedOpenpilot Camera Hardware Configuration (RK3588)
 
 **Platform:** Rockchip RK3588
 **Date:** 2025-10-23
@@ -355,11 +355,11 @@ dmesg | grep "data-lanes"
 
 ---
 
-## Integration with NagasPilot
+## Integration with EnhancedOpenpilot
 
 ### Current Implementation
-- `/home/vcar/nagaspilot/system/camerad/cameras/` - Camera drivers
-- `/home/vcar/nagaspilot/selfdrive/modeld/models/` - Vision models
+- `/home/vcar/eop/system/camerad/cameras/` - Camera drivers
+- `/home/vcar/eop/selfdrive/modeld/models/` - Vision models
 
 ### Recommended Updates
 1. Update camerad to handle 6 cameras with proper lane configuration

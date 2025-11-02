@@ -348,7 +348,7 @@ mpi->decode_get_frame(ctx, &frame);
 ### MPP Encoder (Already Using)
 - Path: `~/lubancat/.../rknpu2/rknn_yolov5_demo/utils/mpp_encoder.cpp`
 - Pattern: DMA-BUF import, hardware H.265 encoding
-- Status: ✅ Already implemented in nagaspilot
+- Status: ✅ Already implemented in EnhancedOpenpilot
 
 ### RGA with RKNN Zero-Copy
 - Path: `~/lubancat/.../rknpu2/rknn_api_demo_Linux/src/rknn_create_mem_with_rga_demo.cpp`

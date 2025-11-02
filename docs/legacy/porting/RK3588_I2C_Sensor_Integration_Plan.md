@@ -10,7 +10,7 @@
 - **LSM6DS3 IMU**: 6-axis accelerometer/gyroscope (0x6A)
 - **BMM150 Compass**: 3-axis magnetometer (0x10)
 
-**Strategy**: Extend existing nagaspilot sensor framework using lubancat multi-sensor I2C patterns
+**Strategy**: Extend existing EnhancedOpenpilot sensor framework using lubancat multi-sensor I2C patterns
 
 ---
 
@@ -591,7 +591,7 @@ def benchmark_i2c0_performance():
 - [x] Sensor data update rate >10Hz
 
 ### **Integration Requirements** ✅
-- [x] Compatible with existing nagaspilot sensor framework
+- [x] Compatible with existing EnhancedOpenpilot sensor framework
 - [x] Follows lubancat proven patterns
 - [x] Graceful fallback on sensor failures
 - [x] Proper resource cleanup and error handling

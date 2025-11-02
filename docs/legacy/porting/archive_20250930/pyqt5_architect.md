@@ -1,4 +1,4 @@
-# PyQt5 Architecture for nagaspilot
+# PyQt5 Architecture for EnhancedOpenpilot
 
 **Concise Reference:** Single-page architecture diagram and design principles
 
@@ -421,9 +421,9 @@ procs = [
 
 ## References
 
-- **Full Analysis:** `/home/vcar/nagaspilot/porting/pyQt5_analysis.md`
-- **Hardware Integration:** `/home/vcar/nagaspilot/docs/pyQt5_RK3588_hardware_integration.md`
-- **System Architecture:** `/home/vcar/nagaspilot/porting/design_architect.md`
+- **Full Analysis:** `/home/vcar/eop/porting/pyQt5_analysis.md`
+- **Hardware Integration:** `/home/vcar/eop/docs/pyQt5_RK3588_hardware_integration.md`
+- **System Architecture:** `/home/vcar/eop/porting/design_architect.md`
 - **nagasware Patterns:** `/home/vcar/nagasware/pyqt5/main.py`
 
 ---

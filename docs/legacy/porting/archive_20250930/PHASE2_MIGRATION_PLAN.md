@@ -127,7 +127,7 @@ This runs in parallel with Phase 1 legacy system, providing enhanced perception 
 
 ### stereod (Stereo + Wide Front Cameras)
 
-**File:** `/home/vcar/nagaspilot/selfdrive/modeld/selfdrive/stereod/stereod.py` (NEW)
+**File:** `/home/vcar/eop/selfdrive/modeld/selfdrive/stereod/stereod.py` (NEW)
 
 **Responsibilities:**
 1. Capture stereo left + right frames via VisionIPC
@@ -151,7 +151,7 @@ This runs in parallel with Phase 1 legacy system, providing enhanced perception 
 
 ### sided (Side L+R Cameras)
 
-**File:** `/home/vcar/nagaspilot/selfdrive/modeld/sided.py` (NEW)
+**File:** `/home/vcar/eop/selfdrive/modeld/sided.py` (NEW)
 
 **Responsibilities:**
 1. Capture side left + right frames via VisionIPC
@@ -175,7 +175,7 @@ This runs in parallel with Phase 1 legacy system, providing enhanced perception 
 
 ### New Messages
 
-**File:** `/home/vcar/nagaspilot/cereal/log.capnp`
+**File:** `/home/vcar/eop/cereal/log.capnp`
 
 ```capnp
 # Stereo depth map (metric depth from HITNet)
@@ -245,7 +245,7 @@ struct SideObjects {
 }
 ```
 
-**File:** `/home/vcar/nagaspilot/cereal/services.py`
+**File:** `/home/vcar/eop/cereal/services.py`
 
 ```python
 # Add to services dict (find next available service IDs)
@@ -289,7 +289,7 @@ services = {
 
 **Total NPU Core 2:** 11 MB models (Depth-Anything runs 2×), 0.9 TOPS
 
-**Model Storage:** `/home/vcar/nagaspilot/selfdrive/modeld/models/`
+**Model Storage:** `/home/vcar/eop/selfdrive/modeld/models/`
 
 ---
 
@@ -385,7 +385,7 @@ selfdrive/modeld/blind_spot.py        # Blind spot zone detection
 
 ### Step 6: Process Registration (Week 3, Day 16)
 
-**File:** `/home/vcar/nagaspilot/system/manager/process_config.py`
+**File:** `/home/vcar/eop/system/manager/process_config.py`
 
 ```python
 # Add to process list (around line 90)
@@ -533,7 +533,7 @@ mpstat -P 4 1  # Should still show 90% as in Phase 1
 
 # Or immediate rollback:
 git checkout phase1-core4-consolidation
-systemctl restart nagaspilot
+systemctl restart EnhancedOpenpilot
 ```
 
 **Rollback Triggers:**

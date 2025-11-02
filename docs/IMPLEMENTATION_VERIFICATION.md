@@ -252,7 +252,7 @@ else:
 
 **Platform Detection:**
 - `larch64` → visionbuf_ion.cc (Qualcomm ION - for upstream compat)
-- `aarch64` → visionbuf_dma.cc (RK3588 DMA-BUF) ✅ **NagasPilot**
+- `aarch64` → visionbuf_dma.cc (RK3588 DMA-BUF) ✅ **EnhancedOpenpilot**
 - Others → visionbuf_cl.cc (OpenCL/generic)
 
 ---

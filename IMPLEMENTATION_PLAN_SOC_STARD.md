@@ -6,7 +6,7 @@
 
 ## Executive Summary
 
-**Smart Offset Controller (SOC)** should be integrated into **STARD** (Stereo-Assisted Radar Detection), not maintained as a separate `np_*_controller.py`.
+**Smart Offset Controller (SOC)** should be integrated into **STARD** (Stereo-Assisted Radar Detection), not maintained as a separate `eop_*_controller.py`.
 
 **Reason:** SOC is a **premium feature for EOP2/Pro models** with stereod, not a universal feature for all products.
 
@@ -14,12 +14,12 @@
 
 ## Design Philosophy
 
-### `np_*_controller.py` Pattern (Universal Features)
+### `eop_*_controller.py` Pattern (Universal Features)
 
 **Rules:**
 - ✅ MUST work on **ALL product variants** (SE → Pro)
 - ✅ Camera-independent OR graceful stereo enhancement with radar fallback
-- ✅ Examples: np_dec, np_red, np_mtsc, np_vtsc, np_acm
+- ✅ Examples: eop_dec, eop_red, eop_trip, eop_buzzer
 
 ### STARD Integration Pattern (Premium Stereo Features)
 
@@ -41,7 +41,7 @@
 | **EOP2 ProMax** | TBD | ✅ AVAILABLE (future) | Premium tier with stereod |
 
 **Product Differentiation Strategy:**
-- **EOP2 SE:** Entry-level (DEC, RED, MTSC, VTSC, ACM) - excellent value, NO stereod
+- **EOP2 SE:** Entry-level (DEC, RED, trip tracking, buzzer) - excellent value, NO stereod
 - **EOP2:** **First tier with stereod** → Gets stereo depth + **SOC lateral avoidance** ✅
 - **EOP2 Pro:** stereod + surround cameras (leftd + rightd) → Full feature set
 - **EOP2 ProMax:** Future flagship with all features
@@ -99,7 +99,7 @@ class STARDSOCEnhancement:
         self.max_offset = 0.25  # meters
         self.current_offset = 0.0
         
-        # SOC core logic (from existing np_soc_controller.py)
+        # SOC core logic (from existing eop_soc_controller.py)
         self.soc_core = SOCCore()  
     
     def update(self, stereo_objects: log.Event.StereoObjects, 
@@ -230,7 +230,7 @@ class Controls:
 
 1. **Create STARD SOC module**
    - File: `selfdrive/controls/lib/stard_soc.py`
-   - Extract core SOC logic from `np_soc_controller.py`
+   - Extract core SOC logic from `eop_soc_controller.py`
    - Adapt to consume stereod `stereoObjects` message
 
 2. **Integrate with STARD**
@@ -239,7 +239,7 @@ class Controls:
    - Provide lateral offset to DLP
 
 3. **Update controlsd integration**
-   - Remove `np_soc_controller.py` import
+   - Remove `eop_soc_controller.py` import
    - Use STARD SOC output instead
    - Add product detection (has_stereo_cameras)
 
@@ -248,15 +248,15 @@ class Controls:
    - Remove from universal controller list
    - Update product feature matrix
 
-### Phase 2: Remove np_soc_controller.py
+### Phase 2: Remove eop_soc_controller.py
 
 1. **Archive old controller**
-   - Move `np_soc_controller.py` to `archive/` or delete
+   - Move `eop_soc_controller.py` to `archive/` or delete
    - Update CONTROLLER_AUDIT document
    - Update feature documentation
 
 2. **Update parameters**
-   - Rename `np_soc_enabled` → `StardSOCEnabled`
+   - Rename `eop_soc_enabled` → `StardSOCEnabled`
    - Keep other SOC parameters unchanged
    - Migrate existing user settings
 
@@ -265,7 +265,7 @@ class Controls:
 ## Benefits of This Approach
 
 ### Design Clarity
-- ✅ Maintains `np_*` controller philosophy (universal features)
+- ✅ Maintains `eop_*` controller philosophy (universal features)
 - ✅ Clear separation: universal vs premium features
 - ✅ STARD becomes feature repository for stereo enhancements
 
@@ -288,30 +288,27 @@ class Controls:
 
 ## Controller Status After Reorganization
 
-### Universal Controllers (np_*) - Work on ALL Products
+### Universal Controllers (eop_*) - Work on ALL Products
 
 | Controller | SE Compatible | Status |
 |------------|---------------|--------|
-| np_buzzer | ✅ YES | ✅ READY |
-| np_dec | ✅ YES (stereo optional) | ✅ READY |
-| np_mtsc | ✅ YES | ✅ READY |
-| np_red | ✅ YES | ✅ READY |
-| np_trip | ✅ YES | ✅ READY |
-| np_vtsc | ✅ YES | ✅ READY |
-| **np_acm** | **✅ YES** | **🔲 TODO (next priority)** |
+| eop_buzzer | ✅ YES | ✅ READY |
+| eop_dec | ✅ YES (stereo optional) | ✅ READY |
+| eop_red | ✅ YES | ✅ READY |
+| eop_trip | ✅ YES | ✅ READY |
 
 ### Disabled Controllers
 
 | Controller | Reason | Status |
 |------------|--------|--------|
-| np_dtsa | System has angle control only (not torque) | ⚠️ DISABLED |
+| eop_dtsa | System has angle control only (not torque) | ⚠️ DISABLED |
 
 ### STARD Features - EOP2/Pro Exclusive
 
 | Feature | Products | Status |
 |---------|----------|--------|
 | Stereo Lead Fusion | EOP2, Pro | ✅ READY |
-| **SOC Lateral Offset** | **EOP2, Pro** | **🔄 MOVE FROM np_soc** |
+| **SOC Lateral Offset** | **EOP2, Pro** | **🔄 MOVE FROM eop_soc** |
 | Depth-based Tracking | EOP2, Pro | ✅ READY |
 
 ---
@@ -326,13 +323,13 @@ class Controls:
 - ✅ pathd ALREADY uses SOC (line 844: `self.soc = NpSOCController()`)
 - ✅ pathd is the integration point for SOC lateral offset
 - ✅ pathd requires trackd → stereod chain (stereo-only)
-- ⚠️ np_soc_controller.py was in wrong location (nagaspilot/selfdrive/controls/lib/)
+- ⚠️ eop_soc_controller.py was in wrong location (EnhancedOpenpilot/selfdrive/controls/lib/)
 
 **Actions Completed:**
-1. ✅ Moved `np_soc_controller.py` → `selfdrive/pathd/soc_controller.py`
+1. ✅ Moved `eop_soc_controller.py` → `selfdrive/pathd/soc_controller.py`
 2. ✅ Updated pathd import: `from selfdrive.pathd.soc_controller import NpSOCController`
 3. ✅ Updated SOC docstring to reflect pathd integration
-4. ✅ Removed from np_ controller list (it's pathd-specific, not universal)
+4. ✅ Removed from eop_ controller list (it's pathd-specific, not universal)
 
 **Architecture Confirmed:**
 ```
@@ -342,7 +339,7 @@ stereod (YOLOv8) → trackd (trackedObjects) → pathd (SOC lateral offset) → 
 **Next Steps:**
 1. ✅ COMPLETE: SOC moved to pathd module
 2. 📝 Update controller audit documentation
-3. 🔜 Port ACM as next universal np_ controller
+3. 🔜 Port ACM as next universal eop_ controller
 
 ---
 

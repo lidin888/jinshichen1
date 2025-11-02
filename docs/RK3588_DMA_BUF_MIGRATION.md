@@ -34,7 +34,7 @@ elif arch == "aarch64":
 
 Platform-specific backend selection:
 - `larch64`: visionbuf_ion.cc (Qualcomm ION)
-- `aarch64`: visionbuf_dma.cc (RK3588 DMA-BUF) ← **NagasPilot**
+- `aarch64`: visionbuf_dma.cc (RK3588 DMA-BUF) ← **EnhancedOpenpilot**
 - Others: visionbuf_cl.cc (OpenCL/generic)
 
 ### 3. Removed Qualcomm Camera Driver
@@ -108,7 +108,7 @@ scons -u -j$(nproc)  # Uses visionbuf_dma.cc (DMA-BUF backend)
 ls -la /dev/dma_heap/
 # Expected output:
 # system
-# system-uncached  ← Used by NagasPilot
+# system-uncached  ← Used by EnhancedOpenpilot
 # cma-uncached
 
 # Verify visionbuf backend in use
@@ -142,7 +142,7 @@ strings .scons_cache/*/msgq_repo/msgq/visionipc/*.os | grep "dma_heap"
 ## Compatibility Notes
 
 - **msgq_repo:** Local files (not upstream submodule)
-- **Upstream sync:** Can pull openpilot changes to msgq_repo (visionbuf_dma.cc is NagasPilot-specific)
+- **Upstream sync:** Can pull openpilot changes to msgq_repo (visionbuf_dma.cc is EnhancedOpenpilot-specific)
 - **Multi-platform:** Build system selects correct backend per architecture
 - **API stable:** VisionBuf interface unchanged (allocate/import/sync/free)
 

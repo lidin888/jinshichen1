@@ -7,7 +7,7 @@
 
 ## Overview
 
-Add **License Plate Detection + Recognition (LPR)** to NagasPilot camera pipeline for:
+Add **License Plate Detection + Recognition (LPR)** to EnhancedOpenpilot camera pipeline for:
 - Vehicle identification
 - Traffic law enforcement integration
 - Parking management
@@ -205,7 +205,7 @@ python convert.py ../model/lprnet.onnx rk3588
 # Output: lprnet.rknn
 
 # LPRNet ONNX → AXModel (optional, for backup)
-cd /home/vcar/nagaspilot/tools/axcl
+cd /home/vcar/eop/tools/axcl
 ./convert_lprnet_to_axmodel.sh lprnet.onnx lprnet_ax650.axmodel
 
 # LPRNet ONNX → Hailo (optional, for backup)
@@ -214,15 +214,15 @@ cd /home/vcar/nagaspilot/tools/axcl
 
 #### 1.3 Copy Models to Repository
 ```bash
-mkdir -p /home/vcar/nagaspilot/selfdrive/lprd/models
+mkdir -p /home/vcar/eop/selfdrive/lprd/models
 
 # Detection models
 cp ~/hailo/.../tiny_yolov4_license_plates.hef \
-   /home/vcar/nagaspilot/selfdrive/lprd/models/
+   /home/vcar/eop/selfdrive/lprd/models/
 
 # Recognition models
 cp ~/lubancat/rknn_model_zoo/examples/LPRNet/model/lprnet.rknn \
-   /home/vcar/nagaspilot/selfdrive/lprd/models/
+   /home/vcar/eop/selfdrive/lprd/models/
 ```
 
 ### Phase 2: Create Wrappers 🔧
@@ -414,7 +414,7 @@ Similar integration for blindspot cameras.
 
 ```bash
 # Test with sample images
-cd /home/vcar/nagaspilot
+cd /home/vcar/eop
 python -c "
 from selfdrive.lprd.lpr_pipeline import LPRPipeline
 import cv2
@@ -494,7 +494,7 @@ If accuracy is poor with pre-trained models:
 ## File Structure
 
 ```
-nagaspilot/
+EnhancedOpenpilot/
 ├── selfdrive/
 │   ├── lprd/                           # NEW: License Plate Recognition Daemon
 │   │   ├── __init__.py

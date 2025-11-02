@@ -364,7 +364,7 @@ onnx inspect -n yolov8s_sim.onnx | grep input
 
 ---
 
-## Integration with NagasPilot
+## Integration with EnhancedOpenpilot
 
 ### Final Directory Structure
 

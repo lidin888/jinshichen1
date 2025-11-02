@@ -1,4 +1,4 @@
-# Model Requirements for NagasPilot ADAS System
+# Model Requirements for EnhancedOpenpilot ADAS System
 
 **Date:** 2025-10-25
 **Status:** Dual-accelerator architecture with optional AXCL
@@ -7,7 +7,7 @@
 
 ## Overview
 
-NagasPilot uses a **dual-accelerator architecture** where the system runs on the main RK3588 NPU by default, with optional AX-M1 PCIe accelerator for performance boost. The system degrades gracefully when the accelerator is not available.
+EnhancedOpenpilot uses a **dual-accelerator architecture** where the system runs on the main RK3588 NPU by default, with optional AX-M1 PCIe accelerator for performance boost. The system degrades gracefully when the accelerator is not available.
 
 ### Design Principle:
 - **Base system (RK3588 NPU only)**: Fully functional ADAS with 6.0 TOPS
@@ -172,10 +172,10 @@ python3 convert.py \
     /path/to/output/pp_liteseg_rk3588.rknn
 ```
 
-**Step 3: Deploy to NagasPilot**
+**Step 3: Deploy to EnhancedOpenpilot**
 ```bash
 # Copy RKNN model to project
-cp pp_liteseg_rk3588.rknn /home/vcar/nagaspilot/selfdrive/modeld/models/
+cp pp_liteseg_rk3588.rknn /home/vcar/eop/selfdrive/modeld/models/
 
 # Create publisher daemon
 # (Similar to modeld.py but for segmentation)
@@ -194,7 +194,7 @@ from openpilot.selfdrive.modeld.vision.rknn_runner import RKNNRunner
 class SegSegD:
   def __init__(self):
     self.model = RKNNRunner(
-      model_path='/home/vcar/nagaspilot/selfdrive/modeld/models/pp_liteseg_rk3588.rknn',
+      model_path='/home/vcar/eop/selfdrive/modeld/models/pp_liteseg_rk3588.rknn',
       input_shape=(1, 3, 720, 1280)
     )
     self.pm = messaging.PubMaster(['roadSegmentation'])
@@ -391,13 +391,13 @@ python3 tools/rknn/convert_yolov8_seg.py \
     --output yolov8n_seg_thai_rk3588.rknn
 ```
 
-**Step 4: Deploy to NagasPilot**
+**Step 4: Deploy to EnhancedOpenpilot**
 ```bash
 # Copy to models directory
-cp yolov8n_seg_thai_rk3588.rknn /home/vcar/nagaspilot/selfdrive/modeld/models/
+cp yolov8n_seg_thai_rk3588.rknn /home/vcar/eop/selfdrive/modeld/models/
 
 # Update stereod config
-export STEREO_YOLO_MODEL="/home/vcar/nagaspilot/selfdrive/modeld/models/yolov8n_seg_thai_rk3588.rknn"
+export STEREO_YOLO_MODEL="/home/vcar/eop/selfdrive/modeld/models/yolov8n_seg_thai_rk3588.rknn"
 export STEREO_YOLO_FORMAT="yolov8"
 ```
 
