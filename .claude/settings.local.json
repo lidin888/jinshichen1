@@ -14,7 +14,17 @@
       "Bash(do file \"$f\")",
       "Bash(echo:*)",
       "Bash(done)",
-      "Bash(git config:*)"
+      "Bash(git config:*)",
+      "Bash(find:*)",
+      "Bash(git clean:*)",
+      "Bash(git checkout:*)",
+      "Bash(git fetch:*)",
+      "Bash(git submodule update:*)",
+      "Bash(git log:*)",
+      "Bash(git remote add:*)",
+      "Bash(wc:*)",
+      "Bash(for file in /mnt/c/Github/EnhancedOpenpilot/nagaspilot/selfdrive/controls/lib/np_*controller.py)",
+      "Bash(head:*)"
     ],
     "deny": [],
     "ask": []
