@@ -255,9 +255,11 @@ class RouteEngine:
       msg.valid = False
       self.pm.send('navInstruction', msg)
 
-      # Send empty navigationData
+      # Send empty navigationData (3 proven fields only)
       nav_data = nav_data_msg.navigationData
-      nav_data.isNavigating = False
+      nav_data.approachingIntersection = False
+      nav_data.approachingTurn = False
+      nav_data.speedLimit = 0.0
       self.pm.send('navigationData', nav_data_msg)
       return
 
@@ -375,20 +377,12 @@ class RouteEngine:
 
     self.approaching_turn = distance_to_maneuver_along_geometry < max((seconds_to_stop * v_ego), 25)
 
-    # Populate navigationData message
+    # Populate navigationData message (3 proven fields from FrogPilot)
+    # Uses generic naming for EOP, but keeps proven calculation logic IDENTICAL
     nav_data = nav_data_msg.navigationData
-    nav_data.isNavigating = True
-    nav_data.distanceToDestination = total_distance
-    nav_data.currentSpeedLimit = self.nav_speed_limit
-    nav_data.distanceToManeuver = distance_to_maneuver_along_geometry
     nav_data.approachingIntersection = self.approaching_intersection
-    nav_data.distanceToIntersection = distance_to_condition if closest_condition_indices else 1000.0
-
-    # Intersection type (simplified - future: distinguish stop_sign vs traffic_light)
-    if self.approaching_intersection:
-      nav_data.intersectionType = log.NavigationData.IntersectionType.stopSign  # Placeholder
-    else:
-      nav_data.intersectionType = log.NavigationData.IntersectionType.none
+    nav_data.approachingTurn = self.approaching_turn
+    nav_data.speedLimit = self.nav_speed_limit
 
     self.pm.send('navigationData', nav_data_msg)
 

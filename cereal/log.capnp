@@ -2670,30 +2670,11 @@ struct NavRoute {
 }
 
 struct NavigationData {
-  # Route information
-  isNavigating @0 :Bool;
-  distanceToDestination @1 :Float32;  # meters
-
-  # Speed limits
-  currentSpeedLimit @2 :Float32;  # m/s
-  upcomingSpeedLimit @3 :Float32;  # m/s (next zone)
-  distanceToSpeedChange @4 :Float32;  # meters
-
-  # Maneuvers
-  distanceToManeuver @5 :Float32;  # meters
-
-  # Intersections (from Mapbox)
-  approachingIntersection @6 :Bool;
-  distanceToIntersection @7 :Float32;
-  intersectionType @8 :IntersectionType;
-
-  enum IntersectionType {
-    none @0;
-    stopSign @1;
-    trafficLight @2;
-    yield @3;
-    roundabout @4;
-  }
+  # Proven fields from FrogPilot navigation (generic naming for EOP)
+  # Core navigation control data for STARD and other consumers
+  approachingIntersection @0 :Bool;    # Approaching stop sign/traffic light
+  approachingTurn @1 :Bool;            # Approaching curve/turn
+  speedLimit @2 :Float32;              # Navigation speed limit (m/s), 0 if unavailable
 }
 
 struct MapRenderState {
