@@ -23,8 +23,11 @@
       "Bash(git log:*)",
       "Bash(git remote add:*)",
       "Bash(wc:*)",
-      "Bash(for file in /mnt/c/Github/EnhancedOpenpilot/nagaspilot/selfdrive/controls/lib/np_*controller.py)",
-      "Bash(head:*)"
+      "Bash(for file in /mnt/c/Github/EnhancedOpenpilot/eop/selfdrive/controls/lib/eop_*controller.py)",
+      "Bash(head:*)",
+      "Bash(python3:*)",
+      "Bash(while read file)",
+      "Bash(do echo \"=== $file ===\")"
     ],
     "deny": [],
     "ask": []

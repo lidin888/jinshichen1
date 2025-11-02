@@ -143,7 +143,7 @@ if __name__ == '__main__':
     mode = sys.argv[1]
     platform = sys.argv[2] if len(sys.argv) > 2 else 'rk3588'
 
-    models_dir = Path('/home/vcar/nagaspilot/selfdrive/modeld/models')
+    models_dir = Path('/home/vcar/eop/selfdrive/modeld/models')
 
     vision_onnx = models_dir / 'driving_vision.onnx'
     vision_rknn = models_dir / 'driving_vision_rk3588.rknn'

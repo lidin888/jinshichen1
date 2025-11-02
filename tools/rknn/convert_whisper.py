@@ -25,7 +25,7 @@ def convert_whisper():
     import subprocess
     import shutil
 
-    dest_dir = Path('/home/vcar/nagaspilot/selfdrive/modeld/models')
+    dest_dir = Path('/home/vcar/eop/selfdrive/modeld/models')
     dest_dir.mkdir(parents=True, exist_ok=True)
 
     success = True

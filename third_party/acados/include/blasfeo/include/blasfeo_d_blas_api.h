@@ -120,7 +120,7 @@ void dgesv_(int *m, int *n, double *A, int *lda, int *ipiv, double *B, int *ldb,
 //
 void dgetrf_(int *m, int *n, double *A, int *lda, int *ipiv, int *info);
 //
-void dgetrf_np_(int *m, int *n, double *A, int *lda, int *info);
+void dgetrf_eop_(int *m, int *n, double *A, int *lda, int *info);
 //
 void dgetrs_(char *trans, int *m, int *n, double *A, int *lda, int *ipiv, double *B, int *ldb, int *info);
 //

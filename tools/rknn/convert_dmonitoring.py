@@ -11,8 +11,8 @@ from rknn.api import RKNN
 def convert_dmonitoring():
     """Convert driver monitoring ONNX to RKNN."""
 
-    onnx_path = Path('/home/vcar/nagaspilot/selfdrive/driverd/models/dmonitoring_model.onnx')
-    output_path = Path('/home/vcar/nagaspilot/selfdrive/driverd/models/dmonitoring_rk3588.rknn')
+    onnx_path = Path('/home/vcar/eop/selfdrive/driverd/models/dmonitoring_model.onnx')
+    output_path = Path('/home/vcar/eop/selfdrive/driverd/models/dmonitoring_rk3588.rknn')
 
     if not onnx_path.exists():
         print(f"❌ ONNX not found: {onnx_path}")

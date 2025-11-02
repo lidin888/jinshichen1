@@ -47,7 +47,7 @@ def convert_lprnet():
 
     # Copy to our models directory
     output_rknn = model_zoo_path.parent / 'model/lprnet.rknn'
-    dest_path = Path('/home/vcar/nagaspilot/selfdrive/lprd/models/lprnet_rk3588.rknn')
+    dest_path = Path('/home/vcar/eop/selfdrive/lprd/models/lprnet_rk3588.rknn')
     dest_path.parent.mkdir(parents=True, exist_ok=True)
 
     if output_rknn.exists():

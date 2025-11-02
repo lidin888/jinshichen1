@@ -96,7 +96,7 @@ ls -lh "${OUTPUT_DIR}"/*.axmodel
 echo ""
 echo "Next steps:"
 echo "1. Transfer to device:"
-echo "   scp ${OUTPUT_DIR}/*.axmodel vcar@device:/home/vcar/nagaspilot/selfdrive/modeld/models/"
+echo "   scp ${OUTPUT_DIR}/*.axmodel vcar@device:/home/vcar/eop/selfdrive/modeld/models/"
 echo ""
 echo "2. Test with supercombo_axcl.py wrapper"
 echo ""

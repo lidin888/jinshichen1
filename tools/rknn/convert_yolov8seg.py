@@ -47,7 +47,7 @@ def convert_yolov8seg():
 
     # Copy to our models directory
     output_rknn = model_zoo_path.parent / 'model/yolov8n-seg.rknn'
-    dest_path = Path('/home/vcar/nagaspilot/selfdrive/stereod/models/yolov8n_seg_rk3588.rknn')
+    dest_path = Path('/home/vcar/eop/selfdrive/stereod/models/yolov8n_seg_rk3588.rknn')
 
     if output_rknn.exists():
         import shutil

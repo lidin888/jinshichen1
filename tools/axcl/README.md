@@ -52,7 +52,7 @@ cp /path/to/thai/road/images/*.jpg calibration_data/
 
 ### Step 4: Deploy to Device
 ```bash
-scp yolov8n_seg_ax650.axmodel vcar@device:/home/vcar/nagaspilot/selfdrive/modeld/models/blindspot/
+scp yolov8n_seg_ax650.axmodel vcar@device:/home/vcar/eop/selfdrive/modeld/models/blindspot/
 ```
 
 ## Alternative: Use Pre-converted Models
@@ -60,7 +60,7 @@ scp yolov8n_seg_ax650.axmodel vcar@device:/home/vcar/nagaspilot/selfdrive/modeld
 ### Depth-Anything-V2 (✅ Already Downloaded)
 ```bash
 # Already available at:
-# /home/vcar/nagaspilot/selfdrive/modeld/models/blindspot/depth_anything_v2_vits_ax650.axmodel
+# /home/vcar/eop/selfdrive/modeld/models/blindspot/depth_anything_v2_vits_ax650.axmodel
 ```
 
 ### YOLOv8 (Check AXERA-TECH)
@@ -89,4 +89,4 @@ scp yolov8n_seg_ax650.axmodel vcar@device:/home/vcar/nagaspilot/selfdrive/modeld
 
 - Pulsar2 Docs: https://pulsar2-docs.readthedocs.io/
 - AXERA Models: https://huggingface.co/AXERA-TECH
-- Integration Guide: `/home/vcar/nagaspilot/docs/AX_M1_AXCL_INTEGRATION.md`
+- Integration Guide: `/home/vcar/eop/docs/AX_M1_AXCL_INTEGRATION.md`

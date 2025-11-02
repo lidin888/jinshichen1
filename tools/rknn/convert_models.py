@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-RKNN Model Conversion Script for NagasPilot
+RKNN Model Conversion Script for EnhancedOpenpilot
 Converts ONNX models to RKNN format for RK3588 NPU inference.
 
 Requirements:
@@ -95,7 +95,7 @@ def convert_model(onnx_path: Path, rknn_path: Path, quantize: bool = False, data
 
 
 def main():
-    parser = argparse.ArgumentParser(description="Convert NagasPilot ONNX models to RKNN format")
+parser = argparse.ArgumentParser(description="Convert EnhancedOpenpilot ONNX models to RKNN format")
     parser.add_argument("--quantize", action="store_true", help="Enable quantization for better NPU performance")
     parser.add_argument("--dataset", type=Path, help="Calibration dataset for quantization (text file with paths)")
     parser.add_argument("--models-dir", type=Path, default=Path("selfdrive/modeld/models"),
@@ -105,7 +105,7 @@ def main():
     models_dir = args.models_dir
     if not models_dir.exists():
         print(f"❌ Models directory not found: {models_dir}")
-        print("Run from nagaspilot root directory")
+        print("Run from EnhancedOpenpilot root directory")
         sys.exit(1)
 
     # Models to convert

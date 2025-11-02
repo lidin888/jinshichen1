@@ -47,7 +47,7 @@ def convert_ppliteseg():
 
     # Copy to our models directory
     output_rknn = model_zoo_path.parent / 'model/pp_liteseg_cityscapes.rknn'
-    dest_path = Path('/home/vcar/nagaspilot/selfdrive/stereod/models/pp_liteseg_rk3588.rknn')
+    dest_path = Path('/home/vcar/eop/selfdrive/stereod/models/pp_liteseg_rk3588.rknn')
 
     if output_rknn.exists():
         import shutil
