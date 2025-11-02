@@ -73,7 +73,7 @@ Each `OccupancyGridLayer` contains:
 
 ## Publication & Consumers
 - New cereal service: `occupancyGrid` @ 20 Hz.
-- Publisher: `mapd` daemon (`selfdrive/mapd/mapd.py`).
+- Publisher: `gridd` daemon (`selfdrive/gridd/gridd.py`).
 - Publication rate: 20 Hz to align with `trackedObjects`/`pathd` update cadence.
 - Subscribers:
   - `pathd` for collision-aware path and speed adjustments (lateral bias + forward braking cues).

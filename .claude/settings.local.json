@@ -27,7 +27,11 @@
       "Bash(head:*)",
       "Bash(python3:*)",
       "Bash(while read file)",
-      "Bash(do echo \"=== $file ===\")"
+      "Bash(do echo \"=== $file ===\")",
+      "Bash(pkill -f \"cat <<''EOF''\")",
+      "Bash(/tmp/np_vtsc_controller.py)",
+      "Bash(scons:*)",
+      "Bash(git mv:*)"
     ],
     "deny": [],
     "ask": []

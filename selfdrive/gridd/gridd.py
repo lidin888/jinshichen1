@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Occupancy & cost grid fusion daemon."""
+"""Occupancy & cost grid fusion daemon (gridd)."""
 
 from __future__ import annotations
 
