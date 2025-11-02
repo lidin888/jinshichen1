@@ -129,7 +129,7 @@ void VisionBuf::import() {
 }
 
 void VisionBuf::init_cl(cl_device_id device_id, cl_context ctx) {
-  // OpenCL integration for Mali-G610 GPU (optional for NagasPilot)
+  // OpenCL integration for Mali-G610 GPU (optional for EnhancedOpenpilot)
   // We primarily use RGA + RKNN, but keep OpenCL support for compatibility
   int err;
   assert(((uintptr_t)this->addr % DEVICE_PAGE_SIZE_CL) == 0);
