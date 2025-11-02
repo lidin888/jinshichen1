@@ -12,6 +12,9 @@ $Cxx.namespace("cereal");
 
 struct EopControlsState @0x81c2f05a394cf4af {
   alccActive @0 :Bool;
+  alccPaused @1 :Bool;
+  dlpMode @2 :UInt16;
+  dlpLanelessActive @3 :Bool;
 }
 
 struct ModelExt @0xaedffd8f31e7b55d {
