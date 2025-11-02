@@ -73,7 +73,7 @@ DriveStats::DriveStats(QWidget* parent) : QFrame(parent) {
     grid_layout->addWidget(newLabel(tr("Drives"), "unit"), row + 1, 0, Qt::AlignLeft);
     grid_layout->addWidget(labels.distance_unit = newLabel(getDistanceUnit(), "unit"), row + 1, 1, Qt::AlignLeft);
     grid_layout->addWidget(newLabel(tr("Hours"), "unit"), row + 1, 2, Qt::AlignLeft);
-    grid_layout->addWidget(newLabel(tr("% nagaspilot"), "unit"), row + 1, 3, Qt::AlignLeft);
+    grid_layout->addWidget(newLabel(tr("% EnhancedOpenpilot"), "unit"), row + 1, 3, Qt::AlignLeft);
 
     main_layout->addLayout(grid_layout);
   };
@@ -84,8 +84,8 @@ DriveStats::DriveStats(QWidget* parent) : QFrame(parent) {
   add_stats_layouts(current_trip_mode_ == TRIP_A ? tr("TRIP A") : tr("TRIP B"), current_, &trip_mode_label_);
 
   // Initialize session tracking for recent activity tracking
-  std::string distance_str = params_.get("np_trip_total_distance");
-  std::string time_str = params_.get("np_trip_uptime_onroad");
+  std::string distance_str = params_.get("eop_trip_total_distance");
+  std::string time_str = params_.get("eop_trip_uptime_onroad");
   session_start_distance_ = distance_str.empty() ? 0.0f : std::stof(distance_str);
   session_start_time_ = time_str.empty() ? 0.0f : std::stof(time_str);
   session_date_ = QDateTime::currentDateTime().toString("yyyy-MM-dd");
@@ -127,13 +127,13 @@ void DriveStats::updateStats() {
   };
 
   // Get current stats and convert to sunnypilot's format (with safe parsing)
-  std::string distance_str = params_.get("np_trip_total_distance");
-  std::string time_str = params_.get("np_trip_uptime_onroad");
-  std::string drives_str = params_.get("np_trip_total_drives");
+  std::string distance_str = params_.get("eop_trip_total_distance");
+  std::string time_str = params_.get("eop_trip_uptime_onroad");
+  std::string drives_str = params_.get("eop_trip_total_drives");
   
   // Read engagement ratio parameters
-  std::string lifetime_engagement_str = params_.get("np_trip_lifetime_engagement_ratio");
-  std::string current_engagement_str = params_.get("np_trip_current_engagement_ratio");
+  std::string lifetime_engagement_str = params_.get("eop_trip_lifetime_engagement_ratio");
+  std::string current_engagement_str = params_.get("eop_trip_current_engagement_ratio");
 
   float total_distance_meters = distance_str.empty() ? 0.0f : std::stof(distance_str);
   float total_time_seconds = time_str.empty() ? 0.0f : std::stof(time_str);
@@ -270,8 +270,8 @@ void DriveStats::switchTripMode() {
 
 void DriveStats::resetCurrentTrip() {
   // Get current totals
-  std::string distance_str = params_.get("np_trip_total_distance");
-  std::string time_str = params_.get("np_trip_uptime_onroad");
+  std::string distance_str = params_.get("eop_trip_total_distance");
+  std::string time_str = params_.get("eop_trip_uptime_onroad");
   
   float total_distance_meters = distance_str.empty() ? 0.0f : std::stof(distance_str);
   float total_time_seconds = time_str.empty() ? 0.0f : std::stof(time_str);
@@ -327,8 +327,8 @@ void DriveStats::loadDailyStats() {
   }
   
   // Load trip data - initialize from current totals if no saved data
-  std::string total_distance_str = params_.get("np_trip_total_distance");
-  std::string total_time_str = params_.get("np_trip_uptime_onroad");
+  std::string total_distance_str = params_.get("eop_trip_total_distance");
+  std::string total_time_str = params_.get("eop_trip_uptime_onroad");
   float current_total_distance = 0.0f;
   float current_total_time = 0.0f;
   
@@ -373,9 +373,9 @@ void DriveStats::saveDailyStats() {
   QString today = QDateTime::currentDateTime().toString("yyyy-MM-dd");
   
   // Get current totals
-  std::string distance_str = params_.get("np_trip_total_distance");
-  std::string time_str = params_.get("np_trip_uptime_onroad");
-  std::string drives_str = params_.get("np_trip_total_drives");
+  std::string distance_str = params_.get("eop_trip_total_distance");
+  std::string time_str = params_.get("eop_trip_uptime_onroad");
+  std::string drives_str = params_.get("eop_trip_total_drives");
   
   float total_distance = distance_str.empty() ? 0.0f : std::stof(distance_str);
   float total_engaged_time = time_str.empty() ? 0.0f : std::stof(time_str);
@@ -594,7 +594,7 @@ EopInfoDialog::EopInfoDialog(QWidget *parent) : DialogBase(parent) {
   qr_layout->setContentsMargins(50, 50, 50, 50);
 
   QLabel *qrLabel = new QLabel();
-  QPixmap qrPixmap("selfdrive/assets/images/nagaspilot_qr.png");
+  QPixmap qrPixmap("selfdrive/assets/images/eop_qr.png");
   if (!qrPixmap.isNull()) {
     qrLabel->setPixmap(qrPixmap);
     qrLabel->setAlignment(Qt::AlignCenter);

@@ -48,10 +48,10 @@ void OnroadWindow::updateEopIndicatorSideState(bool blinker_state, bool bsm_stat
     count += 1;
   }
   if (bsm_state && blinker_state) {
-    show = count % EOP_INDICATOR_BLINK_RATE_FAST == 0? !show : show;
+    show = count % EOP_INDICATOR_BLINK_RATE_FAST == 0 ? !show : show;
     color = EOP_INDICATOR_COLOR_BSM;
   } else if (blinker_state) {
-    show = count % EOP_INDICATOR_BLINK_RATE_STD == 0? !show : show;
+    show = count % EOP_INDICATOR_BLINK_RATE_STD == 0 ? !show : show;
     color = EOP_INDICATOR_COLOR_BLINKER;
   } else if (bsm_state) {
     show = true;
@@ -63,8 +63,8 @@ void OnroadWindow::updateEopIndicatorSideState(bool blinker_state, bool bsm_stat
 
 void OnroadWindow::updateEopIndicatorStates(const UIState &s) {
   const auto cs = (*s.sm)["carState"].getCarState();
-  updateEopIndicatorSideState(cs.getLeftBlinker(), cs.getLeftBlindspot(), np_indicator_show_left, np_indicator_show_left_prev, np_indicator_count_left, np_indicator_color_left);
-  updateEopIndicatorSideState(cs.getRightBlinker(), cs.getRightBlindspot(), np_indicator_show_right, np_indicator_show_right_prev, np_indicator_count_right, np_indicator_color_right);
+  updateEopIndicatorSideState(cs.getLeftBlinker(), cs.getLeftBlindspot(), eop_indicator_show_left, eop_indicator_show_left_prev, eop_indicator_count_left, eop_indicator_color_left);
+  updateEopIndicatorSideState(cs.getRightBlinker(), cs.getRightBlindspot(), eop_indicator_show_right, eop_indicator_show_right_prev, eop_indicator_count_right, eop_indicator_color_right);
 }
 
 void OnroadWindow::updateState(const UIState &s) {
@@ -72,15 +72,15 @@ void OnroadWindow::updateState(const UIState &s) {
     return;
   }
 
-  np_indicator_show_left_prev = np_indicator_show_left;
-  np_indicator_show_right_prev = np_indicator_show_right;
+  eop_indicator_show_left_prev = eop_indicator_show_left;
+  eop_indicator_show_right_prev = eop_indicator_show_right;
   updateEopIndicatorStates(s);
-  bool indicator_states_changed = np_indicator_show_left != np_indicator_show_left_prev || np_indicator_show_right != np_indicator_show_right_prev;
+  bool indicator_states_changed = eop_indicator_show_left != eop_indicator_show_left_prev || eop_indicator_show_right != eop_indicator_show_right_prev;
 
   VisionStreamType desired_stream = VISION_STREAM_ROAD;
-  if (np_indicator_show_left && !np_indicator_show_right) {
+  if (eop_indicator_show_left && !eop_indicator_show_right) {
     desired_stream = VISION_STREAM_REAR_LEFT;
-  } else if (np_indicator_show_right && !np_indicator_show_left) {
+  } else if (eop_indicator_show_right && !eop_indicator_show_left) {
     desired_stream = VISION_STREAM_REAR_RIGHT;
   }
 
@@ -92,7 +92,8 @@ void OnroadWindow::updateState(const UIState &s) {
   alerts->updateState(s);
   nvg->updateState(s);
 
-  QColor bgColor = bg_colors[s.scene.alcc_active && s.status == STATUS_DISENGAGED? STATUS_ALCC : s.status];
+  bool show_alcc_state = s.scene.alcc_active && s.status == STATUS_DISENGAGED && !s.scene.alcc_paused;
+  QColor bgColor = bg_colors[show_alcc_state ? STATUS_ALCC : s.status];
   if (bg != bgColor || indicator_states_changed) {
     // repaint border
     bg = bgColor;
@@ -107,6 +108,6 @@ void OnroadWindow::offroadTransition(bool offroad) {
 void OnroadWindow::paintEvent(QPaintEvent *event) {
   QPainter p(this);
   p.fillRect(rect(), QColor(bg.red(), bg.green(), bg.blue(), 180));
-  if (np_indicator_show_left) p.fillRect(QRect(0, 0, width() * 0.2, height()), np_indicator_color_left);
-  if (np_indicator_show_right) p.fillRect(QRect(width() * 0.8, 0, width() * 0.2, height()), np_indicator_color_right);
+  if (eop_indicator_show_left) p.fillRect(QRect(0, 0, width() * 0.2, height()), eop_indicator_color_left);
+  if (eop_indicator_show_right) p.fillRect(QRect(width() * 0.8, 0, width() * 0.2, height()), eop_indicator_color_right);
 }

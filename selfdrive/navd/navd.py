@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Navigation Daemon - Adapted from FrogPilot for NagasPilot
+Navigation Daemon - Adapted from FrogPilot for EnhancedOpenpilot
 
 MODULAR DESIGN:
 - Publishes navInstruction (SunnyPilot format) for UI
@@ -11,7 +11,7 @@ INTEGRATION:
 - pathd.py subscribes to both messages
 - Graceful: If navd not running, pathd.py works standalone
 
-Based on FrogPilot's navd.py with adaptations for NagasPilot architecture.
+Based on FrogPilot's navd.py with adaptations for EnhancedOpenpilot architecture.
 """
 import hashlib
 import json

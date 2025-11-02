@@ -4,7 +4,7 @@ from openpilot.common.params import Params
 from openpilot.common.realtime import Priority, config_realtime_process, BIG_CORES
 from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.controls.lib.ldw import LaneDepartureWarning
-from openpilot.selfdrive.controls.lib.longitudinal_planner import LongitudinalPlanner, NPFlags
+from openpilot.selfdrive.controls.lib.longitudinal_planner import LongitudinalPlanner
 import cereal.messaging as messaging
 
 
@@ -24,13 +24,10 @@ def main():
                            'enhancedTrajectory'],
                            poll='modelV2')
 
-  np_flags = 0
-  if params.get_bool("np_lon_aem"):
-    np_flags |= NPFlags.AEM
   while True:
     sm.update()
     if sm.updated['modelV2']:
-      longitudinal_planner.update(sm, np_flags)
+      longitudinal_planner.update(sm)
       longitudinal_planner.publish(sm, pm)
 
       ldw.update(sm.frame, sm['modelV2'], sm['carState'], sm['carControl'])

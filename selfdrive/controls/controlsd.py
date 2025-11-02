@@ -20,6 +20,8 @@ from openpilot.selfdrive.controls.lib.latcontrol_pid import LatControlPID
 from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle, STEER_ANGLE_SATURATION_THRESHOLD
 from openpilot.selfdrive.controls.lib.latcontrol_torque import LatControlTorque
 from openpilot.selfdrive.controls.lib.longcontrol import LongControl
+from openpilot.selfdrive.controls.lib.eop_alcc_controller import AlccStatus, EopAlccController
+from openpilot.selfdrive.controls.lib.eop_dlp_controller import DlpStatus, EopDlpController
 from openpilot.selfdrive.locationd.helpers import PoseCalibrator, Pose
 
 State = log.SelfdriveState.OpenpilotState
@@ -187,8 +189,11 @@ class Controls:
     elif self.CP.lateralTuning.which() == 'torque':
       self.LaC = LatControlTorque(self.CP, self.CI)
 
-    self.alka_enabled = self.params.get_bool("np_lat_alka")
-    self.alka_active = False
+    self.alcc = EopAlccController(self.CP, self.params)
+    self.alcc_status = AlccStatus(lat_active=False, assist_active=False, paused=False, available=False)
+    self.dlp = EopDlpController(self.params)
+    self.dlp_status = DlpStatus(mode=self.dlp.mode, desired_laneless=self.params.get_bool("ExperimentalMode"),
+                                active_laneless=self.params.get_bool("ExperimentalMode"), reason="init")
     self.remote_override = RemoteDriveOverride(self.params, self.CP)
 
   def update(self):
@@ -220,17 +225,21 @@ class Controls:
 
     long_plan = self.sm['longitudinalPlan']
     model_v2 = self.sm['modelV2']
+    sd_state = self.sm['selfdriveState']
 
     CC = car.CarControl.new_message()
-    CC.enabled = self.sm['selfdriveState'].enabled
+    CC.enabled = sd_state.enabled
 
     # Check which actuators can be enabled
     standstill = abs(CS.vEgo) <= max(self.CP.minSteerSpeed, 0.3) or CS.standstill
-    self.alka_active = self.alka_enabled and CS.cruiseState.available and not standstill and CS.gearShifter != car.CarState.GearShifter.reverse
-    lat_active = self.sm['selfdriveState'].active or self.alka_active
-    CC.latActive = lat_active and not CS.steerFaultTemporary and not CS.steerFaultPermanent and \
-                   (not standstill or self.CP.steerAtStandstill)
+    lat_allowed = not CS.steerFaultTemporary and not CS.steerFaultPermanent and \
+                  (not standstill or self.CP.steerAtStandstill)
+    self.alcc_status = self.alcc.update(sd_state, CS, lat_allowed, standstill)
+    lat_active = self.alcc_status.lat_active
+    CC.latActive = lat_active
     CC.longActive = CC.enabled and not any(e.overrideLongitudinal for e in self.sm['onroadEvents']) and self.CP.openpilotLongitudinalControl
+
+    self.dlp_status = self.dlp.update(model_v2, CS)
 
     actuators = CC.actuators
     actuators.longControlState = self.LoC.long_control_state
@@ -403,7 +412,11 @@ class Controls:
     dat = messaging.new_message('eopControlsState')
     dat.valid = True
     ncs = dat.eopControlsState
-    ncs.alccActive = self.alka_active
+    alcc_ui_active = self.alcc_status.assist_active or (self.alcc_status.lat_active and not sd_state.active)
+    ncs.alccActive = alcc_ui_active
+    ncs.alccPaused = self.alcc_status.paused
+    ncs.dlpMode = int(self.dlp_status.mode)
+    ncs.dlpLanelessActive = self.dlp_status.active_laneless
     self.pm.send('eopControlsState', dat)
 
     # controlsState

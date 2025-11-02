@@ -153,11 +153,11 @@ if __name__ == '__main__':
 
     if len(sys.argv) < 2:
         print("Usage: python pp_liteseg_rknn.py <image_path>")
-        print("  Will use default model: /home/vcar/nagaspilot/selfdrive/stereod/models/pp_liteseg_rk3588.rknn")
+        print("  Will use default model: /home/vcar/eop/selfdrive/stereod/models/pp_liteseg_rk3588.rknn")
         sys.exit(1)
 
     image_path = sys.argv[1]
-    model_path = "/home/vcar/nagaspilot/selfdrive/stereod/models/pp_liteseg_rk3588.rknn"
+    model_path = "/home/vcar/eop/selfdrive/stereod/models/pp_liteseg_rk3588.rknn"
 
     # Load model
     seg = PPLiteSegRKNN(model_path)

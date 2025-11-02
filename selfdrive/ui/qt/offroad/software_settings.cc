@@ -33,8 +33,8 @@ SoftwarePanel::SoftwarePanel(QWidget* parent) : ListWidget(parent) {
   onOffRoadBtn = new ButtonControl(tr("Onroad/Offroad Mode"), tr("Offroad"));
   connect(onOffRoadBtn, &ButtonControl::clicked, [&]() {
     if (ConfirmationDialog::confirm(tr("Are you sure you want to switch mode?"), tr("CONFIRM"), this)) {
-      bool val = params.getBool("np_device_go_off_road");
-      params.putBool("np_device_go_off_road", !val);
+      bool val = params.getBool("eop_device_go_off_road");
+      params.putBool("eop_device_go_off_road", !val);
     }
   });
   addItem(onOffRoadBtn);
@@ -86,7 +86,7 @@ SoftwarePanel::SoftwarePanel(QWidget* parent) : ListWidget(parent) {
   }
   */
 
-  // uninstall button removed for nagaspilot
+  // uninstall button removed for EnhancedOpenpilot
 
   fs_watch = new ParamWatcher(this);
   QObject::connect(fs_watch, &ParamWatcher::paramChanged, [=](const QString &param_name, const QString &param_value) {
@@ -114,7 +114,7 @@ void SoftwarePanel::updateLabels() {
   fs_watch->addParam("UpdateFailedCount");
   fs_watch->addParam("UpdaterState");
   fs_watch->addParam("UpdateAvailable");
-  fs_watch->addParam("np_device_go_off_road");
+  fs_watch->addParam("eop_device_go_off_road");
 
   if (!isVisible()) {
     return;
@@ -125,7 +125,7 @@ void SoftwarePanel::updateLabels() {
   downloadBtn->setVisible(!is_onroad);
 
   // on/off road text change
-  if (params.getBool("np_device_go_off_road")) {
+  if (params.getBool("eop_device_go_off_road")) {
     onOffRoadBtn->setText(tr("Onroad"));
   } else {
     onOffRoadBtn->setText(tr("Offroad"));

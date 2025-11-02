@@ -8,7 +8,7 @@ Lateral offset + longitudinal speed control using multi-camera fusion data.
 ARCHITECTURE:
   trackd.py → trackedObjects → pathd.py → enhancedTrajectory → controlsd.py
                                    ↓                              ↓
-                        (uses np_soc_controller)      longitudinal_planner.py
+                        (uses eop_soc_controller)      longitudinal_planner.py
 
 DESIGN RATIONALE:
   WHY LONGITUDINAL CONTROL?
@@ -37,7 +37,7 @@ MODULAR DESIGN:
 
 ENABLE/DISABLE:
   - Smart offset (SOC): Controlled by params:
-      * np_soc_enabled = 1/0 (enable/disable lateral offset)
+      * eop_soc_enabled = 1/0 (enable/disable lateral offset)
   - Longitudinal: Always active (safety - uses our superior object data)
   - Turn signals: Always active (safety feature)
   - Navigation: Auto-detected (if navInstruction/navigationData available)
@@ -541,7 +541,7 @@ def compute_smart_offset(tracked_objects, predicted_objects, soc_state, ego_velo
   - STEREO: Secondary (used if available)
     * Can detect large vehicles in adjacent lanes within FOV
 
-  Uses np_soc_controller for smart offset calculation with:
+  Uses eop_soc_controller for smart offset calculation with:
   - Relative speed analysis (only offset when overtaking)
   - Lane width constraints (from vision model)
   - Road edge position constraints (from vision model)
@@ -884,7 +884,7 @@ class StarD:
 
     # SOC (Smart Offset Controller) state - embedded directly in pathd
     from openpilot.common.params import Params
-    self.soc_enabled = Params().get_bool("np_soc_enabled")
+    self.soc_enabled = Params().get_bool("eop_soc_enabled")
     self.soc_current_offset = 0.0
     self.soc_max_offset = 0.25  # meters
     self.soc_offset_rate = 0.1  # m/s

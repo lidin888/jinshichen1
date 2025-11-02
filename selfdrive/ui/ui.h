@@ -62,10 +62,13 @@ typedef struct UIScene {
   uint64_t started_frame;
   bool lite = false;
   bool alcc_active = false;
+  bool alcc_paused = false;
+  bool dlp_laneless_active = false;
+  int dlp_mode = 1;
   int display_mode = 0;
-  int np_ui_hide_hud_speed_kph = 0;
-  bool np_ui_rainbow = false;
-  bool np_ui_radar_tracks = false;
+  int eop_ui_hide_hud_speed_kph = 0;
+  bool eop_ui_rainbow = false;
+  bool eop_ui_radar_tracks = false;
 } UIScene;
 
 class UIState : public QObject {

@@ -46,7 +46,11 @@ static void update_state(UIState *s) {
     scene.light_sensor = -1;
   }
   scene.started = scene.ignition;
-  scene.alcc_active = sm["eopControlsState"].getEopControlsState().getAlccActive();
+  auto eop_controls = sm["eopControlsState"].getEopControlsState();
+  scene.alcc_active = eop_controls.getAlccActive();
+  scene.alcc_paused = eop_controls.getAlccPaused();
+  scene.dlp_laneless_active = eop_controls.getDlpLanelessActive();
+  scene.dlp_mode = eop_controls.getDlpMode();
 
 }
 
@@ -54,10 +58,10 @@ void ui_update_params(UIState *s) {
   auto params = Params();
   s->scene.is_metric = params.getBool("IsMetric");
   s->scene.lite = getenv("LITE");
-  s->scene.display_mode = std::atoi(params.get("np_ui_display_mode").c_str());
-  s->scene.np_ui_hide_hud_speed_kph = std::atoi(params.get("np_ui_hide_hud_speed_kph").c_str());
-  s->scene.np_ui_rainbow = params.getBool("np_ui_rainbow");
-  s->scene.np_ui_radar_tracks = params.getBool("np_ui_radar_tracks");
+  s->scene.display_mode = std::atoi(params.get("eop_ui_display_mode").c_str());
+  s->scene.eop_ui_hide_hud_speed_kph = std::atoi(params.get("eop_ui_hide_hud_speed_kph").c_str());
+  s->scene.eop_ui_rainbow = params.getBool("eop_ui_rainbow");
+  s->scene.eop_ui_radar_tracks = params.getBool("eop_ui_radar_tracks");
 }
 
 void UIState::updateStatus() {

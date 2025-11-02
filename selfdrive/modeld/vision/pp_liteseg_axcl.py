@@ -149,11 +149,11 @@ if __name__ == '__main__':
 
     if len(sys.argv) < 2:
         print("Usage: python pp_liteseg_axcl.py <image_path>")
-        print("  Will use default model: /home/vcar/nagaspilot/selfdrive/stereod/models/pp_liteseg_ax650.axmodel")
+        print("  Will use default model: /home/vcar/eop/selfdrive/stereod/models/pp_liteseg_ax650.axmodel")
         sys.exit(1)
 
     image_path = sys.argv[1]
-    model_path = "/home/vcar/nagaspilot/selfdrive/stereod/models/pp_liteseg_ax650.axmodel"
+    model_path = "/home/vcar/eop/selfdrive/stereod/models/pp_liteseg_ax650.axmodel"
 
     # Load model
     seg = PPLiteSegAXCL(model_path)

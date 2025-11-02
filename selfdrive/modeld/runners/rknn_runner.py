@@ -275,7 +275,7 @@ class RKNNModelConverter:
                 quantized_algorithm='kl_divergence' if do_quantization else None,
                 target_platform='rk3588',
                 optimization_level=optimization_level,
-                custom_string='nagaspilot_v1.0'
+                custom_string='eop_v1.0'
             )
             if ret != 0:
                 print("❌ RKNN config failed")
@@ -314,7 +314,7 @@ class RKNNModelConverter:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="RKNN utilities for NagasPilot")
+    parser = argparse.ArgumentParser(description="RKNN utilities for EnhancedOpenpilot")
     parser.add_argument("--convert", nargs=2, metavar=("ONNX", "RKNN"), help="Convert an ONNX model to RKNN format")
     parser.add_argument("--dataset", help="Calibration dataset file for quantization")
     parser.add_argument("--no-quant", action="store_true", help="Disable RKNN quantization during conversion")

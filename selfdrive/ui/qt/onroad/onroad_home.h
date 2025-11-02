@@ -27,15 +27,15 @@ private:
   void updateEopIndicatorSideState(bool blinker_state, bool bsm_state, bool &show, bool &show_prev, int &count, QColor &color);
   void updateEopIndicatorStates(const UIState &s);
   // left
-  int np_indicator_count_left = 0;
-  QColor np_indicator_color_left = EOP_INDICATOR_COLOR_BLINKER;
-  bool np_indicator_show_left = false;
-  bool np_indicator_show_left_prev = false;
+  int eop_indicator_count_left = 0;
+  QColor eop_indicator_color_left = EOP_INDICATOR_COLOR_BLINKER;
+  bool eop_indicator_show_left = false;
+  bool eop_indicator_show_left_prev = false;
   // right
-  int np_indicator_count_right = 0;
-  QColor np_indicator_color_right = EOP_INDICATOR_COLOR_BLINKER;
-  bool np_indicator_show_right = false;
-  bool np_indicator_show_right_prev = false;
+  int eop_indicator_count_right = 0;
+  QColor eop_indicator_color_right = EOP_INDICATOR_COLOR_BLINKER;
+  bool eop_indicator_show_right = false;
+  bool eop_indicator_show_right_prev = false;
 
 
 private slots:

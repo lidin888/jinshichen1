@@ -26,7 +26,7 @@ from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
 from openpilot.common.retry import retry
 from openpilot.common.swaglog import cloudlog
-from nagaspilot.selfdrive.controls.lib.np_buzzer_controller import NPBuzzerController
+from openpilot.selfdrive.controls.lib.eop_buzzer_controller import EopBuzzerController
 
 
 SAMPLE_RATE = 48_000
@@ -34,7 +34,7 @@ SAMPLE_BUFFER = 4096  # ≈100 ms
 MAX_VOLUME = 1.0
 SELFDRIVE_STATE_TIMEOUT = 5.0  # seconds
 
-PARAM_AUDIBLE_MODE = "np_device_audible_alert_mode"
+PARAM_AUDIBLE_MODE = "eop_device_audible_alert_mode"
 PARAM_POLL_S = 1.0
 
 AudibleAlert = car.CarControl.HUDControl.AudibleAlert
@@ -67,7 +67,7 @@ class Soundd:
     self.params = Params()
     self.audio_device = self._resolve_audio_device()
 
-    self.buzzer = NPBuzzerController(False)
+    self.buzzer = EopBuzzerController(False)
     self.load_sounds()
 
     self.current_alert = AudibleAlert.none
@@ -76,7 +76,7 @@ class Soundd:
     self.selfdrive_timeout_alert = False
     self.base_volume = MAX_VOLUME
 
-    self._np_device_audible_alert_mode = 0
+    self._eop_device_audible_alert_mode = 0
     self._last_param_check = 0.0
     self._refresh_params(force=True)
 
@@ -98,12 +98,12 @@ class Soundd:
 
     try:
       raw = self.params.get(PARAM_AUDIBLE_MODE)
-      self._np_device_audible_alert_mode = int(raw) if raw is not None else 0
+      self._eop_device_audible_alert_mode = int(raw) if raw is not None else 0
     except Exception:
-      self._np_device_audible_alert_mode = 0
+      self._eop_device_audible_alert_mode = 0
 
     try:
-      self.buzzer.set_enabled(self.params.get_bool("np_device_beep"))
+      self.buzzer.set_enabled(self.params.get_bool("eop_device_beep"))
     except Exception:
       self.buzzer.set_enabled(False)
 
@@ -145,8 +145,8 @@ class Soundd:
           break
 
       volume = self.base_volume
-      if self._np_device_audible_alert_mode == 2 or (
-        self._np_device_audible_alert_mode == 1 and self.current_alert in (AudibleAlert.engage, AudibleAlert.disengage)
+      if self._eop_device_audible_alert_mode == 2 or (
+        self._eop_device_audible_alert_mode == 1 and self.current_alert in (AudibleAlert.engage, AudibleAlert.disengage)
       ):
         volume = 0.0
 

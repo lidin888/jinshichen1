@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Hardware capabilities detection and management for NagasPilot.
+"""Hardware capabilities detection and management for EnhancedOpenpilot.
 
 Detects available accelerators (AX-M1, Hailo-8) and USB devices,
 then enables/disables features accordingly.

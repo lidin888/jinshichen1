@@ -44,7 +44,7 @@ def manager_init() -> None:
     default_value = params.get_default_value(k)
     if default_value is not None and params.get(k) is None:
       params.put(k, default_value)
-  params.put("np_device_model_list", VehicleModelCollector().get())
+  params.put("eop_device_model_list", VehicleModelCollector().get())
 
   # Create folders needed for msgq
   try:
@@ -124,13 +124,13 @@ def manager_thread() -> None:
 
   started_prev = False
 
-  np_dev_delay_time_started: float = 0.
-  np_dev_delay_loggerd = int(params.get('np_dev_delay_loggerd') or 0)
+  eop_dev_delay_time_started: float = 0.
+  eop_dev_delay_loggerd = int(params.get('eop_dev_delay_loggerd') or 0)
 
   # Dictionary of processes to be delayed [process_name: delay_seconds]
-  np_dev_delay_start_times: dict[str, float] = {
-    'loggerd': np_dev_delay_loggerd,
-    'encoderd': np_dev_delay_loggerd
+  eop_dev_delay_start_times: dict[str, float] = {
+    'loggerd': eop_dev_delay_loggerd,
+    'encoderd': eop_dev_delay_loggerd
   }
   ignition_prev = False
 
@@ -152,22 +152,22 @@ def manager_thread() -> None:
     if started != started_prev:
       write_onroad_params(started, params)
 
-    np_ignore: list[str] = []
+    eop_ignore: list[str] = []
     if started and not started_prev:
-      np_dev_delay_time_started = time.monotonic()
+      eop_dev_delay_time_started = time.monotonic()
     elif not started and started_prev:
-      np_dev_delay_time_started = 0.
+      eop_dev_delay_time_started = 0.
 
-    if np_dev_delay_time_started > 0.:
+    if eop_dev_delay_time_started > 0.:
       cur_time = time.monotonic()
-      for name, delay_time in np_dev_delay_start_times.items():
-        if cur_time - np_dev_delay_time_started < delay_time: # type: ignore
-          np_ignore.append(name)
+      for name, delay_time in eop_dev_delay_start_times.items():
+        if cur_time - eop_dev_delay_time_started < delay_time: # type: ignore
+          eop_ignore.append(name)
 
     started_prev = started
     ignition_prev = ignition
 
-    ensure_running(managed_processes.values(), started, params=params, CP=sm['carParams'], not_run=list(set(ignore) | set(np_ignore)))
+    ensure_running(managed_processes.values(), started, params=params, CP=sm['carParams'], not_run=list(set(ignore) | set(eop_ignore)))
 
     running = ' '.join("{}{}\u001b[0m".format("\u001b[32m" if p.proc.is_alive() else "\u001b[31m", p.name)
                        for p in managed_processes.values() if p.proc)
@@ -189,10 +189,10 @@ def manager_thread() -> None:
 
     # Exit main loop when uninstall/shutdown/reboot is needed
     shutdown = False
-    for param in ("DoUninstall", "DoShutdown", "DoReboot", "np_device_reset_conf"):
+    for param in ("DoUninstall", "DoShutdown", "DoReboot", "eop_device_reset_conf"):
       if params.get_bool(param):
-        if param == "np_device_reset_conf":
-          os.system("rm -fr /data/params/d/np_*")
+        if param == "eop_device_reset_conf":
+          os.system("rm -fr /data/params/d/eop_*")
         shutdown = True
         params.put("LastManagerExitReason", f"{param} {datetime.datetime.now()}")
         cloudlog.warning(f"Shutting down manager - {param} set")

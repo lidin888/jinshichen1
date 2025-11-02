@@ -28,11 +28,11 @@ QString getVersion() {
 
 QString getBrand() {
   const bool lite = getenv("LITE");
-  return QObject::tr("nagaspilot") + (lite ? QString::fromStdString(" - Lite") : QString(""));
+  return QObject::tr("EnhancedOpenpilot") + (lite ? QString::fromStdString(" - Lite") : QString(""));
 }
 
 QString getUserAgent() {
-  return "nagaspilot-" + getVersion();
+  return "EnhancedOpenpilot-" + getVersion();
 }
 
 std::optional<QString> getDongleId() {
