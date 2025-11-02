@@ -283,8 +283,8 @@
       <translation>การควบคุมพวงมาลัย</translation>
     </message>
     <message>
-      <source>Automatic Lane Keeping Assist (ALKA)</source>
-      <translation>ระบบช่วยรักษาเลนอัตโนมัติ (ALKA)</translation>
+      <source>Adaptive Lane Centering Control (ALCC)</source>
+      <translation>ระบบควบคุมศูนย์กลางเลนแบบปรับตัว (ALCC)</translation>
     </message>
     <message>
       <source>Road Edge Detection (RED)</source>

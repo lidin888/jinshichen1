@@ -115,7 +115,7 @@
     </message>
 </context>
 <context>
-    <name>NPPanel</name>
+    <name>EopPanel</name>
     <message>
         <source>Toyota / Lexus</source>
         <translation>Toyota / Lexus</translation>
@@ -157,8 +157,8 @@
         <translation>橫向控制</translation>
     </message>
     <message>
-        <source>Always-on Lane Keeping Assist (ALKA)</source>
-        <translation>全時車維 (ALKA)</translation>
+        <source>Adaptive Lane Centering Control (ALCC)</source>
+        <translation>自適應車道居中控制 (ALCC)</translation>
     </message>
     <message>
         <source>Road Edge Detection (RED)</source>
@@ -321,7 +321,7 @@ Off = Stock Behavior
     </message>
     <message>
         <source>Allow openpilot to obey right-hand traffic conventions on right driver seat.</source>
-        <translation>允許 nagaspilot 在右駕車輛上遵循右駕交通慣例。</translation>
+        <translation>允許 EnhancedOpenpilot 在右駕車輛上遵循右駕交通慣例。</translation>
     </message>
     <message>
         <source>Disable Driver Monitoring</source>
@@ -358,8 +358,8 @@ Off - Does not emit any sound at all.</source>
         <translation> 分鐘</translation>
     </message>
     <message>
-        <source>Reset nagaspilot settings</source>
-        <translation>重設 nagaspilot 設定</translation>
+        <source>Reset EnhancedOpenpilot settings</source>
+        <translation>重設 EnhancedOpenpilot 設定</translation>
     </message>
     <message>
         <source>RESET</source>
@@ -956,8 +956,8 @@ Firehose Mode allows you to maximize your training data uploads to improve openp
         <translation>顯示最後錯誤</translation>
     </message>
     <message>
-        <source>nagaspilot</source>
-        <translation>nagaspilot</translation>
+        <source>EnhancedOpenpilot</source>
+        <translation>EnhancedOpenpilot</translation>
     </message>
 </context>
 <context>

@@ -55,7 +55,8 @@ class SelfdriveD:
 
     self.car_events = CarSpecificEvents(self.CP)
 
-    self.alka = bool(self.CP.alternativeExperience & ALTERNATIVE_EXPERIENCE.ALKA)
+    # ALCC (Adaptive Lane Centering Control) - upstream opendbc uses legacy ALKA naming
+    self.alcc = bool(self.CP.alternativeExperience & ALTERNATIVE_EXPERIENCE.ALKA)
 
     self.pose_calibrator = PoseCalibrator()
     self.calibrated_pose: Pose | None = None
@@ -83,7 +84,7 @@ class SelfdriveD:
                                    'carOutput', 'driverStateV2', 'longitudinalPlan', 'livePose', 'liveDelay',
                                    'managerState', 'liveParameters', 'radarState', 'liveTorqueParameters',
                                    'controlsState', 'carControl', 'driverAssistance', 'alertDebug', 'modelExt'] + \
-                                   self.camera_packets + self.sensor_packets + self.gps_packets,
+                                  self.camera_packets + self.sensor_packets + self.gps_packets,
                                   ignore_alive=ignore, ignore_avg_freq=ignore,
                                   ignore_valid=ignore, frequency=int(1/DT_CTRL))
 
@@ -117,7 +118,7 @@ class SelfdriveD:
     self.experimental_mode = False
     self.personality = self.params.get("LongitudinalPersonality", return_default=True)
     self.recalibrating_seen = False
-    self.state_machine = StateMachine(self.alka)
+    self.state_machine = StateMachine(self.alcc)
     self.rk = Ratekeeper(100, print_delay_threshold=None)
 
     # some comma three with NVMe experience NVMe dropouts mid-drive that

@@ -9,11 +9,11 @@ ACTIVE_STATES = (State.enabled, State.softDisabling, State.overriding)
 ENABLED_STATES = (State.preEnabled, *ACTIVE_STATES)
 
 class StateMachine:
-  def __init__(self, alka = False):
+  def __init__(self, alcc = False):
     self.current_alert_types = [ET.PERMANENT]
     self.state = State.disabled
     self.soft_disable_timer = 0
-    self.alka = alka
+    self.alcc = alcc  # Adaptive Lane Centering Control
 
   def update(self, events: Events):
     # decrement the soft disable timer at every step, as it's reset on
@@ -93,7 +93,7 @@ class StateMachine:
     # Check if openpilot is engaged and actuators are enabled
     enabled = self.state in ENABLED_STATES
     active = self.state in ACTIVE_STATES
-    if active or self.alka:
+    if active or self.alcc:
       self.current_alert_types.append(ET.WARNING)
     return enabled, active
 
