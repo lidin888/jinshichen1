@@ -56,7 +56,7 @@ from dataclasses import dataclass
 import numpy as np
 import cereal.messaging as messaging
 from cereal import log
-from selfdrive.controls.lib.np_soc_controller import NpSOCController
+# SOC (Smart Offset Controller) logic embedded directly in pathd
 
 # Smart offsetting parameters (from SOC)
 MAX_SMART_OFFSET = 0.4  # max smart offset (m)
@@ -530,7 +530,7 @@ def compute_speed_reduction(tracked_objects, predicted_objects, model_v2, ego_ve
 
   return speed_reduction
 
-def compute_smart_offset(tracked_objects, predicted_objects, soc_controller, ego_velocity, ego_acceleration, model_v2):
+def compute_smart_offset(tracked_objects, predicted_objects, soc_state, ego_velocity, ego_acceleration, model_v2):
   """
   Smart offsetting (SOC): smooth lateral offset from large vehicles AND road edges.
 
@@ -688,16 +688,58 @@ def compute_smart_offset(tracked_objects, predicted_objects, soc_controller, ego
   }
 
   # ═══════════════════════════════════════════════════════════════════════
-  # STEP 3: Get SOC status (it now knows available space!)
+  # STEP 3: Calculate SOC offset (embedded logic)
   # ═══════════════════════════════════════════════════════════════════════
 
-  soc_status = soc_controller.get_status(
-    detections=soc_detections if soc_detections else None,
-    driving_context=driving_context
-  )
+  # Check if SOC is enabled
+  if not soc_state['enabled']:
+    return 0.0
 
-  # NaN safety: ensure smart offset is finite
-  smart_offset = soc_status['lateral_offset']
+  # Calculate target offset from detections
+  target_offset = 0.0
+  if soc_detections:
+    for det in soc_detections:
+      pos = det['position3D']
+      distance = pos['x']
+      lateral = pos['y']
+
+      # Only offset for vehicles within 30m
+      if distance > 30.0:
+        continue
+
+      # Calculate offset based on vehicle position
+      # Vehicle to our left (positive y) -> move right (negative offset)
+      # Vehicle to our right (negative y) -> move left (positive offset)
+      if abs(lateral) > 2.0:  # In adjacent lane
+        base_offset = 0.20  # 20cm base offset from large vehicles
+
+        # Distance scaling
+        distance_factor = 1.0 if distance < 10.0 else 0.5
+
+        # Calculate desired offset
+        desired = base_offset * distance_factor
+
+        # Apply direction and respect limits
+        if lateral > 0:  # Left vehicle -> move right
+          target_offset = max(target_offset, -min(desired, abs(max_offset_right)))
+        else:  # Right vehicle -> move left
+          target_offset = min(target_offset, min(desired, max_offset_left))
+
+  # Smooth transition with rate limiting
+  dt = time.time() - soc_state['last_update_time']
+  max_change = soc_state['offset_rate'] * dt
+  offset_error = target_offset - soc_state['current_offset']
+
+  if abs(offset_error) <= max_change:
+    smart_offset = target_offset
+  else:
+    smart_offset = soc_state['current_offset'] + (max_change if offset_error > 0 else -max_change)
+
+  # Update state
+  soc_state['current_offset'] = smart_offset
+  soc_state['last_update_time'] = time.time()
+
+  # NaN safety
   if not math.isfinite(smart_offset):
     smart_offset = 0.0
 
@@ -840,8 +882,13 @@ class StarD:
       'occupancyGrid',     # Gridd fused occupancy/cost map
     ])
 
-    # Initialize SOC controller for smart offsetting
-    self.soc = NpSOCController()
+    # SOC (Smart Offset Controller) state - embedded directly in pathd
+    from openpilot.common.params import Params
+    self.soc_enabled = Params().get_bool("np_soc_enabled")
+    self.soc_current_offset = 0.0
+    self.soc_max_offset = 0.25  # meters
+    self.soc_offset_rate = 0.1  # m/s
+    self.soc_last_update_time = time.time()
 
     # FIXES Issue #5: modelV2 timeout tracking
     self.last_model_v2 = None
@@ -966,9 +1013,19 @@ class StarD:
 
     self.prev_blinker_state = (left_blinker, right_blinker)
 
-    # 1. Compute smart lateral offset (SOC)
+    # 1. Compute smart lateral offset (SOC) - embedded in pathd
     # FIXES Issue #6: Always call SOC to keep state updated
-    smart_offset = compute_smart_offset(tracked_objects, predicted_objects, self.soc, ego_velocity, ego_acceleration, model_v2)
+    soc_state = {
+      'enabled': self.soc_enabled,
+      'current_offset': self.soc_current_offset,
+      'offset_rate': self.soc_offset_rate,
+      'last_update_time': self.soc_last_update_time
+    }
+    smart_offset = compute_smart_offset(tracked_objects, predicted_objects, soc_state, ego_velocity, ego_acceleration, model_v2)
+
+    # Update SOC state
+    self.soc_current_offset = soc_state['current_offset']
+    self.soc_last_update_time = soc_state['last_update_time']
     smart_offset += compute_grid_lateral_adjustment(path_x, path_y, grid_view, MAX_SMART_OFFSET)
     smart_offset = max(-MAX_SMART_OFFSET, min(MAX_SMART_OFFSET, smart_offset))
 
