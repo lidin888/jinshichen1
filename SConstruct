@@ -221,8 +221,8 @@ if arch == "Darwin":
 else:
   envCython["LINKFLAGS"] = ["-pthread", "-shared"]
 
-np_version = SCons.Script.Value(np.__version__)
-Export('envCython', 'np_version')
+eop_version = SCons.Script.Value(np.__version__)
+Export('envCython', 'eop_version')
 
 # Qt build environment
 qt_env = env.Clone()
