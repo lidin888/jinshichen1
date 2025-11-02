@@ -277,7 +277,7 @@
     </message>
   </context>
   <context>
-    <name>NPPanel</name>
+    <name>EopPanel</name>
     <message>
       <source>Lateral Ctrl</source>
       <translation>การควบคุมพวงมาลัย</translation>
@@ -464,7 +464,7 @@ Off - Does not emit any sound at all.</source>
   <context>
     <name>QObject</name>
     <message>
-      <source>nagaspilot</source>
+      <source>EnhancedOpenpilot</source>
       <translation>นาคาช่วยขับ</translation>
     </message>
     <message>
@@ -722,8 +722,8 @@ Off - Does not emit any sound at all.</source>
       <translation>จับคู่อุปกรณ์</translation>
     </message>
     <message>
-      <source>NAGASPILOT</source>
-      <translation>นาคาช่วยขับ</translation>
+      <source>EnhancedOpenpilot</source>
+      <translation>EnhancedOpenpilot</translation>
     </message>
     <message>
       <source>Advanced Driving Assistance</source>
@@ -1134,14 +1134,14 @@ Off - Does not emit any sound at all.</source>
       <translation>ไมล์</translation>
     </message>
     <message>
-      <source>% nagaspilot</source>
+      <source>% EnhancedOpenpilot</source>
       <translation>% นาคาช่วยขับ</translation>
     </message>
   </context>
   <context>
-    <name>NagaspilotInfoDialog</name>
+    <name>EopInfoDialog</name>
     <message>
-      <source>NAGASPILOT Information</source>
+      <source>EnhancedOpenpilot Information</source>
       <translation>ข้อมูล นาคาช่วยขับ</translation>
     </message>
     <message>

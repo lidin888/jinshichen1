@@ -2907,7 +2907,7 @@ struct Event {
     # DON'T change which struct it points to
     customReserved0 @105 :Custom.CustomReserved0;
     customReserved1 @106 :Custom.CustomReserved1;
-    npControlsState @107 :Custom.NpControlsState;
+    eopControlsState @107 :Custom.NpControlsState;
     modelExt @108 :Custom.ModelExt;
     customReserved2 @109 :Custom.CustomReserved2;
     customReserved3 @110 :Custom.CustomReserved3;

@@ -118,7 +118,7 @@ _services: dict[str, tuple] = {
   "customReservedRawData0": (True, 0.),
   "customReservedRawData1": (True, 0.),
   "customReservedRawData2": (True, 0.),
-  "npControlsState": (False, 100., 10),
+  "eopControlsState": (False, 100., 10),
   "modelExt": (True, 20.),
 }
 SERVICE_LIST = {name: Service(*vals) for

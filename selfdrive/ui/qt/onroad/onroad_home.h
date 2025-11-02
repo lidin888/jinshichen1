@@ -8,10 +8,10 @@
 class OnroadWindow : public QWidget {
   Q_OBJECT
 
-  const int NP_INDICATOR_BLINK_RATE_STD = 8;
-  const int NP_INDICATOR_BLINK_RATE_FAST = 4;
-  const QColor NP_INDICATOR_COLOR_BLINKER = QColor(0, 0xff, 0, 255);
-  const QColor NP_INDICATOR_COLOR_BSM = QColor(0xff, 0xff, 0, 255);
+  const int EOP_INDICATOR_BLINK_RATE_STD = 8;
+  const int EOP_INDICATOR_BLINK_RATE_FAST = 4;
+  const QColor EOP_INDICATOR_COLOR_BLINKER = QColor(0, 0xff, 0, 255);
+  const QColor EOP_INDICATOR_COLOR_BSM = QColor(0xff, 0xff, 0, 255);
 
 public:
   OnroadWindow(QWidget* parent = 0);
@@ -24,16 +24,16 @@ private:
   QHBoxLayout* split;
   VisionStreamType active_stream = VISION_STREAM_ROAD;
 
-  void updateNpIndicatorSideState(bool blinker_state, bool bsm_state, bool &show, bool &show_prev, int &count, QColor &color);
-  void updateNpIndicatorStates(const UIState &s);
+  void updateEopIndicatorSideState(bool blinker_state, bool bsm_state, bool &show, bool &show_prev, int &count, QColor &color);
+  void updateEopIndicatorStates(const UIState &s);
   // left
   int np_indicator_count_left = 0;
-  QColor np_indicator_color_left = NP_INDICATOR_COLOR_BLINKER;
+  QColor np_indicator_color_left = EOP_INDICATOR_COLOR_BLINKER;
   bool np_indicator_show_left = false;
   bool np_indicator_show_left_prev = false;
   // right
   int np_indicator_count_right = 0;
-  QColor np_indicator_color_right = NP_INDICATOR_COLOR_BLINKER;
+  QColor np_indicator_color_right = EOP_INDICATOR_COLOR_BLINKER;
   bool np_indicator_show_right = false;
   bool np_indicator_show_right_prev = false;
 

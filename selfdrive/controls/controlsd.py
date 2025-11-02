@@ -163,7 +163,7 @@ class Controls:
                                    'enhancedTrajectory', 'driverStateV2',
                                    'liveCalibration', 'livePose', 'longitudinalPlan', 'carState', 'carOutput',
                                    'onroadEvents', 'driverAssistance', 'remoteDriveStick'], poll='selfdriveState')
-    self.pm = messaging.PubMaster(['carControl', 'controlsState', 'npControlsState'])
+    self.pm = messaging.PubMaster(['carControl', 'controlsState', 'eopControlsState'])
 
     self.steer_limited_by_controls = False
     self.curvature = 0.0
@@ -399,12 +399,12 @@ class Controls:
     # TODO: both controlsState and carControl valids should be set by
     #       sm.all_checks(), but this creates a circular dependency
 
-    # npControlsState
-    dat = messaging.new_message('npControlsState')
+    # eopControlsState
+    dat = messaging.new_message('eopControlsState')
     dat.valid = True
-    ncs = dat.npControlsState
-    ncs.alkaActive = self.alka_active
-    self.pm.send('npControlsState', dat)
+    ncs = dat.eopControlsState
+    ncs.alccActive = self.alka_active
+    self.pm.send('eopControlsState', dat)
 
     # controlsState
     dat = messaging.new_message('controlsState')

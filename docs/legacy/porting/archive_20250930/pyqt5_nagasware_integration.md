@@ -1,6 +1,6 @@
-# nagasware → nagaspilot PyQt5 Integration Guide
+# nagasware → EnhancedOpenpilot PyQt5 Integration Guide
 
-**Purpose:** Reuse nagasware PyQt5 components in nagaspilot with minimal modifications
+**Purpose:** Reuse nagasware PyQt5 components in EnhancedOpenpilot with minimal modifications
 
 **Portability:** 60% Direct | 30% Adaptable | 10% Build from Scratch
 
@@ -25,12 +25,12 @@
 
 **Source:** `/home/vcar/nagasware/pyqt5/src/ui/components/onroad/border_overlay.py`
 
-**Destination:** `/home/vcar/nagaspilot/selfdrive/ui/pyqt5/widgets/overlays/border_overlay.py`
+**Destination:** `/home/vcar/eop/selfdrive/ui/pyqt5/widgets/overlays/border_overlay.py`
 
 **Modifications:** NONE - Works as-is
 
 ```python
-# Usage in nagaspilot (identical to nagasware):
+# Usage in EnhancedOpenpilot (identical to nagasware):
 from selfdrive.ui.pyqt5.widgets.overlays.border_overlay import BorderOverlay
 
 class MainWindow(QMainWindow):
@@ -86,10 +86,10 @@ class OnroadView(QWidget):
         )
 ```
 
-**Adaptation for nagaspilot:**
+**Adaptation for EnhancedOpenpilot:**
 ```python
 class OnroadController(QObject):
-    # Add nagaspilot-specific signals
+    # Add EnhancedOpenpilot-specific signals
     model_updated = pyqtSignal(object)  # modelV2 data
     car_state_updated = pyqtSignal(object)  # carState
 
@@ -121,7 +121,7 @@ width = config.get('display.width', 1600)
 panel_left = config.get('onroad.panels.left', 'none')
 ```
 
-**Integration with nagaspilot Params:**
+**Integration with EnhancedOpenpilot Params:**
 ```python
 # UI-specific config → YAML (static, structured)
 config = get_config_manager()
@@ -160,7 +160,7 @@ self.panel_widgets["left"].setFixedSize(400, 500)
 self.panel_widgets["left"].move(100, 50)
 ```
 
-**nagaspilot Needs:**
+**EnhancedOpenpilot Needs:**
 - Flexible resolution (1080x1920 portrait, 1920x1080 landscape)
 - Model overlay must cover full camera view
 - Panels should be overlays, not containers
@@ -207,7 +207,7 @@ class PyQt5SharedInterface:
         return data
 ```
 
-**nagaspilot:** CerealBridge (msgq)
+**EnhancedOpenpilot:** CerealBridge (msgq)
 ```python
 class CerealBridge(QObject):
     """Cereal msgq → Qt signals (API compatible with nagasware)"""
@@ -247,7 +247,7 @@ class CerealBridge(QObject):
 ```
 
 **Key Differences:**
-| Aspect | nagasware | nagaspilot CerealBridge |
+| Aspect | nagasware | EnhancedOpenpilot CerealBridge |
 |--------|-----------|-------------------------|
 | **Latency** | 5-10ms (file I/O) | <1ms (shared memory) |
 | **Data format** | JSON dicts | Capnp objects (zero-copy) |
@@ -268,7 +268,7 @@ class CameraStreamOverlay(QWidget):
         self.stream_display.setPixmap(pixmap)
 ```
 
-**nagaspilot Requirements:**
+**EnhancedOpenpilot Requirements:**
 - VisionIPC zero-copy buffers
 - EGL image binding
 - Hardware YUV→RGB conversion
@@ -332,7 +332,7 @@ class VisionCameraWidget(QOpenGLWidget):
 
 ### 3.2 RK3588 Hardware Acceleration
 
-**Not in nagasware - Must add for nagaspilot**
+**Not in nagasware - Must add for EnhancedOpenpilot**
 
 ```python
 from selfdrive.camerad.rga_resize import get_rga
@@ -366,7 +366,7 @@ class RGAAcceleratedCameraWidget(VisionCameraWidget):
 
 ### 3.3 Model Overlay Renderer
 
-**Not in nagasware - Must port from nagaspilot C++**
+**Not in nagasware - Must port from EnhancedOpenpilot C++**
 
 ```python
 class ModelRenderer(QWidget):
@@ -471,10 +471,10 @@ class OnroadView(BasePage):
 **Copy nagasware structure:**
 ```bash
 cp -r nagasware/pyqt5/src/ui/components/onroad/border_overlay.py \
-      nagaspilot/selfdrive/ui/pyqt5/widgets/overlays/
+      EnhancedOpenpilot/selfdrive/ui/pyqt5/widgets/overlays/
 
 cp nagasware/pyqt5/shared/config/* \
-   nagaspilot/selfdrive/ui/pyqt5/config/
+   EnhancedOpenpilot/selfdrive/ui/pyqt5/config/
 ```
 
 **Create bridges:**
@@ -504,7 +504,7 @@ app.exec_()
 # Inherit from nagasware controller
 from nagasware.pyqt5.src.ui.views.onroad_view import OnroadController
 
-class NagaspilotOnroadController(OnroadController):
+class EnhancedOpenpilotOnroadController(OnroadController):
     def __init__(self):
         super().__init__()
 
@@ -629,14 +629,14 @@ lane_points = model.laneLines[0].points
 
 ### ✅ Direct Ports (60%)
 - BorderOverlay system (production-ready)
-- MVC controller pattern (cleaner than nagaspilot)
+- MVC controller pattern (cleaner than EnhancedOpenpilot)
 - Panel management logic (better UX)
 - YAML config system (structured UI config)
 - Gesture handling (swipe, hold)
 - Top/Bottom overlays (status bars)
 
 ### ⚠️ Adapt (30%)
-- Panel layout (merge with nagaspilot needs)
+- Panel layout (merge with EnhancedOpenpilot needs)
 - Data bridge API (keep interface, replace impl)
 - Camera widget lifecycle (keep structure, rebuild rendering)
 
@@ -651,8 +651,8 @@ lane_points = model.laneLines[0].points
 ---
 
 **Next Steps:**
-1. Copy BorderOverlay → Test in nagaspilot
+1. Copy BorderOverlay → Test in EnhancedOpenpilot
 2. Create CerealBridge → Validate 30 Hz updates
 3. Build VisionCameraWidget → Verify zero-copy works
-4. Port MVC pattern → Merge nagasware + nagaspilot logic
+4. Port MVC pattern → Merge nagasware + EnhancedOpenpilot logic
 5. Add RK3588 optimizations → Hit <15% CPU target

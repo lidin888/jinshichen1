@@ -46,7 +46,7 @@ static void update_state(UIState *s) {
     scene.light_sensor = -1;
   }
   scene.started = scene.ignition;
-  scene.alka_active = sm["npControlsState"].getNpControlsState().getAlkaActive();
+  scene.alcc_active = sm["eopControlsState"].getEopControlsState().getAlccActive();
 
 }
 
@@ -92,7 +92,7 @@ UIState::UIState(QObject *parent) : QObject(parent) {
     "modelV2", "controlsState", "liveCalibration", "radarState", "deviceState",
     "carParams", "carState",
     "wideRoadCameraState", "managerState", "selfdriveState", "longitudinalPlan",
-    "npControlsState",
+    "eopControlsState",
     "liveTracks",
   });
   language = QString::fromStdString(Params().get("LanguageSetting"));

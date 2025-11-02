@@ -446,7 +446,7 @@ SetupWidget::SetupWidget(QWidget* parent) : QFrame(parent) {
   content_layout->setSpacing(20);
 
   // Information panel header - bigger like left panel
-  QLabel *info_title = new QLabel(tr("NAGASPILOT"));
+  QLabel *info_title = new QLabel(tr("EnhancedOpenpilot"));
   info_title->setStyleSheet("font-size: 60px; font-weight: 600; color: #86FF4E;");
   content_layout->addWidget(info_title);
 
@@ -551,18 +551,18 @@ void SetupWidget::leaveEvent(QEvent *event) {
 }
 
 void SetupWidget::showInfoDialog() {
-  NagaspilotInfoDialog *dialog = new NagaspilotInfoDialog(this);
+  EopInfoDialog *dialog = new EopInfoDialog(this);
   dialog->exec();
   dialog->deleteLater();
 }
 
-// NagaspilotInfoDialog implementation - whole screen touch to close
-NagaspilotInfoDialog::NagaspilotInfoDialog(QWidget *parent) : DialogBase(parent) {
+// EopInfoDialog implementation - whole screen touch to close
+EopInfoDialog::EopInfoDialog(QWidget *parent) : DialogBase(parent) {
   QHBoxLayout *hlayout = new QHBoxLayout(this);
   hlayout->setContentsMargins(0, 0, 0, 0);
   hlayout->setSpacing(0);
 
-  setStyleSheet("NagaspilotInfoDialog { background-color: #333333; }");
+  setStyleSheet("EopInfoDialog { background-color: #333333; }");
 
   // text (left side - no close button, just content)
   QVBoxLayout *vlayout = new QVBoxLayout();
@@ -570,7 +570,7 @@ NagaspilotInfoDialog::NagaspilotInfoDialog(QWidget *parent) : DialogBase(parent)
   vlayout->setSpacing(50);
   hlayout->addLayout(vlayout, 1);
 
-  QLabel *title = new QLabel(tr("NAGASPILOT Information"), this);
+  QLabel *title = new QLabel(tr("EnhancedOpenpilot Information"), this);
   title->setStyleSheet("font-size: 75px; color: #86FF4E; font-weight: bold;");
   title->setWordWrap(true);
   vlayout->addWidget(title);
@@ -607,7 +607,7 @@ NagaspilotInfoDialog::NagaspilotInfoDialog(QWidget *parent) : DialogBase(parent)
 }
 
 // Override mouse press event to close dialog when anywhere is clicked
-void NagaspilotInfoDialog::mousePressEvent(QMouseEvent *event) {
+void EopInfoDialog::mousePressEvent(QMouseEvent *event) {
   if (event->button() == Qt::LeftButton) {
     reject();  // Close dialog on any click
   }

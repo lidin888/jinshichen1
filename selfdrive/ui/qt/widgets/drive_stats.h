@@ -112,11 +112,11 @@ private:
   bool hovered = false;
 };
 
-// NAGASPILOT Information Dialog
-class NagaspilotInfoDialog : public DialogBase {
+// EnhancedOpenpilot Information Dialog
+class EopInfoDialog : public DialogBase {
   Q_OBJECT
 public:
-  explicit NagaspilotInfoDialog(QWidget* parent = nullptr);
+  explicit EopInfoDialog(QWidget* parent = nullptr);
 
 protected:
   void mousePressEvent(QMouseEvent *event) override;
