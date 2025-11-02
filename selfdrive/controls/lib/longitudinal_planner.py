@@ -14,6 +14,7 @@ from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import T_IDX
 from openpilot.selfdrive.controls.lib.drive_helpers import CONTROL_N, get_accel_from_plan
 from openpilot.selfdrive.car.cruise import V_CRUISE_MAX, V_CRUISE_UNSET
 from openpilot.common.swaglog import cloudlog
+from openpilot.selfdrive.controls.lib.eop_vtsc_controller import EopVtscController
 
 LON_MPC_STEP = 0.2  # first step is 0.2s
 A_CRUISE_MAX_VALS = [1.6, 1.2, 0.8, 0.6]
@@ -67,6 +68,9 @@ class LongitudinalPlanner:
     self.a_desired_trajectory = np.zeros(CONTROL_N)
     self.j_desired_trajectory = np.zeros(CONTROL_N)
     self.solverExecutionTime = 0.0
+
+    # EnhancedOpenpilot: Vision Turn Speed Controller
+    self.vtsc = EopVtscController()
 
 
   @staticmethod
@@ -188,21 +192,31 @@ class LongitudinalPlanner:
     self.prev_accel_clip = accel_clip
 
   def _apply_enhanced_speed_adjustment(self, v_cruise: float, sm) -> float:
-    if not sm.updated.get('enhancedTrajectory', False):
-      return v_cruise
+    v_cruise_adjusted = v_cruise
 
-    enhanced = sm.get('enhancedTrajectory', None)
-    if enhanced is None or not hasattr(enhanced, 'speedAdjustment'):
-      return v_cruise
+    # Apply enhanced trajectory speed adjustment (if available)
+    if sm.updated.get('enhancedTrajectory', False):
+      enhanced = sm.get('enhancedTrajectory', None)
+      if enhanced is not None and hasattr(enhanced, 'speedAdjustment') and enhanced.speedAdjustment:
+        speed_reduction = enhanced.speedAdjustment[0]
+        if speed_reduction < 0:
+          v_cruise_adjusted = max(v_cruise_adjusted + float(speed_reduction), 0.0)
 
-    if not enhanced.speedAdjustment:
-      return v_cruise
+    # EnhancedOpenpilot: Apply VTSC curve speed limiting
+    # Uses vision-based curvature to reduce speed before curves
+    # Works on all products (EOP2 SE, EOP2, EOP Pro) - only needs modelV2
+    try:
+      import time
+      t_since_boot = time.monotonic()
+      vtsc_speed_limit = self.vtsc.update(sm['modelV2'], sm['carState'].vEgo, t_since_boot)
+      if vtsc_speed_limit is not None:
+        # Apply the more restrictive limit
+        v_cruise_adjusted = min(v_cruise_adjusted, vtsc_speed_limit)
+    except Exception as e:
+      # Safety: never crash on VTSC error, just log and continue
+      cloudlog.warning(f"VTSC error: {e}")
 
-    speed_reduction = enhanced.speedAdjustment[0]
-    if speed_reduction >= 0:
-      return v_cruise
-
-    return max(v_cruise + float(speed_reduction), 0.0)
+    return v_cruise_adjusted
 
   def publish(self, sm, pm):
     plan_send = messaging.new_message('longitudinalPlan')
