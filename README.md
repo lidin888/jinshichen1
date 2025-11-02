@@ -1,35 +1,33 @@
-<div align="center" style="text-align: center;">
+# EnhancedOpenpilot 🚀
 
-<h1>openpilot</h1>
+EnhancedOpenpilot is a community build of comma's openpilot tuned for comma 3/3X devices. It adds RK3588 acceleration, multi-camera fusion, and NagasPilot safety controllers while staying install-compatible with upstream openpilot.
 
-<p>
-  <b>openpilot is an operating system for robotics.</b>
-  <br>
-  Currently, it upgrades the driver assistance system in 300+ supported cars.
-</p>
+**Why drivers choose it**
 
-<h3>
-  <a href="https://docs.comma.ai">Docs</a>
-  <span> · </span>
-  <a href="docs/VOICE_COMMAND_PIPELINE.md">Voice/Webcam Pipeline</a>
-  <span> · </span>
-  <a href="https://docs.comma.ai/contributing/roadmap/">Roadmap</a>
-  <span> · </span>
-  <a href="https://github.com/commaai/openpilot/blob/master/docs/CONTRIBUTING.md">Contribute</a>
-  <span> · </span>
-  <a href="https://discord.comma.ai">Community</a>
-  <span> · </span>
-  <a href="https://comma.ai/shop">Try it on a comma 3X</a>
-</h3>
+- Drop-in upgrade for comma 3/3X with RK3588 acceleration already on the device.
+- Multi-camera awareness that combines stereo depth with side-camera fusion for 360° context.
+- NagasPilot controllers that smooth steering, speed, and lane changes without breaking upstream compatibility.
 
-Quick start: `bash <(curl -fsSL openpilot.comma.ai)`
+**Need something fast?**
 
-[![openpilot tests](https://github.com/commaai/openpilot/actions/workflows/selfdrive_tests.yaml/badge.svg)](https://github.com/commaai/openpilot/actions/workflows/selfdrive_tests.yaml)
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](LICENSE)
-[![X Follow](https://img.shields.io/twitter/follow/comma_ai)](https://x.com/comma_ai)
-[![Discord](https://img.shields.io/discord/469524606043160576)](https://discord.comma.ai)
+- [Get started checklist](#get-started) for installation.
+- [Compare product tiers](#feature-matrix) to pick the right hardware bundle.
+- [Join the community](https://discord.comma.ai) if you want help from other users.
 
-</div>
+---
+
+## Get Started
+
+1. **Check your device.** EnhancedOpenpilot targets comma 3 / 3X hardware. EOP2 ProMax adds built-in 4G and an extra Hailo8 accelerator.
+2. **Choose a product tier.** Pick from EOP2 SE, EOP2, EOP2 Pro, or EOP2 ProMax using the matrix below to match your needs.
+3. **Install the software.** During device setup, paste your EnhancedOpenpilot install URL instead of `openpilot.comma.ai`. Detailed walkthroughs live at [comma.ai/setup](https://comma.ai/setup).
+4. **Verify your car and harness.** Confirm your vehicle in the [supported cars list](docs/CARS.md) and grab the correct [car harness](https://comma.ai/shop/car-harness) before heading out.
+
+> EnhancedOpenpilot rides on upstream openpilot. You can always switch back to the stock release by reinstalling `openpilot.comma.ai`.
+
+---
+
+## See It Driving
 
 <table>
   <tr>
@@ -41,22 +39,7 @@ Quick start: `bash <(curl -fsSL openpilot.comma.ai)`
 
 ---
 
-<div align="center" style="text-align: center;">
-
-<h1>EnhancedOpenpilot 🚀</h1>
-
-[![Enhanced Docs](https://img.shields.io/badge/Docs-Navigation%20Design-blue)](docs/design/navigation.md)
-[![NPU Accelerated](https://img.shields.io/badge/RK3588-NPU%20Accelerated-orange)](#-architecture-highlights)
-[![Stereo Fusion](https://img.shields.io/badge/Multi--camera-Fusion-brightgreen)](#-architecture-highlights)
-[![Community](https://img.shields.io/badge/Discord-comma.ai-5865F2?logo=discord&logoColor=white)](https://discord.comma.ai)
-
-</div>
-
----
-
-**EnhancedOpenpilot** layers NagasPilot intelligence, RK3588 hardware acceleration, and multi-camera depth perception on top of upstream openpilot. The goal is simple: deliver richer situational awareness and smoother planning while staying compatible with the broader openpilot ecosystem.
-
-### openpilot vs **EnhancedOpenpilot**
+## openpilot vs EnhancedOpenpilot
 
 | Capability | openpilot | **EnhancedOpenpilot** |
 |------------|:---------:|:---------------------:|
@@ -69,7 +52,9 @@ Quick start: `bash <(curl -fsSL openpilot.comma.ai)`
 
 *Available on EOP2 and above.
 
-### 📦 Product Lineup
+---
+
+## Product Lineup
 
 | Product | Camera Stack | NPU | Highlights |
 |---------|--------------|-----|------------|
@@ -78,9 +63,11 @@ Quick start: `bash <(curl -fsSL openpilot.comma.ai)`
 | **EOP2 Pro** | modeld + stereod + leftd + rightd | RK3588 + PCIe | Full NagasPilot suite + 360° perception |
 | **EOP2 ProMax** | modeld + stereod + leftd + rightd | RK3588 + PCIe + Hailo8 | Pro feature set + onboard 4G + extra model capacity |
 
-### 🧠 NagasPilot Feature Suites
+---
 
-**Universal (EOP2 SE and above)**
+## NagasPilot Feature Suites
+
+### Universal (EOP2 SE and above)
 
 | Feature | Description | Status |
 |---------|-------------|--------|
@@ -91,7 +78,7 @@ Quick start: `bash <(curl -fsSL openpilot.comma.ai)`
 | **Trip Tracking** | Distance and drive statistics | ✅ Standard |
 | **External Buzzer** | CAN-based audible alerts | ✅ Hardware integrated |
 
-**Premium Add-ons (EOP2 / Pro / ProMax)**
+### Premium add-ons (EOP2 / Pro / ProMax)
 
 | Feature | Description | Availability | Status |
 |---------|-------------|--------------|--------|
@@ -99,7 +86,9 @@ Quick start: `bash <(curl -fsSL openpilot.comma.ai)`
 | **Stereo Depth** | YOLOv8 object detection + depth perception | EOP2, Pro, ProMax | ✅ stereod |
 | **360° Awareness** | Blind spot + lane change safety envelope | Pro, ProMax | ✅ Surround coverage |
 
-### 🗂️ Feature Matrix
+---
+
+## Feature Matrix
 
 | Feature | EOP2 SE | EOP2 | EOP2 Pro | EOP2 ProMax |
 |---------|:-------:|:----:|:--------:|:-----------:|
@@ -118,27 +107,19 @@ Quick start: `bash <(curl -fsSL openpilot.comma.ai)`
 | Additional Hailo8 Acceleration | ❌ | ❌ | ❌ | ✅ |
 | Future Flagship Enhancements | ❌ | ❌ | ❌ | 🚧 In development |
 
-### 🏗️ Architecture Highlights
+---
 
-- **RK3588 NPU:** 6 TOPS running `modeld` + `stereod` (YOLOv8 + PP-LiteSeg)
-- **PCIe Accelerator:** +3 TOPS for `driverd`, `leftd`, and `rightd` on EOP2 Pro
-- **Hailo8 Co-processor:** Extra edge capacity reserved for upcoming perception models on EOP2 ProMax
-- **Multi-camera fusion:** `trackd → pathd` integration for consistent situational awareness
-- **STARD replacement:** `pathd` embeds SOC for stereo-assisted lateral control
+## Architecture Highlights
+
+- **RK3588 NPU:** 6 TOPS running `modeld` + `stereod` (YOLOv8 + PP-LiteSeg).
+- **PCIe accelerator:** +3 TOPS for `driverd`, `leftd`, and `rightd` on EOP2 Pro.
+- **Hailo8 co-processor:** Extra edge capacity reserved for upcoming perception models on EOP2 ProMax.
+- **Multi-camera fusion:** `trackd → pathd` integration for consistent situational awareness.
+- **STARD replacement:** `pathd` embeds SOC for stereo-assisted lateral control.
 
 ---
 
-### ⚙️ Getting on the Road
-
-To drive with openpilot (and EnhancedOpenpilot), you need:
-1. **Device:** comma 3 / 3X from [comma.ai/shop](https://comma.ai/shop/comma-3x)
-2. **Software:** install via `openpilot.comma.ai` or your EnhancedOpenpilot fork URL
-3. **Supported vehicle:** check the [275+ supported cars](docs/CARS.md)
-4. **Harness:** pick the right [car harness](https://comma.ai/shop/car-harness)
-
-Install instructions live at [comma.ai/setup](https://comma.ai/setup). Advanced users can target other hardware—expect extra integration work.
-
-### 🪵 Branches
+## Branches
 
 | Branch | Install URL | Description |
 |--------|-------------|-------------|
@@ -148,23 +129,29 @@ Install instructions live at [comma.ai/setup](https://comma.ai/setup). Advanced 
 | `nightly-dev` | installer.comma.ai/commaai/nightly-dev | Nightly + experimental features |
 | `secretgoodopenpilot` | installer.comma.ai/commaai/secretgoodopenpilot | Early access to new driving models |
 
-### 🧰 Development Setup
+---
 
-- Join the [comma community Discord](https://discord.comma.ai)
-- Review [CONTRIBUTING](docs/CONTRIBUTING.md) and the [tooling directory](tools/)
-- Study the navigation flow in [docs/design/navigation.md](docs/design/navigation.md)
-- Browse the [openpilot wiki](https://github.com/commaai/openpilot/wiki)
-- Want to work on openpilot full-time? [comma is hiring](https://comma.ai/jobs#open-positions) and sponsors [bounties](https://comma.ai/bounties)
+## Development Setup
 
-### 🛡️ Safety & Testing
+- Join the [comma community Discord](https://discord.comma.ai).
+- Review [CONTRIBUTING](docs/CONTRIBUTING.md) and the [tooling directory](tools/).
+- Study the navigation flow in [docs/design/navigation.md](docs/design/navigation.md).
+- Browse the [openpilot wiki](https://github.com/commaai/openpilot/wiki).
+- Want to work on openpilot full-time? [comma is hiring](https://comma.ai/jobs#open-positions) and sponsors [bounties](https://comma.ai/bounties).
 
-- openpilot follows [ISO26262](https://en.wikipedia.org/wiki/ISO_26262) guidance—see [SAFETY.md](docs/SAFETY.md)
-- Continuous integration runs [.github/workflows/selfdrive_tests.yaml](.github/workflows/selfdrive_tests.yaml) on every commit
-- The safety-critical `panda` firmware lives in C—read about [code rigor](https://github.com/commaai/panda#code-rigor)
-- `panda` also ships hardware-in-the-loop [safety tests](https://github.com/commaai/panda/tree/master/tests/safety)
-- comma soaks nightly builds on a closet of comma devices replaying routes 24/7
+---
 
-### 🔏 Data & Privacy
+## Safety & Testing
+
+- openpilot follows [ISO26262](https://en.wikipedia.org/wiki/ISO_26262) guidance—see [SAFETY.md](docs/SAFETY.md).
+- Continuous integration runs [.github/workflows/selfdrive_tests.yaml](.github/workflows/selfdrive_tests.yaml) on every commit.
+- The safety-critical `panda` firmware lives in C—read about [code rigor](https://github.com/commaai/panda#code-rigor).
+- `panda` also ships hardware-in-the-loop [safety tests](https://github.com/commaai/panda/tree/master/tests/safety).
+- comma soaks nightly builds on a closet of comma devices replaying routes 24/7.
+
+---
+
+## Data & Privacy
 
 <details>
 <summary>User data and comma account</summary>
@@ -177,7 +164,9 @@ Using openpilot implies agreement with the [comma Privacy Policy](https://comma.
 
 </details>
 
-### 📜 License
+---
+
+## License
 
 <details>
 <summary>MIT Licensed</summary>
@@ -193,3 +182,17 @@ Any user of this software shall indemnify and hold harmless Comma.ai, Inc. and i
 **NO WARRANTY EXPRESSED OR IMPLIED.**
 
 </details>
+
+---
+
+## Built on openpilot
+
+EnhancedOpenpilot starts from comma's open-source [openpilot](https://github.com/commaai/openpilot) project. If you need upstream documentation or want to compare with the stock release, these links help:
+
+- Official docs: [docs.comma.ai](https://docs.comma.ai).
+- Roadmap: [docs.comma.ai/contributing/roadmap](https://docs.comma.ai/contributing/roadmap/).
+- Contributing guide: [docs/CONTRIBUTING.md](docs/CONTRIBUTING.md).
+- Community Discord: [discord.comma.ai](https://discord.comma.ai).
+- Device store: [comma.ai/shop](https://comma.ai/shop).
+- Stock installer command: `bash <(curl -fsSL openpilot.comma.ai)`.
+
