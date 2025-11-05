@@ -30,7 +30,7 @@ This page replaces the separate backlog, implementation status, and audit docume
 | Legacy docs | Archived plans caused search noise | `docs/legacy/` removed; resurrect only when scoped |
 | Hardware regressions | Lack of long-running soak tests | Add replay + livestream regression plan before release |
 | AXCL YOLOv5 support | Detector raises `NotImplementedError` while configs allow YOLOv5 | Implement post-processing or disallow selection |
-| RGA deprecation | `selfdrive/camerad/rga_resize.py` still importable | Remove or hard-error to enforce `RGAPool` use |
+| RGA deprecation | Legacy helper removed | Shared pool is the only entry point |
 
 ## Retired / Archived Plans
 
@@ -51,4 +51,3 @@ This page replaces the separate backlog, implementation status, and audit docume
 | Migrate modeld preprocessing to RGA | `selfdrive/modeld/modeld.py` | Replace `DrivingModelFrame.prepare` with shared `RGAPool` pipeline |
 | Clear location/nav calibration TODOs | `selfdrive/locationd/*`, `selfdrive/navd/navd.py` | Port upstream fixes for height spread & waypoint state |
 | Address planner TODOs | `selfdrive/controls/lib/longitudinal_planner.py`, `selfdrive/pathd/pathd.py` | Implement VehicleModel lateral accel, intersection handling |
-| Retire deprecated RGA module | `selfdrive/camerad/rga_resize.py` | Delete file or replace with assert to prevent legacy use |
