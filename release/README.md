@@ -5,7 +5,7 @@
 
 **Go to `devel-staging`**
 - [ ] make issue to track release
-- [ ] update RELEASES.md
+- [ ] update `docs/status/releases.md`
 - [ ] trigger new nightly build: https://github.com/commaai/openpilot/actions/workflows/release.yaml
 - [ ] update `devel-staging`: `git reset --hard origin/__nightly`
 - [ ] build new userdata partition from `release3-staging`
@@ -13,7 +13,7 @@
 - [ ] post on Discord, tag `@release crew`
 
 **Go to `devel`**
-- [ ] bump version on master: `common/version.h` and `RELEASES.md`
+- [ ] bump version on master: `common/version.h` and `docs/status/releases.md`
 - [ ] before merging the pull request, test the following:
   - [ ] update from previous release -> new release
   - [ ] update from new release -> previous release

@@ -1,5 +1,9 @@
 import re
-import tomllib
+
+try:
+  import tomllib
+except ModuleNotFoundError:
+  import tomli as tomllib
 
 def load_glossary(file_path="docs/glossary.toml"):
   with open(file_path, "rb") as f:

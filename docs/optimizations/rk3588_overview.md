@@ -4,17 +4,11 @@
 
 This directory contains a comprehensive analysis of RK3588 hardware optimization opportunities for the EnhancedOpenpilot autonomous driving system.
 
-## Key Document
+## Related References
 
-**Primary Report:** [`RK3588_OPTIMIZATION_ANALYSIS.md`](./RK3588_OPTIMIZATION_ANALYSIS.md)
-
-A detailed analysis identifying **15+ specific optimization opportunities** with:
-- Current code examples (file paths & line numbers)
-- Performance bottleneck identification
-- RK3588 hardware feature exploitation
-- Implementation approaches with code snippets
-- Expected impact quantification
-- Priority roadmap with timeline
+- `docs/hardware/rk3588.md` – infrastructure completed to date and remaining platform TODOs.
+- `docs/optimizations/rga.md` – shared buffer work and DMA-BUF audit for image preprocessing.
+- `docs/optimizations/msgq.md` – zero-copy queue design and buffer-pool plan.
 
 ## Quick Summary
 

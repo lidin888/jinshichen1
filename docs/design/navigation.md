@@ -27,4 +27,4 @@ gridd (occupancyGrid) ──▶ pathd ──▶ enhancedTrajectory ──▶ con
 - Prefer enhancing navd to align with upstream FrogPilot/SunnyPilot message schemas rather than introducing new services.
 - Keep pathd focused on trajectory adaptation; publish any additional signals through `enhancedTrajectory` or new cereal messages if justified.
 - When adding map-aware behaviors, update both navd (for intent) and gridd (for environment data) instead of bypassing existing modules.
-- Document new navigation features here and mirror any schema changes in `AGENTS.md` so onboard contributors stay aligned.
+- Document new navigation features here and mirror any schema changes in `docs/contributing/repo_guidelines.md` so onboard contributors stay aligned.

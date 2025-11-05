@@ -25,7 +25,10 @@ def run(args, **kwargs):
 
 
 def update_release(directory, name, version, agnos_version, release_notes):
-  with open(directory / "RELEASES.md", "w") as f:
+  releases_path = directory / "docs" / "status"
+  releases_path.mkdir(parents=True, exist_ok=True)
+
+  with open(releases_path / "releases.md", "w") as f:
     f.write(release_notes)
 
   (directory / "common").mkdir(exist_ok=True)

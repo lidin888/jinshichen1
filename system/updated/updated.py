@@ -82,17 +82,27 @@ def set_consistent_flag(consistent: bool) -> None:
   os.sync()
 
 def parse_release_notes(basedir: str) -> bytes:
-  try:
-    with open(os.path.join(basedir, "CHANGELOGS.md"), "rb") as f:
-      r = f.read().split(b'\n\n', 1)[0]  # Slice latest release notes
+  candidates = [
+    os.path.join(basedir, "docs", "status", "changelogs.md"),
+    os.path.join(basedir, "CHANGELOGS.md"),
+  ]
+  for candidate in candidates:
     try:
-      return bytes(parse_markdown(r.decode("utf-8")), encoding="utf-8")
+      with open(candidate, "rb") as f:
+        r = f.read().split(b'\n\n', 1)[0]  # Slice latest release notes
+      try:
+        return bytes(parse_markdown(r.decode("utf-8")), encoding="utf-8")
+      except Exception:
+        return r + b"\n"
+    except FileNotFoundError:
+      continue
     except Exception:
-      return r + b"\n"
-  except FileNotFoundError:
-    pass
+      cloudlog.exception("failed to parse release notes")
+      break
+  try:
+    cloudlog.warning("missing changelog file for release notes")
   except Exception:
-    cloudlog.exception("failed to parse release notes")
+    pass
   return b""
 
 def setup_git_options(cwd: str) -> None:

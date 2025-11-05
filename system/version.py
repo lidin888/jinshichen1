@@ -26,8 +26,15 @@ def get_version(path: str = BASEDIR) -> str:
 
 
 def get_release_notes(path: str = BASEDIR) -> str:
-  with open(os.path.join(path, "CHANGELOGS.md")) as f:
-    return f.read().split('\n\n', 1)[0]
+  changelog_paths = [
+    os.path.join(path, "docs", "status", "changelogs.md"),
+    os.path.join(path, "CHANGELOGS.md"),
+  ]
+  for changelog in changelog_paths:
+    if os.path.exists(changelog):
+      with open(changelog) as f:
+        return f.read().split('\n\n', 1)[0]
+  raise FileNotFoundError("No changelog file found in expected locations")
 
 
 @cache
