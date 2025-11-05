@@ -811,12 +811,12 @@ struct StereoObjects @0xa1b2c3d4e5f67890 {
   objects @0 :List(CameraObject);
 }
 
-struct LeftObjects @0xb2c3d4e5f6789012 {
+struct RearLeftObjects @0xb2c3d4e5f6789012 {
   # Objects from left blindspot camera (rear-left USB)
   objects @0 :List(CameraObject);
 }
 
-struct RightObjects @0xc3d4e5f678901234 {
+struct RearRightObjects @0xc3d4e5f678901234 {
   # Objects from right blindspot camera (rear-right USB)
   objects @0 :List(CameraObject);
 }
@@ -2773,8 +2773,8 @@ struct Event {
     radarState @13 :RadarState;
     liveTracks @131 :Car.RadarData;
     stereoObjects @150 :StereoObjects;
-    leftObjects @151 :LeftObjects;
-    rightObjects @152 :RightObjects;
+    rearLeftObjects @151 :RearLeftObjects;
+    rearRightObjects @152 :RearRightObjects;
     trackedObjects @153 :TrackedObjects;
     enhancedTrajectory @154 :EnhancedTrajectory;
     predictedObjects @155 :PredictedObjects;
@@ -2822,9 +2822,15 @@ struct Event {
     # Multi-camera encode indices for RK3588
     stereoLeftCameraEncodeIdx @160 :EncodeIndex;
     stereoRightCameraEncodeIdx @161 :EncodeIndex;
-    leftCameraEncodeIdx @162 :EncodeIndex;
-    rightCameraEncodeIdx @163 :EncodeIndex;
+    rearLeftCameraEncodeIdx @162 :EncodeIndex;
+    rearRightCameraEncodeIdx @163 :EncodeIndex;
     stereoDepthMapEncodeIdx @164 :EncodeIndex;
+    webcamEncodeIdx @168 :EncodeIndex;
+    livestreamWebcamEncodeIdx @169 :EncodeIndex;
+    livestreamStereoLeftEncodeIdx @170 :EncodeIndex;
+    livestreamStereoRightEncodeIdx @171 :EncodeIndex;
+    livestreamRearLeftEncodeIdx @172 :EncodeIndex;
+    livestreamRearRightEncodeIdx @173 :EncodeIndex;
 
     # systems stuff
     androidLog @20 :AndroidLogEntry;
@@ -2866,10 +2872,16 @@ struct Event {
     stereoLeftCameraEncodeData @156 :EncodeData;
     stereoRightCameraEncodeData @157 :EncodeData;
     # Surround CVBS/AHD cameras (USB converted)
-    leftCameraEncodeData @158 :EncodeData;
-    rightCameraEncodeData @159 :EncodeData;
+    rearLeftCameraEncodeData @158 :EncodeData;
+    rearRightCameraEncodeData @159 :EncodeData;
     # Stereo depth map
     stereoDepthMapEncodeData @165 :EncodeData;
+    webcamEncodeData @174 :EncodeData;
+    livestreamWebcamEncodeData @175 :EncodeData;
+    livestreamStereoLeftEncodeData @176 :EncodeData;
+    livestreamStereoRightEncodeData @177 :EncodeData;
+    livestreamRearLeftEncodeData @178 :EncodeData;
+    livestreamRearRightEncodeData @179 :EncodeData;
 
     # voice pipeline
     voiceAudioChunk @166 :VoiceAudioChunk;

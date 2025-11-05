@@ -10,8 +10,8 @@
 ### 1. **Data Flow**
 ```
 stereoObjects  ──┐
-leftObjects ─┼──> TrackD._collect_detections()
-rightObjects ┘       │
+rear_leftObjects ─┼──> TrackD._collect_detections()
+rear_rightObjects ┘       │
 modelV2.leadsV3 ───────────────┘
          │
          ▼
@@ -52,7 +52,7 @@ def match_prob(track: Track) -> float:
 ## 3. **Camera Source Prioritization** (line 138)
 
 ```python
-priority = {"stereo": 0, "leftRear": 1, "rightRear": 1, "modelV2": 2}
+priority = {"stereo": 0, "rear_left": 1, "rear_right": 1, "modelV2": 2}
 detections.sort(key=lambda c: priority.get(c[0], 3))
 ```
 
@@ -61,14 +61,14 @@ detections.sort(key=lambda c: priority.get(c[0], 3))
 
 ### 4. **Bias Compensation** (lines 169-204)
 
-For `leftRear` and `rightRear` cameras:
+For `rear_left` and `rear_right` cameras:
 - Learns depth/lateral bias vs stereo camera
 - Blends measurements (30% rear camera, 70% track state by default)
 - Saves bias to persistent params every 30s
 
 **Design Pattern:**
 ```python
-if camera_source in ('leftRear', 'rightRear'):
+if camera_source in ('rear_left', 'rear_right'):
     bias = self.camera_bias[camera_source]
     meas_d -= bias['d']  # Remove learned bias
     meas_y -= bias['y']

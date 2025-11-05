@@ -35,26 +35,34 @@ def _env_float(name: str, default: float) -> float:
 
 # Per-camera blending/bias parameters (fallback to defaults if not provided)
 DEPTH_BLEND = {
-  'left': _env_float("LEFT_DEPTH_BLEND", 0.3),
-  'right': _env_float("RIGHT_DEPTH_BLEND", 0.3),
+  'rear_left': _env_float("REAR_LEFT_DEPTH_BLEND", _env_float("LEFT_DEPTH_BLEND", 0.3)),
+  'rear_right': _env_float("REAR_RIGHT_DEPTH_BLEND", _env_float("RIGHT_DEPTH_BLEND", 0.3)),
 }
 
 LATERAL_BLEND = {
-  'left': _env_float("LEFT_LATERAL_BLEND", 0.5),
-  'right': _env_float("RIGHT_LATERAL_BLEND", 0.5),
+  'rear_left': _env_float("REAR_LEFT_LATERAL_BLEND", _env_float("LEFT_LATERAL_BLEND", 0.5)),
+  'rear_right': _env_float("REAR_RIGHT_LATERAL_BLEND", _env_float("RIGHT_LATERAL_BLEND", 0.5)),
 }
 
 BIAS_ALPHA = {
-  'left': _env_float("LEFT_BIAS_ALPHA", 0.05),
-  'right': _env_float("RIGHT_BIAS_ALPHA", 0.05),
+  'rear_left': _env_float("REAR_LEFT_BIAS_ALPHA", _env_float("LEFT_BIAS_ALPHA", 0.05)),
+  'rear_right': _env_float("REAR_RIGHT_BIAS_ALPHA", _env_float("RIGHT_BIAS_ALPHA", 0.05)),
 }
 
 BIAS_SAVE_INTERVAL = _env_float("BIAS_SAVE_INTERVAL", 30.0)
 
 BIAS_PARAM_KEYS = {
-  'left': 'LeftCameraCalibrationBias',
-  'right': 'RightCameraCalibrationBias',
+  'rear_left': ("RearLeftCameraCalibrationBias", "LeftCameraCalibrationBias"),
+  'rear_right': ("RearRightCameraCalibrationBias", "RightCameraCalibrationBias"),
 }
+
+CAMERA_TOPIC_MAP = {
+  'stereo': 'stereoObjects',
+  'rear_left': 'rearLeftObjects',
+  'rear_right': 'rearRightObjects',
+}
+
+PRIORITY_ORDER = ["stereo", "rear_left", "rear_right", "modelV2"]
 
 
 class TrackD:
@@ -64,8 +72,8 @@ class TrackD:
       'carState',
       'modelV2',
       'stereoObjects',
-      'leftObjects',
-      'rightObjects',
+      'rearLeftObjects',
+      'rearRightObjects',
     ])
 
     self.kp = KalmanParams(DT_MDL)
@@ -84,9 +92,10 @@ class TrackD:
 
     self.params = Params()
     self.camera_bias = {
-      'left': {'d': 0.0, 'y': 0.0},
-      'right': {'d': 0.0, 'y': 0.0},
+      'rear_left': {'d': 0.0, 'y': 0.0},
+      'rear_right': {'d': 0.0, 'y': 0.0},
     }
+    self._active_bias_keys: Dict[str, str] = {}
     self._load_camera_bias()
     self.last_bias_save = time.time()
 
@@ -94,22 +103,28 @@ class TrackD:
   # Bias management
   # ---------------------------------------------------------------------
   def _load_camera_bias(self) -> None:
-    for source, key in BIAS_PARAM_KEYS.items():
-      stored = self.params.get(key, block=False)
-      if not stored:
-        continue
-      try:
-        data = json.loads(stored.decode('utf-8'))
-        self.camera_bias[source]['d'] = float(data.get('d', 0.0))
-        self.camera_bias[source]['y'] = float(data.get('y', 0.0))
-      except Exception as e:
-        print(f"⚠️ Failed to parse {key}: {e}")
+    for source, key_candidates in BIAS_PARAM_KEYS.items():
+      for key in key_candidates:
+        stored = self.params.get(key, block=False)
+        if not stored:
+          continue
+        try:
+          data = json.loads(stored.decode('utf-8'))
+          self.camera_bias[source]['d'] = float(data.get('d', 0.0))
+          self.camera_bias[source]['y'] = float(data.get('y', 0.0))
+          self._active_bias_keys[source] = key
+          break
+        except Exception as e:
+          print(f"⚠️ Failed to parse {key}: {e}")
+      if source not in self._active_bias_keys:
+        self._active_bias_keys[source] = key_candidates[0]
 
   def _maybe_save_camera_bias(self) -> None:
     now = time.time()
     if now - self.last_bias_save < BIAS_SAVE_INTERVAL:
       return
-    for source, key in BIAS_PARAM_KEYS.items():
+    for source, key_candidates in BIAS_PARAM_KEYS.items():
+      key = self._active_bias_keys.get(source, key_candidates[0])
       payload = json.dumps(self.camera_bias[source]).encode('utf-8')
       self.params.put(key, payload)
     self.last_bias_save = now
@@ -120,8 +135,8 @@ class TrackD:
   def _collect_detections(self) -> List[Tuple[str, log.CameraObject]]:
     detections: List[Tuple[str, log.CameraObject]] = []
 
-    for source in ['stereo', 'left', 'right']:
-      msg = self.sm.get(f'{source}Objects')
+    for source, topic in CAMERA_TOPIC_MAP.items():
+      msg = self.sm.get(topic)
       if msg and hasattr(msg, 'objects') and msg.objects:
         detections.extend((source, obj) for obj in msg.objects)
 
@@ -137,8 +152,8 @@ class TrackD:
           vision_obj.prob = lead.prob
           detections.append(('modelV2', vision_obj))
 
-    priority = {"stereo": 0, "left": 1, "right": 1, "modelV2": 2}
-    detections.sort(key=lambda c: priority.get(c[0], 3))
+    priority = {name: idx for idx, name in enumerate(PRIORITY_ORDER)}
+    detections.sort(key=lambda c: priority.get(c[0], len(PRIORITY_ORDER)))
     return detections
 
   def _find_match(self, camera_obj: log.CameraObject, camera_source: str) -> Tuple[Track | None, float]:
@@ -174,14 +189,14 @@ class TrackD:
       original_measurement = {'d': camera_obj.dRel, 'y': camera_obj.yRel}
 
       if matched_track:
-        if camera_source in ('left', 'right') and matched_track.identifier in stereo_updated:
+        if camera_source in ('rear_left', 'rear_right') and matched_track.identifier in stereo_updated:
           continue
 
         meas_d = camera_obj.dRel
         meas_y = camera_obj.yRel
         meas_v = camera_obj.vRel
 
-        if camera_source in ('left', 'right'):
+        if camera_source in ('rear_left', 'rear_right'):
           bias = self.camera_bias[camera_source]
           meas_d -= bias['d']
           meas_y -= bias['y']
@@ -212,7 +227,7 @@ class TrackD:
 
         if camera_source == 'stereo':
           stereo_updated.add(track_id)
-        elif camera_source in ('left', 'right') and 'stereo' in measurement_log[track_id]:
+        elif camera_source in ('rear_left', 'rear_right') and 'stereo' in measurement_log[track_id]:
           stereo_meas = measurement_log[track_id]['stereo']
           diff_d = original_measurement['d'] - stereo_meas['d']
           diff_y = original_measurement['y'] - stereo_meas['y']
@@ -225,7 +240,7 @@ class TrackD:
         meas_d = camera_obj.dRel
         meas_y = camera_obj.yRel
         meas_v = camera_obj.vRel
-        if camera_source in ('left', 'right'):
+        if camera_source in ('rear_left', 'rear_right'):
           bias = self.camera_bias[camera_source]
           meas_d -= bias['d']
           meas_y -= bias['y']

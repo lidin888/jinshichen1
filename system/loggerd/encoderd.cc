@@ -1,4 +1,5 @@
 #include <cassert>
+#include <iterator>
 
 #include "system/loggerd/loggerd.h"
 #include "system/loggerd/encoder/jpeg_encoder.h"
@@ -22,8 +23,8 @@ struct EncoderdState {
   // Sync logic for startup
   std::atomic<int> encoders_ready = 0;
   std::atomic<uint32_t> start_frame_id = 0;
-  bool camera_ready[VISION_STREAM_WIDE_ROAD + 1] = {};
-  bool camera_synced[VISION_STREAM_WIDE_ROAD + 1] = {};
+  bool camera_ready[VISION_STREAM_MAX] = {};
+  bool camera_synced[VISION_STREAM_MAX] = {};
 };
 
 // Handle initial encoder syncing by waiting for all encoders to reach the same frame id
@@ -127,8 +128,7 @@ void encoder_thread(const char *ipc_server, EncoderdState *s, const LogCameraInf
   }
 }
 
-template <size_t N>
-void encoderd_thread(const char *ipc_server, const LogCameraInfo (&cameras)[N]) {
+void encoderd_thread(const char *ipc_server, const LogCameraInfo *cameras, size_t count) {
   EncoderdState s;
 
   std::set<VisionStreamType> streams;
@@ -143,9 +143,9 @@ void encoderd_thread(const char *ipc_server, const LogCameraInfo (&cameras)[N]) 
   if (!streams.empty()) {
     std::vector<std::thread> encoder_threads;
     for (auto stream : streams) {
-      auto it = std::find_if(std::begin(cameras), std::end(cameras),
+      auto it = std::find_if(cameras, cameras + count,
                              [stream](auto &cam) { return cam.stream_type == stream; });
-      assert(it != std::end(cameras));
+      assert(it != cameras + count);
       ++s.max_waiting;
       encoder_threads.push_back(std::thread(encoder_thread, ipc_server, &s, *it));
     }
@@ -168,10 +168,10 @@ int main(int argc, char* argv[]) {
     std::string arg1(argv[1]);
     if (arg1 == "--stream") {
       std::vector<std::thread> threads;
-      threads.emplace_back(encoderd_thread<sizeof(stream_cameras_logged) / sizeof(LogCameraInfo)>, "camerad", stream_cameras_logged);
+      threads.emplace_back(encoderd_thread, "camerad", stream_cameras_logged, std::size(stream_cameras_logged));
       if (webcam_enabled) {
         static const LogCameraInfo stream_webcam_cameras_logged[] = {stream_webcam_camera_info};
-        threads.emplace_back(encoderd_thread<sizeof(stream_webcam_cameras_logged) / sizeof(LogCameraInfo)>, "webcamd", stream_webcam_cameras_logged);
+        threads.emplace_back(encoderd_thread, "webcamd", stream_webcam_cameras_logged, std::size(stream_webcam_cameras_logged));
       }
       for (auto &t : threads) t.join();
     } else {
@@ -179,10 +179,10 @@ int main(int argc, char* argv[]) {
     }
   } else {
     std::vector<std::thread> threads;
-    threads.emplace_back(encoderd_thread<sizeof(cameras_logged) / sizeof(LogCameraInfo)>, "camerad", cameras_logged);
+    threads.emplace_back(encoderd_thread, "camerad", cameras_logged, std::size(cameras_logged));
     if (webcam_enabled) {
       static const LogCameraInfo webcam_cameras_logged[] = {webcam_camera_info};
-      threads.emplace_back(encoderd_thread<sizeof(webcam_cameras_logged) / sizeof(LogCameraInfo)>, "webcamd", webcam_cameras_logged);
+      threads.emplace_back(encoderd_thread, "webcamd", webcam_cameras_logged, std::size(webcam_cameras_logged));
     }
     for (auto &t : threads) t.join();
   }

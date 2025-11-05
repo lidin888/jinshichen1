@@ -171,9 +171,9 @@ def process_frame(frame):
     plate_detections = lpr_pipeline.detect_and_recognize(frame)
 
     # Publish to cereal
-    msg = messaging.new_message('leftObjects')  # or 'rightObjects'
+    msg = messaging.new_message('rearLeftObjects')  # or 'rearRightObjects'
     for plate in plate_detections:
-        obj = msg.leftObjects.objects.add()
+        obj = msg.rearLeftObjects.objects.add()
         obj.type = 'license_plate'
         obj.bbox = plate['bbox']
         obj.text = plate['text']
@@ -358,12 +358,12 @@ struct StereoObjects {
   licensePlates @10 :List(LicensePlateData);
 }
 
-struct LeftObjects {
+struct RearLeftObjects {
   # ... existing fields ...
   licensePlates @10 :List(LicensePlateData);
 }
 
-struct RightObjects {
+struct RearRightObjects {
   # ... existing fields ...
   licensePlates @10 :List(LicensePlateData);
 }

@@ -53,7 +53,7 @@ Each `OccupancyGridLayer` contains:
    - Project voxel clusters and YOLO detections into grid cells.
    - Inflate occupied cells by object extents.
  - Add ground mask as primary free-space.
-2. **Side cameras (`leftObjects`, `rightObjects`):**
+2. **Side cameras (`rearLeftObjects`, `rearRightObjects`):**
    - Blend depth estimates using per-camera biases from `trackd`.
    - Inflate laterally to cover blind-spot lane width.
 3. **Tracked objects (`trackedObjects`):**

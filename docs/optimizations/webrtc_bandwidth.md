@@ -17,8 +17,8 @@
 | Wide Road | OX03C10 | 1928x1208 | 20 | Low-speed parking |
 | Stereo Left | IMX415 | 1920x1080 | 20 | Depth/objects |
 | Stereo Right | IMX415 | 1920x1080 | 20 | Depth/objects |
-| Surround Left | CVBS/AHD | 720x480 | 20 | Side/rear view |
-| Surround Right | CVBS/AHD | 720x480 | 20 | Side/rear view |
+| Rear Left | CVBS/AHD | 720x480 | 20 | Side/rear view |
+| Rear Right | CVBS/AHD | 720x480 | 20 | Side/rear view |
 
 **Source**: `selfdrive/camerad/camera.py:34` (1928x1208), stereod runs at 1920x1080
 
@@ -43,8 +43,8 @@ static EncoderSettings StreamEncoderSettings() {
 | Wide Road (30fps) | 1928x1208 | 1.0 Mbps | 69.8 Mpx/s |
 | Stereo Left (30fps) | 1920x1080 | 1.0 Mbps | 62.2 Mpx/s |
 | Stereo Right (30fps) | 1920x1080 | 1.0 Mbps | 62.2 Mpx/s |
-| Surround Left (30fps) | 720x480 | 1.0 Mbps | 10.4 Mpx/s |
-| Surround Right (30fps) | 720x480 | 1.0 Mbps | 10.4 Mpx/s |
+| Rear Left (30fps) | 720x480 | 1.0 Mbps | 10.4 Mpx/s |
+| Rear Right (30fps) | 720x480 | 1.0 Mbps | 10.4 Mpx/s |
 | **TOTAL** | - | **6.0 Mbps** | **284.8 Mpx/s** |
 
 **Additional overhead**:
@@ -141,7 +141,7 @@ For highway driving, surround cameras (left/right) are low priority:
 
 ### Tier 3: Context Cameras (Stream if >6 Mbps available)
 
-**Surround Left + Right**:
+**Rear Left + Right**:
 - Resolution: 640x360 ← Downscale from 720x480
 - Bitrate: 0.4 Mbps each
 - FPS: 20fps (reduced)
@@ -172,8 +172,8 @@ For highway driving, surround cameras (left/right) are low priority:
 |--------|------------|---------|-----|-------|
 | Road | 1280x720 | 1.5 Mbps | 30 | 1.5 Mbps |
 | Wide Road | 960x600 | 0.8 Mbps | 30 | 0.8 Mbps |
-| Surround Left | 640x360 | 0.4 Mbps | 20 | 0.4 Mbps |
-| Surround Right | 640x360 | 0.4 Mbps | 20 | 0.4 Mbps |
+| Rear Left | 640x360 | 0.4 Mbps | 20 | 0.4 Mbps |
+| Rear Right | 640x360 | 0.4 Mbps | 20 | 0.4 Mbps |
 | Stereo Left/Right | **Disabled** (bitrate=0) | 0 Mbps | 0 | 0 Mbps |
 | Stereo Telemetry | stereoObjects msg | ~0.05 Mbps | 20 | 0.05 Mbps |
 | Telemetry + overhead | modelV2, carState, etc. | N/A | N/A | 1.5 Mbps |
@@ -208,8 +208,8 @@ export WEBRTC_BANDWIDTH_MODE=0
 |--------|------------|---------|-----|-------|
 | Road | 1920x1080 | 2.5 Mbps | 30 | 2.5 Mbps |
 | Wide Road | 1280x720 | 1.5 Mbps | 30 | 1.5 Mbps |
-| Surround Left | 720x480 | 0.8 Mbps | 30 | 0.8 Mbps |
-| Surround Right | 720x480 | 0.8 Mbps | 30 | 0.8 Mbps |
+| Rear Left | 720x480 | 0.8 Mbps | 30 | 0.8 Mbps |
+| Rear Right | 720x480 | 0.8 Mbps | 30 | 0.8 Mbps |
 | Stereo Left | **960x540** ← half resolution | 1.0 Mbps | 30 | 1.0 Mbps |
 | Stereo Right | **960x540** ← half resolution | 1.0 Mbps | 30 | 1.0 Mbps |
 | Telemetry + overhead | N/A | N/A | N/A | 1.5 Mbps |
@@ -269,12 +269,12 @@ static EncoderSettings StreamEncoderSettings(
       {0, 0, 0, 0},             // Disabled
       {960, 540, 1'000'000, 30}
     }},
-    {VISION_STREAM_LEFT, {
+    {VISION_STREAM_REAR_LEFT, {
       {640, 360, 400'000, 20},
       {0, 0, 0, 0},             // Disabled
       {720, 480, 800'000, 30}
     }},
-    {VISION_STREAM_RIGHT, {
+    {VISION_STREAM_REAR_RIGHT, {
       {640, 360, 400'000, 20},
       {0, 0, 0, 0},             // Disabled
       {720, 480, 800'000, 30}

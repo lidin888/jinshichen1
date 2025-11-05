@@ -105,8 +105,8 @@ struct EncoderSettings {
                                 .target_width = 0, .target_height = 0, .fps = 0};
         }
 
-      case VISION_STREAM_LEFT:
-      case VISION_STREAM_RIGHT:
+      case VISION_STREAM_REAR_LEFT:
+      case VISION_STREAM_REAR_RIGHT:
         // Surround cameras
         if (bandwidth_mode == 2) {  // Premium
           return EncoderSettings{.encode_type = cereal::EncodeIndex::Type::QCAMERA_H264,
@@ -213,18 +213,18 @@ const EncoderInfo stream_stereo_right_encoder_info = {
   INIT_ENCODE_FUNCTIONS(LivestreamStereoRightEncode),
 };
 
-const EncoderInfo stream_left_encoder_info = {
-  .publish_name = "livestreamLeftEncodeData",
+const EncoderInfo stream_rear_left_encoder_info = {
+  .publish_name = "livestreamRearLeftEncodeData",
   .record = false,
-  .get_settings = [](int){return EncoderSettings::StreamEncoderSettings(VISION_STREAM_LEFT);},
-  INIT_ENCODE_FUNCTIONS(LivestreamLeftEncode),
+  .get_settings = [](int){return EncoderSettings::StreamEncoderSettings(VISION_STREAM_REAR_LEFT);},
+  INIT_ENCODE_FUNCTIONS(LivestreamRearLeftEncode),
 };
 
-const EncoderInfo stream_right_encoder_info = {
-  .publish_name = "livestreamRightEncodeData",
+const EncoderInfo stream_rear_right_encoder_info = {
+  .publish_name = "livestreamRearRightEncodeData",
   .record = false,
-  .get_settings = [](int){return EncoderSettings::StreamEncoderSettings(VISION_STREAM_RIGHT);},
-  INIT_ENCODE_FUNCTIONS(LivestreamRightEncode),
+  .get_settings = [](int){return EncoderSettings::StreamEncoderSettings(VISION_STREAM_REAR_RIGHT);},
+  INIT_ENCODE_FUNCTIONS(LivestreamRearRightEncode),
 };
 
 const EncoderInfo qcam_encoder_info = {
@@ -251,18 +251,18 @@ const EncoderInfo stereo_right_encoder_info = {
   INIT_ENCODE_FUNCTIONS(StereoRightCameraEncode),
 };
 
-const EncoderInfo left_camera_encoder_info = {
-  .publish_name = "leftCameraEncodeData",
-  .filename = "left_surround.hevc",
+const EncoderInfo rear_left_camera_encoder_info = {
+  .publish_name = "rearLeftCameraEncodeData",
+  .filename = "rear_left.hevc",
   .get_settings = [](int in_width){return EncoderSettings::MainEncoderSettings(in_width);},
-  INIT_ENCODE_FUNCTIONS(LeftCameraEncode),
+  INIT_ENCODE_FUNCTIONS(RearLeftCameraEncode),
 };
 
-const EncoderInfo right_camera_encoder_info = {
-  .publish_name = "rightCameraEncodeData",
-  .filename = "right_surround.hevc",
+const EncoderInfo rear_right_camera_encoder_info = {
+  .publish_name = "rearRightCameraEncodeData",
+  .filename = "rear_right.hevc",
   .get_settings = [](int in_width){return EncoderSettings::MainEncoderSettings(in_width);},
-  INIT_ENCODE_FUNCTIONS(RightCameraEncode),
+  INIT_ENCODE_FUNCTIONS(RearRightCameraEncode),
 };
 
 const EncoderInfo stereo_depth_map_encoder_info = {
@@ -320,16 +320,16 @@ const LogCameraInfo stream_stereo_right_camera_info{
   .encoder_infos = {stream_stereo_right_encoder_info}
 };
 
-const LogCameraInfo stream_left_camera_info{
-  .thread_name = "left_livestream_encoder",
-  .stream_type = VISION_STREAM_LEFT,
-  .encoder_infos = {stream_left_encoder_info}
+const LogCameraInfo stream_rear_left_camera_info{
+  .thread_name = "rear_left_livestream_encoder",
+  .stream_type = VISION_STREAM_REAR_LEFT,
+  .encoder_infos = {stream_rear_left_encoder_info}
 };
 
-const LogCameraInfo stream_right_camera_info{
-  .thread_name = "right_livestream_encoder",
-  .stream_type = VISION_STREAM_RIGHT,
-  .encoder_infos = {stream_right_encoder_info}
+const LogCameraInfo stream_rear_right_camera_info{
+  .thread_name = "rear_right_livestream_encoder",
+  .stream_type = VISION_STREAM_REAR_RIGHT,
+  .encoder_infos = {stream_rear_right_encoder_info}
 };
 
 // RK3588 multi-camera configurations
@@ -345,16 +345,16 @@ const LogCameraInfo stereo_right_camera_info{
   .encoder_infos = {stereo_right_encoder_info}
 };
 
-const LogCameraInfo left_camera_info{
-  .thread_name = "left_cam_encoder",
-  .stream_type = VISION_STREAM_LEFT,
-  .encoder_infos = {left_camera_encoder_info}
+const LogCameraInfo rear_left_camera_info{
+  .thread_name = "rear_left_cam_encoder",
+  .stream_type = VISION_STREAM_REAR_LEFT,
+  .encoder_infos = {rear_left_camera_encoder_info}
 };
 
-const LogCameraInfo right_camera_info{
-  .thread_name = "right_cam_encoder",
-  .stream_type = VISION_STREAM_RIGHT,
-  .encoder_infos = {right_camera_encoder_info}
+const LogCameraInfo rear_right_camera_info{
+  .thread_name = "rear_right_cam_encoder",
+  .stream_type = VISION_STREAM_REAR_RIGHT,
+  .encoder_infos = {rear_right_camera_encoder_info}
 };
 
 const LogCameraInfo stereo_depth_map_info{
@@ -369,8 +369,8 @@ const LogCameraInfo cameras_logged[] = {
   webcam_camera_info,
   stereo_left_camera_info,
   stereo_right_camera_info,
-  left_camera_info,
-  right_camera_info,
+  rear_left_camera_info,
+  rear_right_camera_info,
   stereo_depth_map_info
 };
 const LogCameraInfo stream_cameras_logged[] = {
@@ -379,6 +379,6 @@ const LogCameraInfo stream_cameras_logged[] = {
   stream_webcam_camera_info,
   stream_stereo_left_camera_info,
   stream_stereo_right_camera_info,
-  stream_left_camera_info,
-  stream_right_camera_info
+  stream_rear_left_camera_info,
+  stream_rear_right_camera_info
 };

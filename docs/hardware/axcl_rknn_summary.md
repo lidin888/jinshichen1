@@ -17,7 +17,7 @@ Complete implementation of dual-accelerator architecture for EnhancedOpenpilot.
 - YOLOv8n-seg: ~1.5 TOPS @ 20 Hz per camera (instance segmentation)
 - Depth-Anything-V2: ~1.0 TOPS @ 20 Hz per camera (monocular depth)
 
-**Output:** `leftObjects` + `rightObjects`
+**Output:** `rearLeftObjects` + `rearRightObjects`
 
 ## Implementation Status
 
@@ -38,7 +38,7 @@ Complete implementation of dual-accelerator architecture for EnhancedOpenpilot.
    - Models stored in `selfdrive/modeld/models/blindspot/`
 
 4. **Message Schema**
-   - Renamed to shorter names (stereoObjects, leftObjects, rightObjects)
+   - Renamed to shorter names (stereoObjects, rearLeftObjects, rearRightObjects)
    - TrackD updated to subscribe to new names
    - Services registry updated
 

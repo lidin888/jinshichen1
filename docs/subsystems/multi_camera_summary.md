@@ -31,8 +31,8 @@ enum VisionStreamType {
   VISION_STREAM_WIDE_ROAD,     // 0x03C10 CSI0
   VISION_STREAM_STEREO_LEFT,   // IMX415 DPHY 1 (left camera)
   VISION_STREAM_STEREO_RIGHT,  // IMX415 DPHY 0 (right camera)
-  VISION_STREAM_LEFT,          // CVBS/AHD Lane 0-1 (USB)
-  VISION_STREAM_RIGHT,         // CVBS/AHD Lane 2-3 (USB)
+  VISION_STREAM_REAR_LEFT,          // CVBS/AHD Lane 0-1 (USB)
+  VISION_STREAM_REAR_RIGHT,         // CVBS/AHD Lane 2-3 (USB)
   VISION_STREAM_STEREO_DEPTH,  // Computed depth
 
   VISION_STREAM_MAP,           // Map data (special)
@@ -58,8 +58,8 @@ All 7 streams have main encoders that save to disk:
 - `stream_wide_road_camera_info` → `livestreamWideRoadEncodeData`
 - `stream_stereo_left_camera_info` → `livestreamStereoLeftEncodeData`
 - `stream_stereo_right_camera_info` → `livestreamStereoRightEncodeData`
-- `stream_left_camera_info` → `livestreamLeftEncodeData`
-- `stream_right_camera_info` → `livestreamRightEncodeData`
+- `stream_rear_left_camera_info` → `livestreamRearLeftEncodeData`
+- `stream_rear_right_camera_info` → `livestreamRearRightEncodeData`
 
 ---
 
@@ -88,12 +88,12 @@ All encoders use Rockchip Media Process Platform:
 # cereal/log.capnp
 stereoLeftCameraEncodeData @158 :EncodeData;
 stereoRightCameraEncodeData @159 :EncodeData;
-leftCameraEncodeData @160 :EncodeData;
-rightCameraEncodeData @161 :EncodeData;
+rearLeftCameraEncodeData @160 :EncodeData;
+rearRightCameraEncodeData @161 :EncodeData;
 stereoLeftCameraEncodeIdx @162 :EncodeIndex;
 stereoRightCameraEncodeIdx @163 :EncodeIndex;
-leftCameraEncodeIdx @164 :EncodeIndex;
-rightCameraEncodeIdx @165 :EncodeIndex;
+rearLeftCameraEncodeIdx @164 :EncodeIndex;
+rearRightCameraEncodeIdx @165 :EncodeIndex;
 stereoDepthMapEncodeData @167 :EncodeData;
 ```
 

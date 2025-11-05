@@ -13,15 +13,16 @@
 #define VISIONBUF_SYNC_TO_DEVICE 1
 
 enum VisionStreamType {
-  VISION_STREAM_ROAD,          // 0x03C10 CSI0: Road camera
-  VISION_STREAM_WIDE_ROAD,     // 0x03C10 CSI0: Wide camera
-  VISION_STREAM_STEREO_LEFT,   // IMX415 DPHY 1: Stereo left (2.8mm lens, 80mm baseline)
-  VISION_STREAM_STEREO_RIGHT,  // IMX415 DPHY 0: Stereo right (2.8mm lens, 80mm baseline)
-  VISION_STREAM_LEFT,          // CVBS/AHD Lane 0-1: Surround left (USB converted)
-  VISION_STREAM_RIGHT,         // CVBS/AHD Lane 2-3: Surround right (USB converted)
-  VISION_STREAM_STEREO_DEPTH,  // Computed depth map from stereo pair
+  VISION_STREAM_ROAD = 0,          // Forward road camera
+  VISION_STREAM_DRIVER = 1,        // Driver-facing camera
+  VISION_STREAM_WIDE_ROAD = 2,     // Wide-angle forward camera
+  VISION_STREAM_STEREO_LEFT = 3,   // Stereo left (80 mm baseline)
+  VISION_STREAM_STEREO_RIGHT = 4,  // Stereo right
+  VISION_STREAM_REAR_LEFT = 5,     // Rear-left blindspot camera
+  VISION_STREAM_REAR_RIGHT = 6,    // Rear-right blindspot camera
+  VISION_STREAM_STEREO_DEPTH = 7,  // Stereo depth map
 
-  VISION_STREAM_MAP,
+  VISION_STREAM_MAP = 8,
   VISION_STREAM_MAX,
 };
 

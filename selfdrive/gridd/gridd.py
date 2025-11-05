@@ -19,8 +19,8 @@ from .ground import GroundProjector
 
 
 SOURCE_STEREO = 1 << 0
-SOURCE_LEFT = 1 << 1
-SOURCE_RIGHT = 1 << 2
+SOURCE_REAR_LEFT = 1 << 1
+SOURCE_REAR_RIGHT = 1 << 2
 SOURCE_TRACKED = 1 << 3
 SOURCE_ROUTE = 1 << 4
 SOURCE_PREDICTED = 1 << 5
@@ -44,8 +44,8 @@ class GridFusion:
     self.pm = messaging.PubMaster(["occupancyGrid"])
     self.sm = messaging.SubMaster([
       "stereoObjects",
-      "leftObjects",
-      "rightObjects",
+      "rearLeftObjects",
+      "rearRightObjects",
       "trackedObjects",
       "predictedObjects",
       "stereoGround",
@@ -121,10 +121,10 @@ class GridFusion:
 
       if self.sm.updated["stereoObjects"]:
         source_flags |= self._fuse_camera_objects(self.sm["stereoObjects"].objects, DEFAULT_FOOTPRINT, SOURCE_STEREO)
-      if self.sm.updated["leftObjects"]:
-        source_flags |= self._fuse_camera_objects(self.sm["leftObjects"].objects, DEFAULT_FOOTPRINT, SOURCE_LEFT)
-      if self.sm.updated["rightObjects"]:
-        source_flags |= self._fuse_camera_objects(self.sm["rightObjects"].objects, DEFAULT_FOOTPRINT, SOURCE_RIGHT)
+      if self.sm.updated["rearLeftObjects"]:
+        source_flags |= self._fuse_camera_objects(self.sm["rearLeftObjects"].objects, DEFAULT_FOOTPRINT, SOURCE_REAR_LEFT)
+      if self.sm.updated["rearRightObjects"]:
+        source_flags |= self._fuse_camera_objects(self.sm["rearRightObjects"].objects, DEFAULT_FOOTPRINT, SOURCE_REAR_RIGHT)
       if self.sm.updated["trackedObjects"]:
         source_flags |= self._fuse_tracked(self.sm["trackedObjects"].objects)
       if self.sm.updated.get("predictedObjects", False):
@@ -147,4 +147,3 @@ def main() -> None:
 
 if __name__ == "__main__":
   main()
-

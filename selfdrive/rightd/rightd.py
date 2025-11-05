@@ -2,7 +2,7 @@
 """Right blind-spot camera daemon for RK3588.
 
 Processes the USB-converted side camera, broadcasts the frame via VisionIPC,
-and publishes `rightObjects` using YOLO detections fused with
+and publishes `rearRightObjects` using YOLO detections fused with
 DepthAnything monocular range estimates.
 """
 
@@ -43,7 +43,7 @@ class RightD:
   def __init__(self) -> None:
     self.cap = cv2.VideoCapture(RIGHT_CAMERA_PATH, cv2.CAP_V4L2)
     if not self.cap.isOpened():
-      raise RuntimeError(f"Unable to open right USB camera at {RIGHT_CAMERA_PATH}")
+      raise RuntimeError(f"Unable to open rear-right USB camera at {RIGHT_CAMERA_PATH}")
 
     self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, RIGHT_CAMERA_WIDTH)
     self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, RIGHT_CAMERA_HEIGHT)
@@ -55,7 +55,7 @@ class RightD:
     self.height = int(self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
     self.fps = self.cap.get(cv2.CAP_PROP_FPS) or RIGHT_CAMERA_FPS
 
-    self.pm = messaging.PubMaster(['rearRightCameraState', 'rightObjects'])
+    self.pm = messaging.PubMaster(['rearRightCameraState', 'rearRightObjects'])
     self.vipc = VisionIpcServer("rightd")
     self.vipc.create_buffers(VisionStreamType.VISION_STREAM_REAR_RIGHT, 20, self.width, self.height)
     self.vipc.start_listener()
@@ -190,9 +190,9 @@ class RightD:
     self.pm.send('rearRightCameraState', state_msg)
 
     camera_objects = self._detections_to_objects(detections, depth_map, time.monotonic()) if depth_map is not None else []
-    objects_msg = messaging.new_message('rightObjects')
-    objects_msg.rightObjects.objects = camera_objects
-    self.pm.send('rightObjects', objects_msg)
+    objects_msg = messaging.new_message('rearRightObjects')
+    objects_msg.rearRightObjects.objects = camera_objects
+    self.pm.send('rearRightObjects', objects_msg)
 
     self.frame_id += 1
 
@@ -211,7 +211,7 @@ class RightD:
 
   def _load_calibration(self, width: int, height: int) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     params = Params()
-    calib_bytes = params.get("RightCameraCalibrationParams", block=False)
+    calib_bytes = params.get("RearRightCameraCalibrationParams", block=False) or params.get("RightCameraCalibrationParams", block=False)
     if calib_bytes:
       try:
         data = json.loads(calib_bytes.decode('utf-8'))
@@ -221,9 +221,9 @@ class RightD:
         dist = np.array(data.get("dist", [0, 0, 0, 0, 0]), dtype=np.float32).reshape(-1)
         return K, dist, R, t
       except Exception as e:
-        print(f"⚠️ Failed to parse RightCameraCalibrationParams: {e}")
+        print(f"⚠️ Failed to parse rear-right camera calibration params: {e}")
 
-    calib_path = os.getenv("RIGHT_CALIB_JSON")
+    calib_path = os.getenv("REAR_RIGHT_CALIB_JSON", os.getenv("RIGHT_CALIB_JSON"))
     if calib_path and Path(calib_path).exists():
       try:
         with open(calib_path, "r", encoding="utf-8") as f:
@@ -234,20 +234,20 @@ class RightD:
         dist = np.array(data.get("dist", [0, 0, 0, 0, 0]), dtype=np.float32).reshape(-1)
         return K, dist, R, t
       except Exception as e:
-        print(f"⚠️ Failed to load right camera calibration ({calib_path}): {e}")
+        print(f"⚠️ Failed to load rear-right camera calibration ({calib_path}): {e}")
 
-    fx = float(os.getenv("RIGHT_FOCAL_PX", str(0.75 * width)))
-    fy = float(os.getenv("RIGHT_FOCAL_PY", str(fx)))
-    cx = float(os.getenv("RIGHT_CX", str(width / 2)))
-    cy = float(os.getenv("RIGHT_CY", str(height / 2)))
+    fx = float(os.getenv("REAR_RIGHT_FOCAL_PX", os.getenv("RIGHT_FOCAL_PX", str(0.75 * width))))
+    fy = float(os.getenv("REAR_RIGHT_FOCAL_PY", os.getenv("RIGHT_FOCAL_PY", str(fx))))
+    cx = float(os.getenv("REAR_RIGHT_CX", os.getenv("RIGHT_CX", str(width / 2))))
+    cy = float(os.getenv("REAR_RIGHT_CY", os.getenv("RIGHT_CY", str(height / 2))))
     K = np.array([[fx, 0.0, cx],
                   [0.0, fy, cy],
                   [0.0, 0.0, 1.0]], dtype=np.float32)
     dist = np.zeros((5,), dtype=np.float32)
 
-    yaw_deg = float(os.getenv("RIGHT_YAW_DEG", "90.0"))
-    pitch_deg = float(os.getenv("RIGHT_PITCH_DEG", "0.0"))
-    roll_deg = float(os.getenv("RIGHT_ROLL_DEG", "0.0"))
+    yaw_deg = float(os.getenv("REAR_RIGHT_YAW_DEG", os.getenv("RIGHT_YAW_DEG", "90.0")))
+    pitch_deg = float(os.getenv("REAR_RIGHT_PITCH_DEG", os.getenv("RIGHT_PITCH_DEG", "0.0")))
+    roll_deg = float(os.getenv("REAR_RIGHT_ROLL_DEG", os.getenv("RIGHT_ROLL_DEG", "0.0")))
 
     def rot_x(theta: float) -> np.ndarray:
       c, s = math.cos(theta), math.sin(theta)
@@ -272,9 +272,9 @@ class RightD:
     roll = math.radians(roll_deg)
     R = rot_z(roll) @ rot_y(pitch) @ rot_x(yaw)
     t = np.array([
-      float(os.getenv("RIGHT_TX", "0.0")),
-      float(os.getenv("RIGHT_TY", "0.0")),
-      float(os.getenv("RIGHT_TZ", "0.0")),
+      float(os.getenv("REAR_RIGHT_TX", os.getenv("RIGHT_TX", "0.0"))),
+      float(os.getenv("REAR_RIGHT_TY", os.getenv("RIGHT_TY", "0.0"))),
+      float(os.getenv("REAR_RIGHT_TZ", os.getenv("RIGHT_TZ", "0.0"))),
     ], dtype=np.float32).reshape(3, 1)
     return K, dist, R.astype(np.float32), t
 
