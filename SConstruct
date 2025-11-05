@@ -313,7 +313,7 @@ if arch == "aarch64":
   SConscript(['system/hardware/rk3588/SConscript'], exports={'env': env_swaglog, 'envCython': envCython, 'arch': arch, 'common': common})
 
 SConscript(['msgq_repo/SConscript'], exports={'env': env_swaglog})
-SConscript(['opendbc_repo/SConscript'], exports={'env': env_swaglog})
+SConscript(['opendbc/dbc/SConscript'], exports={'env': env_swaglog})
 
 SConscript(['cereal/SConscript'])
 

@@ -54,7 +54,9 @@
       "Bash(git --git-dir=/home/vcar/FrogPilot/.git show 2d115c788 --name-only)",
       "Bash(git --git-dir=/home/vcar/FrogPilot/.git show 2d115c788:frogpilot/controls/frogpilot_planner.py)",
       "Bash(git --git-dir=/home/vcar/FrogPilot/.git show 2d115c788:frogpilot/controls/lib/frogpilot_vcruise.py)",
-      "Bash(git --git-dir=/home/vcar/FrogPilot/.git show 2d115c788:frogpilot/controls/lib/conditional_experimental_mode.py)"
+      "Bash(git --git-dir=/home/vcar/FrogPilot/.git show 2d115c788:frogpilot/controls/lib/conditional_experimental_mode.py)",
+      "Bash(ln:*)",
+      "Bash(python3.11:*)"
     ],
     "deny": [],
     "ask": []

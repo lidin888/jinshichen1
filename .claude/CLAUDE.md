@@ -29,7 +29,7 @@ openpilot is an **operating system for robotics** organized as a real-time proce
 - **`system/`** - Device services (manager, logger, hardware daemons)
 - **`common/`** - Shared utilities (params, transformations, Kalman filters)
 - **`cereal/`** - Cap'n Proto message schemas for inter-process communication
-- **Key submodules**: `msgq_repo/` (message queue), `rednose_repo/` (Kalman filter), `opendbc_repo/` (CAN protocols)
+- **Key submodules**: `msgq_repo/` (message queue), `rednose_repo/` (Kalman filter), `opendbc/` (CAN protocols - Tesla only)
 
 **Communication**: All inter-process communication via Cap'n Proto/msgq pub-sub messaging.
 
