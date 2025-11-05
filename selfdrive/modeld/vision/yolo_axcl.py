@@ -47,7 +47,7 @@ class YoloAXCLDetector:
     """
     Args:
       model_path: Path to .axmodel file (compiled with Pulsar2)
-      model_format: "yolov8" or "yolov5" (different output format)
+      model_format: "yolov8" (YOLOv5 segmentation is not supported yet)
       input_size: Model input dimensions (width, height)
       obj_threshold: Confidence threshold for detections
       nms_threshold: NMS IoU threshold
@@ -64,8 +64,11 @@ class YoloAXCLDetector:
       raise FileNotFoundError(f"AXCL model not found: {self.model_path}")
 
     self.model_format = model_format.lower()
-    if self.model_format not in ("yolov5", "yolov8"):
-      raise ValueError(f"Unsupported model format: {model_format}")
+    if self.model_format != "yolov8":
+      raise ValueError(
+        f"Unsupported model format: {model_format}. "
+        "AXCL detector currently supports only YOLOv8 segmentation models."
+      )
 
     self.input_size = (int(input_size[0]), int(input_size[1]))
     self.obj_threshold = float(obj_threshold)
@@ -250,10 +253,7 @@ class YoloAXCLDetector:
     outputs = self.session.run(self.output_names, {self.input_name: input_tensor})
 
     # Postprocess
-    if self.model_format == "yolov8":
-      return self.postprocess_yolov8_seg(outputs, scale, pad, original_shape)
-    else:
-      raise NotImplementedError(f"YOLOv5-seg postprocessing not yet implemented")
+    return self.postprocess_yolov8_seg(outputs, scale, pad, original_shape)
 
   def close(self) -> None:
     """Release resources."""
