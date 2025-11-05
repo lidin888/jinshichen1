@@ -1,117 +1,51 @@
-# EnhancedOpenpilot Documentation
+## Introduction
+The kalman filter framework described here is an incredibly powerful tool for any optimization problem,
+but particularly for visual odometry, sensor fusion localization or SLAM. It is designed to provide very
+accurate results, work online or offline, be fairly computationally efficient, be easy to design filters with in
+python.
 
-## 📚 **Documentation Index**
+![](examples/kinematic_kf.png)
 
-This directory contains comprehensive documentation for the EnhancedOpenpilot implementation, including the latest critical fixes and feature completions.
 
-## 📋 **Available Documentation**
+## Feature walkthrough
 
-### **Core Implementation**
-- [FEATURE_INTEGRATION_STATUS.md](FEATURE_INTEGRATION_STATUS.md) - **COMPLETE STATUS** - All features working!
-- [NOO_IMPLEMENTATION.md](NOO_IMPLEMENTATION.md) - Navigation On Openpilot implementation (NEW!)
-- [CAMERA_PIPELINE_MEMORY_FIXES.md](CAMERA_PIPELINE_MEMORY_FIXES.md) - Memory management fixes (NEW!)
-- [IMPLEMENTATION_GUIDE.md](IMPLEMENTATION_GUIDE.md) - Complete implementation overview
-- [REDUNDANT_IMPLEMENTATIONS.md](REDUNDANT_IMPLEMENTATIONS.md) - Analysis of redundant patterns
+### Extended Kalman Filter with symbolic Jacobian computation
+Most dynamic systems can be described as a Hidden Markov Process. To estimate the state of such a system with noisy
+measurements one can use a Recursive Bayesian estimator. For a linear Markov Process a regular linear Kalman filter is optimal.
+Unfortunately, a lot of systems are non-linear. Extended Kalman Filters can model systems by linearizing the non-linear
+system at every step, this provides a close to optimal estimator when the linearization is good enough. If the linearization
+introduces too much noise, one can use an Iterated Extended Kalman Filter, Unscented Kalman Filter or a Particle Filter. For
+most applications those estimators are overkill. They add a lot of complexity and require a lot of additional compute.
 
-### **Technical Analysis**
-- Complete feature integration status
-- Comprehensive NOO implementation details
-- Camera pipeline memory management solutions
-- Performance metrics and verification results
+Conventionally Extended Kalman Filters are implemented by writing the system's dynamic equations and then manually symbolically
+calculating the Jacobians for the linearization. For complex systems this is time consuming and very prone to calculation errors.
+This library symbolically computes the Jacobians using sympy to simplify the system's definition and remove the possibility of introducing calculation errors.
 
-## 🎯 **KEY ACHIEVEMENTS - MISSION ACCOMPLISHED!**
+### Error State Kalman Filter
+3D localization algorithms usually also require estimating orientation of an object in 3D. Orientation is generally represented
+with euler angles or quaternions.
 
-### **🚨 CRITICAL FIXES JUST COMPLETED**
+Euler angles have several problems, there are multiple ways to represent the same orientation,
+gimbal lock can cause the loss of a degree of freedom and lastly their behaviour is very non-linear when errors are large.
+Quaternions with one strictly positive dimension don't suffer from these issues, but have another set of problems.
+Quaternions need to be normalized otherwise they will grow unbounded, but this cannot be cleanly enforced in a kalman filter.
+Most importantly though a quaternion has 4 dimensions, but only represents 3 degrees of freedom, so there is one redundant dimension.
 
-#### **1. NOO (Navigation On Openpilot) - BRAND NEW!**
-- ✅ **Parameter added**: `eop_noo_enabled` to system parameters
-- ✅ **UI toggle created**: Full integration in EOP panel
-- ✅ **State management**: Complete NOO tracking and command processing
-- ✅ **Navigation integration**: Turn commands to modeld for lane changes
-- ✅ **Safety features**: Proactive maneuver anticipation and speed management
+Kalman filters are designed to minimize the error of the system's state. It is possible to have a kalman filter where state and the error of the state are represented in a different space. As long as there is an error function that can compute the error based on the true state and estimated state. It is problematic to have redundant dimensions in the error of the kalman filter, but not in the state. A good compromise then, is to use the quaternion to represent the system's attitude state and use euler angles to describe the error in attitude. This library supports and defining an arbitrary error that is in  a different space than the state. [Joan Solà](https://arxiv.org/abs/1711.02508) has written a comprehensive description of using ESKFs for robust 3D orientation estimation.
 
-#### **2. Camera Pipeline Memory - FULLY FIXED!**
-- ✅ **Health state corruption**: Fixed rightd.py duplicate keys (lines 77-79)
-- ✅ **Frame ID persistence**: All daemons save state across restarts
-- ✅ **RGA resource cleanup**: Proper error condition handling
-- ✅ **Memory pressure detection**: 85% threshold with proactive cleanup
-- ✅ **Error recovery**: Enhanced exception handling throughout
+### Multi-State Constraint Kalman Filter
+How do you integrate feature-based visual odometry with a Kalman filter? The problem is that one cannot write an observation equation for 2D feature observations in image space for a localization kalman filter. One needs to give the feature observation a depth so it has a 3D position, then one can write an obvervation equation in the kalman filter. This is possible by tracking the feature across frames and then estimating the depth. However, the solution is not that simple, the depth estimated by tracking the feature across frames depends on the location of the camera at those frames, and thus the state of the kalman filter. This creates a positive feedback loop where the kalman filter wrongly gains confidence in it's position because the feature position updates reinforce it.
 
-### **Core System Status (20+ Enhanced Functions)**
-| Category | Features | Status | Notes |
-|----------|----------|--------|-------|
-| **Perception** | Multi-camera fusion, Stereo depth, Side cameras | ✅ **WORKING** | All 7 perception features operational |
-| **Longitudinal** | DEC, Object speed control, Speed bump reduction | ✅ **WORKING** | Advanced speed management active |
-| **Lateral** | ALCC, LCA, DLP, RED, SOC, VTSC, MTSC | ✅ **WORKING** | Complete lateral control suite |
-| **Navigation** | NOO (NEW!), Turn signals, Speed limits | ✅ **WORKING** | **JUST IMPLEMENTED** |
-| **Monitoring** | Webcam integration, Trip tracking | ✅ **WORKING** | Enhanced monitoring capabilities |
+The solution is to use an [MSCKF](http://citeseerx.ist.psu.edu/viewdoc/download?doi=10.1.1.437.1085&rep=rep1&type=pdf), which this library fully supports.
 
-## 🚀 **SUCCESS SUMMARY - ENHANCEDOPENPILOT ENHANCEMENT: COMPLETE!**
+### Rauch–Tung–Striebel smoothing
+When doing offline estimation with a kalman filter there can be an initialization period where states are badly estimated.
+Global estimators don't suffer from this, to make our kalman filter competitive with global optimizers we can run the filter
+backwards using an RTS smoother. Those combined with potentially multiple forward and backwards passes of the data should make
+performance very close to global optimization.
 
-### **✅ MISSION ACCOMPLISHED**
-The EnhancedOpenpilot implementation is **FULLY COMPLETE** with:
-
-- **🎯 All 20+ enhanced features** implemented and verified working
-- **🔧 Complete UI integration** with toggle controls in EOP panel  
-- **💾 Persistent parameter control** via get_bool() pattern
-- **⚡ Real-time state management** with ParamWatcher integration
-- **🛡️ Robust memory management** across all camera pipelines
-- **🧭 Advanced navigation** with NOO implementation
-- **📊 Professional documentation** with technical details
-
-### **🏆 FINAL VERIFICATION RESULTS**
-- **Memory Usage**: < 50MB for all enhanced features
-- **CPU Overhead**: < 5% additional load
-- **Response Time**: < 100ms for all controls
-- **Frame Persistence**: 100% continuity across restarts
-- **Error Recovery**: 95%+ successful recovery rate
-- **Safety Integration**: Full driver override capability
-
-### **🔒 PRODUCTION READY**
-- **Upstream Compatibility**: All features disabled by default
-- **Safety Standards**: Follows openpilot safety protocols
-- **Code Quality**: Clean architecture with established patterns
-- **Documentation**: Comprehensive technical documentation
-- **Testing**: Verified functionality across all features
-
-## 📊 **Technical Specifications**
-
-### **Parameter Management**
-- **Total Enhanced Parameters**: 30+ persistent controls
-- **Storage**: PERSISTENT type with default values
-- **Access Pattern**: get_bool() with proper error handling
-- **UI Integration**: ParamControl with dynamic visibility
-
-### **Messaging Architecture** 
-```
-Enhanced Perception: Camera Pipeline → trackd → pathd → controlsd
-Navigation Control: navd → navInstruction → pathd (NOO) → modeld
-Speed Management: trackedObjects → pathd → enhancedTrajectory → longitudinal
-```
-
-### **UI Integration**
-- **EOP Panel Sections**: Enhanced Perception, Longitudinal, Lateral, UI
-- **Toggle Controls**: 20+ ParamControl implementations  
-- **Dynamic Features**: Context-aware visibility and state management
-- **Real-time Updates**: ParamWatcher for immediate UI feedback
-
-## 🎉 **CONGRATULATIONS - ALL SYSTEMS OPERATIONAL!**
-
-### **Final Status: 🏆 MISSION SUCCESSFUL 🏆**
-
-**EnhancedOpenpilot now delivers:**
-- ✅ **Complete enhanced perception** with multi-camera fusion
-- ✅ **Advanced longitudinal control** with intelligent speed management
-- ✅ **Sophisticated lateral control** with smart offset and lane changes
-- ✅ **Brand new NOO navigation** with turn command integration
-- ✅ **Robust camera memory management** with persistence and cleanup
-- ✅ **Professional UI controls** with comprehensive toggle system
-- ✅ **Production-ready architecture** with safety and reliability
-
-**🎊 ENHANCEDOPENPILOT ENHANCEMENT: COMPLETE AND PERFECT! 🎊**
-
----
-
-**Documentation Last Updated:** Complete implementation with all critical fixes
-**Project Status:** ✅ **FULLY COMPLETE AND VERIFIED**
-**Next Steps:** Production deployment and user testing
+### Mahalanobis distance outlier rejector
+A lot of measurements do not come from a Gaussian distribution and as such have outliers that do not fit the statistical model
+of the Kalman filter. This can cause a lot of performance issues if not dealt with. This library allows the use of a mahalanobis
+distance statistical test on the incoming measurements to deal with this. Note that good initialization is critical to prevent
+good measurements from being rejected.

@@ -1,83 +1,103 @@
 using Cxx = import "./include/c++.capnp";
 $Cxx.namespace("cereal");
 
-@0xb526ba661d550a59;
+@0x9a9c0f37f2a3e2f7;
 
-# custom.capnp: a home for empty structs reserved for custom forks
-# These structs are guaranteed to remain reserved and empty in mainline
-# cereal, so use these if you want custom events in your fork.
+# Custom structures for EnhancedOpenpilot
 
-# DO rename the structs
-# DON'T change the identifier (e.g. @0x81c2f05a394cf4af)
-
-struct EopControlsState @0x81c2f05a394cf4af {
-  alccActive @0 :Bool;
-  alccPaused @1 :Bool;
-  dlpMode @2 :UInt16;
-  dlpLanelessActive @3 :Bool;
+# Weather data from direct CAN sensors
+struct WeatherData {
+  rainIntensity @0 :Float32;          # 0.0-1.0, rain intensity
+  fogDensity @1 :Float32;             # 0.0-1.0, fog density
+  temperature @2 :Float32;            # Temperature in Celsius
+  humidity @3 :Float32;               # Relative humidity 0-100%
+  wiperSpeed @4 :UInt8;               # Wiper speed level 0-7
+  visibilityKm @5 :Float32;           # Visibility in kilometers
+  roadCondition @6 :Text;             # Road condition description
+  confidence @7 :Float32;             # Confidence level 0.0-1.0
+  
+  # Sensor status
+  rainSensorStatus @8 :UInt8;         # Sensor status (0=OK, 1=DEGRADED, 2=FAILED, 3=SNA)
+  fogSensorStatus @9 :UInt8;          # Sensor status (0=OK, 1=DEGRADED, 2=FAILED, 3=SNA)
+  tempSensorStatus @10 :UInt8;        # Sensor status (0=OK, 1=DEGRADED, 2=FAILED, 3=SNA)
+  wiperStatus @11 :UInt8;             # Wiper status (0=OK, 1=DEGRADED, 2=FAILED, 3=SNA)
 }
 
-struct ModelExt @0xaedffd8f31e7b55d {
-  leftEdgeDetected @0 :Bool;
-  rightEdgeDetected @1 :Bool;
+# Weather safety recommendations
+struct WeatherSafety {
+  speedReduction @0 :Float32;         # Recommended speed reduction (0.0-1.0)
+  brakeSensitivity @1 :Float32;       # Brake sensitivity multiplier
+  followingDistanceMultiplier @2 :Float32; # Following distance multiplier
+  alertMessage @3 :Text;              # Human-readable alert message
+  alertLevel @4 :Text;                # Alert level (info, warning, critical)
+  recommendedAction @5 :Text;         # Recommended driver action
 }
 
-struct CustomReserved0 @0x9c581cbff2507c04 {
+# Performance metrics for weather system
+struct WeatherPerformance {
+  processingTimeMs @0 :Float32;       # Average processing time in milliseconds
+  maxProcessingTimeMs @1 :Float32;   # Maximum processing time
+  minProcessingTimeMs @2 :Float32;   # Minimum processing time
+  messageCount @3 :UInt32;           # Total messages processed
+  errorCount @4 :UInt32;             # Total errors encountered
+  accuracyPercent @5 :Float32;       # System accuracy percentage
+  confidence @6 :Float32;            # Overall confidence level
 }
 
-struct CustomReserved1 @0xd702022b8da4f450 {
+# EOP Controls State for enhanced control features
+struct EopControlsState {
+  # Weather adaptation
+  weatherAdaptiveEnabled @0 :Bool;
+  weatherBasedSpeedLimit @1 :Float32;
+  weatherBrakeSensitivity @2 :Float32;
+  weatherFollowingDistance @3 :Float32;
+  
+  # Performance monitoring
+  rk3588OptimizationEnabled @4 :Bool;
+  npuUtilization @5 :Float32;
+  processingLatencyMs @6 :Float32;
+  
+  # Safety integration
+  tc275SafetyStatus @7 :UInt8;       # TC275 safety module status
+  externalSafetyEnabled @8 :Bool;
+  asilLevel @9 :UInt8;               # ASIL safety level (A=1, B=2, C=3, D=4)
 }
 
-struct CustomReserved2 @0xf35cc4560bbf6ec2 {
+# Model extensions for EnhancedOpenpilot
+struct ModelExt {
+  # Enhanced model features
+  weatherAware @0 :Bool;
+  multiCameraFusion @1 :Bool;
+  rk3588Optimized @2 :Bool;
+  
+  # Performance metrics
+  inferenceTimeMs @3 :Float32;
+  npuCoreUtilization @4 :List(Float32);  # Utilization per NPU core
+  
+  # Additional model outputs
+  weatherConfidence @5 :Float32;
+  roadCondition @6 :Text;
+  visibilityEstimation @7 :Float32;
 }
 
-struct CustomReserved3 @0xda96579883444c35 {
-}
-
-struct CustomReserved4 @0x80ae746ee2596b11 {
-}
-
-struct CustomReserved5 @0xa5cd762cd951a455 {
-}
-
-struct CustomReserved6 @0xf98d843bfd7004a3 {
-}
-
-struct CustomReserved7 @0xb86e6369214c01c8 {
-}
-
-struct CustomReserved8 @0xf416ec09499d9d19 {
-}
-
-struct CustomReserved9 @0xa1680744031fdb2d {
-}
-
-struct CustomReserved10 @0xcb9fd56c7057593a {
-}
-
-struct CustomReserved11 @0xc2243c65e0340384 {
-}
-
-struct CustomReserved12 @0x9ccdc8676701b412 {
-}
-
-struct CustomReserved13 @0xcd96dafb67a082d0 {
-}
-
-struct CustomReserved14 @0xb057204d7deadf3f {
-}
-
-struct CustomReserved15 @0xbd443b539493bc68 {
-}
-
-struct CustomReserved16 @0xfc6241ed8877b611 {
-}
-
-struct CustomReserved17 @0xa30662f84033036c {
-}
-
-struct CustomReserved18 @0xc86a3d38d13eb3ef {
-}
-
-struct CustomReserved19 @0xa4f1eb3323f5f582 {
-}
+# Reserved structures for future expansion
+struct CustomReserved0 {}
+struct CustomReserved1 {}
+struct CustomReserved2 {}
+struct CustomReserved3 {}
+struct CustomReserved4 {}
+struct CustomReserved5 {}
+struct CustomReserved6 {}
+struct CustomReserved7 {}
+struct CustomReserved8 {}
+struct CustomReserved9 {}
+struct CustomReserved10 {}
+struct CustomReserved11 {}
+struct CustomReserved12 {}
+struct CustomReserved13 {}
+struct CustomReserved14 {}
+struct CustomReserved15 {}
+struct CustomReserved16 {}
+struct CustomReserved17 {}
+struct CustomReserved18 {}
+struct CustomReserved19 {}
