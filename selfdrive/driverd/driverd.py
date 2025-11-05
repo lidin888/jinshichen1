@@ -25,7 +25,7 @@ from openpilot.common.params import Params
 from openpilot.common.realtime import config_realtime_process, LITTLE_CORES
 from openpilot.common.swaglog import cloudlog
 from openpilot.common.transformations.model import DM_INPUT_SIZE
-from openpilot.common.rga_pool import RGAPool, RgaSURF_FORMAT
+from openpilot.common.rga_inference import rga_resize, get_rga_pool
 
 from .rknn_runner import DriverMonitoringRKNN, DriverMonitoringResult, DriverStatePacked
 

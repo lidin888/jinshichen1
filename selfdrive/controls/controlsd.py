@@ -286,10 +286,10 @@ class Controls:
       self.LaC.reset()
       return CC, None
 
-    # Emergency collision detection based on trackd TTC data
+    # Emergency collision detection based on trackd TTC data (DIRECT - no planning layers)
     emergency_brake = self._check_emergency_collision()
     if emergency_brake:
-      # Override normal control with emergency braking
+      # Override normal control with emergency braking - IMMEDIATE response
       actuators.accel = -4.0  # Hard brake (m/s²)
       actuators.longControlState = LongCtrlState.stopping
       cloudlog.warning(f"Emergency braking triggered: TTC={self.emergency_ttc:.1f}s")

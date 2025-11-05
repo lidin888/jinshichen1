@@ -28,7 +28,7 @@ from cereal import log
 from msgq.visionipc import VisionIpcServer, VisionStreamType
 from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
-from openpilot.common.rga_pool import RGAPool, RgaSURF_FORMAT
+from openpilot.common.rga_inference import rga_resize, rga_resize_for_yolo, get_rga_pool
 from openpilot.system.hardware import HARDWARE
 from selfdrive.camerad.camera import RK3588Camera
 from selfdrive.modeld.vision.yolo_rknn import YoloRKNNDetector, Detection
@@ -252,7 +252,8 @@ class StereoD:
     self.stereo_matcher = self._build_matcher()
 
     try:
-      self.rga_pool = RGAPool(self.left_cam.W, self.left_cam.H, VisionStreamType.VISION_STREAM_STEREO_LEFT)
+      # Use clean RGA interface following AXCL patterns
+        self._rga_pool = get_rga_pool(self.left_cam.W, self.left_cam.H, VisionStreamType.VISION_STREAM_STEREO_LEFT)
     except Exception as e:
       print(f"⚠️ Failed to initialize stereo RGA pool: {e}")
       self.rga_pool = None
@@ -844,8 +845,8 @@ class StereoD:
         if self.detector is not None and left_bgr_rect is not None:
           try:
             # Use RGA hardware preprocessing for YOLO when available
-            if self.rga_pool is not None:
-              yolo_input = self.rga_pool.resize_for_yolo(left_bgr_rect)
+            if self._rga_pool is not None:
+              yolo_input = rga_resize_for_yolo(left_bgr_rect)
             else:
               yolo_input = cv2.resize(left_bgr_rect, (STEREO_YOLO_INPUT[0], STEREO_YOLO_INPUT[1]))
 

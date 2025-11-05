@@ -32,7 +32,7 @@ import cereal.messaging as messaging
 from msgq.visionipc import VisionIpcServer, VisionStreamType
 from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper, config_realtime_process, LITTLE_CORES
-from openpilot.common.rga_pool import RGAPool, RgaSURF_FORMAT
+from openpilot.common.rga_inference import rga_resize, get_rga_pool
 from openpilot.common.swaglog import cloudlog
 
 DEFAULT_DEVICE = os.getenv("WEBCAM_DRIVER_DEVICE", os.getenv("WEBCAM_DEVICE", "/dev/video4"))

@@ -25,6 +25,7 @@ from cereal import log
 from msgq.visionipc import VisionIpcServer, VisionStreamType
 from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
+from openpilot.common.rga_inference import rga_resize, rga_resize_for_yolo, get_rga_pool
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -282,8 +283,9 @@ class LeftDFinal:
             else:
                 frame_rgb = frame
             
-            # Use hardware-accelerated resize (RGA if available, otherwise CPU)
-            resized = cv2.resize(frame_rgb, target_size, interpolation=cv2.INTER_LINEAR)
+            # Use hardware-accelerated resize via RGA (following AXCL patterns)
+            # Use clean RGA interface following AXCL patterns
+            resized = rga_resize(frame_rgb, target_size)
             
             # Normalize to [0, 1]
             normalized = resized.astype(np.float32) / 255.0
@@ -305,7 +307,8 @@ class LeftDFinal:
             else:
                 frame_rgb = frame
             
-            resized = cv2.resize(frame_rgb, target_size, interpolation=cv2.INTER_LINEAR)
+            # Use clean RGA interface following AXCL patterns
+            resized = rga_resize(frame_rgb, target_size)
             normalized = resized.astype(np.float32) / 255.0
             
             if len(normalized.shape) == 3:
@@ -770,3 +773,14 @@ if __name__ == "__main__":
         traceback.print_exc()
     
     print("=== Test completed ===")
+# Test RGA integration
+if __name__ == "__main__":
+    # Simple test of RGA integration
+    try:
+        from openpilot.common.rga_inference import rga_resize
+        test_frame = np.random.randint(0, 255, (720, 1280, 3), dtype=np.uint8)
+        resized = rga_resize(test_frame, (640, 640))
+        print(f"✅ RGA integration test: {test_frame.shape} → {resized.shape}")
+    except Exception as e:
+        print(f"⚠️ RGA integration test: {e} (using software fallback)")
+

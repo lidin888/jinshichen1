@@ -16,7 +16,7 @@ except ImportError:
     HAS_AV = False
     print("⚠️ PyAV not available, using manual YUV conversion")
 
-from openpilot.common.rga_pool import RGAPool, RgaSURF_FORMAT
+from openpilot.common.rga_inference import rga_resize, get_rga_pool
 from msgq.visionipc import VisionStreamType
 
 class RK3588Camera:
@@ -52,7 +52,8 @@ class RK3588Camera:
         self.actual_fps = self.cap.get(cv2.CAP_PROP_FPS)
 
         # Initialize RGA hardware acceleration pool (replaces old RGAResize)
-        self.rga_pool = RGAPool(self.W, self.H, stream_type)
+        # Use clean RGA interface following AXCL patterns
+        self._rga_pool = get_rga_pool(self.W, self.H, stream_type)
 
         print(f"✅ {cam_id} configured: {self.W}x{self.H} @ {self.actual_fps}fps")
 
@@ -149,8 +150,9 @@ class RK3588Camera:
                 return nv12_frame.to_ndarray().data.tobytes()
 
             # Use RGA hardware for BGR → NV12 conversion
-            self.rga_pool.set_input_array(contiguous)
-            nv12_output = self.rga_pool.get_output(self.W, self.H, RgaSURF_FORMAT.RK_FORMAT_YCbCr_420_SP)
+            # Use clean RGA interface following AXCL patterns
+            self._rga_pool.set_input_array(contiguous)
+            nv12_output = self._rga_pool.get_output(self.W, self.H, RgaSURF_FORMAT.RK_FORMAT_YCbCr_420_SP)
             return nv12_output.to_numpy().tobytes() if nv12_output.valid else self._bgr_to_nv12_manual(contiguous)
         except Exception as e:
             print(f"❌ Frame conversion error: {e}")

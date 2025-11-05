@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 import math
 import numpy as np
+from typing import Optional
 
 import cereal.messaging as messaging
 from opendbc.car.interfaces import ACCEL_MIN, ACCEL_MAX
@@ -235,12 +236,101 @@ class LongitudinalPlanner:
       # Safety: never crash on MTSC error, just log and continue
       cloudlog.warning(f"MTSC error: {e}")
 
+    # EnhancedOpenpilot: Apply object-based speed adjustment using trackedObjects
+    # Follows dragonpilot pattern: enhances existing control with vision data
+    # Uses TTC and collision threat data from trackd for speed reduction
+    try:
+      tracked_objects_speed_limit = self._apply_object_based_speed_adjustment(sm)
+      if tracked_objects_speed_limit is not None:
+        # Apply the most restrictive limit across all controllers
+        v_cruise_adjusted = min(v_cruise_adjusted, tracked_objects_speed_limit)
+    except Exception as e:
+      # Safety: never crash on object tracking error, just log and continue
+      cloudlog.warning(f"Object tracking error: {e}")
+
     return v_cruise_adjusted
+
+  def _apply_object_based_speed_adjustment(self, sm) -> Optional[float]:
+    """
+    Apply speed reduction based on trackedObjects collision threats.
+    
+    Follows dragonpilot pattern: uses vision data to influence control
+    without creating parallel control paths. Only reduces speed when
+    trackedObjects indicates collision threats ahead.
+    
+    Args:
+      sm: State manager with access to trackedObjects
+      
+    Returns:
+      Safe speed limit (m/s) or None if no adjustment needed
+    """
+    # Check if trackedObjects is available and updated
+    if not sm.updated['trackedObjects']:
+      return None
+      
+    tracked_objects = sm['trackedObjects']
+    if not hasattr(tracked_objects, 'objects'):
+      return None
+    
+    # Filter for objects ahead in our path with collision threats
+    critical_objects = []
+    current_speed = sm['carState'].vEgo
+    
+    for obj in tracked_objects.objects:
+      # Only consider objects ahead and in our lane
+      if (hasattr(obj, 'dRel') and obj.dRel > 0 and obj.dRel < 100.0 and  # Within 100m ahead
+          hasattr(obj, 'yRel') and abs(obj.yRel) < 2.5 and  # In our lane
+          hasattr(obj, 'collisionThreatLevel') and obj.collisionThreatLevel >= 1):  # Warning or critical
+        
+        critical_objects.append(obj)
+    
+    if not critical_objects:
+      return None
+    
+    # Find the most critical threat (lowest TTC)
+    most_critical = min(critical_objects, key=lambda x: getattr(x, 'timeToCollision', 999.0))
+    
+    threat_level = most_critical.collisionThreatLevel
+    ttc = getattr(most_critical, 'timeToCollision', 999.0)
+    d_rel = most_critical.dRel
+    
+    # Calculate speed reduction based on threat level and TTC
+    # Using physics-based approach similar to VTSC/MTSC
+    # Only apply reduction if calculated speed is lower than current speed
+    if threat_level == 2:  # Critical threat
+      if ttc < 2.0:  # Very close, need immediate reduction
+        # Hard braking scenario - return very low speed
+        reduced_speed = max(current_speed * 0.3, 2.0)  # Reduce to 30% speed or 2 m/s minimum
+      elif ttc < 4.0:
+        # Moderate threat - gradual reduction
+        reduced_speed = max(current_speed * 0.6, 5.0)  # Reduce to 60% speed or 5 m/s minimum
+      else:
+        # Distant critical threat
+        reduced_speed = max(current_speed * 0.8, 8.0)  # Reduce to 80% speed or 8 m/s minimum
+        
+    elif threat_level == 1:  # Warning threat
+      if ttc < 3.0:
+        # Close warning threat
+        reduced_speed = max(current_speed * 0.7, 6.0)  # Reduce to 70% speed or 6 m/s minimum
+      elif ttc < 6.0:
+        # Moderate warning threat
+        reduced_speed = max(current_speed * 0.85, 8.0)  # Reduce to 85% speed or 8 m/s minimum
+      else:
+        # Distant warning threat
+        reduced_speed = max(current_speed * 0.9, 10.0)  # Reduce to 90% speed or 10 m/s minimum
+    
+    # Only return speed limit if it's actually lower than current speed
+    if reduced_speed < current_speed:
+      return reduced_speed
+    else:
+      return None
+    
+    return None
 
   def publish(self, sm, pm):
     plan_send = messaging.new_message('longitudinalPlan')
 
-    plan_send.valid = sm.all_checks(service_list=['carState', 'controlsState', 'selfdriveState', 'radarState'])
+    plan_send.valid = sm.all_checks(service_list=['carState', 'controlsState', 'selfdriveState', 'radarState', 'trackedObjects'])
 
     longitudinalPlan = plan_send.longitudinalPlan
     longitudinalPlan.modelMonoTime = sm.logMonoTime['modelV2']
