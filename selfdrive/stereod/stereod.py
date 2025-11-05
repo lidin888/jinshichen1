@@ -32,6 +32,10 @@ from openpilot.common.rga_pool import RGAPool, RgaSURF_FORMAT
 from openpilot.system.hardware import HARDWARE
 from selfdrive.camerad.camera import RK3588Camera
 from selfdrive.modeld.vision.yolo_rknn import YoloRKNNDetector, Detection
+try:
+  from selfdrive.modeld.vision.pp_liteseg_rknn import PPLiteSegRKNN
+except ImportError:
+  PPLiteSegRKNN = None  # Optional dependency; segmentation disabled if unavailable
 
 from .voxel import voxel_obstacles
 
@@ -48,6 +52,11 @@ STEREO_YOLO_FORMAT = os.getenv("STEREO_YOLO_FORMAT", "yolov8")
 STEREO_YOLO_INPUT = tuple(int(v) for v in os.getenv("STEREO_YOLO_INPUT", "640x640").lower().replace(" ", "").split("x"))
 STEREO_YOLO_CONF = float(os.getenv("STEREO_YOLO_CONF", "0.25"))
 STEREO_YOLO_NMS = float(os.getenv("STEREO_YOLO_NMS", "0.45"))
+_DEFAULT_SEG_MODEL = Path(__file__).resolve().parent / "models" / "pp_liteseg_rk3588.rknn"
+STEREO_SEG_MODEL = os.getenv("STEREO_SEG_MODEL", str(_DEFAULT_SEG_MODEL) if _DEFAULT_SEG_MODEL.exists() else "")
+STEREO_SEG_INPUT = tuple(int(v) for v in os.getenv("STEREO_SEG_INPUT", "512x512").lower().replace(" ", "").split("x"))
+STEREO_SEG_INTERVAL = max(1, int(os.getenv("STEREO_SEG_INTERVAL", "2")))
+STEREO_SEG_INCLUDE_SIDEWALK = os.getenv("STEREO_SEG_INCLUDE_SIDEWALK", "0").lower() in ("1", "true", "yes", "on")
 
 
 def _parse_voxel_env() -> Tuple[float, float, float]:
@@ -149,6 +158,28 @@ class StereoD:
     if self.detector is not None:
       model_name = Path(STEREO_YOLO_MODEL).name if STEREO_YOLO_MODEL else "unknown"
       print(f"🔍 Stereo YOLO: {model_name} format={STEREO_YOLO_FORMAT} input={STEREO_YOLO_INPUT[0]}x{STEREO_YOLO_INPUT[1]} conf={STEREO_YOLO_CONF} nms={STEREO_YOLO_NMS}")
+
+    self.seg_model: PPLiteSegRKNN | None = None
+    self.seg_interval = STEREO_SEG_INTERVAL
+    self._seg_frame_counter = 0
+    self._last_seg_mask: np.ndarray | None = None
+    self.seg_road_labels: set[int] = set()
+    if STEREO_SEG_MODEL and PPLiteSegRKNN is not None:
+      seg_path = Path(STEREO_SEG_MODEL)
+      if seg_path.exists():
+        try:
+          self.seg_model = PPLiteSegRKNN(str(seg_path), input_size=(STEREO_SEG_INPUT[0], STEREO_SEG_INPUT[1]))
+          self.seg_road_labels = {self.seg_model.ROAD_ID}
+          if STEREO_SEG_INCLUDE_SIDEWALK:
+            self.seg_road_labels.add(self.seg_model.SIDEWALK_ID)
+          print(f"🛣️ PP-LiteSeg enabled ({seg_path.name}), interval={self.seg_interval} frame(s), sidewalk={'on' if STEREO_SEG_INCLUDE_SIDEWALK else 'off'}")
+        except Exception as e:
+          print(f"⚠️ Failed to initialize PP-LiteSeg model at {seg_path}: {e}")
+          self.seg_model = None
+      else:
+        print(f"⚠️ PP-LiteSeg model path missing: {seg_path}, segmentation disabled")
+    elif STEREO_SEG_MODEL and PPLiteSegRKNN is None:
+      print("⚠️ PP-LiteSeg requested but rknnlite is unavailable; install rknn-toolkit-lite2 to enable segmentation")
 
     self.ratekeeper = Ratekeeper(self.left_cam.sensor_specs['fps'], warning=False)
 
@@ -579,9 +610,14 @@ class StereoD:
 
     # Component 1: Semantic road mask (from PP-LiteSeg if available)
     if seg_mask is not None:
-      road_mask = (seg_mask == 1) | (seg_mask == 2)  # Road or lane
+      if seg_mask.dtype == bool or seg_mask.dtype == np.bool_:
+        road_mask = seg_mask
+      elif self.seg_road_labels:
+        road_mask = np.isin(seg_mask, list(self.seg_road_labels))
+      else:
+        # Fallback assumption: class 0 corresponds to drivable road
+        road_mask = (seg_mask == 0)
     else:
-      # Fallback: lower 60% of frame
       road_mask = np.zeros((H, W), dtype=bool)
       road_mask[int(H * 0.4):, :] = True
 
@@ -677,12 +713,31 @@ class StereoD:
         ts_depth = int(time.time() * 1e9)
         self.publish_depth(depth_nv12, ts_depth)
 
-        camera_objects: List[log.CameraObject] = []
-        if self.detector is not None:
-          try:
-            left_bgr = self._nv12_to_bgr(left_nv12)
-            left_bgr_rect = cv2.remap(left_bgr, self.left_map1, self.left_map2, cv2.INTER_LINEAR)
+        left_bgr: np.ndarray | None = None
+        left_bgr_rect: np.ndarray | None = None
+        if self.seg_model is not None or self.detector is not None:
+          left_bgr = self._nv12_to_bgr(left_nv12)
+          left_bgr_rect = cv2.remap(left_bgr, self.left_map1, self.left_map2, cv2.INTER_LINEAR)
 
+        seg_mask: np.ndarray | None = None
+        if self.seg_model is not None and left_bgr_rect is not None:
+          try:
+            if self._seg_frame_counter % self.seg_interval == 0:
+              seg_result = self.seg_model.infer(left_bgr_rect)
+              self._last_seg_mask = seg_result
+            seg_mask = self._last_seg_mask
+          except Exception as e:
+            print(f"⚠️ PP-LiteSeg inference failed, disabling segmentation: {e}")
+            self.seg_model = None
+            self._last_seg_mask = None
+            seg_mask = None
+          finally:
+            self._seg_frame_counter = (self._seg_frame_counter + 1) % 1_000_000
+
+        yolo_detections: List[Detection] = []
+        camera_objects: List[log.CameraObject] = []
+        if self.detector is not None and left_bgr_rect is not None:
+          try:
             # Use RGA hardware preprocessing for YOLO (resize to 640x640)
             yolo_input = self.rga_pool.resize_for_yolo(left_bgr_rect)
 
@@ -704,7 +759,7 @@ class StereoD:
 
         # Compute ground (drivable surface) - TODO: integrate PP-LiteSeg when available
         ground_height, ground_plane_map = self._estimate_ground_plane(xyz_map, None)  # No seg_mask yet
-        ground_mask, metadata = self._compute_ground(xyz_map, None, yolo_detections if self.detector else [], ground_plane_map)
+        ground_mask, metadata = self._compute_ground(xyz_map, seg_mask, yolo_detections if self.detector else [], ground_plane_map)
 
         # Publish ground
         ground_msg = messaging.new_message('stereoGround')
@@ -715,7 +770,7 @@ class StereoD:
         ground_msg.stereoGround.maxGroundDistance = metadata['max_distance']
         ground_msg.stereoGround.groundWidth = metadata['ground_width']
         ground_msg.stereoGround.hasStereoDepth = True
-        ground_msg.stereoGround.hasSegmentation = False  # TODO: True when PP-LiteSeg integrated
+        ground_msg.stereoGround.hasSegmentation = seg_mask is not None
         ground_msg.stereoGround.hasGroundPlane = (ground_height != 0.0)
         # Note: confidenceMap omitted for now (adds overhead, implement when needed)
         ground_msg.stereoGround.confidenceMap = b''  # Empty for now
