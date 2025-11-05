@@ -36,6 +36,26 @@ nav:
     - Roadmap: contributing/roadmap.md
     #- Architecture: contributing/architecture.md
     - Contributing Guide →: https://github.com/commaai/openpilot/blob/master/docs/CONTRIBUTING.md
+  - Platform:
+    - Status & Backlog: status/platform_status.md
+  - Hardware:
+    - RK3588 Platform: hardware/rk3588.md
+    - AX-M1 Accelerator: hardware/ax_m1.md
+    - Camera Hardware: hardware/camera_hardware.md
+    - Lubancat Reference: hardware/lubancat.md
+    - Pulsar2 Conversion Guide: hardware/pulsar2_yolo_conversion.md
+  - Subsystems:
+    - Multi-Camera Summary: subsystems/multi_camera_summary.md
+    - Blind-Spot Overlay: subsystems/blind_spot_overlay.md
+    - Webcamd Driver Monitoring: subsystems/webcamd_driver_monitoring.md
+    - Voice Command Pipeline: subsystems/voice_command_pipeline.md
+  - Optimizations:
+    - RGA Tracker: optimizations/rga.md
+    - msgq Tracker: optimizations/msgq.md
+    - Camera Pipeline Analysis: optimizations/camera_pipeline.md
+    - DMA VisionIPC Integration: optimizations/dma_visionipc_integration.md
+    - End-to-End Pipeline Analysis: optimizations/end_to_end_pipeline_analysis.md
+    - WebRTC Bandwidth Modes: optimizations/webrtc_bandwidth.md
   - Links:
     - Blog →: https://blog.comma.ai
     - Bounties →: https://comma.ai/bounties

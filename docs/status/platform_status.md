@@ -1,0 +1,38 @@
+# Platform Status & Backlog
+
+This page replaces the separate backlog, implementation status, and audit documents. It captures what is shipping today, what still needs attention, and which legacy plans have been retired.
+
+## Active Focus Areas
+
+- **RGA integration** – Shared buffer pool landed; real DMA-heap allocations and modeld integration remain (see `docs/optimizations/rga.md`).
+- **msgq zero-copy** – Runtime design defined, but bindings and buffer pools are pending (see `docs/optimizations/msgq.md`).
+- **AX-M1 accelerator** – Blind-spot inference runs on AXCL; driver monitoring and soak testing outstanding (see `docs/hardware/ax_m1.md`).
+- **WebRTC bandwidth modes** – Loggerd exposes conservative/aggressive/premium profiles. Validate encoder resize once RGA-to-MPP bridge is ready.
+
+## Recently Completed
+
+- DMA-BUF migration across VisionIPC and camera capture.
+- CPU affinity and scheduler policy tuned for RK3588 big.LITTLE topology.
+- DEC/RED controller integration (`docs/eop/` package) with full documentation.
+- AXCL runtime wrapper and model conversion scripts published under `tools/axcl/`.
+
+## Outstanding Risks
+
+| Area | Risk | Mitigation |
+|------|------|------------|
+| RGA DMA-BUF | Fake `/tmp` fallback breaks zero-copy claims | Implement proper `DMA_HEAP_IOCTL_ALLOC` call |
+| msgq bindings | Zero-copy API not exposed to Python | Land C++ wrapper + pybindings before flipping defaults |
+| Legacy docs | Archived plans caused search noise | `docs/legacy/` removed; resurrect only when scoped |
+| Hardware regressions | Lack of long-running soak tests | Add replay + livestream regression plan before release |
+
+## Retired / Archived Plans
+
+- Legacy multi-camera fusion plans under `docs/legacy/` (PyQt UI migration, phased porting timelines) have been removed. Reintroduce them only with fresh scope.
+- The old backlog checklists (`BACKLOG_STATUS.md`, `IMPLEMENTATION_STATUS.md`, `IMPLEMENTATION_VERIFICATION.md`, `COMPREHENSIVE_OPTIMIZATION_AUDIT.md`) are superseded by the focused trackers linked above.
+
+## Next Updates
+
+1. Close the open items listed in the RGA and msgq tracker docs.
+2. Record commands and datasets used for validation (`./tools/op.sh replay`, bench runs) once the integrations land.
+3. Trim any remaining references to removed documents in scripts or READMEs (`rg "BACKLOG_STATUS"` to confirm).
+4. Revisit this status page after the next milestone build to keep contributors aligned.

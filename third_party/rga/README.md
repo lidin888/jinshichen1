@@ -50,4 +50,4 @@ Rockchip proprietary (included in lubancat SDK for RK3588 development)
 
 - [Rockchip RGA Documentation](https://github.com/airockchip/librga)
 - [Lubancat RK3588 Manual](https://doc.embedfire.com/linux/rk356x/quick_start/zh/latest/index.html)
-- EnhancedOpenpilot Implementation: `docs/RGA_OPTIMIZATION_MINIMAL.md`
+- EnhancedOpenpilot Implementation: `docs/optimizations/rga.md`

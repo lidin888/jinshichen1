@@ -89,4 +89,4 @@ scp yolov8n_seg_ax650.axmodel vcar@device:/home/vcar/eop/selfdrive/modeld/models
 
 - Pulsar2 Docs: https://pulsar2-docs.readthedocs.io/
 - AXERA Models: https://huggingface.co/AXERA-TECH
-- Integration Guide: `/home/vcar/eop/docs/AX_M1_AXCL_INTEGRATION.md`
+- Integration Guide: `/home/vcar/eop/docs/hardware/ax_m1.md`

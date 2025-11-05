@@ -1,3 +1,0 @@
-Import('env')
-
-# Local brownpanda-only tree does not generate additional artifacts.

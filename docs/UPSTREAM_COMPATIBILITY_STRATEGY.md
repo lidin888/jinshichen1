@@ -278,7 +278,7 @@ git submodule update --remote
 
 ## Next Steps
 
-1. **Implement visionbuf_dma.cc** (following DMA_VISIONIPC_INTEGRATION.md design)
+1. **Implement visionbuf_dma.cc** (following `docs/optimizations/dma_visionipc_integration.md` design)
 2. **Update SConstruct** with conditional compilation
 3. **Test on RK3588** with multi-camera pipeline
 4. **Validate zero-copy** with hardware performance counters

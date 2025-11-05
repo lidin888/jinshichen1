@@ -43,7 +43,7 @@ Complete implementation of dual-accelerator architecture for EnhancedOpenpilot.
    - Services registry updated
 
 5. **Documentation**
-   - `docs/AX_M1_AXCL_INTEGRATION.md` - Complete AX-M1 guide
+   - `docs/hardware/ax_m1.md` - Complete AX-M1 guide
    - `tools/axcl/README.md` - Model conversion guide
    - Models stored in `selfdrive/modeld/models/blindspot/`
 
@@ -148,4 +148,4 @@ Complete implementation of dual-accelerator architecture for EnhancedOpenpilot.
 
 - RKNN Model Zoo: https://github.com/airockchip/rknn_model_zoo
 - AXERA-TECH Models: https://huggingface.co/AXERA-TECH
-- Integration Guide: `docs/AX_M1_AXCL_INTEGRATION.md`
+- Integration Guide: `docs/hardware/ax_m1.md`
