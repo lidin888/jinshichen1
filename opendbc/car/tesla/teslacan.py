@@ -13,7 +13,7 @@ class TeslaCAN:
       "DAS_steeringControlType": control_type if enabled else 0,
     }
 
-    return self.packer.make_can_msg("DAS_steeringControl", CANBUS.party, values)
+    return self.packer.make_can_msg("A_0x488_DAS_steeringControl", CANBUS.party, values)
 
   def create_longitudinal_command(self, acc_state, accel, counter, v_ego, active):
     from opendbc.car.interfaces import V_CRUISE_MAX
@@ -33,14 +33,14 @@ class TeslaCAN:
       "DAS_accelMax": max(accel, 0),
       "DAS_controlCounter": counter,
     }
-    return self.packer.make_can_msg("DAS_control", CANBUS.party, values)
+    return self.packer.make_can_msg("A_0x2B9_DAS_control", CANBUS.party, values)
 
   def create_steering_allowed(self):
     values = {
       "APS_eacAllow": 1,
     }
 
-    return self.packer.make_can_msg("APS_eacMonitor", CANBUS.party, values)
+    return self.packer.make_can_msg("A_0x27D_APS_eacMonitor", CANBUS.party, values)
 
 
 def tesla_checksum(address: int, sig, d: bytearray) -> int:
