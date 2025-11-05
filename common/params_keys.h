@@ -134,6 +134,12 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"eop_alcc_allow_always", {PERSISTENT, BOOL, "0"}},
     {"eop_alcc_hold_at_standstill", {PERSISTENT, BOOL, "0"}},
     {"eop_alcc_brake_mode", {PERSISTENT, STRING, "1"}},
+    
+    // Lane Change Assist (LCA) parameters
+    {"eop_auto_lane_change", {PERSISTENT, BOOL, "0"}},
+    {"eop_lane_change_delay", {PERSISTENT, FLOAT, "1.0"}},
+    {"eop_minimum_lane_width", {PERSISTENT, FLOAT, "2.5"}},
+    {"eop_one_lane_change", {PERSISTENT, BOOL, "1"}},
     {"eop_ui_display_mode", {PERSISTENT, BOOL, "0"}},
     {"eop_device_model_selected", {PERSISTENT, STRING}},
     {"eop_device_model_list", {PERSISTENT, STRING}},

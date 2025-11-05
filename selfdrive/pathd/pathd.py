@@ -530,6 +530,33 @@ def compute_speed_reduction(tracked_objects, predicted_objects, model_v2, ego_ve
 
   return speed_reduction
 
+def is_high_confidence_detection(tracked_obj):
+  """
+  Evaluate detection confidence based on multiple factors.
+  Returns True for high-confidence detections that should be prioritized.
+  """
+  # Basic probability threshold
+  if tracked_obj.prob < 0.6:
+    return False
+  
+  # Check if track is occluded (lower confidence)
+  if hasattr(tracked_obj, 'occluded') and tracked_obj.occluded:
+    return False
+    
+  # Check camera sources - prefer stereo or side cameras
+  if hasattr(tracked_obj, 'cameraSources') and tracked_obj.cameraSources:
+    # Stereo detections are high confidence
+    if 'stereo' in tracked_obj.cameraSources:
+      return True
+    # Side camera detections for adjacent lanes are good
+    side_cameras = ['leftFront', 'leftRear', 'rightFront', 'rightRear']
+    if any(cam in tracked_obj.cameraSources for cam in side_cameras):
+      return True
+  
+  # Default: medium confidence
+  return tracked_obj.prob > 0.7
+
+
 def compute_smart_offset(tracked_objects, predicted_objects, soc_state, ego_velocity, ego_acceleration, model_v2):
   """
   Smart offsetting (SOC): smooth lateral offset from large vehicles AND road edges.
@@ -559,15 +586,18 @@ def compute_smart_offset(tracked_objects, predicted_objects, soc_state, ego_velo
   soc_detections = []
 
   for tracked_obj in tracked_objects:
-    if tracked_obj.prob < 0.5:
+    # Enhanced confidence evaluation
+    if not is_high_confidence_detection(tracked_obj):
       continue  # Skip low-confidence detections
 
     # CAMERA SOURCE PREFERENCE: Prefer side cameras for lateral offset
     # They have better coverage of adjacent lanes
     has_side_camera = False
+    has_stereo = False
     if hasattr(tracked_obj, 'cameraSources') and tracked_obj.cameraSources:
       side_cameras = ['leftFront', 'leftRear', 'rightFront', 'rightRear']
       has_side_camera = any(cam in tracked_obj.cameraSources for cam in side_cameras)
+      has_stereo = 'stereo' in tracked_obj.cameraSources
 
     future_lateral = tracked_obj.yRel
     pred_obj = predictions_by_id.get(tracked_obj.trackId)
@@ -588,10 +618,14 @@ def compute_smart_offset(tracked_objects, predicted_objects, soc_state, ego_velo
     if not in_adjacent_lane:
       continue  # Too close to our path or too far
 
-    # Prefer side camera detections, but allow stereo if no camera info
+    # Enhanced camera source evaluation
+    # Prefer side cameras for lateral offset, but include stereo for front-facing objects
     if hasattr(tracked_obj, 'cameraSources') and tracked_obj.cameraSources:
-      if not has_side_camera:
-        continue  # Has camera sources but not from side cameras
+      # Allow stereo detections for front-facing objects (better depth accuracy)
+      if has_stereo and tracked_obj.dRel > 5.0:  # Front-facing stereo at reasonable distance
+        pass  # Accept stereo for forward objects
+      elif not has_side_camera:
+        continue  # Require side cameras for lateral offset decisions
 
     # Simple heuristic: classify as truck if in adjacent lane
     vehicle_class = 'truck'  # Assume large vehicle if triggering offset
@@ -792,10 +826,18 @@ def check_lane_change_safety(tracked_objects, predicted_objects, direction, ego_
     if not (math.isfinite(obj.dRel) and math.isfinite(obj.yRel)):
       continue
 
-    # Check if object is from relevant side cameras
+    # Enhanced camera source evaluation for lane change safety
+    # Check side cameras for blind spot, but also consider stereo for forward objects
     if hasattr(obj, 'cameraSources') and obj.cameraSources:
-      if not any(cam in obj.cameraSources for cam in side_cameras):
-        continue  # Not from target side cameras
+      has_side_camera = any(cam in obj.cameraSources for cam in side_cameras)
+      has_stereo = 'stereo' in obj.cameraSources
+      
+      # For forward objects (dRel > 0), allow stereo detections
+      # For blind spot checking (dRel <= 0 or close lateral), require side cameras
+      if obj.dRel > 5.0 and has_stereo:
+        pass  # Accept stereo for forward lane change safety
+      elif not has_side_camera:
+        continue  # Require side cameras for blind spot detection
 
     in_lane_now = target_lateral_min <= obj.yRel <= target_lateral_max
 

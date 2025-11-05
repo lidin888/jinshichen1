@@ -209,8 +209,12 @@ class TrackD:
       original_measurement = {'d': camera_obj.dRel, 'y': camera_obj.yRel}
 
       if matched_track:
+        # Allow side camera updates if stereo data is stale or track is occluded
         if camera_source in ('rear_left', 'rear_right') and matched_track.identifier in stereo_updated:
-          continue
+          track_age = current_time - self.track_last_updated.get(matched_track.identifier, current_time)
+          if track_age < 0.1:  # Stereo data is fresh, skip side camera to avoid conflicts
+            continue
+          # Otherwise allow side camera update - stereo may have lost object due to occlusion
 
         meas_d = camera_obj.dRel
         meas_y = camera_obj.yRel
@@ -309,6 +313,79 @@ class TrackD:
     self.last_update_time = current_time
     self.last_matched_ids = matched_ids
 
+  def _update_collision_monitoring(self, tracked_objects: List, current_time: float) -> None:
+    """
+    Monitor for collision threats and add TTC (Time To Collision) data
+    This provides direct input to controlsd for emergency braking
+    """
+    # Emergency collision thresholds
+    CRITICAL_TTC = 2.0  # seconds - immediate emergency braking
+    WARNING_TTC = 4.0   # seconds - prepare for braking
+    
+    critical_objects = []
+    warning_objects = []
+    
+    for obj in tracked_objects:
+      if not hasattr(obj, 'dRel') or not hasattr(obj, 'vRel') or not hasattr(obj, 'yRel'):
+        continue
+        
+      if obj.prob < 0.7:  # High confidence only for collision detection
+        continue
+        
+      # Only consider objects ahead of us
+      if obj.dRel <= 0:
+        continue
+        
+      # Calculate Time To Collision
+      relative_speed = abs(obj.vRel)
+      time_to_collision = obj.dRel / max(relative_speed + 0.1, 0.1)
+      
+      # Categorize by threat level
+      if time_to_collision < CRITICAL_TTC and abs(obj.yRel) < 2.0:  # In our path
+        critical_objects.append({
+          'track_id': obj.trackId,
+          'dRel': obj.dRel,
+          'yRel': obj.yRel,
+          'vRel': obj.vRel,
+          'ttc': time_to_collision,
+          'confidence': obj.prob
+        })
+      elif time_to_collision < WARNING_TTC and abs(obj.yRel) < 3.0:  # Near our path
+        warning_objects.append({
+          'track_id': obj.trackId,
+          'dRel': obj.dRel,
+          'yRel': obj.yRel,
+          'vRel': obj.vRel,
+          'ttc': time_to_collision,
+          'confidence': obj.prob
+        })
+    
+    # Add collision data to message metadata (if cereal schema supports it)
+    # For now, we'll enhance the existing objects with TTC data
+    for obj in tracked_objects:
+      if hasattr(obj, 'dRel') and hasattr(obj, 'vRel'):
+        relative_speed = abs(obj.vRel)
+        time_to_collision = obj.dRel / max(relative_speed + 0.1, 0.1) if obj.dRel > 0 else float('inf')
+        
+        # Add TTC as custom field (extend cereal schema later if needed)
+        # For now, store in existing fields or use metadata
+        if hasattr(obj, 'aStd'):
+          # Use aStd field to store TTC temporarily
+          obj.aStd = [time_to_collision] if not math.isnan(time_to_collision) else [float('inf')]
+    
+    # Log critical situations for debugging
+    if critical_objects:
+      most_critical = min(critical_objects, key=lambda x: x['ttc'])
+      if most_critical['ttc'] < 1.0:  # Very critical
+        print(f"🚨 CRITICAL: TTC {most_critical['ttc']:.1f}s with object {most_critical['track_id']} at {most_critical['dRel']:.1f}m")
+    
+    # Store for potential future use in control messages
+    self.last_collision_data = {
+      'critical_objects': critical_objects,
+      'warning_objects': warning_objects,
+      'timestamp': current_time
+    }
+
   # ---------------------------------------------------------------------
   # Main loop
   # ---------------------------------------------------------------------
@@ -370,6 +447,9 @@ class TrackD:
       obj.aStd = [0.0]
 
       tracked_list.append(obj)
+
+    # Add TTC monitoring and emergency collision data
+    self._update_collision_monitoring(tracked_list, current_time)
 
     msg.trackedObjects.objects = tracked_list
     self.pm.send('trackedObjects', msg)

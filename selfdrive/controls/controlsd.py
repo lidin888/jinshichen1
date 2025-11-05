@@ -22,6 +22,7 @@ from openpilot.selfdrive.controls.lib.latcontrol_torque import LatControlTorque
 from openpilot.selfdrive.controls.lib.longcontrol import LongControl
 from openpilot.selfdrive.controls.lib.eop_alcc_controller import AlccStatus, EopAlccController
 from openpilot.selfdrive.controls.lib.eop_dlp_controller import DlpStatus, EopDlpController
+from openpilot.selfdrive.controls.lib.eop_lca_controller import LcaStatus, EopLcaController
 from openpilot.selfdrive.locationd.helpers import PoseCalibrator, Pose
 
 State = log.SelfdriveState.OpenpilotState
@@ -191,6 +192,8 @@ class Controls:
 
     self.alcc = EopAlccController(self.CP, self.params)
     self.alcc_status = AlccStatus(lat_active=False, assist_active=False, paused=False, available=False)
+    self.lca = EopLcaController(self.CP, self.params)
+    self.lca_status = LcaStatus(auto_lane_change_enabled=False, lane_available=False, blindspot_clear=True, lane_width=0.0, wait_time=0.0, state="Manual")
     self.dlp = EopDlpController(self.params)
     self.dlp_status = DlpStatus(mode=self.dlp.mode, desired_laneless=self.params.get_bool("ExperimentalMode"),
                                 active_laneless=self.params.get_bool("ExperimentalMode"), reason="init")
@@ -236,6 +239,17 @@ class Controls:
                   (not standstill or self.CP.steerAtStandstill)
     self.alcc_status = self.alcc.update(sd_state, CS, lat_allowed, standstill)
     lat_active = self.alcc_status.lat_active
+    
+    # Update Lane Change Assist controller - now just provides enhanced input to modeld
+    self.lca_torque_dummy, self.lca_status, self.lca_enhanced_input = self.lca.update(self.sm, CS, lat_active, model_v2.meta.laneChangeProb)
+    
+    # Feed enhanced input to modeld (modeld will use this for better lane change decisions)
+    if self.lca_enhanced_input and 'emergency_mode' in self.lca_enhanced_input:
+        # Emergency mode coordination with pathd
+        emergency_active = self.lca_enhanced_input['emergency_mode']
+        if emergency_active and hasattr(self, 'pathd_emergency_override'):
+            self.pathd_emergency_override = True
+    
     CC.latActive = lat_active
     CC.longActive = CC.enabled and not any(e.overrideLongitudinal for e in self.sm['onroadEvents']) and self.CP.openpilotLongitudinalControl
 

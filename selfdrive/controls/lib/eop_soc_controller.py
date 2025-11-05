@@ -170,20 +170,80 @@ class EopSocController:
         except Exception as e:
             return 0.0
 
-    def _compute_our_offset_with_pathd(self, pathd_data) -> float:
+    def _compute_our_offset_from_trackd(self, tracked_objects: List, model_v2, radar_state) -> float:
         """
-        Compute lateral offset using pathd data (EOP2/Pro)
-        pathd provides YOLOv8 detections + stereo depth
+        Compute lateral offset directly from trackd data (NEW - no pathd dependency)
+        Uses rich multi-camera tracking for smart offset decisions
         """
         try:
-            # pathd already computes lateral offset
-            # This is the offset from pathd's SOC logic
-            if pathd_data and 'lateral_offset' in pathd_data:
-                return pathd_data['lateral_offset']
-
-            return 0.0
-
-        except Exception:
+            offset = 0.0
+            
+            if not tracked_objects:
+                return 0.0
+                
+            # Get high-confidence adjacent lane vehicles from trackd
+            adjacent_vehicles = []
+            
+            for tracked_obj in tracked_objects:
+                if tracked_obj.prob < 0.6:  # Minimum confidence
+                    continue
+                    
+                if not (hasattr(tracked_obj, 'dRel') and hasattr(tracked_obj, 'yRel') and 
+                       math.isfinite(tracked_obj.dRel) and math.isfinite(tracked_obj.yRel)):
+                    continue
+                
+                # Prefer side camera detections for lateral offset (better coverage)
+                has_side_camera = False
+                if hasattr(tracked_obj, 'cameraSources') and tracked_obj.cameraSources:
+                    side_cameras = ['leftFront', 'leftRear', 'rightFront', 'rightRear']
+                    has_side_camera = any(cam in tracked_obj.cameraSources for cam in side_cameras)
+                
+                # Check if in adjacent lane (not our path)
+                in_adjacent_lane = (2.0 < abs(tracked_obj.yRel) < 4.5)
+                
+                if not in_adjacent_lane:
+                    continue
+                    
+                # Prefer vehicles detected by side cameras
+                if has_side_camera or not hasattr(tracked_obj, 'cameraSources'):
+                    adjacent_vehicles.append({
+                        'dRel': tracked_obj.dRel,
+                        'yRel': tracked_obj.yRel,
+                        'vRel': getattr(tracked_obj, 'vRel', 0.0),
+                        'confidence': tracked_obj.prob,
+                        'camera_source': 'side' if has_side_camera else 'unknown'
+                    })
+            
+            # Smart offset logic based on adjacent vehicles
+            if not adjacent_vehicles:
+                return 0.0
+                
+            # Find vehicles that warrant offset
+            offset_triggers = []
+            
+            for vehicle in adjacent_vehicles:
+                # Only offset for vehicles within reasonable distance
+                if not (-20.0 <= vehicle['dRel'] <= 30.0):
+                    continue
+                    
+                # Check if vehicle is large/slow enough to warrant offset
+                relative_speed = abs(vehicle['vRel'])
+                if relative_speed < 2.0:  # Slow or stationary vehicles
+                    offset_magnitude = min(0.15, (4.0 - abs(vehicle['yRel'])) * 0.05)
+                    if vehicle['yRel'] > 0:  # Vehicle on right
+                        offset_triggers.append(-offset_magnitude)  # Move left
+                    else:  # Vehicle on left
+                        offset_triggers.append(offset_magnitude)   # Move right
+                        
+            # Apply conservative offset (smallest magnitude)
+            if offset_triggers:
+                # Use most conservative (smallest) offset
+                offset = min(offset_triggers, key=abs)
+                
+            return offset
+            
+        except Exception as e:
+            print(f"SOC: Error computing offset from trackd: {e}")
             return 0.0
 
     def _crosscheck_offsets(self, mpc_offset: float, our_offset: float) -> Dict:
@@ -252,13 +312,15 @@ class EopSocController:
         else:
             return self.current_offset + (max_change if offset_error > 0 else -max_change)
 
-    def update(self, sm: messaging.SubMaster, pathd_data: Optional[Dict] = None) -> Dict:
+    def update(self, sm: messaging.SubMaster, tracked_objects: Optional[List] = None) -> Dict:
         """
         Main update loop - crosscheck car's MPC with our offset
+        
+        NOW CONSUMES TRACKD DIRECTLY - no pathd dependency
 
         Args:
-            sm: SubMaster with carState, modelV2, radarState
-            pathd_data: Optional pathd output (EOP2/Pro only)
+            sm: SubMaster with carState, modelV2, radarState, trackedObjects
+            tracked_objects: Direct trackd output for rich object detection
 
         Returns:
             Dict with SOC status and validated offset
@@ -288,11 +350,11 @@ class EopSocController:
             mpc_offset = 0.0
 
         # Compute our offset based on available sensors
-        if pathd_data:
-            # EOP2/Pro: Use pathd detections (YOLOv8 + stereo)
-            our_offset = self._compute_our_offset_with_pathd(pathd_data)
+        if tracked_objects:
+            # Rich object detection from trackd - unlimited objects with multi-camera fusion
+            our_offset = self._compute_our_offset_from_trackd(tracked_objects, model_v2, radar_state)
         else:
-            # SE: Use road edges + radar
+            # Fallback to basic modelV2 + radar (SE mode)
             our_offset = self._compute_our_offset_se(model_v2, radar_state)
 
         # Crosscheck and validate
