@@ -13,7 +13,7 @@ import math
 import os
 import time
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import cv2
 import numpy as np
@@ -33,6 +33,9 @@ RIGHT_CAMERA_FPS = int(os.getenv("REAR_RIGHT_CAMERA_FPS", "20"))
 
 MODEL_ROOT = Path(__file__).resolve().parents[1] / "modeld" / "models" / "blindspot"
 
+RESTART_COOLDOWN_SEC = float(os.getenv("RIGHT_RESTART_COOLDOWN_SEC", "1.0"))
+DEPTH_STALE_SEC = float(os.getenv("RIGHT_DEPTH_STALE_SEC", "0.5"))
+
 
 def _default_model(filename: str) -> str | None:
   candidate = MODEL_ROOT / filename
@@ -41,19 +44,26 @@ def _default_model(filename: str) -> str | None:
 
 class RightD:
   def __init__(self) -> None:
-    self.cap = cv2.VideoCapture(RIGHT_CAMERA_PATH, cv2.CAP_V4L2)
-    if not self.cap.isOpened():
+    self.params = Params()
+    self.health_keys = {
+      'camera': 'RearRightCameraReady',
+      'depth': 'RearRightDepthReady',
+      'detector': 'RearRightYoloReady',
+    }
+    self._health_states = {key: False for key in self.health_keys.values()}
+    self._restart_cooldown = RESTART_COOLDOWN_SEC
+    self._restart_time = 0.0
+    self._depth_stale_sec = DEPTH_STALE_SEC
+    self._last_depth_map: Optional[np.ndarray] = None
+    self._last_depth_time = 0.0
+
+    self.cap: Optional[cv2.VideoCapture] = None
+    self.width = RIGHT_CAMERA_WIDTH
+    self.height = RIGHT_CAMERA_HEIGHT
+    self.fps = RIGHT_CAMERA_FPS
+
+    if not self._open_camera(initial=True):
       raise RuntimeError(f"Unable to open rear-right USB camera at {RIGHT_CAMERA_PATH}")
-
-    self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, RIGHT_CAMERA_WIDTH)
-    self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, RIGHT_CAMERA_HEIGHT)
-    self.cap.set(cv2.CAP_PROP_FPS, RIGHT_CAMERA_FPS)
-    self.cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc('M', 'J', 'P', 'G'))
-    self.cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
-
-    self.width = int(self.cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-    self.height = int(self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-    self.fps = self.cap.get(cv2.CAP_PROP_FPS) or RIGHT_CAMERA_FPS
 
     self.pm = messaging.PubMaster(['rearRightCameraState', 'rearRightObjects'])
     self.vipc = VisionIpcServer("rightd")
@@ -61,13 +71,15 @@ class RightD:
     self.vipc.start_listener()
 
     self.frame_id = 0
-    self.period = 1.0 / self.fps
+    self.period = 1.0 / self.fps if self.fps else 0.05
 
-    # RGA hardware acceleration pool (replaces old RGAResize)
-    self.rga_pool = RGAPool(self.width, self.height, VisionStreamType.VISION_STREAM_REAR_RIGHT)
+    self.rga_pool: Optional[RGAPool] = None
+    self._rga_dirty = True
+    self._reset_rga_pool()
 
     self.detector: YoloAXCLDetector | None = None
     self.depth_model: DepthAnythingAXCL | None = None
+    self._depth_frame_count = 0
 
     yolo_model = os.getenv("RIGHT_YOLO_MODEL") or os.getenv("SIDE_YOLO_MODEL") or _default_model("yolov8n_seg_ax650.axmodel")
     if yolo_model:
@@ -104,8 +116,10 @@ class RightD:
         print(f"⚠️ Right depth model (AXCL) unavailable: {e}")
         self.depth_model = None
     self.depth_interval = max(1, int(os.getenv("RIGHT_DEPTH_INTERVAL", os.getenv("SIDE_DEPTH_INTERVAL", "1"))))
-    self._depth_frame_count = 0
-    self._last_depth_map: np.ndarray | None = None
+    if self.detector is None:
+      self._set_health('detector', False)
+    if self.depth_model is None:
+      self._set_health('depth', False)
 
     self.K, self.dist, self.R_cam_to_road, self.t_cam_to_road = self._load_calibration(self.width, self.height)
     self.undistort_map1 = None
@@ -115,6 +129,86 @@ class RightD:
         self.K, self.dist, None, self.K, (self.width, self.height), cv2.CV_32FC1)
 
     self.prev_tracks: Dict[Tuple[int, int], Tuple[float, float]] = {}
+
+  def _set_health(self, key: str, healthy: bool) -> None:
+    param = self.health_keys[key]
+    if self._health_states.get(param) == healthy:
+      return
+    try:
+      self.params.put_bool(param, healthy)
+    except Exception:
+      pass
+    self._health_states[param] = healthy
+
+  def _release_camera(self) -> None:
+    if self.cap is not None:
+      try:
+        if self.cap.isOpened():
+          self.cap.release()
+      except Exception:
+        pass
+    self.cap = None
+    self._rga_dirty = True
+
+  def _open_camera(self, initial: bool = False) -> bool:
+    self._release_camera()
+    cap = cv2.VideoCapture(RIGHT_CAMERA_PATH, cv2.CAP_V4L2)
+    if not cap.isOpened():
+      print(f"❌ Unable to open rear-right USB camera at {RIGHT_CAMERA_PATH}")
+      self._set_health('camera', False)
+      self._restart_time = time.monotonic() + self._restart_cooldown
+      return False
+
+    try:
+      cap.set(cv2.CAP_PROP_FRAME_WIDTH, RIGHT_CAMERA_WIDTH)
+      cap.set(cv2.CAP_PROP_FRAME_HEIGHT, RIGHT_CAMERA_HEIGHT)
+      cap.set(cv2.CAP_PROP_FPS, RIGHT_CAMERA_FPS)
+      cap.set(cv2.CAP_PROP_FOURCC, cv2.VideoWriter_fourcc('M', 'J', 'P', 'G'))
+      cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+
+      self.width = int(cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+      self.height = int(cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+      self.fps = cap.get(cv2.CAP_PROP_FPS) or RIGHT_CAMERA_FPS
+      self.period = 1.0 / self.fps if self.fps else 0.05
+
+      self.cap = cap
+      self._restart_time = time.monotonic()
+      self._rga_dirty = True
+      self._set_health('camera', True)
+      return True
+    except Exception as e:
+      print(f"❌ Failed to configure rear-right camera: {e}")
+      self._set_health('camera', False)
+      if cap.isOpened():
+        cap.release()
+      self.cap = None
+      self._restart_time = time.monotonic() + self._restart_cooldown
+      return False
+
+  def _reset_rga_pool(self) -> None:
+    if not self._rga_dirty:
+      return
+    try:
+      self.rga_pool = RGAPool(self.width, self.height, VisionStreamType.VISION_STREAM_REAR_RIGHT)
+    except Exception as e:
+      print(f"⚠️ Right RGA initialization failed: {e}")
+      self.rga_pool = None
+    finally:
+      self._rga_dirty = False
+
+  def _schedule_restart(self) -> None:
+    self._set_health('camera', False)
+    self._restart_time = time.monotonic() + self._restart_cooldown
+    self._release_camera()
+
+  def _ensure_camera(self) -> bool:
+    if self.cap is not None and self.cap.isOpened():
+      return True
+    if time.monotonic() < self._restart_time:
+      return False
+    if self._open_camera():
+      return True
+    return False
 
   def _bgr_to_nv12_fallback(self, bgr_frame: np.ndarray) -> bytes:
     """Software fallback for BGR → NV12 conversion."""
@@ -151,32 +245,62 @@ class RightD:
     if self.undistort_map1 is not None:
       frame_proc = cv2.remap(frame, self.undistort_map1, self.undistort_map2, cv2.INTER_LINEAR)
 
-    detections: List[Detection] = []
+    yolo_detections: List[Detection] = []
+    yolo_ok = False
     if self.detector is not None:
       try:
         # Use RGA hardware preprocessing for YOLO (resize to 640x640)
-        yolo_input = self.rga_pool.resize_for_yolo(frame_proc)
-        detections = self.detector.infer(yolo_input)
+        yolo_input = None
+        if self.rga_pool is not None:
+          yolo_input = self.rga_pool.resize_for_yolo(frame_proc)
+        else:
+          resize_shape = os.getenv("RIGHT_YOLO_INPUT", os.getenv("SIDE_YOLO_INPUT", "640x640")).lower().replace(" ", "")
+          width_str, height_str = resize_shape.split("x")
+          yolo_input = cv2.resize(frame_proc, (int(width_str), int(height_str)))
+
+        yolo_detections = self.detector.infer(yolo_input)
+        yolo_ok = True
       except Exception as e:
         print(f"⚠️ Right YOLO inference failed: {e}")
+        yolo_detections = []
+    else:
+      yolo_detections = []
+    self._set_health('detector', yolo_ok)
 
-    depth_map: np.ndarray | None = None
+    now_monotonic = time.monotonic()
+    depth_map: Optional[np.ndarray] = None
+    depth_ok = False
     if self.depth_model is not None:
       try:
         if self._depth_frame_count % self.depth_interval == 0:
-          depth_map = self.depth_model.infer(frame_proc)
-          self._last_depth_map = depth_map
-        else:
+          result = self.depth_model.infer(frame_proc)
+          if result is not None:
+            self._last_depth_map = result
+            self._last_depth_time = now_monotonic
+        if self._last_depth_map is not None and (now_monotonic - self._last_depth_time) <= self._depth_stale_sec:
           depth_map = self._last_depth_map
+          depth_ok = True
       except Exception as e:
         print(f"⚠️ Right depth inference failed: {e}")
-        depth_map = self._last_depth_map
-    self._depth_frame_count += 1
+        if self._last_depth_map is not None and (now_monotonic - self._last_depth_time) <= self._depth_stale_sec:
+          depth_map = self._last_depth_map
+          depth_ok = False
+      finally:
+        self._depth_frame_count += 1
+    else:
+      self._depth_frame_count += 1
+
+    if not depth_ok:
+      depth_map = None
+    self._set_health('depth', depth_ok)
 
     # Use RGA hardware for BGR → NV12 conversion
     # Note: set_input_array already called by resize_for_yolo above, no need to call again
-    nv12_output = self.rga_pool.get_output(self.width, self.height, RgaSURF_FORMAT.RK_FORMAT_YCbCr_420_SP)
-    nv12 = nv12_output.to_numpy().tobytes() if nv12_output.valid else self._bgr_to_nv12_fallback(frame_proc)
+    if self.rga_pool is not None:
+      nv12_output = self.rga_pool.get_output(self.width, self.height, RgaSURF_FORMAT.RK_FORMAT_YCbCr_420_SP)
+      nv12 = nv12_output.to_numpy().tobytes() if nv12_output.valid else self._bgr_to_nv12_fallback(frame_proc)
+    else:
+      nv12 = self._bgr_to_nv12_fallback(frame_proc)
     ts = int(time.time() * 1e9)
 
     self.vipc.send(VisionStreamType.VISION_STREAM_REAR_RIGHT, nv12, self.frame_id, ts, ts)
@@ -189,7 +313,8 @@ class RightD:
     dat.transform = [1., 0., 0., 0., 1., 0., 0., 0., 1.]
     self.pm.send('rearRightCameraState', state_msg)
 
-    camera_objects = self._detections_to_objects(detections, depth_map, time.monotonic()) if depth_map is not None else []
+    timestamp_monotonic = now_monotonic
+    camera_objects = self._detections_to_objects(yolo_detections, depth_map, timestamp_monotonic) if depth_map is not None else []
     objects_msg = messaging.new_message('rearRightObjects')
     objects_msg.rearRightObjects.objects = camera_objects
     self.pm.send('rearRightObjects', objects_msg)
@@ -199,15 +324,33 @@ class RightD:
   def run(self) -> None:
     rk = Ratekeeper(self.fps, warning=False)
     try:
+      consecutive_failures = 0
       while True:
-        ok, frame = self.cap.read()
-        if not ok or frame is None:
-          time.sleep(0.01)
+        if not self._ensure_camera():
+          time.sleep(0.1)
           continue
+
+        if self._rga_dirty:
+          self._reset_rga_pool()
+
+        ok, frame = self.cap.read() if self.cap is not None else (False, None)
+        if not ok or frame is None:
+          consecutive_failures += 1
+          if consecutive_failures >= 5:
+            print("⚠️ Rear-right camera read failures, scheduling restart")
+            self._schedule_restart()
+            consecutive_failures = 0
+            time.sleep(0.1)
+          else:
+            time.sleep(0.01)
+          continue
+
+        consecutive_failures = 0
+        self._set_health('camera', True)
         self._publish_frame(frame)
         rk.keep_time()
     finally:
-      self.cap.release()
+      self._release_camera()
 
   def _load_calibration(self, width: int, height: int) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     params = Params()

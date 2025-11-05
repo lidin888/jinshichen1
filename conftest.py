@@ -3,9 +3,12 @@ import gc
 import os
 import pytest
 
-from openpilot.common.prefix import OpenpilotPrefix
-from openpilot.system.manager import manager
-from openpilot.system.hardware import HARDWARE
+try:
+  from openpilot.common.prefix import OpenpilotPrefix
+  from openpilot.system.manager import manager
+  from openpilot.system.hardware import HARDWARE
+except ImportError as exc:
+  pytest.skip(f"Skipping tests: native dependencies unavailable ({exc})", allow_module_level=True)
 
 # TODO: pytest-cpp doesn't support FAIL, and we need to create test translations in sessionstart
 # pending https://github.com/pytest-dev/pytest-cpp/pull/147

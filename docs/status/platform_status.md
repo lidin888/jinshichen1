@@ -9,6 +9,7 @@ This page replaces the separate backlog, implementation status, and audit docume
 - **AX-M1 accelerator** – Blind-spot inference runs on AXCL; driver monitoring and soak testing outstanding (see `docs/hardware/ax_m1.md`).
 - **Modeld preprocessing** – Replace the OpenCL path with shared RGA preprocessing so RK3588 uses DMA-BUF zero-copy end-to-end.
 - **WebRTC bandwidth modes** – Loggerd exposes conservative/aggressive/premium profiles. Validate encoder resize once RGA-to-MPP bridge is ready.
+- **Perception fail-safe plan** – Track stereod/leftd/rightd/webcamd resiliency work in `docs/status/perception_fail_safe_plan.md`.
 
 ## Recently Completed
 
@@ -51,3 +52,4 @@ This page replaces the separate backlog, implementation status, and audit docume
 | Migrate modeld preprocessing to RGA | `selfdrive/modeld/modeld.py` | Replace `DrivingModelFrame.prepare` with shared `RGAPool` pipeline |
 | Clear location/nav calibration TODOs | `selfdrive/locationd/*`, `selfdrive/navd/navd.py` | Port upstream fixes for height spread & waypoint state |
 | Address planner TODOs | `selfdrive/controls/lib/longitudinal_planner.py`, `selfdrive/pathd/pathd.py` | Implement VehicleModel lateral accel, intersection handling |
+| TrackD occlusion overhaul | `selfdrive/trackd/TRACKD_OVERLAP_OCCLUSION.md` | Implement schema updates, confidence tracking, occlusion flags, and validation scenarios |

@@ -8,12 +8,15 @@ import os
 import threading
 import time
 from collections import namedtuple
+from dataclasses import dataclass
+from typing import Generator, Optional
 
 from msgq.visionipc import VisionIpcServer, VisionStreamType
 from cereal import messaging
 from common.realtime import Ratekeeper
 from selfdrive.camerad.camera import RK3588Camera
 from openpilot.system.hardware import HARDWARE
+from openpilot.common.params import Params
 
 # RK3588 dual OX03C10 camera configuration
 CameraType = namedtuple("CameraType", ["msg_name", "stream_type", "device_path", "cam_id"])
@@ -22,6 +25,8 @@ STREAM_MAP = {
     "road": VisionStreamType.VISION_STREAM_ROAD,
     "wide_road": VisionStreamType.VISION_STREAM_WIDE_ROAD,
 }
+
+CAMERA_RESTART_COOLDOWN_SEC = float(os.getenv("CSI_RESTART_COOLDOWN_SEC", "1.0"))
 
 
 def _default_csi_configs() -> list[CameraType]:
@@ -62,6 +67,19 @@ def load_camera_configs() -> list[CameraType]:
 
 RK3588_CAMERAS = load_camera_configs()
 
+
+@dataclass
+class CameraState:
+    config: CameraType
+    health_param: str
+    camera: Optional[RK3588Camera] = None
+    generator: Optional[Generator[bytes, None, None]] = None
+    frame_id: int = 0
+    buffers_created: bool = False
+    restart_time: float = 0.0
+    healthy: bool = False
+
+
 class RK3588Camerad:
     """
     RK3588 Camera Daemon - manages dual OX03C10 CSI cameras
@@ -73,56 +91,109 @@ class RK3588Camerad:
         print("📋 Hardware: RK3588 SoC with dual MIPI CSI cameras")
         print("🎥 Sensors: 2x OX03C10 (1928x1208 @ 20fps)")
 
-        # Initialize messaging and vision IPC
+        self.params = Params()
         self.pm = messaging.PubMaster([c.msg_name for c in RK3588_CAMERAS])
         self.vipc_server = VisionIpcServer("camerad")
+        self._stop_event = threading.Event()
 
-        # Initialize cameras
-        self.cameras = []
-        self._init_cameras()
+        self.camera_states: list[CameraState] = []
+        for config in RK3588_CAMERAS:
+            health_param = self._health_param_name(config.cam_id)
+            state = CameraState(config=config, health_param=health_param)
+            self.camera_states.append(state)
+            self._ensure_camera(state, initial=True)
 
-        if not self.cameras:
+        if not any(state.camera for state in self.camera_states):
             raise RuntimeError("❌ No RK3588 cameras could be initialized!")
 
         self.vipc_server.start_listener()
-        print(f"✅ RK3588 Camera Daemon ready with {len(self.cameras)} cameras")
+        ready_cams = sum(1 for state in self.camera_states if state.camera is not None)
+        print(f"✅ RK3588 Camera Daemon ready with {ready_cams} camera(s)")
 
-    def _init_cameras(self):
-        """Initialize RK3588 CSI cameras"""
-        for config in RK3588_CAMERAS:
+    @staticmethod
+    def _health_param_name(cam_id: str) -> str:
+        parts = cam_id.replace('-', '_').split('_')
+        return ''.join(p.capitalize() for p in parts if p) + "Ready"
+
+    def _set_health(self, state: CameraState, healthy: bool) -> None:
+        if state.healthy == healthy:
+            return
+        state.healthy = healthy
+        try:
+            self.params.put_bool(state.health_param, healthy)
+        except Exception:
+            pass
+
+    def _release_camera(self, state: CameraState) -> None:
+        if state.camera is not None and hasattr(state.camera, "cap"):
             try:
-                print(f"🔧 Initializing {config.msg_name} at {config.device_path}")
+                if state.camera.cap is not None and state.camera.cap.isOpened():
+                    state.camera.cap.release()
+            except Exception:
+                pass
+        state.camera = None
+        state.generator = None
 
-                # Check if device exists
-                if not os.path.exists(config.device_path):
-                    print(f"⚠️ Device {config.device_path} not found, skipping {config.cam_id}")
-                    continue
+    def _ensure_camera(self, state: CameraState, initial: bool = False) -> bool:
+        if state.camera is not None and state.generator is not None:
+            return True
 
-                # Create RK3588-specific camera instance
-                camera = RK3588Camera(
-                    cam_type_state=config.msg_name,
-                    stream_type=config.stream_type,
-                    device_path=config.device_path,
-                    cam_id=config.cam_id
-                )
+        now = time.time()
+        if not initial and now < state.restart_time:
+            return False
 
-                # Create VisionIPC buffers for this camera
-                buffer_count = 20  # Sufficient for 20fps with some headroom
+        if not os.path.exists(state.config.device_path):
+            if initial or state.healthy:
+                print(f"⚠️ Device {state.config.device_path} not found for {state.config.cam_id}")
+            self._set_health(state, False)
+            state.restart_time = now + CAMERA_RESTART_COOLDOWN_SEC
+            return False
+
+        try:
+            camera = RK3588Camera(
+                cam_type_state=state.config.msg_name,
+                stream_type=state.config.stream_type,
+                device_path=state.config.device_path,
+                cam_id=state.config.cam_id
+            )
+
+            if not state.buffers_created:
+                buffer_count = 20
                 self.vipc_server.create_buffers(
-                    config.stream_type,
+                    state.config.stream_type,
                     buffer_count,
                     camera.W,
                     camera.H
                 )
+                state.buffers_created = True
 
-                self.cameras.append(camera)
-                print(f"✅ {config.msg_name}: VisionIPC buffers created ({camera.W}x{camera.H})")
+            state.camera = camera
+            state.generator = camera.read_frames()
+            state.restart_time = now
+            self._set_health(state, True)
+            return True
+        except Exception as e:
+            print(f"❌ Failed to initialize {state.config.msg_name}: {e}")
+            self._set_health(state, False)
+            state.restart_time = now + CAMERA_RESTART_COOLDOWN_SEC
+            self._release_camera(state)
+            return False
 
-            except Exception as e:
-                print(f"❌ Failed to initialize {config.msg_name}: {e}")
-                print(f"   Device: {config.device_path}")
-                print(f"   This camera will be skipped")
-                continue
+    def _get_frame(self, state: CameraState) -> Optional[bytes]:
+        if state.camera is None or state.generator is None:
+            return None
+        try:
+            frame = next(state.generator)
+            self._set_health(state, True)
+            return frame
+        except StopIteration:
+            print(f"⚠️ {state.config.cam_id}: capture generator exhausted")
+        except Exception as e:
+            print(f"⚠️ {state.config.cam_id}: capture error {e}")
+        self._set_health(state, False)
+        self._release_camera(state)
+        state.restart_time = time.time() + CAMERA_RESTART_COOLDOWN_SEC
+        return None
 
     def _send_frame(self, nv12_data: bytes, frame_id: int, msg_name: str, stream_type: VisionStreamType):
         """Send frame via VisionIPC and publish camera state message"""
@@ -152,78 +223,68 @@ class RK3588Camerad:
         except Exception as e:
             print(f"❌ Messaging error for {msg_name}: {e}")
 
-    def camera_runner(self, camera: RK3588Camera):
-        """Thread function for individual camera capture"""
-        camera_config = None
-        for config in RK3588_CAMERAS:
-            if config.cam_id == camera.cam_id:
-                camera_config = config
-                break
+    def camera_runner(self, state: CameraState):
+        """Thread function for individual camera capture with automatic restart."""
+        print(f"🎬 Starting capture thread for {state.config.cam_id}")
 
-        if not camera_config:
-            print(f"❌ {camera.cam_id}: Configuration not found")
-            return
-
-        print(f"🎬 Starting capture thread for {camera.cam_id}")
-
-        # Rate keeper for frame timing
-        rk = Ratekeeper(camera.sensor_specs['fps'], None)
-
-        frame_count = 0
-        error_count = 0
-        max_consecutive_errors = 50
-
+        rk: Optional[Ratekeeper] = None
         try:
-            for nv12_data in camera.read_frames():
+            while not self._stop_event.is_set():
+                if not self._ensure_camera(state):
+                    time.sleep(0.1)
+                    continue
+
+                if rk is None and state.camera is not None:
+                    fps = state.camera.sensor_specs.get('fps', 20)
+                    rk = Ratekeeper(fps, None)
+
+                frame = self._get_frame(state)
+                if frame is None:
+                    rk = None
+                    time.sleep(0.05)
+                    continue
+
                 try:
-                    # Send frame through openpilot pipeline
                     self._send_frame(
-                        nv12_data,
-                        camera.cur_frame_id,
-                        camera_config.msg_name,
-                        camera_config.stream_type
+                        frame,
+                        state.frame_id,
+                        state.config.msg_name,
+                        state.config.stream_type
                     )
+                    state.frame_id += 1
+                    if rk is not None:
+                        rk.keep_time()
 
-                    camera.cur_frame_id += 1
-                    frame_count += 1
-                    error_count = 0  # Reset error count on success
-
-                    # Maintain target framerate
-                    rk.keep_time()
-
-                    # Status update every 5 seconds (100 frames at 20fps)
-                    if frame_count % 100 == 0:
-                        print(f"📊 {camera.cam_id}: {frame_count} frames processed")
-
+                    if state.frame_id % 100 == 0:
+                        print(f"📊 {state.config.cam_id}: {state.frame_id} frames processed")
                 except Exception as e:
-                    error_count += 1
-                    print(f"❌ {camera.cam_id} frame processing error: {e}")
+                    print(f"❌ {state.config.cam_id} frame processing error: {e}")
+                    rk = None
+                    self._set_health(state, False)
+                    self._release_camera(state)
+                    state.restart_time = time.time() + CAMERA_RESTART_COOLDOWN_SEC
+                    time.sleep(0.05)
 
-                    if error_count > max_consecutive_errors:
-                        print(f"❌ {camera.cam_id}: Too many consecutive errors, stopping")
-                        break
-
-        except Exception as e:
-            print(f"❌ {camera.cam_id} capture thread error: {e}")
         finally:
-            print(f"🔚 {camera.cam_id} capture thread stopped (processed {frame_count} frames)")
+            print(f"🔚 {state.config.cam_id} capture thread stopped (processed {state.frame_id} frames)")
+            self._release_camera(state)
+            self._set_health(state, False)
 
     def run(self):
         """Main execution loop - starts camera threads and monitors"""
         print("🎬 Starting RK3588 camera capture threads")
 
-        # Start camera threads
-        threads = []
-        for camera in self.cameras:
+        threads: list[tuple[CameraState, threading.Thread]] = []
+        for state in self.camera_states:
             thread = threading.Thread(
                 target=self.camera_runner,
-                args=(camera,),
+                args=(state,),
                 daemon=True,
-                name=f"cam_{camera.cam_id}"
+                name=f"cam_{state.config.cam_id}"
             )
             thread.start()
-            threads.append(thread)
-            print(f"✅ Started capture thread for {camera.cam_id}")
+            threads.append((state, thread))
+            print(f"✅ Started capture thread for {state.config.cam_id}")
 
         if not threads:
             print("❌ No camera threads started - exiting")
@@ -233,20 +294,19 @@ class RK3588Camerad:
             print("🔄 RK3588 Camera Daemon running...")
             print("   Press Ctrl+C to stop")
 
-            # Monitor threads and keep main thread alive
-            while True:
-                time.sleep(5)  # Check every 5 seconds
-
-                # Check if any threads died
-                alive_threads = [t for t in threads if t.is_alive()]
-                if len(alive_threads) != len(threads):
-                    dead_cameras = len(threads) - len(alive_threads)
-                    print(f"⚠️ {dead_cameras} camera thread(s) died")
-
-                    # If all threads died, exit
-                    if not alive_threads:
-                        print("❌ All camera threads died - exiting")
-                        break
+            while not self._stop_event.is_set():
+                time.sleep(5)
+                for idx, (state, thread) in enumerate(list(threads)):
+                    if not thread.is_alive():
+                        print(f"⚠️ Capture thread for {state.config.cam_id} stopped; restarting")
+                        new_thread = threading.Thread(
+                            target=self.camera_runner,
+                            args=(state,),
+                            daemon=True,
+                            name=f"cam_{state.config.cam_id}"
+                        )
+                        new_thread.start()
+                        threads[idx] = (state, new_thread)
 
         except KeyboardInterrupt:
             print("🛑 RK3588 Camera Daemon interrupted by user")
@@ -254,9 +314,8 @@ class RK3588Camerad:
             print(f"❌ RK3588 Camera Daemon error: {e}")
         finally:
             print("🔚 RK3588 Camera Daemon shutting down...")
-
-            # Cleanup - join threads with timeout
-            for thread in threads:
+            self._stop_event.set()
+            for state, thread in threads:
                 thread.join(timeout=2.0)
                 if thread.is_alive():
                     print(f"⚠️ Thread {thread.name} did not shut down gracefully")

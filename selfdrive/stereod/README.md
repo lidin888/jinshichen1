@@ -94,6 +94,14 @@ export STEREO_DOWNSCALE="2"
   - Ground-level blob → Pothole/hazard
   - Shape analysis for hazard type (circular vs linear)
 
+### Health Monitoring & Fail-safes
+- `stereod` now watches the frame generators and automatically reinitializes either camera if capture stops or returns errors.
+- Cooldown between restart attempts can be tuned with `STEREO_RESTART_COOLDOWN_SEC` (default 1.0 s) to avoid busy looping on persistent hardware faults.
+- Health flags are published via `Params`:
+  - `StereoLeftCameraReady` – `true` when the left camera stream is healthy.
+  - `StereoRightCameraReady` – `true` when the right camera stream is healthy.
+- When both streams are unhealthy the daemon backs off (`sleep`) until a restart succeeds, preventing tight CPU loops.
+
 ## Output Messages
 
 ### stereoObjects

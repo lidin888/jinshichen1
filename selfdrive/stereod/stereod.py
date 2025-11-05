@@ -19,7 +19,7 @@ import math
 import os
 import time
 from pathlib import Path
-from typing import Dict, List, Tuple
+from typing import Dict, List, Optional, Tuple
 
 import cv2
 import numpy as np
@@ -75,6 +75,7 @@ UNKNOWN_SKY_Y_MIN = float(os.getenv("STEREO_UNKNOWN_SKY_Y", "-0.2"))  # Start fr
 UNKNOWN_LATERAL_LIMIT = float(os.getenv("STEREO_UNKNOWN_LATERAL_LIMIT", "12.0"))
 UNKNOWN_IOU_SUPPRESS = float(os.getenv("STEREO_UNKNOWN_IOU", "0.2"))
 UNKNOWN_PROB = float(os.getenv("STEREO_UNKNOWN_PROB", "0.45"))
+CAMERA_RESTART_COOLDOWN_SEC = float(os.getenv("STEREO_RESTART_COOLDOWN_SEC", "1.0"))
 
 
 class StereoD:
@@ -83,24 +84,24 @@ class StereoD:
     if STEREO_LEFT_ID not in configs or STEREO_RIGHT_ID not in configs:
       raise RuntimeError("Stereo camera configuration missing from hardware profile")
 
-    left_cfg = configs[STEREO_LEFT_ID]
-    right_cfg = configs[STEREO_RIGHT_ID]
+    self.left_cfg = configs[STEREO_LEFT_ID]
+    self.right_cfg = configs[STEREO_RIGHT_ID]
 
-    self.left_cam = RK3588Camera(
-      cam_type_state="leftStereoCameraState",
-      stream_type=VisionStreamType.VISION_STREAM_STEREO_LEFT,
-      device_path=left_cfg.get('device', '/dev/video2'),
-      cam_id=STEREO_LEFT_ID,
-    )
-    self.right_cam = RK3588Camera(
-      cam_type_state="rightStereoCameraState",
-      stream_type=VisionStreamType.VISION_STREAM_STEREO_RIGHT,
-      device_path=right_cfg.get('device', '/dev/video3'),
-      cam_id=STEREO_RIGHT_ID,
-    )
+    self.params = Params()
+    self._health_keys = {'left': "StereoLeftCameraReady", 'right': "StereoRightCameraReady"}
+    self._camera_health: Dict[str, bool] = {side: False for side in self._health_keys}
+    self._camera_restart_time: Dict[str, float] = {side: 0.0 for side in self._health_keys}
 
-    self.baseline_m = left_cfg.get('baseline_mm', 80.0) / 1000.0
-    lens_focal_mm = left_cfg.get('lens_focal_mm', 2.8)
+    self.left_cam: Optional[RK3588Camera] = None
+    self.right_cam: Optional[RK3588Camera] = None
+    self.left_gen = None
+    self.right_gen = None
+
+    if not self._restart_camera('left', initial=True) or not self._restart_camera('right', initial=True):
+      raise RuntimeError("Failed to initialize stereo cameras")
+
+    self.baseline_m = self.left_cfg.get('baseline_mm', 80.0) / 1000.0
+    lens_focal_mm = self.left_cfg.get('lens_focal_mm', 2.8)
     self.focal_px = lens_focal_mm / PIXEL_SIZE_MM
 
     self.pm = messaging.PubMaster(['stereoObjects', 'stereoGround'])
@@ -116,28 +117,11 @@ class StereoD:
 
     self.M1, self.dist1, self.M2, self.dist2, self.R, self.T = self._load_calibration(self.left_cam.W, self.left_cam.H)
     self.R1, self.R2, self.P1, self.P2, self.Q = self._setup_rectification(self.left_cam.W, self.left_cam.H)
-    self.left_map1, self.left_map2 = cv2.initUndistortRectifyMap(
-      self.M1, self.dist1, self.R1, self.P1, (self.left_cam.W, self.left_cam.H), cv2.CV_32FC1)
-    self.right_map1, self.right_map2 = cv2.initUndistortRectifyMap(
-      self.M2, self.dist2, self.R2, self.P2, (self.right_cam.W, self.right_cam.H), cv2.CV_32FC1)
     self.Q = self.Q.astype(np.float32)
 
-    self.left_gen = self.left_cam.read_frames()
-    self.right_gen = self.right_cam.read_frames()
-
     self.downscale = DOWNSCALE
-    self.ds_width = max(16, self.left_cam.W // self.downscale)
-    self.ds_height = max(16, self.left_cam.H // self.downscale)
-
-    base_num_disp = max(16, DEFAULT_NUM_DISPARITIES // self.downscale)
-    self.num_disparities = self._compute_num_disparities(base_num_disp)
-    base_block = max(3, DEFAULT_BLOCK_SIZE // self.downscale)
-    self.matcher_block_size = self._sanitize_block_size(base_block)
-    self.stereo_matcher = self._build_matcher()
+    self._refresh_camera_geometry()
     self.log_counter = 0
-
-    # RGA hardware acceleration pool for YOLO preprocessing
-    self.rga_pool = RGAPool(self.left_cam.W, self.left_cam.H, VisionStreamType.VISION_STREAM_STEREO_LEFT)
 
     self.detector: YoloRKNNDetector | None = None
     if STEREO_YOLO_MODEL:
@@ -182,6 +166,122 @@ class StereoD:
       print("⚠️ PP-LiteSeg requested but rknnlite is unavailable; install rknn-toolkit-lite2 to enable segmentation")
 
     self.ratekeeper = Ratekeeper(self.left_cam.sensor_specs['fps'], warning=False)
+
+  def _set_camera_health(self, side: str, healthy: bool) -> None:
+    if self._camera_health.get(side) == healthy:
+      return
+    self._camera_health[side] = healthy
+    key = self._health_keys[side]
+    try:
+      self.params.put_bool(key, healthy)
+    except Exception:
+      pass
+
+  def _release_camera(self, side: str) -> None:
+    cam = self.left_cam if side == 'left' else self.right_cam
+    if cam is not None and hasattr(cam, 'cap'):
+      try:
+        if cam.cap is not None and cam.cap.isOpened():
+          cam.cap.release()
+      except Exception:
+        pass
+    if side == 'left':
+      self.left_cam = None
+      self.left_gen = None
+    else:
+      self.right_cam = None
+      self.right_gen = None
+
+  def _restart_camera(self, side: str, initial: bool = False) -> bool:
+    cfg = self.left_cfg if side == 'left' else self.right_cfg
+    now = time.time()
+    if not initial and now - self._camera_restart_time[side] < CAMERA_RESTART_COOLDOWN_SEC:
+      return False
+
+    if not initial:
+      print(f"🔁 Restarting {side} stereo camera")
+      self._release_camera(side)
+
+    cam: Optional[RK3588Camera] = None
+    try:
+      cam = RK3588Camera(
+        cam_type_state="leftStereoCameraState" if side == 'left' else "rightStereoCameraState",
+        stream_type=VisionStreamType.VISION_STREAM_STEREO_LEFT if side == 'left' else VisionStreamType.VISION_STREAM_STEREO_RIGHT,
+        device_path=cfg.get('device', '/dev/video2' if side == 'left' else '/dev/video3'),
+        cam_id=STEREO_LEFT_ID if side == 'left' else STEREO_RIGHT_ID,
+      )
+      gen = cam.read_frames()
+    except Exception as e:
+      print(f"❌ Failed to initialize {side} stereo camera: {e}")
+      self._set_camera_health(side, False)
+      self._camera_restart_time[side] = now
+      return False
+
+    if side == 'left':
+      self.left_cam = cam
+      self.left_gen = gen
+    else:
+      self.right_cam = cam
+      self.right_gen = gen
+
+    self._camera_restart_time[side] = now
+    self._set_camera_health(side, True)
+
+    if hasattr(self, "M1") and self.left_cam is not None and self.right_cam is not None:
+      self._refresh_camera_geometry()
+    return True
+
+  def _refresh_camera_geometry(self) -> None:
+    if self.left_cam is None or self.right_cam is None:
+      return
+
+    self.R1, self.R2, self.P1, self.P2, self.Q = self._setup_rectification(self.left_cam.W, self.left_cam.H)
+    self.left_map1, self.left_map2 = cv2.initUndistortRectifyMap(
+      self.M1, self.dist1, self.R1, self.P1, (self.left_cam.W, self.left_cam.H), cv2.CV_32FC1)
+    self.right_map1, self.right_map2 = cv2.initUndistortRectifyMap(
+      self.M2, self.dist2, self.R2, self.P2, (self.right_cam.W, self.right_cam.H), cv2.CV_32FC1)
+    self.Q = self.Q.astype(np.float32)
+
+    self.ds_width = max(16, self.left_cam.W // self.downscale)
+    self.ds_height = max(16, self.left_cam.H // self.downscale)
+
+    base_num_disp = max(16, DEFAULT_NUM_DISPARITIES // self.downscale)
+    self.num_disparities = self._compute_num_disparities(base_num_disp)
+    base_block = max(3, DEFAULT_BLOCK_SIZE // self.downscale)
+    self.matcher_block_size = self._sanitize_block_size(base_block)
+    self.stereo_matcher = self._build_matcher()
+
+    try:
+      self.rga_pool = RGAPool(self.left_cam.W, self.left_cam.H, VisionStreamType.VISION_STREAM_STEREO_LEFT)
+    except Exception as e:
+      print(f"⚠️ Failed to initialize stereo RGA pool: {e}")
+      self.rga_pool = None
+
+  def _get_frame(self, side: str) -> Optional[bytes]:
+    attempts = 0
+    while attempts < 2:
+      gen = self.left_gen if side == 'left' else self.right_gen
+      if gen is None:
+        if not self._restart_camera(side):
+          break
+        attempts += 1
+        continue
+      try:
+        frame = next(gen)
+        self._set_camera_health(side, True)
+        return frame
+      except StopIteration:
+        print(f"⚠️ {side} stereo generator exhausted; attempting restart")
+        self._set_camera_health(side, False)
+        self._release_camera(side)
+      except Exception as e:
+        print(f"⚠️ {side} stereo frame error: {e}")
+        self._set_camera_health(side, False)
+        self._release_camera(side)
+      if not self._restart_camera(side):
+        break
+      attempts += 1
+    return None
 
   @staticmethod
   def _compute_num_disparities(num_disparities: int) -> int:
@@ -693,12 +793,17 @@ class StereoD:
   def run(self) -> None:
     try:
       while True:
-        left_nv12 = next(self.left_gen)
+        left_nv12 = self._get_frame('left')
+        right_nv12 = self._get_frame('right')
+
+        if left_nv12 is None or right_nv12 is None:
+          time.sleep(0.1)
+          continue
+
         ts_left = int(time.time() * 1e9)
         self.vipc.send(VisionStreamType.VISION_STREAM_STEREO_LEFT, left_nv12, self.left_frame, ts_left, ts_left)
         self.left_frame += 1
 
-        right_nv12 = next(self.right_gen)
         ts_right = int(time.time() * 1e9)
         self.vipc.send(VisionStreamType.VISION_STREAM_STEREO_RIGHT, right_nv12, self.right_frame, ts_right, ts_right)
         self.right_frame += 1
@@ -738,8 +843,11 @@ class StereoD:
         camera_objects: List[log.CameraObject] = []
         if self.detector is not None and left_bgr_rect is not None:
           try:
-            # Use RGA hardware preprocessing for YOLO (resize to 640x640)
-            yolo_input = self.rga_pool.resize_for_yolo(left_bgr_rect)
+            # Use RGA hardware preprocessing for YOLO when available
+            if self.rga_pool is not None:
+              yolo_input = self.rga_pool.resize_for_yolo(left_bgr_rect)
+            else:
+              yolo_input = cv2.resize(left_bgr_rect, (STEREO_YOLO_INPUT[0], STEREO_YOLO_INPUT[1]))
 
             # Validate RGA output before feeding to detector
             if yolo_input is None or (isinstance(yolo_input, np.ndarray) and yolo_input.size == 0):

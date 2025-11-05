@@ -347,6 +347,12 @@ Blind-spot objects frequently **enter/exit** field of view:
 - [ ] Pedestrian near bike → correct lateral separation
 - [ ] Lane change with multiple overlapping objects → stable track IDs
 
+### Health Monitoring & Fail-safes
+- Automatic camera reconnection with cooldown (`LEFT_RESTART_COOLDOWN_SEC`, `RIGHT_RESTART_COOLDOWN_SEC`).
+- Depth maps expire after `LEFT_DEPTH_STALE_SEC` / `RIGHT_DEPTH_STALE_SEC` to avoid replaying stale perceptions.
+- Params publish camera/model health: `RearLeftCameraReady`, `RearLeftYoloReady`, `RearLeftDepthReady` and the corresponding `RearRight*` keys.
+- Health flags stay false until the first successful frame/model inference, providing reliable readiness signals for higher-level monitors.
+
 ---
 
 ## Summary

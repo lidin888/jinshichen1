@@ -783,13 +783,14 @@ struct CameraObject @0xf3d1e4a9b2c5d6e7 {
   xStd @8 :Float32;
   yStd @9 :Float32;
   vStd @10 :Float32;
-  depthSource @11 :DepthSource = bboxCenter;  # How depth was computed
+  depthSource @11 :DepthSource = unknown;  # How depth was computed
   obstacleType @12 :ObstacleType = unknown;   # Type of obstacle (for control strategy)
 
   enum DepthSource {
     bboxCenter @0;          # Fallback: depth from bbox center (legacy, less accurate for overlapping objects)
     maskMedian @1;          # Preferred: median depth from segmentation mask pixels (accurate for overlapping objects)
     stereoTriangulation @2; # Future: direct triangulation from dual stereo views
+    unknown @3;             # Unspecified depth source (legacy / not set)
   }
 
   enum ObstacleType {

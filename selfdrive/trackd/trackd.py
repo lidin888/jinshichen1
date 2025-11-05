@@ -13,7 +13,7 @@ import json
 import math
 import os
 import time
-from collections import defaultdict, deque
+from collections import defaultdict
 from typing import Dict, List, Tuple
 
 import cereal.messaging as messaging
@@ -26,6 +26,26 @@ from openpilot.selfdrive.controls.radard import Track, KalmanParams, laplacian_p
 ASSOCIATION_THRESHOLD = 0.01
 TRACK_TIMEOUT = 0.5  # seconds (low confidence)
 TRACK_TIMEOUT_HIGH_CONF = 2.0  # seconds (high confidence stereo + mask)
+
+
+def _propagate_unmatched_track(track: Track, dt: float, v_ego: float, a_ego: float) -> None:
+  """
+  Advance a track forward in time when no new measurement is available.
+  Maintains constant lead/ego acceleration over the integration interval.
+  """
+  if dt <= 0.0:
+    return
+
+  lead_accel = track.aLeadK
+  rel_accel = lead_accel - a_ego
+
+  lead_velocity = (track.vRel + v_ego) + lead_accel * dt
+  projected_v_rel = lead_velocity - v_ego
+  projected_d_rel = track.dRel + track.vRel * dt + 0.5 * rel_accel * dt * dt
+
+  track.vLead = lead_velocity
+  track.vRel = projected_v_rel
+  track.dRel = max(0.0, projected_d_rel)
 
 def _env_float(name: str, default: float) -> float:
   try:
@@ -85,7 +105,7 @@ class TrackD:
     self.next_id = 0
 
     self.v_ego = 0.0
-    self.v_ego_hist = deque([0.0], maxlen=2)
+    self.a_ego = 0.0
     self.last_v_ego_frame = -1
     self.last_update_time = time.time()
     self.last_matched_ids: set[int] = set()
@@ -185,7 +205,7 @@ class TrackD:
     current_time = time.time()
     for camera_source, camera_obj in detections:
       matched_track, _ = self._find_match(camera_obj, camera_source)
-      lead_velocity = camera_obj.vRel + self.v_ego_hist[0]
+      lead_velocity = camera_obj.vRel + self.v_ego
       original_measurement = {'d': camera_obj.dRel, 'y': camera_obj.yRel}
 
       if matched_track:
@@ -281,6 +301,8 @@ class TrackD:
           self.track_confidence.pop(track_id, None)
         else:
           track = self.tracks[track_id]
+          dt = max(0.0, current_time - self.last_update_time)
+          _propagate_unmatched_track(track, dt, self.v_ego, self.a_ego)
           track.measured = False
           self.track_active_sources[track_id].clear()
 
@@ -296,7 +318,7 @@ class TrackD:
     if self.sm.recv_frame['carState'] != self.last_v_ego_frame:
       car_state = self.sm['carState']
       self.v_ego = car_state.vEgo
-      self.v_ego_hist.append(self.v_ego)
+      self.a_ego = getattr(car_state, 'aEgo', self.a_ego)
       self.last_v_ego_frame = self.sm.recv_frame['carState']
 
     self._update_tracks()

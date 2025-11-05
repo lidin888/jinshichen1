@@ -1,0 +1,6 @@
+<!DOCTYPE RCC><RCC version="1.0">
+<qresource>
+<file alias="main_en">../ui/translations/main_en.qm</file>
+<file alias="main_th">../ui/translations/main_th.qm</file>
+</qresource>
+</RCC>

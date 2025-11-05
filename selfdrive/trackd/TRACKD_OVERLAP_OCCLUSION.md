@@ -295,13 +295,50 @@ struct TrackedObject {
 
 ### **Phase 1: Cereal Schema Updates**
 - [ ] Add `depthSource` enum to `CameraObject` in `cereal/log.capnp`
+  - Extend the `CameraObject` struct with a new nested enum:
+    ```capnp
+    struct CameraObject {
+      # existing fields...
+      enum DepthSource {
+        unknown @0;
+        bboxCenter @1;
+        maskMedian @2;
+      }
+      depthSource @19 :DepthSource = unknown;
+    }
+    ```
+  - Default to `unknown` so older daemons remain compatible until stereod publishes explicit values.
 - [ ] Add `occluded` field to `TrackedObject` in `cereal/log.capnp`
+  - Append a boolean to the end of the struct to preserve field numbering for downstream consumers:
+    ```capnp
+    struct TrackedObject {
+      # existing fields...
+      occluded @11 :Bool = false;
+    }
+    ```
+  - Regenerate pycapnp outputs if any bindings are checked in.
 - [ ] Rebuild: `scons -u -j$(nproc)`
+  - Run the build from the repository root so the updated schema is compiled into `cereal`.
+  - Fix any compile errors in `selfdrive/trackd` stemming from the new fields before committing.
 
 ### **Phase 2: Stereod Outputs depthSource**
 - [x] Compute mask-based depth in stereod (DONE in previous step)
 - [ ] Set `depthSource = maskMedian` when mask available
+  - In `selfdrive/stereod/some_module.py` (double-check actual filename handling YOLO detections), set the outgoing `CameraObject.depthSource` before publishing:
+    ```python
+    if detection.has_mask:
+        cam_obj.depthSource = log.CameraObject.DepthSource.maskMedian
+        cam_obj.dRel = compute_mask_depth(detection.mask)
+    ```
+  - Ensure the helper gracefully skips if the enum is missing on older schema builds.
 - [ ] Set `depthSource = bboxCenter` when no mask (fallback)
+  - Leave the existing bbox-derived depth path untouched, but explicitly mark the enum to avoid `unknown` default:
+    ```python
+    else:
+        cam_obj.depthSource = log.CameraObject.DepthSource.bboxCenter
+        cam_obj.dRel = detection.depth_from_bbox
+    ```
+  - Update any unit tests or replay scripts (`selfdrive/stereod/tests/`) to expect the new enum values.
 
 ### **Phase 3: TrackD Modifications**
 - [ ] Update `_find_match()` to boost mask-based detections
