@@ -435,6 +435,23 @@ class TrackD:
       obj.stationary = abs(track.vRel) < 1.0
       obj.oncoming = track.vRel < -5.0
       obj.cameraSources = list(self.track_sources.get(track_id, []))
+      
+      # NEW: Add collision monitoring data for direct controlsd consumption
+      if track.dRel > 0:  # Object ahead
+        relative_speed = abs(track.vRel)
+        time_to_collision = track.dRel / max(relative_speed + 0.1, 0.1)
+        obj.timeToCollision = time_to_collision
+        
+        # Threat level: 0=none, 1=warning, 2=critical
+        if time_to_collision < 2.0 and abs(track.yRel) < 2.0:  # Critical
+          obj.collisionThreatLevel = 2
+        elif time_to_collision < 4.0 and abs(track.yRel) < 3.0:  # Warning
+          obj.collisionThreatLevel = 1
+        else:
+          obj.collisionThreatLevel = 0
+      else:
+        obj.timeToCollision = 999.0  # No threat
+        obj.collisionThreatLevel = 0
 
       obj.t = [0.0]
       obj.x = [float(track.dRel)]

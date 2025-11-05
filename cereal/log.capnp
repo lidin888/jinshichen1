@@ -945,6 +945,10 @@ struct TrackedObjects @0xa1b2c3d4e5f67891 {
     stationary @17 :Bool;
     oncoming @18 :Bool;
     occluded @19 :Bool = false;  # True if track not detected this frame but kept alive via prediction (e.g., behind another vehicle)
+    
+    # Collision monitoring data - for direct controlsd consumption
+    timeToCollision @20 :Float32 = 999.0;  # seconds, 999 = no collision threat
+    collisionThreatLevel @21 :Int8 = 0;    # 0=none, 1=warning, 2=critical
   }
 }
 

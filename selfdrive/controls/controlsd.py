@@ -163,7 +163,7 @@ class Controls:
     self.CI = interfaces[self.CP.carFingerprint](self.CP)
 
     self.sm = messaging.SubMaster(['liveParameters', 'liveTorqueParameters', 'modelV2', 'selfdriveState',
-                                   'enhancedTrajectory', 'driverStateV2',
+                                   'enhancedTrajectory', 'driverStateV2', 'trackedObjects',
                                    'liveCalibration', 'livePose', 'longitudinalPlan', 'carState', 'carOutput',
                                    'onroadEvents', 'driverAssistance', 'remoteDriveStick'], poll='selfdriveState')
     self.pm = messaging.PubMaster(['carControl', 'controlsState', 'eopControlsState'])
@@ -286,9 +286,17 @@ class Controls:
       self.LaC.reset()
       return CC, None
 
-    # accel PID loop
-    pid_accel_limits = self.CI.get_pid_accel_limits(self.CP, CS.vEgo, CS.vCruise * CV.KPH_TO_MS)
-    actuators.accel = float(self.LoC.update(CC.longActive, CS, long_plan.aTarget, long_plan.shouldStop, pid_accel_limits))
+    # Emergency collision detection based on trackd TTC data
+    emergency_brake = self._check_emergency_collision()
+    if emergency_brake:
+      # Override normal control with emergency braking
+      actuators.accel = -4.0  # Hard brake (m/s²)
+      actuators.longControlState = LongCtrlState.stopping
+      cloudlog.warning(f"Emergency braking triggered: TTC={self.emergency_ttc:.1f}s")
+    else:
+      # Normal longitudinal control
+      pid_accel_limits = self.CI.get_pid_accel_limits(self.CP, CS.vEgo, CS.vCruise * CV.KPH_TO_MS)
+      actuators.accel = float(self.LoC.update(CC.longActive, CS, long_plan.aTarget, long_plan.shouldStop, pid_accel_limits))
 
     # Steering PID loop and lateral MPC
     # Reset desired curvature to current to avoid violating the limits on engage
