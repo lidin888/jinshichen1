@@ -858,13 +858,44 @@ def compute_speed_reduction_with_nav(tracked_objects, predicted_objects, model_v
   if nav_data is None:
     return base_reduction
 
-  # Navigation-enhanced logic (future integration)
-  # For now, return base reduction (navigation hooks ready)
-  # TODO: Add intersection approach logic
-  # TODO: Add speed limit transition logic
-  # TODO: Add stop sign detection fusion
+  nav_reduction = base_reduction
 
-  return base_reduction
+  # Speed limit transitions: brake gently if upcoming limit is much lower
+  if nav_data is not None and nav_data.speedLimit is not None and math.isfinite(nav_data.speedLimit):
+    limit = max(nav_data.speedLimit, 0.0)
+    # Use current ego velocity if available
+    v_ego_val = float(ego_velocity if ego_velocity is not None else 0.0)
+    delta_v = v_ego_val - limit
+    if delta_v > 1.0:
+      # Decelerate proportionally, clamp to reasonable braking
+      nav_reduction = min(nav_reduction, -min(delta_v / 3.0, 1.0))
+
+  # Intersection / stop sign handling via navInstruction
+  if nav_data is not None and nav_data.stopSignsAhead:
+    for stop in nav_data.stopSignsAhead:
+      distance = float(stop.distance)
+      if distance < 0:
+        continue
+      if distance < 15.0:
+        nav_reduction = min(nav_reduction, -0.8)
+      elif distance < 40.0:
+        nav_reduction = min(nav_reduction, -0.4)
+
+  if nav_data is not None and nav_data.navigationInstruction is not None:
+    instr = nav_data.navigationInstruction
+    distance = getattr(instr, "distance", None)
+    if distance is not None and distance >= 0:
+      # Tight turns (left/right/U-turn) trigger conservative slowdown
+      maneuver = (instr.maneuverType or "").lower()
+      modifier = (instr.maneuverModifier or "").lower()
+      turning = any(key in maneuver for key in ("turn", "uturn")) or modifier in {"left", "right", "sharp left", "sharp right", "u-turn"}
+      if turning and distance < 60.0:
+        if distance < 20.0:
+          nav_reduction = min(nav_reduction, -0.6)
+        else:
+          nav_reduction = min(nav_reduction, -0.3)
+
+  return nav_reduction
 
 class StarD:
   def __init__(self):

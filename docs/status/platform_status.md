@@ -19,6 +19,7 @@ This page replaces the separate backlog, implementation status, and audit docume
 - AXCL detector hardened to reject unsupported YOLOv5 configs.
 - Stereod now publishes PP-LiteSeg segmentation flags when the model is provisioned.
 - RK3588 regression suites re-enabled in CI harness (`msgq` symlink + test skips removed).
+- Calibration height spread checks and waypoint handling parity with upstream applied.
 
 ## Outstanding Risks
 
