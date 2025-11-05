@@ -36,7 +36,7 @@ BS_:
 BU_: CH DIPF DIPR ETH FC HVI HVS PARTY SDCV VEH VIRT
 
 
-BO_ 905 DAS_status2: 8 PARTY
+BO_ 905 U_0x389_DAS_status2: 8 PARTY
  SG_ DAS_status2Checksum : 56|8@1+ (1,0) [0|255] ""  aps
  SG_ DAS_status2Counter : 52|4@1+ (1,0) [0|15] ""  aps
  SG_ DAS_longCollisionWarning : 48|4@1+ (1,0) [0|15] ""  aps
@@ -55,14 +55,14 @@ BO_ 905 DAS_status2: 8 PARTY
  SG_ DAS_pmmObstacleSeverity : 10|3@1+ (1,0) [0|7] ""  aps
  SG_ DAS_accSpeedLimit : 0|10@1+ (0.4,0) [0|204.6] "mph"  aps
 
-BO_ 264 DI_torque: 8 PARTY
+BO_ 264 B_0x108_DI_torque: 8 PARTY
  SG_ DI_axleSpeed : 40|16@1- (0.1,0.0) [-2750|2750] "RPM"  epas3s
  SG_ DI_torqueActual : 27|13@1- (2,0) [-7500|7500] "Nm"  X
  SG_ DI_torqueCommand : 12|13@1- (2,0) [-7500|7500] "Nm"  X
  SG_ DI_torqueCounter : 8|4@1+ (1,0) [0|15] ""  epas3s
  SG_ DI_torqueChecksum : 0|8@1+ (1,0) [0|255] ""  epas3s
 
-BO_ 585 SCCM_leftStalk: 3 PARTY
+BO_ 585 B_0x249_SCCM_leftStalk: 3 PARTY
  SG_ SCCM_leftStalkReserved1 : 19|5@1+ (1,0) [0|31] ""  X
  SG_ SCCM_turnIndicatorStalkStatus : 16|3@1+ (1,0) [0|5] ""  park
  SG_ SCCM_washWipeButtonStatus : 14|2@1+ (1,0) [0|3] ""  X
@@ -70,7 +70,7 @@ BO_ 585 SCCM_leftStalk: 3 PARTY
  SG_ SCCM_leftStalkCounter : 8|4@1+ (1,0) [0|15] ""  X
  SG_ SCCM_leftStalkCrc : 0|8@1+ (1,0) [0|255] ""  X
 
-BO_ 280 DI_systemStatus: 8 PARTY
+BO_ 280 B_0x118_DI_systemStatus: 8 PARTY
  SG_ DI_trackModeState : 48|2@1+ (1,0) [0|2] ""  X
  SG_ DI_keepAliveRequest : 47|1@1+ (1,0) [0|1] ""  X
  SG_ DI_proximity : 46|1@1+ (1,0) [0|1] ""  X
@@ -85,7 +85,7 @@ BO_ 280 DI_systemStatus: 8 PARTY
  SG_ DI_systemStatusCounter : 8|4@1+ (1,0) [0|15] ""  X
  SG_ DI_systemStatusChecksum : 0|8@1+ (1,0) [0|255] ""  X
 
-BO_ 697 DAS_control: 8 PARTY
+BO_ 697 A_0x2B9_DAS_control: 8 PARTY
  SG_ DAS_controlChecksum : 56|8@1+ (1,0) [0|255] ""  aps
  SG_ DAS_controlCounter : 53|3@1+ (1,0) [0|7] ""  aps
  SG_ DAS_accelMax : 44|9@1+ (0.04,-15) [-15|5.44] "m/s^2"  aps
@@ -96,7 +96,7 @@ BO_ 697 DAS_control: 8 PARTY
  SG_ DAS_accState : 12|4@1+ (1,0) [0|15] ""  aps
  SG_ DAS_setSpeed : 0|12@1+ (0.1,0) [0|409.4] "kph"  aps
 
-BO_ 341 ESP_B: 8 PARTY
+BO_ 341 B_0x155_ESP_B: 8 PARTY
  SG_ ESP_wheelRotationChecksum : 56|8@1+ (1,0) [0|255] ""  app
  SG_ ESP_wheelRotationCounter : 52|4@1+ (1,0) [0|15] ""  app
  SG_ ESP_vehicleSpeed : 42|10@1+ (0.5,0) [0|511] "kph"  app
@@ -111,7 +111,7 @@ BO_ 341 ESP_B: 8 PARTY
  SG_ ESP_wheelPulseCountFrR : 8|8@1+ (1,0) [0|254] "1"  app
  SG_ ESP_wheelPulseCountFrL : 0|8@1+ (1,0) [0|254] "1"  app
 
-BO_ 373 ESP_wheelSpeeds: 8 CH
+BO_ 373 U_0x175_ESP_wheelSpeeds: 8 CH
  SG_ ESP_wheelSpeedsChecksum : 56|8@1+ (1,0) [0|255] ""  das
  SG_ ESP_wheelSpeedsCounter : 52|4@1+ (1,0) [0|15] ""  das
  SG_ ESP_wheelSpeedReR : 39|13@1+ (0.04,0) [0|327.64] "km/h"  das
@@ -119,7 +119,7 @@ BO_ 373 ESP_wheelSpeeds: 8 CH
  SG_ ESP_wheelSpeedFrR : 13|13@1+ (0.04,0) [0|327.64] "km/h"  das
  SG_ ESP_wheelSpeedFrL : 0|13@1+ (0.04,0) [0|327.64] "km/h"  das
 
-BO_ 969 APS_status: 4 PARTY
+BO_ 969 B_0x3C9_APS_status: 4 PARTY
  SG_ APS_statusCounter : 22|4@1+ (1,0) [0|15] ""  X
  SG_ APS_apbGpioState : 20|2@1+ (1,0) [0|3] ""  gtw
  SG_ APS_apbStatusMonitorState : 16|3@1+ (1,0) [0|7] ""  gtw
@@ -130,7 +130,7 @@ BO_ 969 APS_status: 4 PARTY
  SG_ APS_vehBehaviorState : 4|3@1+ (1,0) [0|7] ""  gtw
  SG_ APS_appStatusMonitorState : 0|3@1+ (1,0) [0|7] ""  gtw
 
-BO_ 925 IBST_status: 5 PARTY
+BO_ 925 B_0x39D_IBST_status: 5 PARTY
  SG_ IBST_sInputRodDriver : 21|12@1+ (0.015625,-5) [-5|47] "mm"  gtw
  SG_ IBST_internalState : 18|3@1+ (1,0) [0|6] ""  gtw
  SG_ IBST_driverBrakeApply : 16|2@1+ (1,0) [0|3] ""  gtw
@@ -138,7 +138,7 @@ BO_ 925 IBST_status: 5 PARTY
  SG_ IBST_statusCounter : 8|4@1+ (1,0) [0|15] ""  X
  SG_ IBST_statusChecksum : 0|8@1+ (1,0) [0|255] ""  X
 
-BO_ 880 EPAS3S_sysStatus: 8 PARTY
+BO_ 880 B_0x370_EPAS3S_sysStatus: 8 PARTY
  SG_ EPAS3S_sysStatusChecksum : 56|8@1+ (1,0) [0|255] ""  park
  SG_ EPAS3S_sysStatusCounter : 48|4@1+ (1,0) [0|15] ""  gtw
  SG_ EPAS3S_eacStatus : 55|3@0+ (1,0) [0|7] ""  das
@@ -152,12 +152,12 @@ BO_ 880 EPAS3S_sysStatus: 8 PARTY
  SG_ EPAS3S_internalSASQF : 4|1@0+ (1,0) [0|1] ""  gtw
  SG_ EPAS3S_currentTuneMode : 7|3@0+ (1,0) [0|5] ""  gtw
 
-BO_ 637 APS_eacMonitor: 3 PARTY
+BO_ 637 A_0x27D_APS_eacMonitor: 3 PARTY
  SG_ APS_eacAllow : 0|2@1+ (1,0) [0|0] "" X
  SG_ APS_eacMonitorChecksum : 16|8@1+ (1,0) [0|0] "" X
  SG_ APS_eacMonitorCounter : 8|4@1+ (1,0) [0|0] "" X
 
-BO_ 545 VCFRONT_LVPowerState: 8 CH
+BO_ 545 U_0x221_VCFRONT_LVPowerState: 8 CH
  SG_ VCFRONT_LVPowerStateChecksum : 56|8@1+ (1,0) [0|255] ""  ibst
  SG_ VCFRONT_LVPowerStateCounter : 52|4@1+ (1,0) [0|15] ""  ibst
  SG_ VCFRONT_uiAudioLVState m0 : 50|2@1+ (1,0) [0|3] ""  X
@@ -190,25 +190,25 @@ BO_ 545 VCFRONT_LVPowerState: 8 CH
  SG_ VCFRONT_vehiclePowerState : 5|2@1+ (1,0) [0|3] ""  park
  SG_ VCFRONT_LVPowerStateIndex M : 0|5@1+ (1,0) [0|1] ""  epas3s
 
-BO_ 599 DI_speed: 8 PARTY
+BO_ 599 B_0x257_DI_speed: 8 PARTY
  SG_ DI_uiSpeedUnits : 32|1@1+ (1,0) [0|1] ""  das
  SG_ DI_uiSpeed : 24|8@1+ (1,0) [0|254] ""  das
  SG_ DI_vehicleSpeed : 12|12@1+ (0.08,-40) [-40|285] "kph"  park
  SG_ DI_speedCounter : 8|4@1+ (1,0) [0|15] ""  park
  SG_ DI_speedChecksum : 0|8@1+ (1,0) [0|255] ""  park
 
-BO_ 605 DAS_road: 6 XXX
+BO_ 605 U_0x25D_DAS_road: 6 XXX
  SG_ DAS_stopLineDist : 16|8@1+ (0.5,0) [0|127.5] "m" XXX
  SG_ DAS_trafficLightColor : 26|3@0+ (1,0) [0|7] "" XXX
 
-BO_ 1160 DAS_steeringControl: 4 PARTY
+BO_ 1160 A_0x488_DAS_steeringControl: 4 PARTY
  SG_ DAS_steeringControlChecksum : 24|8@1+ (1,0) [0|255] ""  aps
  SG_ DAS_steeringControlCounter : 16|4@1+ (1,0) [0|15] ""  aps
  SG_ DAS_steeringControlType : 23|2@0+ (1,0) [0|3] ""  aps
  SG_ DAS_steeringAngleRequest : 6|15@0+ (0.1,-1638.35) [-1638.35|1638.35] "deg"  aps
  SG_ DAS_steeringHapticRequest : 7|1@0+ (1,0) [0|1] ""  aps
 
-BO_ 297 SCCM_steeringAngleSensor: 8 PARTY
+BO_ 297 B_0x129_SCCM_steeringAngleSensor: 8 PARTY
  SG_ SCCM_steeringAngleSensorReservd3 : 56|8@1+ (1,0) [0|255] ""  X
  SG_ SCCM_steeringAngleSensorReservd2 : 48|8@1+ (1,0) [0|255] ""  X
  SG_ SCCM_steeringAngleSensorReservd1 : 46|2@1+ (1,0) [0|3] ""  X
@@ -220,7 +220,7 @@ BO_ 297 SCCM_steeringAngleSensor: 8 PARTY
  SG_ SCCM_steeringAngleCounter : 8|4@1+ (1,0) [0|15] ""  epas3s
  SG_ SCCM_steeringAngleCrc : 0|8@1+ (1,0) [0|255] ""  epas3s
 
-BO_ 646 DI_state: 8 ETH
+BO_ 646 B_0x286_DI_state: 8 ETH
  SG_ DI_summonInPanic : 48|1@1+ (1,0) [0|0] ""  X
  SG_ DI_rollPreventionState : 45|3@1+ (1,0) [0|0] ""  X
  SG_ DI_vehicleHoldState : 42|3@1+ (1,0) [0|0] ""  X
@@ -235,7 +235,7 @@ BO_ 646 DI_state: 8 ETH
  SG_ DI_locStatusCounter : 8|4@1+ (1,0) [0|0] ""  X
  SG_ DI_locStatusChecksum : 0|8@1+ (1,0) [0|0] ""  X
 
-BO_ 659 DAS_settings: 8 XXX
+BO_ 659 U_0x293_DAS_settings: 8 XXX
  SG_ DAS_driverSteeringWeight : 1|2@0+ (1,0) [0|255] "" XXX
  SG_ DAS_slipStart : 2|1@0+ (1,0) [0|1] "" XXX
  SG_ DAS_offRoadAssist : 3|2@1+ (1,0) [0|63] "" XXX
@@ -251,7 +251,7 @@ BO_ 659 DAS_settings: 8 XXX
  SG_ DAS_settingCounter : 52|4@1+ (1,0) [0|15] "" XXX
  SG_ DAS_settingChecksum : 56|8@1+ (1,0) [0|255] "" XXX
 
-BO_ 785 UI_warning: 7 XXX
+BO_ 785 B_0x311_UI_warning: 7 XXX
  SG_ buckleStatus : 13|1@0+ (1,0) [0|1] "" XXX
  SG_ scrollWheelPressed : 21|1@0+ (1,0) [0|1] "" XXX
  SG_ leftBlinkerOn : 22|1@0+ (1,0) [0|1] "" XXX
@@ -264,7 +264,7 @@ BO_ 785 UI_warning: 7 XXX
  SG_ UI_warningCounter : 8|4@1+ (1,0) [0|15] "" XXX
  SG_ UI_warningChecksum : 0|8@1+ (1,0) [0|255] "" XXX
 
-BO_ 923 DAS_status: 8 PARTY
+BO_ 923 B_0x39B_DAS_status: 8 PARTY
  SG_ DAS_statusChecksum : 56|8@1+ (1,0) [0|255] ""  aps
  SG_ DAS_statusCounter : 52|4@1+ (1,0) [0|15] ""  aps
  SG_ DAS_summonAvailable : 51|1@1+ (1,0) [0|1] ""  aps
@@ -292,38 +292,186 @@ BO_ 923 DAS_status: 8 PARTY
  SG_ DAS_blindSpotRearLeft : 4|2@1+ (1,0) [0|3] ""  aps
  SG_ DAS_autopilotState : 0|4@1+ (1,0) [0|15] ""  aps
 
-BO_ 325 ESP_status: 8 PARTY
- SG_ ESP_absBrakeEvent2 : 22|2@1+ (1,0) [0|0] ""  X
- SG_ ESP_absFaultLamp : 17|1@1+ (1,0) [0|0] ""  X
- SG_ ESP_brakeApply : 31|1@1+ (1,0) [0|0] ""  X
- SG_ ESP_brakeDiscWipingActive : 28|1@1+ (1,0) [0|0] ""  X
- SG_ ESP_brakeLamp : 21|1@1+ (1,0) [0|0] ""  X
- SG_ ESP_brakeTorqueTarget : 51|13@1+ (2,0) [0|0] "Nm"  X
- SG_ ESP_btcTargetState : 38|2@1+ (1,0) [0|0] ""  X
- SG_ ESP_cdpStatus : 34|2@1+ (1,0) [0|0] ""  X
- SG_ ESP_driverBrakeApply : 29|2@1+ (1,0) [0|0] ""  X
- SG_ ESP_ebdFaultLamp : 16|1@1+ (1,0) [0|0] ""  X
- SG_ ESP_ebrStandstillSkid : 48|1@1+ (1,0) [0|0] ""  X
- SG_ ESP_ebrStatus : 49|2@1+ (1,0) [0|0] ""  X
- SG_ ESP_espFaultLamp : 18|1@1+ (1,0) [0|0] ""  X
- SG_ ESP_espLampFlash : 20|1@1+ (1,0) [0|0] ""  X
- SG_ ESP_espModeActive : 12|2@1+ (1,0) [0|0] ""  X
- SG_ ESP_hydraulicBoostEnabled : 19|1@1+ (1,0) [0|0] ""  X
- SG_ ESP_lateralAccelQF : 25|1@1+ (1,0) [0|0] ""  X
- SG_ ESP_longitudinalAccelQF : 24|1@1+ (1,0) [0|0] ""  X
- SG_ ESP_ptcTargetState : 36|2@1+ (1,0) [0|0] ""  X
- SG_ ESP_stabilityControlSts2 : 14|2@1+ (1,0) [0|0] ""  X
- SG_ ESP_statusChecksum : 0|8@1+ (1,0) [0|0] ""  X
- SG_ ESP_statusCounter : 8|4@1+ (1,0) [0|0] ""  X
- SG_ ESP_steeringAngleQF : 27|1@1+ (1,0) [0|0] ""  X
- SG_ ESP_yawRateQF : 26|1@1+ (1,0) [0|0] ""  X
+BO_ 928 B_0x3A0_DAS_latPath: 8 PARTY
+ SG_ DAS_latPathChecksum : 56|8@1+ (1,0) [0|255] ""  aps
+ SG_ DAS_latPathCounter : 52|4@1+ (1,0) [0|15] ""  aps
+ SG_ DAS_latPrecision : 50|2@1+ (1,0) [0|3] ""  aps
+ SG_ DAS_latRampType : 48|2@1+ (1,0) [0|3] ""  aps
+ SG_ DAS_latCurvature : 32|16@1- (0.0005,0) [-32.768|32.7675] "1/m"  aps
+ SG_ DAS_latHeadingDelta : 16|16@1- (0.05,0) [-1638.4|1638.35] "deg"  aps
+ SG_ DAS_latPathOffset : 0|16@1- (0.01,0) [-327.68|327.67] "m"  aps
 
-CM_ BO_ 605 "Bytes change when toggling between FSD and AP, as well as Traffic Light and Stop Sign Control in TACC";
+BO_ 929 B_0x3A1_DAS_latStatus: 8 PARTY
+ SG_ DAS_latStatusChecksum : 56|8@1+ (1,0) [0|255] ""  aps
+ SG_ DAS_latStatusCounter : 52|4@1+ (1,0) [0|15] ""  aps
+ SG_ DAS_iaccHwaEnable : 51|1@1+ (1,0) [0|1] ""  aps
+ SG_ DAS_iaccHwaMode : 48|3@1+ (1,0) [0|7] ""  aps
+ SG_ DAS_latTorqueMax : 40|8@1- (0.1,0) [-12.8|12.7] "Nm"  aps
+ SG_ DAS_latTorqueMin : 32|8@1- (0.1,0) [-12.8|12.7] "Nm"  aps
+ SG_ DAS_latLimitReached : 31|1@1+ (1,0) [0|1] ""  aps
+ SG_ DAS_elkEnabled : 30|1@1+ (1,0) [0|1] ""  aps
+ SG_ DAS_elkActive : 29|1@1+ (1,0) [0|1] ""  aps
+ SG_ DAS_latLimitStatus : 27|2@1+ (1,0) [0|3] ""  aps
+ SG_ DAS_latDeviationReason : 24|3@1+ (1,0) [0|7] ""  aps
+ SG_ DAS_latDeviationDistance : 16|8@1+ (0.1,0) [0|25.5] "m"  aps
+ SG_ DAS_latTakeoverReason : 10|5@1+ (1,0) [0|31] ""  aps
+ SG_ DAS_latTakeoverRequest : 8|2@1+ (1,0) [0|3] ""  aps
+ SG_ DAS_latHandsOffExitReason : 6|2@1+ (1,0) [0|3] ""  aps
+ SG_ DAS_latHandsOffWarning : 5|1@1+ (1,0) [0|1] ""  aps
+ SG_ DAS_latDriverOverride : 4|1@1+ (1,0) [0|1] ""  aps
+ SG_ DAS_latAngReqActive : 3|1@1+ (1,0) [0|1] ""  aps
+ SG_ DAS_latControlStatus : 0|3@1+ (1,0) [0|7] ""  aps
+
+BO_ 930 B_0x3A2_DAS_laneLines: 8 PARTY
+ SG_ DAS_laneLinesChecksum : 56|8@1+ (1,0) [0|255] ""  aps
+ SG_ DAS_laneLinesCounter : 52|4@1+ (1,0) [0|15] ""  aps
+ SG_ DAS_laneChangeConfidence : 49|2@1+ (1,0) [0|3] ""  aps
+ SG_ DAS_laneChangeStatus : 46|3@1+ (1,0) [0|7] ""  aps
+ SG_ DAS_laneRightQuality : 43|3@1+ (1,0) [0|7] ""  aps
+ SG_ DAS_laneLeftQuality : 40|3@1+ (1,0) [0|7] ""  aps
+ SG_ DAS_laneRightType : 36|4@1+ (1,0) [0|15] ""  aps
+ SG_ DAS_laneLeftType : 32|4@1+ (1,0) [0|15] ""  aps
+ SG_ DAS_laneRightStatus : 28|4@1+ (1,0) [0|15] ""  aps
+ SG_ DAS_laneLeftStatus : 24|4@1+ (1,0) [0|15] ""  aps
+ SG_ DAS_laneRightDistance : 12|12@1- (0.02,0) [-40.96|40.94] "m"  aps
+ SG_ DAS_laneLeftDistance : 0|12@1- (0.02,0) [-40.96|40.94] "m"  aps
+
+BO_ 931 B_0x3A3_DAS_targetRange: 8 PARTY
+ SG_ DAS_targetRangeChecksum : 56|8@1+ (1,0) [0|255] ""  aps
+ SG_ DAS_targetRangeCounter : 52|4@1+ (1,0) [0|15] ""  aps
+ SG_ DAS_targetBasedControl : 51|1@1+ (1,0) [0|1] ""  aps
+ SG_ DAS_targetMode : 48|3@1+ (1,0) [0|7] ""  aps
+ SG_ DAS_targetBrakeRequest : 46|1@1+ (1,0) [0|1] ""  aps
+ SG_ DAS_targetCutInDetected : 45|1@1+ (1,0) [0|1] ""  aps
+ SG_ DAS_targetValid : 44|1@1+ (1,0) [0|1] ""  aps
+ SG_ DAS_targetRelSpeed : 32|12@1- (0.1,0) [-204.8|204.7] "m/s"  aps
+ SG_ DAS_targetLatRange : 16|16@1- (0.1,0) [-3276.8|3276.7] "m"  aps
+ SG_ DAS_targetLngRange : 0|16@1- (0.5,0) [-16384|16383.5] "m"  aps
+
+BO_ 932 B_0x3A4_DAS_featureStatus: 8 PARTY
+ SG_ DAS_featureStatusChecksum : 56|8@1+ (1,0) [0|255] ""  aps
+ SG_ DAS_featureStatusCounter : 52|4@1+ (1,0) [0|15] ""  aps
+ SG_ DAS_fcwSystemFault : 45|3@1+ (1,0) [0|7] ""  aps
+ SG_ DAS_aebSystemFault : 42|3@1+ (1,0) [0|7] ""  aps
+ SG_ DAS_iaccProhibitionTime : 36|6@1+ (1,0) [0|63] "s"  aps
+ SG_ DAS_iaccSuspendReason : 32|4@1+ (1,0) [0|15] ""  aps
+ SG_ DAS_iaccHwaTextInfo : 21|6@1+ (1,0) [0|63] ""  aps
+ SG_ DAS_iaccHwaEnable : 20|1@1+ (1,0) [0|1] ""  aps
+ SG_ DAS_iaccHwaMode : 17|3@1+ (1,0) [0|7] ""  aps
+ SG_ DAS_aebTargetMode : 15|2@1+ (1,0) [0|3] ""  aps
+ SG_ DAS_aebFeatureConfig : 11|4@1+ (1,0) [0|15] ""  aps
+ SG_ DAS_aebTargetSelected : 8|3@1+ (1,0) [0|7] ""  aps
+ SG_ DAS_aebMode : 5|3@1+ (1,0) [0|7] ""  aps
+ SG_ DAS_aebWarningLevel : 3|2@1+ (1,0) [0|3] ""  aps
+ SG_ DAS_aebStatus : 0|3@1+ (1,0) [0|7] ""  aps
+
+BO_ 325 U_0x145_ESP_status: 8 PARTY
+ SG_ ESP_absBrakeEvent2: 22|2@1+ (1,0) [0|0] "" X
+ SG_ ESP_absFaultLamp: 17|1@1+ (1,0) [0|0] "" X
+ SG_ ESP_brakeApply: 31|1@1+ (1,0) [0|0] "" X
+ SG_ ESP_brakeDiscWipingActive: 28|1@1+ (1,0) [0|0] "" X
+ SG_ ESP_brakeLamp: 21|1@1+ (1,0) [0|0] "" X
+ SG_ ESP_brakeTorqueTarget: 51|13@1+ (2,0) [0|0] "Nm" X
+ SG_ ESP_btcTargetState: 38|2@1+ (1,0) [0|0] "" X
+ SG_ ESP_cdpStatus: 34|2@1+ (1,0) [0|0] "" X
+ SG_ ESP_driverBrakeApply: 29|2@1+ (1,0) [0|0] "" X
+ SG_ ESP_ebdFaultLamp: 16|1@1+ (1,0) [0|0] "" X
+ SG_ ESP_ebrStandstillSkid: 48|1@1+ (1,0) [0|0] "" X
+ SG_ ESP_ebrStatus: 49|2@1+ (1,0) [0|0] "" X
+ SG_ ESP_espFaultLamp: 18|1@1+ (1,0) [0|0] "" X
+ SG_ ESP_espLampFlash: 20|1@1+ (1,0) [0|0] "" X
+ SG_ ESP_espModeActive: 12|2@1+ (1,0) [0|0] "" X
+ SG_ ESP_hydraulicBoostEnabled: 19|1@1+ (1,0) [0|0] "" X
+ SG_ ESP_lateralAccelQF: 25|1@1+ (1,0) [0|0] "" X
+ SG_ ESP_longitudinalAccelQF: 24|1@1+ (1,0) [0|0] "" X
+ SG_ ESP_ptcTargetState: 36|2@1+ (1,0) [0|0] "" X
+ SG_ ESP_stabilityControlSts2: 14|2@1+ (1,0) [0|0] "" X
+ SG_ ESP_statusChecksum: 0|8@1+ (1,0) [0|0] "" X
+ SG_ ESP_statusCounter: 8|4@1+ (1,0) [0|0] "" X
+ SG_ ESP_steeringAngleQF: 27|1@1+ (1,0) [0|0] "" X
+ SG_ ESP_yawRateQF: 26|1@1+ (1,0) [0|0] "" X
+
 
 CM_ SG_ 659 DAS_autosteerEnabled "1 if Autosteer or FSD is enabled, 0 otherwise";
 CM_ SG_ 785 leftBlinkerOn "only describes stalk position if half pressed without auto-cancel blinkers. otherwise acts as expected";
 CM_ SG_ 785 rightBlinkerOn "only describes stalk position if half pressed without auto-cancel blinkers. otherwise acts as expected";
 CM_ SG_ 785 scrollWheelPressed "captures either scroll wheel left, right or down press";
+CM_ SG_ 585 SCCM_turnIndicatorStalkStatus "Turn stalk request derived from donor blinkers (0 idle, 1 right, 3 left).";
+CM_ SG_ 585 SCCM_washWipeButtonStatus "Wiper detents; remains 0 when donor vehicle lacks a discrete signal.";
+CM_ SG_ 585 SCCM_highBeamStalkStatus "High beam stalk (0 idle, 2 push) mirrored from donor headlamp state.";
+CM_ SG_ 599 DI_vehicleSpeed "Primary vehicle speed in KPH. Used as main speed source (vEgoRaw). Value 4095 = SNA";
+CM_ SG_ 280 DI_accelPedalPos "Accelerator pedal position 0-100%. gasPressed when value > 0. Value 255 = SNA";
+CM_ SG_ 280 DI_gear "Current gear position. Maps to P/R/N/D. Value 7 = SNA";
+CM_ SG_ 646 DI_cruiseState "Cruise/Autopilot state. cruise_enabled when ENABLED/STANDSTILL/OVERRIDE/PRE_FAULT/PRE_CANCEL and not autopark";
+CM_ SG_ 646 DI_autoparkState "Autopark/Summon state. Blocks all openpilot control when ACTIVE/COMPLETE/SELFPARK_STARTED";
+CM_ SG_ 646 DI_digitalSpeed "Digital speedometer reading in current speed units. Used for cruise set speed display";
+CM_ SG_ 646 DI_speedUnits "Speed unit setting. 0=MPH, 1=KPH. Used to convert DI_digitalSpeed";
+CM_ SG_ 646 DI_parkBrakeState "Electric parking brake state. 3=APPLIED means parking brake engaged";
+CM_ SG_ 646 DI_vehicleHoldState "Vehicle hold state machine. 3=STANDSTILL indicates auto-hold actively holding the car";
+CM_ SG_ 646 DI_locStatusCounter "4-bit counter for DI_state frame watchdog";
+CM_ SG_ 646 DI_locStatusChecksum "Checksum for DI_state (Tesla ID + first 7 bytes)";
+CM_ SG_ 880 EPAS3S_internalSAS "Internal steering angle sensor in degrees. Negated by openpilot. Used as measured steering angle";
+CM_ SG_ 880 EPAS3S_handsOnLevel "Hands-on detection level 0-3. Level 3 = hands off, triggers openpilot disengage";
+CM_ SG_ 880 EPAS3S_torsionBarTorque "Steering torque in Nm. Negated by openpilot. Used for steeringPressed detection (threshold 1 Nm)";
+CM_ SG_ 880 EPAS3S_eacStatus "EAC status. EAC_FAULT=permanent fault, EAC_INHIBITED=temporary fault. Enables/disables steering control";
+CM_ SG_ 880 EPAS3S_eacErrorCode "EAC error code. Code 9 (HIGH_ANGLE_RATE_SAFETY) triggers disengage";
+CM_ SG_ 880 EPAS3S_sysStatusCounter "4-bit counter for EPAS3S_sysStatus watchdog";
+CM_ SG_ 880 EPAS3S_sysStatusChecksum "Checksum over EPAS3S_sysStatus payload for Tesla validation";
+CM_ SG_ 925 IBST_driverBrakeApply "Driver brake application. 0=not_init, 1=not_applied, 2=applied (brakePressed), 3=fault";
+CM_ SG_ 925 IBST_iBoosterStatus "Bosch iBooster operating state. 0=OFF, 5=READY, 6=ACTUATION while braking";
+CM_ SG_ 925 IBST_sInputRodDriver "Driver brake pushrod travel in millimeters. Positive when pedal is pressed";
+CM_ SG_ 925 IBST_statusCounter "4-bit counter for IBST_status watchdog";
+CM_ SG_ 925 IBST_statusChecksum "Checksum for IBST_status frame";
+CM_ SG_ 297 SCCM_steeringAngleSpeed "Steering angle rate in deg/s. Negated by openpilot. Used as steeringRateDeg";
+CM_ SG_ 297 SCCM_steeringAngleCounter "4-bit counter verifying SCCM broadcast freshness";
+CM_ SG_ 297 SCCM_steeringAngleCrc "CRC byte for SCCM steering angle frame";
+CM_ SG_ 785 anyDoorOpen "Any door open status. 0=closed, 1=open. Sets doorOpen flag";
+CM_ SG_ 785 leftBlinkerBlinking "Left blinker actual blinking state. 0=off, 1/2=blinking. Sets leftBlinker when 1 or 2";
+CM_ SG_ 785 rightBlinkerBlinking "Right blinker actual blinking state. 0=off, 1/2=blinking. Sets rightBlinker when 1 or 2";
+CM_ SG_ 785 buckleStatus "Seatbelt buckle status. 0=unlatched, 1=latched. seatbeltUnlatched when not 1";
+CM_ SG_ 785 UI_warningCounter "4-bit counter for UI_warning watchdog";
+CM_ SG_ 785 UI_warningChecksum "Checksum for UI_warning frame";
+CM_ SG_ 923 DAS_blindSpotRearLeft "Left blind spot detection. 0=no_warning, 1-2=warning levels, 3=SNA. Used for UI display";
+CM_ SG_ 923 DAS_blindSpotRearRight "Right blind spot detection. 0=no_warning, 1-2=warning levels, 3=SNA. Used for UI display";
+CM_ SG_ 923 DAS_statusCounter "4-bit counter for DAS_status watchdog";
+CM_ SG_ 923 DAS_statusChecksum "Checksum for DAS_status frame";
+CM_ SG_ 697 DAS_aebEvent "AEB event. 0=not_active, 1=active (blocks openpilot), 2=fault, 3=SNA";
+CM_ SG_ 697 DAS_setSpeed "Target cruise speed in kph. Set to current speed when decelerating, max when accelerating. 4095 = SNA";
+CM_ SG_ 697 DAS_accState "ACC/Autopilot state command. 4=ACC_ON (openpilot longitudinal), 13=CANCEL_SILENT (no longitudinal)";
+CM_ SG_ 697 DAS_jerkMin "Minimum allowed jerk in m/s3. Openpilot uses -4.9 (safety limit 5.0)";
+CM_ SG_ 697 DAS_jerkMax "Maximum allowed jerk in m/s3. Openpilot uses 4.9 (safety limit 5.0)";
+CM_ SG_ 697 DAS_accelMin "Minimum acceleration limit in m/s2. Openpilot uses -3.48 minimum";
+CM_ SG_ 697 DAS_accelMax "Maximum acceleration limit in m/s2. Openpilot uses 2.0 maximum";
+CM_ SG_ 697 DAS_controlCounter "3-bit counter for DAS_control watchdog";
+CM_ SG_ 697 DAS_controlChecksum "Checksum for DAS_control frame";
+CM_ SG_ 1160 DAS_steeringControlType "Steering control type. 0=none, 1=angle_control (openpilot), 2=LKAS (blocks openpilot), 3=emergency";
+CM_ SG_ 1160 DAS_steeringAngleRequest "Desired steering angle in degrees. Negated by openpilot. Limited to ±360° (EPAS faults above)";
+CM_ SG_ 1160 DAS_steeringHapticRequest "Request haptic feedback on steering wheel. Openpilot sets to 0";
+CM_ SG_ 1160 DAS_steeringControlCounter "4-bit counter for DAS_steeringControl watchdog";
+CM_ SG_ 1160 DAS_steeringControlChecksum "Checksum for DAS_steeringControl frame";
+CM_ SG_ 341 ESP_vehicleSpeed "Secondary vehicle speed from ESP in kph. Must match DI_speed within 3 m/s for safety";
+CM_ SG_ 341 ESP_wheelSpeedsQF "Wheel speed quality flag. 0=one_or_more_invalid, 1=all_valid. Safety blocks if invalid";
+CM_ SG_ 341 ESP_vehicleStandstillSts "Standstill flag from ESP. 1 when all wheels stopped";
+CM_ SG_ 341 ESP_wheelRotationCounter "4-bit counter for ESP_B wheel pulses";
+CM_ SG_ 341 ESP_wheelRotationChecksum "Checksum for ESP_B frame";
+CM_ SG_ 637 APS_eacAllow "Allow EAC steering control. 0=inhibit, 1=allow (sent by openpilot at 10Hz), 3=SNA";
+CM_ SG_ 969 APS_vehBehaviorState "Autopark behavior broadcast. 2=APS_CONTROL when external steering is commanding the car";
+CM_ SG_ 969 APS_canMaster "Identifies which APS sub-controller is bus master (0=APS, 1=APP, 2=APB)";
+CM_ SG_ 969 APS_statusCounter "4-bit counter for APS_status watchdog";
+CM_ SG_ 969 APS_appStatusMonitorState "Autopark application status monitor (Tesla diag signal)";
+CM_ SG_ 969 APS_apbStatusMonitorState "Autopark bridge status monitor (Tesla diag signal)";
+CM_ SG_ 923 DAS_autopilotState "Autopilot supervisor state. ACTIVE_NOMINAL when steer is engaged, DISABLED/FAULT triggers disengage";
+CM_ SG_ 923 DAS_forwardCollisionWarning "Forward collision warning classification. 1 issues driver alert, 3=SNA";
+CM_ SG_ 923 DAS_autopilotHandsOnState "Hands-on escalation ladder (LC_HANDS_ON_*). >=3 means driver warning/chime active";
+CM_ SG_ 599 DI_uiSpeed "UI speed readout copied to instrument cluster";
+CM_ SG_ 599 DI_uiSpeedUnits "Units for DI_uiSpeed. 0=MPH, 1=KPH";
+CM_ SG_ 599 DI_speedCounter "4-bit counter for DI_speed watchdog";
+CM_ SG_ 599 DI_speedChecksum "Checksum for DI_speed frame";
+CM_ SG_ 280 DI_systemState "Driver Interface system state. 0=UNAVAILABLE, 2=STANDBY, 5=ENABLE";
+CM_ SG_ 280 DI_brakePedalState "Brake pedal switch state. 0=invalid, 1=not pressed, 2=pressed";
+CM_ SG_ 280 DI_gear "Selected gear. 1=P, 2=R, 3=N, 4=D";
+CM_ SG_ 280 DI_systemStatusCounter "4-bit counter for DI_systemStatus watchdog";
+CM_ SG_ 280 DI_systemStatusChecksum "Checksum for DI_systemStatus frame";
 
 VAL_ 545 VCFRONT_uiAudioLVState 1 "LV_ON" 2 "LV_GOING_DOWN" 3 "LV_FAULT" 0 "LV_OFF" ;
 VAL_ 545 VCFRONT_uiHiCurrentLVState 1 "LV_ON" 2 "LV_GOING_DOWN" 3 "LV_FAULT" 0 "LV_OFF" ;
