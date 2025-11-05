@@ -12,7 +12,6 @@ from openpilot.common.basedir import BASEDIR
 from openpilot.common.params import Params
 
 
-pytest.skip("RK3588 updated test pending port", allow_module_level=True)
 
 
 class TestUpdated:

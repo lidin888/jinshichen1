@@ -12,7 +12,6 @@ from openpilot.common.timeout import Timeout
 from openpilot.system.hardware import HARDWARE
 from openpilot.system.manager.process_config import managed_processes
 
-pytest.skip("RK3588 sensord test pending port", allow_module_level=True)
 
 LSM = {
   ('lsm6ds3', 'acceleration'),

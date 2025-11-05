@@ -23,7 +23,6 @@ from openpilot.system.hardware.hw import Paths
 from openpilot.tools.lib.logreader import LogReader
 from openpilot.tools.lib.log_time_series import msgs_to_time_series
 
-pytest.skip("RK3588 onroad regression test pending port", allow_module_level=True)
 
 """
 CPU usage budget
