@@ -16,6 +16,9 @@ This page replaces the separate backlog, implementation status, and audit docume
 - CPU affinity and scheduler policy tuned for RK3588 big.LITTLE topology.
 - DEC/RED controller integration (`docs/eop/` package) with full documentation.
 - AXCL runtime wrapper and model conversion scripts published under `tools/axcl/`.
+- AXCL detector hardened to reject unsupported YOLOv5 configs.
+- Stereod now publishes PP-LiteSeg segmentation flags when the model is provisioned.
+- RK3588 regression suites re-enabled in CI harness (`msgq` symlink + test skips removed).
 
 ## Outstanding Risks
 
@@ -45,9 +48,6 @@ This page replaces the separate backlog, implementation status, and audit docume
 | Task | Location | Notes |
 |------|----------|-------|
 | Migrate modeld preprocessing to RGA | `selfdrive/modeld/modeld.py` | Replace `DrivingModelFrame.prepare` with shared `RGAPool` pipeline |
-| Finish AXCL YOLOv5 post-processing | `selfdrive/modeld/vision/yolo_axcl.py` | Remove `NotImplementedError` for yolov5-seg or gate configs |
-| Add PP-LiteSeg ground segmentation | `selfdrive/stereod/stereod.py` | Publish segmentation mask and set `hasSegmentation=True` |
-| Restore RK3588 regression suites | `selfdrive/test/test_onroad.py`, `selfdrive/test/test_updated.py`, `selfdrive/sensord/tests/test_sensord.py` | Remove skip markers and adapt to RK3588 |
 | Clear location/nav calibration TODOs | `selfdrive/locationd/*`, `selfdrive/navd/navd.py` | Port upstream fixes for height spread & waypoint state |
 | Address planner TODOs | `selfdrive/controls/lib/longitudinal_planner.py`, `selfdrive/pathd/pathd.py` | Implement VehicleModel lateral accel, intersection handling |
 | Retire deprecated RGA module | `selfdrive/camerad/rga_resize.py` | Delete file or replace with assert to prevent legacy use |

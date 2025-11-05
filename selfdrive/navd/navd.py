@@ -157,11 +157,14 @@ class RouteEngine:
       'language': lang,
     }
 
-    # TODO: move waypoints into NavDestination param?
-    waypoints = self.params.get('NavDestinationWaypoints', encoding='utf8')
-    waypoint_coords = []
-    if waypoints is not None and len(waypoints) > 0:
-      waypoint_coords = json.loads(waypoints)
+    nav_destination_raw = self.params.get('NavDestination', encoding='utf8')
+    waypoint_coords: list[tuple[float, float]] = []
+    if nav_destination_raw:
+      try:
+        dest_info = json.loads(nav_destination_raw)
+        waypoint_coords = dest_info.get('waypoints', []) or []
+      except Exception:
+        waypoint_coords = []
 
     coords = [
       (self.last_position.longitude, self.last_position.latitude),
@@ -236,10 +239,6 @@ class RouteEngine:
       else:
         cloudlog.warning("Got empty route response")
         self.clear_route()
-
-      # clear waypoints to avoid a re-route including past waypoints
-      # TODO: only clear once we're past a waypoint
-      self.params.remove('NavDestinationWaypoints')
 
     except requests.exceptions.RequestException:
       cloudlog.exception("failed to get route")

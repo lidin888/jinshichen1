@@ -24,7 +24,7 @@ MIN_SPEED_FILTER = 15 * CV.MPH_TO_MS
 MAX_VEL_ANGLE_STD = np.radians(0.25)
 MAX_YAW_RATE_FILTER = np.radians(2)  # per second
 
-MAX_HEIGHT_STD = np.exp(-3.5)
+MAX_HEIGHT_STD = np.exp(-3.0)
 
 # This is at model frequency, blocks needed for efficiency
 SMOOTH_CYCLES = 10
@@ -144,8 +144,12 @@ class Calibrator:
       max_rpy_calib = np.array(np.max(rpys, axis=0))
       min_rpy_calib = np.array(np.min(rpys, axis=0))
       self.calib_spread = np.abs(max_rpy_calib - min_rpy_calib)
+      max_height = float(np.max(self.heights[valid_idxs]))
+      min_height = float(np.min(self.heights[valid_idxs]))
+      self.height_spread = abs(max_height - min_height)
     else:
       self.calib_spread = np.zeros(3)
+      self.height_spread = 0.0
 
     if self.valid_blocks < INPUTS_NEEDED:
       if self.cal_status == log.LiveCalibrationData.Status.recalibrating:
@@ -159,8 +163,11 @@ class Calibrator:
 
     # If spread is too high, assume mounting was changed and reset to last block.
     # Make the transition smooth. Abrupt transitions are not good for feedback loop through supercombo model.
-    # TODO: add height spread check with smooth transition too
-    spread_too_high = self.calib_spread[1] > MAX_ALLOWED_PITCH_SPREAD or self.calib_spread[2] > MAX_ALLOWED_YAW_SPREAD
+    spread_too_high = (
+      self.calib_spread[1] > MAX_ALLOWED_PITCH_SPREAD or
+      self.calib_spread[2] > MAX_ALLOWED_YAW_SPREAD or
+      self.height_spread > 0.12  # 12cm tolerance for height variation
+    )
     if spread_too_high and self.cal_status == log.LiveCalibrationData.Status.calibrated:
       self.reset(self.rpys[self.block_idx - 1], valid_blocks=1, smooth_from=self.rpy)
       self.cal_status = log.LiveCalibrationData.Status.recalibrating
