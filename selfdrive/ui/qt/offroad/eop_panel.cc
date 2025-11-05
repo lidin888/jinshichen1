@@ -8,7 +8,75 @@ void EopPanel::add_lateral_toggles() {
       "",
       QString::fromUtf8("🐍 ") + tr("Lateral Ctrl"),
       "",
+    }
+
+void EopPanel::add_enhanced_perception_toggles() {
+  std::vector<std::tuple<QString, QString, QString>> toggle_defs{
+    {
+      "",
+      QString::fromUtf8("🔍 ") + tr("Enhanced Perception"),
+      "",
     },
+    {
+      "eop_multi_camera_fusion_enabled",
+      tr("Multi-Camera Fusion"),
+      tr("Enable stereo depth + side camera fusion for 360° object detection.\nProvides enhanced spatial awareness and tracking.\nDisabled by default for upstream compatibility."),
+    },
+    {
+      "eop_stereod_enabled",
+      tr("Stereo Depth Perception"),
+      tr("Enable stereo vision for 3D object detection and depth estimation.\nEssential for accurate distance and height measurements.\nDisabled by default for upstream compatibility."),
+    },
+    {
+      "eop_leftd_enabled",
+      tr("Left Camera Detection"),
+      tr("Enable left blind-spot camera for enhanced side awareness.\nCritical for lane changes and merge detection.\nDisabled by default for upstream compatibility."),
+    },
+    {
+      "eop_rightd_enabled",
+      tr("Right Camera Detection"),
+      tr("Enable right blind-spot camera for enhanced side awareness.\nCritical for lane changes and merge detection.\nDisabled by default for upstream compatibility."),
+    },
+    {
+      "eop_trackd_enabled",
+      tr("Object Tracking (trackd)"),
+      tr("Enable unlimited object tracking with persistent IDs.\nProvides 360° object awareness and trajectory prediction.\nDisabled by default for upstream compatibility."),
+    },
+    {
+      "eop_predictd_enabled",
+      tr("Trajectory Prediction (predictd)"),
+      tr("Enable future trajectory prediction for tracked objects.\nProvides 5-second lookahead for proactive driving.\nDisabled by default for upstream compatibility."),
+    },
+    {
+      "eop_gridd_enabled",
+      tr("Spatial Mapping (gridd)"),
+      tr("Enable occupancy grid mapping for spatial awareness.\nCreates cost map for path planning and obstacle avoidance.\nDisabled by default for upstream compatibility."),
+    },
+  };
+
+  QWidget *label = nullptr;
+  bool has_toggle = false;
+
+  for (auto &[param, title, desc] : toggle_defs) {
+    if (param.isEmpty()) {
+      label = new LabelControl(title, "");
+      addItem(label);
+      continue;
+    }
+
+    has_toggle = true;
+    auto toggle = new ParamControl(param, title, desc, "", this);
+    bool locked = params.getBool((param + "Lock").toStdString());
+    toggle->setEnabled(!locked);
+    addItem(toggle);
+    toggles[param.toStdString()] = toggle;
+  }
+
+  // If no toggles were added, hide the label
+  if (!has_toggle && label) {
+    label->hide();
+  }
+},
     {
       "eop_lat_alcc",
       tr("Adaptive Lane Centering Control (ALCC)"),
@@ -35,6 +103,21 @@ void EopPanel::add_lateral_toggles() {
       "eop_dlp_curves_enabled",
       tr("Dynamic Lane Profile Curve Assist"),
       tr("When using AUTO lane profile, pre-emptively switch to laneless for upcoming tight curves."),
+    },
+    {
+      "eop_lca_controller_enabled",
+      tr("Lane Change Assistant (LCA)"),
+      tr("Enhanced lane change coordination with multi-camera blind spot detection.\nProvides improved safety during lane changes.\nDisabled by default for upstream compatibility."),
+    },
+    {
+      "eop_soc_controller_enabled",
+      tr("Smart Offset Control (SOC)"),
+      tr("Intelligent lateral positioning based on surrounding vehicles.\nUses multi-camera fusion for optimal lane positioning.\nDisabled by default for upstream compatibility."),
+    },
+    {
+      "eop_red_controller_enabled",
+      tr("Road Edge Detection (RED)"),
+      tr("Advanced road edge detection for enhanced lane keeping safety.\nUses stereo vision for precise edge localization.\nDisabled by default for upstream compatibility."),
     },
   };
   auto lca_speed_toggle = new ParamSpinBoxControl("eop_lat_lca_speed", tr("Lane Change Assist (LCA) Speed:"),
@@ -101,12 +184,27 @@ void EopPanel::add_longitudinal_toggles() {
     {
       "eop_vtsc_enabled",
       tr("Vision Turn Speed Control (VTSC)"),
-      tr("Slow down for curves detected by the vision model.\nUses camera-based curvature detection."),
+      tr("Slow down for curves detected by the vision model.\nUses camera-based curvature detection.\nDisabled by default for upstream compatibility."),
     },
     {
       "eop_mtsc_enabled",
       tr("Map Turn Speed Control (MTSC)"),
-      tr("Slow down for upcoming curves using GPS + OSM map data.\nRequires GPS and mapd daemon."),
+      tr("Slow down for upcoming curves using GPS + OSM map data.\nRequires GPS and mapd daemon.\nDisabled by default for upstream compatibility."),
+    },
+    {
+      "eop_object_speed_control_enabled",
+      tr("Object-Based Speed Control"),
+      tr("Apply speed reduction based on tracked collision threats.\nUses multi-camera object tracking for proactive speed management.\nDisabled by default for upstream compatibility."),
+    },
+    {
+      "eop_speed_bump_reduction_enabled",
+      tr("Speed Bump Reduction"),
+      tr("Apply graduated speed reduction for detected speed bumps.\nUses stereo vision geometric detection with unlimited tracking.\nDisabled by default for upstream compatibility."),
+    },
+    {
+      "eop_smart_offset_enabled",
+      tr("Smart Offset Control (SOC)"),
+      tr("Intelligent lateral positioning based on surrounding vehicles.\nUses multi-camera fusion for optimal lane positioning.\nDisabled by default for upstream compatibility."),
     },
   };
 
@@ -283,6 +381,7 @@ EopPanel::EopPanel(SettingsWindow *parent) : ListWidget(parent) {
 
   add_lateral_toggles();
   add_longitudinal_toggles();
+  add_enhanced_perception_toggles();
   add_ui_toggles();
   add_device_toggles();
 
@@ -322,6 +421,20 @@ void EopPanel::updateStates() {
   // Show/hide lateral acceleration sliders based on toggle states
   vtsc_lat_accel_toggle->setVisible(params.getBool("eop_vtsc_enabled"));
   mtsc_lat_accel_toggle->setVisible(params.getBool("eop_mtsc_enabled"));
+
+  // Add enhanced perception parameters to watcher
+  fs_watch->addParam("eop_multi_camera_fusion_enabled");
+  fs_watch->addParam("eop_stereod_enabled");
+  fs_watch->addParam("eop_leftd_enabled");
+  fs_watch->addParam("eop_rightd_enabled");
+  fs_watch->addParam("eop_trackd_enabled");
+  fs_watch->addParam("eop_predictd_enabled");
+  fs_watch->addParam("eop_gridd_enabled");
+  fs_watch->addParam("eop_object_speed_control_enabled");
+  fs_watch->addParam("eop_speed_bump_reduction_enabled");
+  fs_watch->addParam("eop_lca_controller_enabled");
+  fs_watch->addParam("eop_soc_controller_enabled");
+  fs_watch->addParam("eop_red_controller_enabled");
 }
 
 void EopPanel::expandToggleDescription(const QString &param) {
