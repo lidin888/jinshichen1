@@ -24,13 +24,13 @@ Comprehensive EOP panel enhancement with toggle buttons for all enhanced functio
 ### **🔍 Enhanced Perception**
 | Toggle | Function | Description | Default |
 |--------|----------|-------------|---------|
-| `eop_multi_camera_fusion_enabled` | Multi-Camera Fusion | Stereo + side camera fusion for 360° detection | **DISABLED** |
-| `eop_stereod_enabled` | Stereo Depth Perception | 3D object detection and depth estimation | **DISABLED** |
-| `eop_leftd_enabled` | Left Camera Detection | Left blind-spot camera enhancement | **DISABLED** |
-| `eop_rightd_enabled` | Right Camera Detection | Right blind-spot camera enhancement | **DISABLED** |
-| `eop_trackd_enabled` | Object Tracking | Unlimited object tracking with persistent IDs | **DISABLED** |
-| `eop_predictd_enabled` | Trajectory Prediction | 5-second lookahead trajectory prediction | **DISABLED** |
-| `eop_gridd_enabled` | Spatial Mapping | Occupancy grid mapping for spatial awareness | **DISABLED** |
+| `eop_multi_camera_fusion_enabled` | Multi-Camera Fusion | Stereo + side camera fusion for 360° detection | **ENABLED** |
+| `eop_stereod_enabled` | Stereo Depth Perception | 3D object detection and depth estimation | **ENABLED** |
+| `eop_leftd_enabled` | Left Camera Detection | Left blind-spot camera enhancement | **ENABLED** |
+| `eop_rightd_enabled` | Right Camera Detection | Right blind-spot camera enhancement | **ENABLED** |
+| `eop_trackd_enabled` | Object Tracking | Unlimited object tracking with persistent IDs | **ENABLED** |
+| `eop_predictd_enabled` | Trajectory Prediction | 5-second lookahead trajectory prediction | **ENABLED** |
+| `eop_gridd_enabled` | Spatial Mapping | Occupancy grid mapping for spatial awareness | **ENABLED** |
 
 ## 🛠️ **Technical Implementation**
 

@@ -178,5 +178,21 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"eop_trip_lifetime_engagement_ratio", {PERSISTENT, FLOAT, "0.0"}},
     {"eop_trip_lifetime_interventions", {PERSISTENT, INT, "0"}},
     {"eop_trip_current_interventions", {PERSISTENT, INT, "0"}},
+    {"eop_noo_enabled", {PERSISTENT, BOOL, "0"}},
     {"RemoteDriveEnabled", {PERSISTENT, BOOL, "0"}},
+    
+    // Enhanced Perception Parameters (missing from UI)
+    {"eop_gridd_enabled", {PERSISTENT, BOOL, "1"}},
+    {"eop_lca_controller_enabled", {PERSISTENT, BOOL, "0"}},
+    {"eop_leftd_enabled", {PERSISTENT, BOOL, "1"}},
+    {"eop_multi_camera_fusion_enabled", {PERSISTENT, BOOL, "1"}},
+    {"eop_object_speed_control_enabled", {PERSISTENT, BOOL, "0"}},
+    {"eop_predictd_enabled", {PERSISTENT, BOOL, "1"}},
+    {"eop_red_controller_enabled", {PERSISTENT, BOOL, "0"}},
+    {"eop_rightd_enabled", {PERSISTENT, BOOL, "1"}},
+    {"eop_smart_offset_enabled", {PERSISTENT, BOOL, "0"}},
+    {"eop_soc_controller_enabled", {PERSISTENT, BOOL, "0"}},
+    {"eop_speed_bump_reduction_enabled", {PERSISTENT, BOOL, "0"}},
+    {"eop_stereod_enabled", {PERSISTENT, BOOL, "1"}},
+    {"eop_trackd_enabled", {PERSISTENT, BOOL, "1"}},
 };

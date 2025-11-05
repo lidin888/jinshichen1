@@ -20,6 +20,7 @@ from typing import Dict, List, Optional, Tuple
 
 import cv2
 import numpy as np
+import logging
 import cereal.messaging as messaging
 from cereal import log
 from msgq.visionipc import VisionIpcServer, VisionStreamType
@@ -74,9 +75,9 @@ class RightDFinal:
         """Initialize RightD with practical AXCL integration."""
         self.params = Params()
         self.health_keys = {
-            'camera': 'RearLeftCameraReady',
+            'camera': 'RearRightCameraReady',
             'depth': 'RearRightDepthReady',
-            'detector': 'RearLeftYoloReady',
+            'detector': 'RearRightYoloReady',
         }
         self._health_states = {key: False for key in self.health_keys.values()}
         self._restart_cooldown = RESTART_COOLDOWN_SEC

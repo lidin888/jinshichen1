@@ -877,13 +877,14 @@ def check_lane_change_safety(tracked_objects, predicted_objects, direction, ego_
   return (True, min_gap if min_gap != float('inf') else 100.0)
 
 def compute_speed_reduction_with_nav(tracked_objects, predicted_objects, model_v2, ego_velocity,
-                                     nav_data, grid_view: OccupancyGridView | None = None):
+                                     nav_data, grid_view: OccupancyGridView | None = None, noo_state=None):
   """
   Enhanced collision detection with navigation context.
 
   MODULAR DESIGN:
   - If nav_data is None: Works standalone (same as compute_speed_reduction)
   - If nav_data available: Adds navigation-aware adjustments
+  - If noo_state available: Adds NOO-specific navigation enhancements
 
   Navigation-aware features (future):
   - Stop signs: Gradual approach braking
@@ -891,17 +892,49 @@ def compute_speed_reduction_with_nav(tracked_objects, predicted_objects, model_v
   - Speed limit changes: Smooth transitions
   - Intersections: Conservative behavior
 
+  NOO-specific features:
+  - Enhanced maneuver anticipation
+  - Proactive speed adjustments for navigation waypoints
+  - Integration with navigation state for coordinated control
+
   Returns: speed_reduction (m/s, negative = brake)
   """
   # Base collision detection (always runs)
   base_reduction = compute_speed_reduction(tracked_objects, predicted_objects, model_v2, ego_velocity, grid_view)
 
   # If no navigation data, return base reduction (standalone mode)
-  if nav_data is None:
+  if nav_data is None and noo_state is None:
     return base_reduction
 
   nav_reduction = base_reduction
 
+  # NOO-specific navigation enhancements
+  if noo_state is not None and noo_state.get('active', False):
+    # Enhanced maneuver anticipation
+    maneuver_type = noo_state.get('maneuver_type', '')
+    maneuver_modifier = noo_state.get('maneuver_modifier', '')
+    maneuver_distance = noo_state.get('last_maneuver_distance', 0.0)
+    
+    # Proactive braking for upcoming maneuvers
+    if maneuver_distance > 0 and maneuver_distance < 100.0:
+      # Determine maneuver type and apply appropriate braking
+      turning = any(key in maneuver_type.lower() for key in ("turn", "uturn")) or \
+                maneuver_modifier.lower() in {"left", "right", "sharp left", "sharp right", "u-turn"}
+      
+      if turning:
+        if maneuver_distance < 30.0:
+          nav_reduction = min(nav_reduction, -0.8)  # Strong braking for close turns
+        elif maneuver_distance < 60.0:
+          nav_reduction = min(nav_reduction, -0.4)  # Moderate braking for distant turns
+      
+      # Intersection handling
+      if "intersection" in maneuver_type.lower() or maneuver_distance < 50.0:
+        if maneuver_distance < 20.0:
+          nav_reduction = min(nav_reduction, -0.6)  # Conservative approach to intersections
+        elif maneuver_distance < 40.0:
+          nav_reduction = min(nav_reduction, -0.3)
+  
+  # Standard navigation data processing
   # Speed limit transitions: brake gently if upcoming limit is much lower
   if nav_data is not None and nav_data.speedLimit is not None and math.isfinite(nav_data.speedLimit):
     limit = max(nav_data.speedLimit, 0.0)
@@ -955,6 +988,37 @@ class StarD:
       'occupancyGrid',     # Gridd fused occupancy/cost map
     ])
 
+  def _update_noo_state(self):
+    """Update NOO state based on navInstruction message."""
+    try:
+      nav_instruction = self.sm['navInstruction']
+      
+      # Update navigation availability
+      self.noo_state['navigation_available'] = True
+      
+      # Extract maneuver information
+      self.noo_state['maneuver_type'] = nav_instruction.maneuverType if hasattr(nav_instruction, 'maneuverType') else None
+      self.noo_state['maneuver_modifier'] = nav_instruction.maneuverModifier if hasattr(nav_instruction, 'maneuverModifier') else None
+      self.noo_state['last_maneuver_distance'] = nav_instruction.maneuverDistance if hasattr(nav_instruction, 'maneuverDistance') else 0.0
+      self.noo_state['speed_limit'] = nav_instruction.speedLimit if hasattr(nav_instruction, 'speedLimit') else 0.0
+      self.noo_state['distance_remaining'] = nav_instruction.distanceRemaining if hasattr(nav_instruction, 'distanceRemaining') else 0.0
+      self.noo_state['time_remaining'] = nav_instruction.timeRemaining if hasattr(nav_instruction, 'timeRemaining') else 0.0
+      
+      # Determine if NOO should be active
+      # Active when we have valid navigation data and are not at destination
+      self.noo_state['active'] = (
+        self.noo_state['navigation_available'] and 
+        self.noo_state['distance_remaining'] > 10.0 and  # More than 10m from destination
+        self.noo_state['time_remaining'] > 5.0  # More than 5s to destination
+      )
+      
+    except Exception as e:
+      # Navigation data unavailable or invalid
+      self.noo_state['navigation_available'] = False
+      self.noo_state['active'] = False
+      self.noo_state['maneuver_type'] = None
+      self.noo_state['maneuver_modifier'] = None
+
     # SOC (Smart Offset Controller) state - embedded directly in pathd
     from openpilot.common.params import Params
     self.soc_enabled = Params().get_bool("eop_soc_enabled")
@@ -977,11 +1041,30 @@ class StarD:
     self.lane_change_direction = None  # 'left', 'right', or None
     self.prev_blinker_state = (False, False)  # (left, right)
 
+    # NOO (Navigation On Openpilot) state management
+    from openpilot.common.params import Params
+    self.params = Params()
+    self.noo_enabled = self.params.get_bool("eop_noo_enabled")
+    self.noo_state = {
+      'active': False,
+      'navigation_available': False,
+      'last_maneuver_distance': 0.0,
+      'maneuver_type': None,
+      'maneuver_modifier': None,
+      'speed_limit': 0.0,
+      'distance_remaining': 0.0,
+      'time_remaining': 0.0,
+    }
+
     self.grid_view: OccupancyGridView | None = None
     self._grid_last_time = 0.0
 
   def update(self):
     self.sm.update(0)
+
+    # Update NOO state based on navInstruction
+    if self.noo_enabled and self.sm.updated.get('navInstruction', False):
+      self._update_noo_state()
 
     if self.sm.updated.get('occupancyGrid', False):
       try:
@@ -1108,6 +1191,7 @@ class StarD:
 
     # 2. Compute speed reduction for NEW objects in our path
     # MODULAR: Use navigation-aware version (falls back to standalone if nav_data is None)
+    # Include NOO state for enhanced navigation features
     speed_reduction_raw = compute_speed_reduction_with_nav(
       tracked_objects,
       predicted_objects,
@@ -1115,6 +1199,7 @@ class StarD:
       ego_velocity,
       nav_data,
       grid_view,
+      self.noo_state if self.noo_enabled else None,
     )
 
     # FIX Gap #7: Apply low-pass filter for smooth transitions

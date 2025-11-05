@@ -30,4 +30,6 @@ private:
 
   ParamDoubleSpinBoxControl* vtsc_lat_accel_toggle;
   ParamDoubleSpinBoxControl* mtsc_lat_accel_toggle;
+  ParamDoubleSpinBoxControl* lane_change_delay_slider;
+  ParamDoubleSpinBoxControl* minimum_lane_width_slider;
 };

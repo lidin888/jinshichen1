@@ -103,6 +103,9 @@ class LeftDFinal:
         self.frame_id = 0
         self.period = 1.0 / self.fps if self.fps else 0.05
         
+        # Frame ID persistence across daemon restarts
+        self._load_persistent_frame_id()
+        
         # Configuration from environment
         self.yolo_conf = float(os.getenv("LEFT_YOLO_CONF", os.getenv("SIDE_YOLO_CONF", "0.25")))
         self.yolo_nms = float(os.getenv("LEFT_YOLO_NMS", os.getenv("SIDE_YOLO_NMS", "0.45")))
@@ -116,6 +119,11 @@ class LeftDFinal:
         self._detection_count = 0
         self._depth_frame_count = 0
         
+        # Memory pressure detection
+        self._memory_pressure_threshold = 0.85  # 85% memory usage threshold
+        self._last_memory_check = 0.0
+        self._memory_check_interval = 5.0  # Check memory every 5 seconds
+        
         # Initialize models with automatic backend selection
         self._init_models()
         
@@ -124,6 +132,83 @@ class LeftDFinal:
         print(f"   Models: AXCL where available, RKNN fallback where needed")
         print(f"   YOLO: conf={self.yolo_conf}, nms={self.yolo_nms}, input={self.yolo_input}")
         print(f"   Depth: range=[{self.depth_min}, {self.depth_max}]m")
+    
+    def _load_persistent_frame_id(self):
+        """Load persistent frame ID from params to maintain continuity across restarts."""
+        try:
+            frame_id_str = self.params.get("LeftCameraFrameId", "0")
+            self.frame_id = max(0, int(frame_id_str))
+            print(f"📊 Loaded persistent frame ID: {self.frame_id}")
+        except Exception as e:
+            print(f"⚠️ Failed to load persistent frame ID: {e}")
+            self.frame_id = 0
+
+    def _save_persistent_frame_id(self):
+        """Save current frame ID to params for persistence across restarts."""
+        try:
+            self.params.put("LeftCameraFrameId", str(self.frame_id))
+        except Exception as e:
+            print(f"⚠️ Failed to save persistent frame ID: {e}")
+
+    def _check_memory_pressure(self) -> bool:
+        """Check if system is under memory pressure."""
+        current_time = time.time()
+        if current_time - self._last_memory_check < self._memory_check_interval:
+            return False  # Don't check too frequently
+        
+        self._last_memory_check = current_time
+        
+        try:
+            # Read memory usage from /proc/meminfo
+            with open('/proc/meminfo', 'r') as f:
+                meminfo = f.read()
+            
+            # Parse memory values
+            mem_total = 0
+            mem_available = 0
+            
+            for line in meminfo.split('\n'):
+                if line.startswith('MemTotal:'):
+                    mem_total = int(line.split()[1]) * 1024  # Convert to bytes
+                elif line.startswith('MemAvailable:'):
+                    mem_available = int(line.split()[1]) * 1024  # Convert to bytes
+            
+            if mem_total > 0:
+                memory_usage = 1.0 - (mem_available / mem_total)
+                if memory_usage > self._memory_pressure_threshold:
+                    print(f"⚠️ Memory pressure detected: {memory_usage:.1%} usage")
+                    return True
+        except Exception as e:
+            print(f"⚠️ Memory pressure check failed: {e}")
+        
+        return False
+
+    def _cleanup_rga_resources(self):
+        """Clean up RGA pool resources in error conditions."""
+        try:
+            # Release any cached RGA buffers
+            rga_pool = get_rga_pool()
+            if hasattr(rga_pool, 'clear'):
+                rga_pool.clear()
+                print("🧹 RGA pool cleared")
+        except Exception as e:
+            print(f"⚠️ RGA cleanup failed: {e}")
+
+    def _handle_memory_pressure(self):
+        """Handle memory pressure by cleaning up resources."""
+        print("🧹 Handling memory pressure...")
+        
+        # Clean up RGA resources
+        self._cleanup_rga_resources()
+        
+        # Force garbage collection
+        import gc
+        gc.collect()
+        
+        # Clear cached depth maps
+        self._last_depth_map = None
+        
+        print("✅ Memory pressure handled")
     
     def _open_camera(self, initial: bool = False) -> bool:
         """Open camera with error handling."""
@@ -671,6 +756,10 @@ class LeftDFinal:
         
         while True:
             try:
+                # Check for memory pressure periodically
+                if self._check_memory_pressure():
+                    self._handle_memory_pressure()
+                
                 # Capture frame
                 frame = self._capture_frame()
                 if frame is None:
@@ -689,6 +778,10 @@ class LeftDFinal:
                 # Update frame ID
                 self.frame_id += 1
                 
+                # Save persistent frame ID periodically
+                if self.frame_id % 100 == 0:  # Every 100 frames
+                    self._save_persistent_frame_id()
+                
                 # Maintain frame rate
                 rk.keep_time()
                 
@@ -703,6 +796,12 @@ class LeftDFinal:
     def cleanup(self) -> None:
         """Cleanup resources."""
         print("🧹 LeftD cleanup...")
+        
+        # Save persistent frame ID
+        self._save_persistent_frame_id()
+        
+        # Clean up RGA resources
+        self._cleanup_rga_resources()
         
         if self.cap:
             self.cap.release()

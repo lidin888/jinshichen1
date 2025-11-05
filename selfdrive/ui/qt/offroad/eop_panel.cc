@@ -8,7 +8,119 @@ void EopPanel::add_lateral_toggles() {
       "",
       QString::fromUtf8("🐍 ") + tr("Lateral Ctrl"),
       "",
+    },
+    {
+      "eop_lat_alcc",
+      tr("Adaptive Lane Centering Control (ALCC)"),
+      tr("Keeps lateral control active when cruise main is available."
+         "\nALCC can optionally run without cruise and stay active at a stop."),
+    },
+    {
+      "eop_lat_road_edge_detection",
+      tr("Road Edge Detection (RED)"),
+      tr("Block lane change assist when the system detects the road edge.\nNOTE: This will show 'Car Detected in Blindspot' warning.")
+    },
+    {
+      "eop_alcc_allow_always",
+      tr("ALCC in Laneless / No Cruise"),
+      tr("Allow ALCC to remain active even when cruise main is unavailable."
+         "\nUseful for platforms without a dedicated LKAS button."),
+    },
+    {
+      "eop_alcc_hold_at_standstill",
+      tr("ALCC Hold at Standstill"),
+      tr("Keep lateral torque active while stopped if ALCC is engaged."),
+    },
+    {
+      "eop_dlp_curves_enabled",
+      tr("Dynamic Lane Profile Curve Assist"),
+      tr("When using AUTO lane profile, pre-emptively switch to laneless for upcoming tight curves."),
+    },
+    {
+      "eop_lca_controller_enabled",
+      tr("Lane Change Assistant (LCA)"),
+      tr("Enhanced lane change coordination with multi-camera blind spot detection.\nProvides improved safety during lane changes.\nDisabled by default for upstream compatibility."),
+    },
+    {
+      "eop_soc_controller_enabled",
+      tr("Smart Offset Control (SOC)"),
+      tr("Intelligent lateral positioning based on surrounding vehicles.\nUses multi-camera fusion for optimal lane positioning.\nDisabled by default for upstream compatibility."),
+    },
+    {
+      "eop_red_controller_enabled",
+      tr("Road Edge Detection (RED)"),
+      tr("Advanced road edge detection for enhanced lane keeping safety.\nUses stereo vision for precise edge localization.\nDisabled by default for upstream compatibility."),
+    },
+    {
+      "eop_auto_lane_change",
+      tr("Auto Lane Change"),
+      tr("Enable automatic lane changes when turn signal is activated."),
+    },
+    {
+      "eop_one_lane_change",
+      tr("One Lane Change Only"),
+      tr("Limit to one lane change per turn signal activation for safety."),
+    },
+  };
+  auto lca_speed_toggle = new ParamSpinBoxControl("eop_lat_lca_speed", tr("Lane Change Assist (LCA) Speed:"),
+    tr("Off = Disable Lane Change Assist"),
+    "", 0, 160, 5, tr(" km/h"), tr("Off"));
+  auto alcc_brake_mode = new ButtonParamControl("eop_alcc_brake_mode", QString::fromUtf8("　") + tr("ALCC Brake Behaviour"),
+    tr("Choose how ALCC responds when the brake pedal is pressed."
+       "\nMaintain - keep steering active."
+       "\nPause - hold steering until the brake is released."
+       "\nDisengage - fully release ALCC when braking."),
+    "", {tr("Maintain"), tr("Pause"), tr("Disengage")});
+  auto dlp_mode_control = new ButtonParamControl("eop_dlp_mode", QString::fromUtf8("　") + tr("Dynamic Lane Profile"),
+    tr("Select which lane planner to run:"
+       "\nLaneful - always use lane lines."
+       "\nAuto - switch automatically using DLP heuristics."
+       "\nLaneless - always use end-to-end laneless planner."),
+    "", {tr("Laneful"), tr("Auto"), tr("Laneless")});
+  
+  // Auto Lane Change controls
+  auto auto_lane_change_toggle = new ParamControl("eop_auto_lane_change", tr("Auto Lane Change"),
+    tr("Enable automatic lane changes when turn signal is activated."), "", this);
+  lane_change_delay_slider = new ParamDoubleSpinBoxControl("eop_lane_change_delay", tr("Lane Change Delay:"),
+    tr("Delay before executing lane change after turn signal activation."),
+    "", 0.5, 5.0, 0.1, tr(" s"), tr(""));
+  minimum_lane_width_slider = new ParamDoubleSpinBoxControl("eop_minimum_lane_width", tr("Minimum Lane Width:"),
+    tr("Minimum lane width required for lane change assist."),
+    "", 2.0, 4.0, 0.1, tr(" m"), tr(""));
+  auto one_lane_change_toggle = new ParamControl("eop_one_lane_change", tr("One Lane Change Only"),
+    tr("Limit to one lane change per turn signal activation for safety."), "", this);
+
+  QWidget *label = nullptr;
+  bool has_toggle = false;
+
+  for (auto &[param, title, desc] : toggle_defs) {
+    if (param.isEmpty()) {
+      label = new LabelControl(title, "");
+      addItem(label);
+      addItem(lca_speed_toggle);
+      addItem(alcc_brake_mode);
+      addItem(dlp_mode_control);
+      addItem(auto_lane_change_toggle);
+      addItem(lane_change_delay_slider);
+      addItem(minimum_lane_width_slider);
+      addItem(one_lane_change_toggle);
+      has_toggle = true;
+      continue;
     }
+
+    has_toggle = true;
+    auto toggle = new ParamControl(param, title, desc, "", this);
+    bool locked = params.getBool((param + "Lock").toStdString());
+    toggle->setEnabled(!locked);
+    addItem(toggle);
+    toggles[param.toStdString()] = toggle;
+  }
+
+  // If no toggles were added, hide the label
+  if (!has_toggle && label) {
+    label->hide();
+  }
+}
 
 void EopPanel::add_enhanced_perception_toggles() {
   std::vector<std::tuple<QString, QString, QString>> toggle_defs{
@@ -76,92 +188,6 @@ void EopPanel::add_enhanced_perception_toggles() {
   if (!has_toggle && label) {
     label->hide();
   }
-},
-    {
-      "eop_lat_alcc",
-      tr("Adaptive Lane Centering Control (ALCC)"),
-      tr("Keeps lateral control active when cruise main is available."
-         "\nALCC can optionally run without cruise and stay active at a stop."),
-    },
-    {
-      "eop_lat_road_edge_detection",
-      tr("Road Edge Detection (RED)"),
-      tr("Block lane change assist when the system detects the road edge.\nNOTE: This will show 'Car Detected in Blindspot' warning.")
-    },
-    {
-      "eop_alcc_allow_always",
-      tr("ALCC in Laneless / No Cruise"),
-      tr("Allow ALCC to remain active even when cruise main is unavailable."
-         "\nUseful for platforms without a dedicated LKAS button."),
-    },
-    {
-      "eop_alcc_hold_at_standstill",
-      tr("ALCC Hold at Standstill"),
-      tr("Keep lateral torque active while stopped if ALCC is engaged."),
-    },
-    {
-      "eop_dlp_curves_enabled",
-      tr("Dynamic Lane Profile Curve Assist"),
-      tr("When using AUTO lane profile, pre-emptively switch to laneless for upcoming tight curves."),
-    },
-    {
-      "eop_lca_controller_enabled",
-      tr("Lane Change Assistant (LCA)"),
-      tr("Enhanced lane change coordination with multi-camera blind spot detection.\nProvides improved safety during lane changes.\nDisabled by default for upstream compatibility."),
-    },
-    {
-      "eop_soc_controller_enabled",
-      tr("Smart Offset Control (SOC)"),
-      tr("Intelligent lateral positioning based on surrounding vehicles.\nUses multi-camera fusion for optimal lane positioning.\nDisabled by default for upstream compatibility."),
-    },
-    {
-      "eop_red_controller_enabled",
-      tr("Road Edge Detection (RED)"),
-      tr("Advanced road edge detection for enhanced lane keeping safety.\nUses stereo vision for precise edge localization.\nDisabled by default for upstream compatibility."),
-    },
-  };
-  auto lca_speed_toggle = new ParamSpinBoxControl("eop_lat_lca_speed", tr("Lane Change Assist (LCA) Speed:"),
-    tr("Off = Disable Lane Change Assist"),
-    "", 0, 160, 5, tr(" km/h"), tr("Off"));
-  auto alcc_brake_mode = new ButtonParamControl("eop_alcc_brake_mode", QString::fromUtf8("　") + tr("ALCC Brake Behaviour"),
-    tr("Choose how ALCC responds when the brake pedal is pressed."
-       "\nMaintain - keep steering active."
-       "\nPause - hold steering until the brake is released."
-       "\nDisengage - fully release ALCC when braking."),
-    "", {tr("Maintain"), tr("Pause"), tr("Disengage")});
-  auto dlp_mode_control = new ButtonParamControl("eop_dlp_mode", QString::fromUtf8("　") + tr("Dynamic Lane Profile"),
-    tr("Select which lane planner to run:"
-       "\nLaneful - always use lane lines."
-       "\nAuto - switch automatically using DLP heuristics."
-       "\nLaneless - always use end-to-end laneless planner."),
-    "", {tr("Laneful"), tr("Auto"), tr("Laneless")});
-
-  QWidget *label = nullptr;
-  bool has_toggle = false;
-
-  for (auto &[param, title, desc] : toggle_defs) {
-    if (param.isEmpty()) {
-      label = new LabelControl(title, "");
-      addItem(label);
-      addItem(lca_speed_toggle);
-      addItem(alcc_brake_mode);
-      addItem(dlp_mode_control);
-      has_toggle = true;
-      continue;
-    }
-
-    has_toggle = true;
-    auto toggle = new ParamControl(param, title, desc, "", this);
-    bool locked = params.getBool((param + "Lock").toStdString());
-    toggle->setEnabled(!locked);
-    addItem(toggle);
-    toggles[param.toStdString()] = toggle;
-  }
-
-  // If no toggles were added, hide the label
-  if (!has_toggle && label) {
-    label->hide();
-  }
 }
 
 void EopPanel::add_longitudinal_toggles() {
@@ -190,6 +216,11 @@ void EopPanel::add_longitudinal_toggles() {
       "eop_mtsc_enabled",
       tr("Map Turn Speed Control (MTSC)"),
       tr("Slow down for upcoming curves using GPS + OSM map data.\nRequires GPS and mapd daemon.\nDisabled by default for upstream compatibility."),
+    },
+    {
+      "eop_noo_enabled",
+      tr("Navigation On Openpilot (NOO)"),
+      tr("Enable navigation-guided driving with enhanced path planning.\nIntegrates with navigation system for proactive route following.\nDisabled by default for upstream compatibility."),
     },
     {
       "eop_object_speed_control_enabled",
@@ -271,6 +302,11 @@ void EopPanel::add_ui_toggles() {
       "eop_ui_rainbow",
       tr("Rainbow Driving Path"),
       tr("Why not?"),
+    },
+    {
+      "eop_ui_display_mode",
+      tr("UI Display Mode"),
+      tr("Advanced UI display mode with enhanced visualizations."),
     },
   };
   auto hide_hud = new ParamSpinBoxControl("eop_ui_hide_hud_speed_kph", tr("Hide HUD When Moves above:"), 
@@ -435,6 +471,13 @@ void EopPanel::updateStates() {
   fs_watch->addParam("eop_lca_controller_enabled");
   fs_watch->addParam("eop_soc_controller_enabled");
   fs_watch->addParam("eop_red_controller_enabled");
+  
+  // Add missing UI and lateral controls to watcher
+  fs_watch->addParam("eop_auto_lane_change");
+  fs_watch->addParam("eop_lane_change_delay");
+  fs_watch->addParam("eop_minimum_lane_width");
+  fs_watch->addParam("eop_one_lane_change");
+  fs_watch->addParam("eop_ui_display_mode");
 }
 
 void EopPanel::expandToggleDescription(const QString &param) {

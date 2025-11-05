@@ -114,6 +114,9 @@ class StereoD:
     self.left_frame = 0
     self.right_frame = 0
     self.depth_frame = 0
+    
+    # Frame ID persistence across daemon restarts
+    self._load_persistent_frame_ids()
 
     self.M1, self.dist1, self.M2, self.dist2, self.R, self.T = self._load_calibration(self.left_cam.W, self.left_cam.H)
     self.R1, self.R2, self.P1, self.P2, self.Q = self._setup_rectification(self.left_cam.W, self.left_cam.H)
@@ -166,6 +169,11 @@ class StereoD:
       print("⚠️ PP-LiteSeg requested but rknnlite is unavailable; install rknn-toolkit-lite2 to enable segmentation")
 
     self.ratekeeper = Ratekeeper(self.left_cam.sensor_specs['fps'], warning=False)
+    
+    # Memory pressure detection
+    self._memory_pressure_threshold = 0.85  # 85% memory usage threshold
+    self._last_memory_check = 0.0
+    self._memory_check_interval = 5.0  # Check memory every 5 seconds
 
   def _set_camera_health(self, side: str, healthy: bool) -> None:
     if self._camera_health.get(side) == healthy:
@@ -176,6 +184,111 @@ class StereoD:
       self.params.put_bool(key, healthy)
     except Exception:
       pass
+
+  def _load_persistent_frame_ids(self):
+    """Load persistent frame IDs from params to maintain continuity across restarts."""
+    try:
+      left_frame_str = self.params.get("StereoLeftFrameId", "0")
+      right_frame_str = self.params.get("StereoRightFrameId", "0") 
+      depth_frame_str = self.params.get("StereoDepthFrameId", "0")
+      
+      self.left_frame = max(0, int(left_frame_str))
+      self.right_frame = max(0, int(right_frame_str))
+      self.depth_frame = max(0, int(depth_frame_str))
+      
+      print(f"📊 Loaded persistent frame IDs: left={self.left_frame}, right={self.right_frame}, depth={self.depth_frame}")
+    except Exception as e:
+      print(f"⚠️ Failed to load persistent frame IDs: {e}")
+      self.left_frame = self.right_frame = self.depth_frame = 0
+
+  def _save_persistent_frame_ids(self):
+    """Save current frame IDs to params for persistence across restarts."""
+    try:
+      self.params.put("StereoLeftFrameId", str(self.left_frame))
+      self.params.put("StereoRightFrameId", str(self.right_frame))
+      self.params.put("StereoDepthFrameId", str(self.depth_frame))
+    except Exception as e:
+      print(f"⚠️ Failed to save persistent frame IDs: {e}")
+
+  def _check_memory_pressure(self) -> bool:
+    """Check if system is under memory pressure."""
+    current_time = time.time()
+    if current_time - self._last_memory_check < self._memory_check_interval:
+      return False  # Don't check too frequently
+    
+    self._last_memory_check = current_time
+    
+    try:
+      # Read memory usage from /proc/meminfo
+      with open('/proc/meminfo', 'r') as f:
+        meminfo = f.read()
+      
+      # Parse memory values
+      mem_total = 0
+      mem_available = 0
+      
+      for line in meminfo.split('\n'):
+        if line.startswith('MemTotal:'):
+          mem_total = int(line.split()[1]) * 1024  # Convert to bytes
+        elif line.startswith('MemAvailable:'):
+          mem_available = int(line.split()[1]) * 1024  # Convert to bytes
+      
+      if mem_total > 0:
+        memory_usage = 1.0 - (mem_available / mem_total)
+        if memory_usage > self._memory_pressure_threshold:
+          print(f"⚠️ Memory pressure detected: {memory_usage:.1%} usage")
+          return True
+    except Exception as e:
+      print(f"⚠️ Memory pressure check failed: {e}")
+    
+    return False
+
+  def _cleanup_rga_resources(self):
+    """Clean up RGA pool resources in error conditions."""
+    try:
+      # Release any cached RGA buffers
+      rga_pool = get_rga_pool()
+      if hasattr(rga_pool, 'clear'):
+        rga_pool.clear()
+        print("🧹 RGA pool cleared")
+    except Exception as e:
+      print(f"⚠️ RGA cleanup failed: {e}")
+
+  def _handle_memory_pressure(self):
+    """Handle memory pressure by cleaning up resources."""
+    print("🧹 Handling memory pressure...")
+    
+    # Clean up RGA resources
+    self._cleanup_rga_resources()
+    
+    # Force garbage collection
+    import gc
+    gc.collect()
+    
+    # Clear any cached segmentation masks
+    self._last_seg_mask = None
+    
+    print("✅ Memory pressure handled")
+
+  def cleanup(self):
+    """Cleanup resources and save persistent state."""
+    print("🧹 StereoD cleanup...")
+    
+    # Save persistent frame IDs
+    self._save_persistent_frame_ids()
+    
+    # Clean up RGA resources
+    self._cleanup_rga_resources()
+    
+    # Release cameras
+    self._release_camera('left')
+    self._release_camera('right')
+    
+    # Update health states
+    for side in self._health_keys:
+      self._set_camera_health(side, False)
+    
+    print("✅ StereoD cleanup complete")
 
   def _release_camera(self, side: str) -> None:
     cam = self.left_cam if side == 'left' else self.right_cam
@@ -442,6 +555,10 @@ class StereoD:
   def publish_depth(self, depth_nv12: bytes, timestamp_ns: int) -> None:
     self.vipc.send(VisionStreamType.VISION_STREAM_STEREO_DEPTH, depth_nv12, self.depth_frame, timestamp_ns, timestamp_ns)
     self.depth_frame += 1
+    
+    # Save persistent frame IDs periodically
+    if self.depth_frame % 100 == 0:  # Every 100 depth frames
+      self._save_persistent_frame_ids()
 
   def _detections_to_camera_objects(self, detections: List[Detection], xyz_map: np.ndarray) -> List[log.CameraObject]:
     """
@@ -794,6 +911,10 @@ class StereoD:
   def run(self) -> None:
     try:
       while True:
+        # Check for memory pressure periodically
+        if self._check_memory_pressure():
+          self._handle_memory_pressure()
+        
         left_nv12 = self._get_frame('left')
         right_nv12 = self._get_frame('right')
 
@@ -900,6 +1021,8 @@ class StereoD:
         self.ratekeeper.keep_time()
     except KeyboardInterrupt:
       pass
+    finally:
+      self.cleanup()
 
 
 def main() -> None:

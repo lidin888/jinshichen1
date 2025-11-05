@@ -224,6 +224,14 @@ class WebcamDaemon:
     self.cap = None
     self.frame_id = 0
     self.audio_sequence = 0
+    
+    # Frame ID persistence across daemon restarts
+    self._load_persistent_frame_id()
+    
+    # Memory pressure detection
+    self._memory_pressure_threshold = 0.85  # 85% memory usage threshold
+    self._last_memory_check = 0.0
+    self._memory_check_interval = 5.0  # Check memory every 5 seconds
 
     self.audio_capture: Optional[AudioCapture] = None
     if HAS_PYAUDIO:
@@ -241,6 +249,80 @@ class WebcamDaemon:
     self.params.put_bool(PARAM_KEY_VIDEO, True)
     self.params.put_bool(PARAM_KEY_AUDIO, bool(self.audio_capture and self.audio_capture.available))
 
+  def _load_persistent_frame_id(self):
+    """Load persistent frame ID from params to maintain continuity across restarts."""
+    try:
+      frame_id_str = self.params.get("WebcamFrameId", "0")
+      self.frame_id = max(0, int(frame_id_str))
+      print(f"📊 Loaded persistent frame ID: {self.frame_id}")
+    except Exception as e:
+      print(f"⚠️ Failed to load persistent frame ID: {e}")
+      self.frame_id = 0
+
+  def _save_persistent_frame_id(self):
+    """Save current frame ID to params for persistence across restarts."""
+    try:
+      self.params.put("WebcamFrameId", str(self.frame_id))
+    except Exception as e:
+      print(f"⚠️ Failed to save persistent frame ID: {e}")
+
+  def _check_memory_pressure(self) -> bool:
+    """Check if system is under memory pressure."""
+    current_time = time.time()
+    if current_time - self._last_memory_check < self._memory_check_interval:
+      return False  # Don't check too frequently
+    
+    self._last_memory_check = current_time
+    
+    try:
+      # Read memory usage from /proc/meminfo
+      with open('/proc/meminfo', 'r') as f:
+        meminfo = f.read()
+      
+      # Parse memory values
+      mem_total = 0
+      mem_available = 0
+      
+      for line in meminfo.split('\n'):
+        if line.startswith('MemTotal:'):
+          mem_total = int(line.split()[1]) * 1024  # Convert to bytes
+        elif line.startswith('MemAvailable:'):
+          mem_available = int(line.split()[1]) * 1024  # Convert to bytes
+      
+      if mem_total > 0:
+        memory_usage = 1.0 - (mem_available / mem_total)
+        if memory_usage > self._memory_pressure_threshold:
+          print(f"⚠️ Memory pressure detected: {memory_usage:.1%} usage")
+          return True
+    except Exception as e:
+      print(f"⚠️ Memory pressure check failed: {e}")
+    
+    return False
+
+  def _cleanup_rga_resources(self):
+    """Clean up RGA pool resources in error conditions."""
+    try:
+      # Release any cached RGA buffers
+      rga_pool = get_rga_pool()
+      if hasattr(rga_pool, 'clear'):
+        rga_pool.clear()
+        print("🧹 RGA pool cleared")
+    except Exception as e:
+      print(f"⚠️ RGA cleanup failed: {e}")
+
+  def _handle_memory_pressure(self):
+    """Handle memory pressure by cleaning up resources."""
+    print("🧹 Handling memory pressure...")
+    
+    # Clean up RGA resources
+    self._cleanup_rga_resources()
+    
+    # Force garbage collection
+    import gc
+    gc.collect()
+    
+    print("✅ Memory pressure handled")
+
   def run(self) -> None:
     rk = Ratekeeper(self.fps, warning=False)
     consecutive_failures = 0
@@ -248,6 +330,10 @@ class WebcamDaemon:
 
     try:
       while True:
+        # Check for memory pressure periodically
+        if self._check_memory_pressure():
+          self._handle_memory_pressure()
+        
         ok, frame = self.cap.read()
         if not ok or frame is None:
           consecutive_failures += 1
@@ -282,6 +368,13 @@ class WebcamDaemon:
         consecutive_failures = 0
         reconnect_attempts = 0  # Reset on successful frame
         self._publish_frame(frame)
+        
+        # Update frame ID
+        self.frame_id += 1
+        
+        # Save persistent frame ID periodically
+        if self.frame_id % 100 == 0:  # Every 100 frames
+          self._save_persistent_frame_id()
 
         if self.audio_capture:
           self.params.put_bool(PARAM_KEY_AUDIO, self.audio_capture.available)
@@ -476,6 +569,14 @@ class WebcamDaemon:
     return np.concatenate([y_plane.flatten(), uv_interleaved]).tobytes()
 
   def _cleanup(self) -> None:
+    print("🧹 WebcamD cleanup...")
+    
+    # Save persistent frame ID
+    self._save_persistent_frame_id()
+    
+    # Clean up RGA resources
+    self._cleanup_rga_resources()
+    
     if self.cap is not None:
       self.cap.release()
       self.cap = None
@@ -483,6 +584,8 @@ class WebcamDaemon:
     if self.audio_capture:
       self.audio_capture.stop()
       self.params.put_bool(PARAM_KEY_AUDIO, False)
+    
+    print("✅ WebcamD cleanup complete")
 
 
 def main() -> None:
