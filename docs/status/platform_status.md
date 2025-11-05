@@ -25,7 +25,7 @@ This page replaces the separate backlog, implementation status, and audit docume
 
 | Area | Risk | Mitigation |
 |------|------|------------|
-| RGA DMA-BUF | Fake `/tmp` fallback breaks zero-copy claims | Implement proper `DMA_HEAP_IOCTL_ALLOC` call |
+| RGA DMA-BUF | DMA-heap allocator in place; validate across kernels | Exercise allocator on-target and monitor for compatibility issues |
 | msgq bindings | Zero-copy API not exposed to Python | Land C++ wrapper + pybindings before flipping defaults |
 | Legacy docs | Archived plans caused search noise | `docs/legacy/` removed; resurrect only when scoped |
 | Hardware regressions | Lack of long-running soak tests | Add replay + livestream regression plan before release |

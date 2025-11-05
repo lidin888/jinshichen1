@@ -12,6 +12,7 @@ Replaces old selfdrive/camerad/rga_resize.py with superior architecture:
 import os
 import ctypes
 import mmap
+import fcntl
 import numpy as np
 from enum import IntEnum
 from typing import Optional, Tuple, Union
@@ -275,10 +276,14 @@ class RGAPool:
 
             # Build destination RGA buffer descriptor
             dst_buf = rga_buffer_t()
-            dst_buf.fd = output.dmabuf_fd if output.dmabuf_fd >= 0 else -1
-            dst_buf.vir_addr = output.virt_addr.ctypes.data if isinstance(output.virt_addr, np.ndarray) else (
-                ctypes.cast(output.virt_addr, ctypes.c_void_p).value if isinstance(output.virt_addr, bytearray) else 0
-            )
+            if output.dmabuf_fd >= 0:
+                dst_buf.fd = output.dmabuf_fd
+                dst_buf.vir_addr = 0
+            else:
+                dst_buf.fd = -1
+                dst_buf.vir_addr = output.virt_addr.ctypes.data if isinstance(output.virt_addr, np.ndarray) else (
+                    ctypes.cast(output.virt_addr, ctypes.c_void_p).value if isinstance(output.virt_addr, (bytearray, mmap.mmap)) else 0
+                )
             dst_buf.width = output.width
             dst_buf.height = output.height
             dst_buf.wstride = output.wstride
@@ -444,32 +449,64 @@ class RGAOutput:
         self._allocate_dmabuf()
 
     def _allocate_dmabuf(self):
-        """Allocate buffer for RGA operations.
+        """Allocate buffer for RGA operations using DMA-heap when available."""
 
-        NOTE: Real DMA-BUF allocation requires ioctl(DMA_HEAP_IOCTL_ALLOC) which is
-        difficult to implement in pure Python without a C extension. The proper approach
-        would be:
+        class dma_heap_allocation_data(ctypes.Structure):
+            _fields_ = [
+                ("len", ctypes.c_uint64),
+                ("fd", ctypes.c_uint32),
+                ("fd_flags", ctypes.c_uint32),
+                ("heap_flags", ctypes.c_uint64),
+            ]
 
-            heap_fd = open('/dev/dma_heap/system-uncached', O_RDWR)
-            ioctl(heap_fd, DMA_HEAP_IOCTL_ALLOC, &alloc_data)
-            dmabuf_fd = alloc_data.fd  # Real DMA-BUF fd
+        IOC_NRBITS = 8
+        IOC_TYPEBITS = 8
+        IOC_SIZEBITS = 14
+        IOC_DIRBITS = 2
 
-        Instead, we use regular memory allocation. RGA still works via virt_addr path
-        (not fd path). Trade-off: No zero-copy DMA-BUF sharing, but still hardware
-        accelerated. Performance impact: ~10% slower than true DMA-BUF.
+        IOC_NRSHIFT = 0
+        IOC_TYPESHIFT = IOC_NRSHIFT + IOC_NRBITS
+        IOC_SIZESHIFT = IOC_TYPESHIFT + IOC_TYPEBITS
+        IOC_DIRSHIFT = IOC_SIZESHIFT + IOC_SIZEBITS
 
-        For true zero-copy, use RKNN's rknn_create_mem() in contexts where RKNN is
-        available (e.g., modeld.py), which does proper DMA-BUF allocation internally.
-        """
+        IOC_NONE = 0
+        IOC_WRITE = 1
+        IOC_READ = 2
+
+        def _IOWR(type_char: str, nr: int, size: int) -> int:
+            return ((IOC_READ | IOC_WRITE) << IOC_DIRSHIFT) | (ord(type_char) << IOC_TYPESHIFT) | (nr << IOC_NRSHIFT) | (size << IOC_SIZESHIFT)
+
+        DMA_HEAP_IOCTL_ALLOC = _IOWR('H', 0x0, ctypes.sizeof(dma_heap_allocation_data))
+
         try:
-            # Fallback: use regular memory (no true DMA-BUF)
-            self.virt_addr = bytearray(self.size)
-            self.dmabuf_fd = -1
+            heap_fd = os.open('/dev/dma_heap/system-uncached', os.O_RDWR | os.O_CLOEXEC)
+        except OSError:
+            heap_fd = -1
 
-        except Exception as e:
-            print(f"Warning: Buffer allocation failed: {e}")
-            self.virt_addr = bytearray(self.size)
+        if heap_fd >= 0:
+            try:
+                alloc = dma_heap_allocation_data()
+                alloc.len = ctypes.c_uint64(self.size)
+                alloc.fd = ctypes.c_uint32(0)
+                alloc.fd_flags = ctypes.c_uint32(os.O_RDWR | os.O_CLOEXEC)
+                alloc.heap_flags = ctypes.c_uint64(0)
+
+                fcntl.ioctl(heap_fd, DMA_HEAP_IOCTL_ALLOC, alloc)
+
+                self.dmabuf_fd = alloc.fd
+                self.virt_addr = mmap.mmap(self.dmabuf_fd, self.size, mmap.MAP_SHARED, mmap.PROT_READ | mmap.PROT_WRITE)
+            except OSError as e:
+                print(f"⚠️ DMA heap allocation failed, falling back to heap memory: {e}")
+                if self.dmabuf_fd >= 0:
+                    os.close(self.dmabuf_fd)
+                self.dmabuf_fd = -1
+                self.virt_addr = bytearray(self.size)
+            finally:
+                os.close(heap_fd)
+        else:
+            # Fallback: regular heap buffer
             self.dmabuf_fd = -1
+            self.virt_addr = bytearray(self.size)
 
     def to_numpy(self) -> np.ndarray:
         """Convert RGA output to numpy array.
