@@ -44,7 +44,7 @@ def manager_init() -> None:
     default_value = params.get_default_value(k)
     if default_value is not None and params.get(k) is None:
       params.put(k, default_value)
-  params.put("eop_device_model_list", VehicleModelCollector().get())
+  params.put("EOPDeviceModelList", VehicleModelCollector().get())
 
   # Create folders needed for msgq
   try:
@@ -125,12 +125,12 @@ def manager_thread() -> None:
   started_prev = False
 
   eop_dev_delay_time_started: float = 0.
-  eop_dev_delay_loggerd = int(params.get('eop_dev_delay_loggerd') or 0)
+  EOPDevDelayLoggerd = int(params.get('EOPDevDelayLoggerd') or 0)
 
   # Dictionary of processes to be delayed [process_name: delay_seconds]
   eop_dev_delay_start_times: dict[str, float] = {
-    'loggerd': eop_dev_delay_loggerd,
-    'encoderd': eop_dev_delay_loggerd
+    'loggerd': EOPDevDelayLoggerd,
+    'encoderd': EOPDevDelayLoggerd
   }
   ignition_prev = False
 
@@ -189,9 +189,9 @@ def manager_thread() -> None:
 
     # Exit main loop when uninstall/shutdown/reboot is needed
     shutdown = False
-    for param in ("DoUninstall", "DoShutdown", "DoReboot", "eop_device_reset_conf"):
+    for param in ("DoUninstall", "DoShutdown", "DoReboot", "EOPDeviceResetConf"):
       if params.get_bool(param):
-        if param == "eop_device_reset_conf":
+        if param == "EOPDeviceResetConf":
           os.system("rm -fr /data/params/d/eop_*")
         shutdown = True
         params.put("LastManagerExitReason", f"{param} {datetime.datetime.now()}")

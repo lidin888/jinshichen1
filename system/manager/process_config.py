@@ -60,6 +60,30 @@ def or_(*fns):
 def and_(*fns):
   return lambda *args: operator.and_(*(fn(*args) for fn in fns))
 
+def _param_enabled(params: Params, key: str, default: bool = True) -> bool:
+  try:
+    return params.get_bool(key)
+  except Exception:
+    return default
+
+def stereo_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
+  return started and _param_enabled(params, "EOPStereoEnabled")
+
+def left_camera_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
+  return started and _param_enabled(params, "EOPLeftCameraEnabled")
+
+def right_camera_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
+  return started and _param_enabled(params, "EOPRightCameraEnabled")
+
+def track_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
+  return started and _param_enabled(params, "EOPTrackEnabled")
+
+def predict_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
+  return started and _param_enabled(params, "EOPPredictEnabled")
+
+def grid_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
+  return started and _param_enabled(params, "EOPGridEnabled")
+
 procs = [
   NativeProcess("loggerd", "system/loggerd", ["./loggerd"], logging),
   NativeProcess("encoderd", "system/loggerd", ["./encoderd"], only_onroad),
@@ -98,16 +122,15 @@ procs = [
   PythonProcess("plannerd", "selfdrive.controls.plannerd", not_long_maneuver),
   PythonProcess("maneuversd", "tools.longitudinal_maneuvers.maneuversd", long_maneuver),
   PythonProcess("radard", "selfdrive.controls.radard", only_onroad),
-  PythonProcess("stereod", "selfdrive.stereod.stereod", only_onroad),
-  PythonProcess("leftd", "selfdrive.leftd", only_onroad),
-  PythonProcess("rightd", "selfdrive.rightd", only_onroad),
-  PythonProcess("gridd", "selfdrive.gridd.gridd", only_onroad),
+  PythonProcess("stereod", "selfdrive.stereod.stereod", only_onroad, enabled=stereo_enabled),
+  PythonProcess("leftd", "selfdrive.leftd", only_onroad, enabled=left_camera_enabled),
+  PythonProcess("rightd", "selfdrive.rightd", only_onroad, enabled=right_camera_enabled),
+  PythonProcess("gridd", "selfdrive.gridd.gridd", only_onroad, enabled=grid_enabled),
   PythonProcess("mapd", "selfdrive.mapd.mapd", only_onroad),
   PythonProcess("webcamd", "selfdrive.webcamd.webcamd", only_onroad, enabled=WEBCAM),
-  PythonProcess("voiced", "selfdrive.voiced.voiced", only_onroad, enabled=WEBCAM),
-  PythonProcess("driverd", "selfdrive.driverd.driverd", driverview, enabled=WEBCAM),
-  PythonProcess("trackd", "selfdrive.trackd.trackd", only_onroad),
-  PythonProcess("predictd", "selfdrive.trackd.predictd", only_onroad),
+  PythonProcess("monitoringd", "selfdrive.monitoring.monitoringd", driverview, enabled=WEBCAM),
+  PythonProcess("trackd", "selfdrive.trackd.trackd", only_onroad, enabled=track_enabled),
+  PythonProcess("predictd", "selfdrive.predictd.predictd", only_onroad, enabled=predict_enabled),
   PythonProcess("pathd", "selfdrive.pathd", only_onroad),
   PythonProcess("navd", "selfdrive.navd.navd", only_onroad),
   PythonProcess("hardwared", "system.hardware.hardwared", always_run),

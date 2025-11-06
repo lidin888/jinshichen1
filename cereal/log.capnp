@@ -2414,6 +2414,18 @@ struct DriverStateV2 {
     occludedProb @10 :Float32;
     readyProb @11 :List(Float32);
     notReadyProb @12 :List(Float32);
+    
+    # EnhancedOpenpilot steering integration
+    steeringActivity @13 :Float32;
+    handsOnWheel @14 :Bool;
+    steeringShakeAccumulator @15 :Float32;
+    pose @16 :DriverPose;
+  }
+  
+  struct DriverPose {
+    yaw @0 :Float32;
+    pitch @1 :Float32;
+    roll @2 :Float32;
   }
 }
 
@@ -2466,10 +2478,42 @@ struct DriverMonitoringState @0xb83cda094a1da284 {
   hiStdCount @14 :UInt32;
   isActiveMode @16 :Bool;
   isRHD @4 :Bool;
+  
+  # EnhancedOpenpilot additions
+  driverState @19 :Text;  # "attentive", "attention", "warning", "critical", "unknown"
+  attentionProb @20 :Float32;
+  confidence @21 :Float32;
+  monitoringType @22 :Text;  # "camera", "steering", "disabled"
+  processingTimeMs @23 :Float32;
+  npuTemperature @24 :Float32;
+  alertLevel @25 :UInt32;
+  escalationCount @26 :UInt32;
+  steeringActivity @27 :Float32;
+  lastSteeringTime @28 :Float64;
+  handsOnWheel @29 :Bool;
+  steeringShakeAccumulator @30 :Float32;  # Enhanced shake decay tracking
 
   isPreviewDEPRECATED @15 :Bool;
   rhdCheckedDEPRECATED @5 :Bool;
   eventsDEPRECATED @0 :List(Car.OnroadEventDEPRECATED);
+}
+
+struct WebcamState @0x8a4b2c1d3e5f7a9b {
+  timestamp @0 :UInt64;
+  isAvailable @1 :Bool;
+  devicePath @2 :Text;
+  resolution @3 :Text;
+  fps @4 :UInt32;
+  frameCount @5 :UInt64;
+  errorCount @6 :UInt32;
+  npuTemperature @7 :Float32;
+  cpuTemperature @8 :Float32;
+  gpuTemperature @9 :Float32;
+  avgProcessingTimeMs @10 :Float32;
+  maxProcessingTimeMs @11 :Float32;
+  steeringShakeAccumulator @12 :Float32;
+  steeringHistorySize @13 :UInt32;
+  lastSteeringTime @14 :UInt64;
 }
 
 struct Boot {
@@ -2804,6 +2848,7 @@ struct Event {
     onroadEvents @134: List(OnroadEvent);
     carParams @69: Car.CarParams;
     driverMonitoringState @71: DriverMonitoringState;
+    webcamState @200: WebcamState;  # EnhancedOpenpilot webcam state
     livePose @129 :LivePose;
     modelV2 @75 :ModelDataV2;
     drivingModelData @128 :DrivingModelData;

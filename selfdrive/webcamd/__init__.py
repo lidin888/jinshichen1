@@ -1,3 +1,1 @@
-from __future__ import annotations
-
-from .webcamd import main  # noqa: F401
+# EnhancedOpenpilot Webcam Daemon Package

@@ -9,8 +9,8 @@ Core ADAS (always enabled):
 
 Luxury features (require AX-M1):
 - leftd, rightd → Blind-spot monitoring
-- webcamd, driverd → Driver monitoring
-- voiced → Voice commands (CPU-only, needs webcam)
+- webcamd, monitoringd → Driver monitoring
+- monitoringd → Driver monitoring (camera-only, needs webcam)
 """
 
 import os
@@ -116,6 +116,8 @@ class HardwareCapabilities:
         print(f"Driver Webcam: {webcam_status}")
 
         # Check YOLO models
+        models_avail = False
+        models_status = "Skipped (AX-M1 not available)"
         if ax_m1_avail:
             models_avail, models_status = HardwareCapabilities.has_yolo_models_for_ax_m1()
             params.put_bool("HasYOLOModels", models_avail)
