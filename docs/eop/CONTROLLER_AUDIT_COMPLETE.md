@@ -39,11 +39,11 @@ Premium surround products add SOC behaviour via `selfdrive/pathd/pathd.py`. No s
 
 | Parameter | Description |
 |-----------|-------------|
-| `eop_dec_enabled` | Toggle DEC controller |
-| `eop_lat_road_edge_detection` | Toggle RED controller |
+| `EOPDecEnabled` | Toggle DEC controller |
+| `EOPLatRoadEdgeDetection` | Toggle RED controller |
 | `eop_trip_*` | Trip statistics buckets |
-| `eop_device_beep` | External buzzer enable |
-| `eop_device_audible_alert_mode` | Buzzer output mode |
+| `EOPDeviceBeep` | External buzzer enable |
+| `EOPDeviceAudibleAlertMode` | Buzzer output mode |
 
 All of the toggles surface in the off-road **EOP Panel**.
 

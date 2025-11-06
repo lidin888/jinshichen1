@@ -62,7 +62,7 @@ class EopSocController:
 
     def __init__(self):
         self.params = Params()
-        self.enabled = self.params.get_bool("eop_soc_enabled")
+        self.enabled = self.params.get_bool("EOPSOCEnabled")
 
         # SOC state
         self.current_offset = 0.0

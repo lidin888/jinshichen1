@@ -42,7 +42,7 @@ PythonProcess("rightd", "selfdrive.rightd", only_onroad),
 The daemons themselves don't check their enable parameters:
 ```python
 # MISSING from daemon main() functions:
-if not params.get_bool("eop_stereod_enabled"):
+if not params.get_bool("EOPStereoEnabled"):
     print("StereoD disabled by parameter")
     return
 ```
@@ -60,30 +60,30 @@ if not params.get_bool("eop_stereod_enabled"):
 
 ```cpp
 // BEFORE (Inconsistent - disabled but described as critical)
-{"eop_stereod_enabled", {PERSISTENT, BOOL, "0"}},
-{"eop_leftd_enabled", {PERSISTENT, BOOL, "0"}},
-{"eop_rightd_enabled", {PERSISTENT, BOOL, "0"}},
-{"eop_trackd_enabled", {PERSISTENT, BOOL, "0"}},
-{"eop_predictd_enabled", {PERSISTENT, BOOL, "0"}},
-{"eop_gridd_enabled", {PERSISTENT, BOOL, "0"}},
-{"eop_multi_camera_fusion_enabled", {PERSISTENT, BOOL, "0"}},
+{"EOPStereoEnabled", {PERSISTENT, BOOL, "0"}},
+{"EOPLeftCameraEnabled", {PERSISTENT, BOOL, "0"}},
+{"EOPRightCameraEnabled", {PERSISTENT, BOOL, "0"}},
+{"EOPTrackEnabled", {PERSISTENT, BOOL, "0"}},
+{"EOPPredictEnabled", {PERSISTENT, BOOL, "0"}},
+{"EOPGridEnabled", {PERSISTENT, BOOL, "0"}},
+{"EOPMultiCameraFusionEnabled", {PERSISTENT, BOOL, "0"}},
 
 // AFTER (Consistent - enabled for core safety features)
-{"eop_stereod_enabled", {PERSISTENT, BOOL, "1"}},
-{"eop_leftd_enabled", {PERSISTENT, BOOL, "1"}},
-{"eop_rightd_enabled", {PERSISTENT, BOOL, "1"}},
-{"eop_trackd_enabled", {PERSISTENT, BOOL, "1"}},
-{"eop_predictd_enabled", {PERSISTENT, BOOL, "1"}},
-{"eop_gridd_enabled", {PERSISTENT, BOOL, "1"}},
-{"eop_multi_camera_fusion_enabled", {PERSISTENT, BOOL, "1"}},
+{"EOPStereoEnabled", {PERSISTENT, BOOL, "1"}},
+{"EOPLeftCameraEnabled", {PERSISTENT, BOOL, "1"}},
+{"EOPRightCameraEnabled", {PERSISTENT, BOOL, "1"}},
+{"EOPTrackEnabled", {PERSISTENT, BOOL, "1"}},
+{"EOPPredictEnabled", {PERSISTENT, BOOL, "1"}},
+{"EOPGridEnabled", {PERSISTENT, BOOL, "1"}},
+{"EOPMultiCameraFusionEnabled", {PERSISTENT, BOOL, "1"}},
 ```
 
 ### **2. Maintained Non-Core Features as Disabled**
 **Kept disabled by default for optional features:**
 ```cpp
 // Non-core features remain disabled by default
-{"eop_object_speed_control_enabled", {PERSISTENT, BOOL, "0"}},
-{"eop_speed_bump_reduction_enabled", {PERSISTENT, BOOL, "0"}},
+{"EOPObjectSpeedControlEnabled", {PERSISTENT, BOOL, "0"}},
+{"EOPSpeedBumpReductionEnabled", {PERSISTENT, BOOL, "0"}},
 ```
 
 ### **3. Philosophical Alignment**
@@ -153,17 +153,17 @@ if not params.get_bool("eop_stereod_enabled"):
 ### **Default Value Categories:**
 ```cpp
 // Core Safety - Enabled by Default
-{"eop_stereod_enabled", "1"}}              // Essential depth perception
-{"eop_leftd_enabled", "1"}}                // Critical blind spot monitoring  
-{"eop_rightd_enabled", "1"}}               // Critical blind spot monitoring
-{"eop_trackd_enabled", "1"}}               // Core object tracking
-{"eop_predictd_enabled", "1"}}             // Safety prediction
-{"eop_gridd_enabled", "1"}}                // Environmental awareness
-{"eop_multi_camera_fusion_enabled", "1"}}  // Foundation feature
+{"EOPStereoEnabled", "1"}}              // Essential depth perception
+{"EOPLeftCameraEnabled", "1"}}                // Critical blind spot monitoring  
+{"EOPRightCameraEnabled", "1"}}               // Critical blind spot monitoring
+{"EOPTrackEnabled", "1"}}               // Core object tracking
+{"EOPPredictEnabled", "1"}}             // Safety prediction
+{"EOPGridEnabled", "1"}}                // Environmental awareness
+{"EOPMultiCameraFusionEnabled", "1"}}  // Foundation feature
 
 // Optional Enhancements - Disabled by Default  
-{"eop_object_speed_control_enabled", "0"}} // Advanced speed management
-{"eop_speed_bump_reduction_enabled", "0"}} // Convenience feature
+{"EOPObjectSpeedControlEnabled", "0"}} // Advanced speed management
+{"EOPSpeedBumpReductionEnabled", "0"}} // Convenience feature
 ```
 
 ### **Upstream Compatibility:**

@@ -11,7 +11,7 @@ NOO (Navigation On Openpilot) enables navigation-controlled lane changes and rou
 **New Parameter Added:**
 ```cpp
 // In common/params_keys.h
-{"eop_noo_enabled", {PERSISTENT, BOOL, "0"}}
+{"EOPNOOEnabled", {PERSISTENT, BOOL, "0"}}
 ```
 
 **UI Toggle:**
@@ -191,7 +191,7 @@ elif distance < 40.0:    # Medium range - moderate braking
 
 **NOO Not Activating:**
 - Check navigation system is providing valid instructions
-- Verify `eop_noo_enabled` parameter is set to true
+- Verify `EOPNOOEnabled` parameter is set to true
 - Ensure pathd daemon is running and processing messages
 
 **Maneuver Detection Issues:**
@@ -213,7 +213,7 @@ elif distance < 40.0:    # Medium range - moderate braking
 - Error conditions and recovery actions
 
 **Parameters:**
-- `eop_noo_enabled` - Feature toggle
+- `EOPNOOEnabled` - Feature toggle
 - Navigation system configuration
 - Pathd daemon status and performance
 

@@ -9,28 +9,28 @@ Comprehensive EOP panel enhancement with toggle buttons for all enhanced functio
 ### **🐍 Lateral Control Enhancements**
 | Toggle | Function | Description | Default |
 |--------|----------|-------------|---------|
-| `eop_lca_controller_enabled` | Lane Change Assistant | Enhanced lane change with multi-camera blind spot detection | **DISABLED** |
-| `eop_soc_controller_enabled` | Smart Offset Control | Intelligent lateral positioning based on surrounding vehicles | **DISABLED** |
-| `eop_red_controller_enabled` | Road Edge Detection | Advanced road edge detection for enhanced safety | **DISABLED** |
+| `EOPLCAControllerEnabled` | Lane Change Assistant | Enhanced lane change with multi-camera blind spot detection | **DISABLED** |
+| `EOPSOCControllerEnabled` | Smart Offset Control | Intelligent lateral positioning based on surrounding vehicles | **DISABLED** |
+| `EOPRedControllerEnabled` | Road Edge Detection | Advanced road edge detection for enhanced safety | **DISABLED** |
 
 ### **🐍 Longitudinal Control Enhancements**
 | Toggle | Function | Description | Default |
 |--------|----------|-------------|---------|
-| `eop_object_speed_control_enabled` | Object-Based Speed Control | Speed reduction based on tracked collision threats | **DISABLED** |
-| `eop_speed_bump_reduction_enabled` | Speed Bump Reduction | Graduated speed reduction for detected speed bumps | **DISABLED** |
-| `eop_vtsc_enabled` | Vision Turn Speed Control | Curve speed control using vision model | **DISABLED** |
-| `eop_mtsc_enabled` | Map Turn Speed Control | Curve speed control using GPS + OSM data | **DISABLED** |
+| `EOPObjectSpeedControlEnabled` | Object-Based Speed Control | Speed reduction based on tracked collision threats | **DISABLED** |
+| `EOPSpeedBumpReductionEnabled` | Speed Bump Reduction | Graduated speed reduction for detected speed bumps | **DISABLED** |
+| `EOPVTSCEnabled` | Vision Turn Speed Control | Curve speed control using vision model | **DISABLED** |
+| `EOPMTSCEnabled` | Map Turn Speed Control | Curve speed control using GPS + OSM data | **DISABLED** |
 
 ### **🔍 Enhanced Perception**
 | Toggle | Function | Description | Default |
 |--------|----------|-------------|---------|
-| `eop_multi_camera_fusion_enabled` | Multi-Camera Fusion | Stereo + side camera fusion for 360° detection | **ENABLED** |
-| `eop_stereod_enabled` | Stereo Depth Perception | 3D object detection and depth estimation | **ENABLED** |
-| `eop_leftd_enabled` | Left Camera Detection | Left blind-spot camera enhancement | **ENABLED** |
-| `eop_rightd_enabled` | Right Camera Detection | Right blind-spot camera enhancement | **ENABLED** |
-| `eop_trackd_enabled` | Object Tracking | Unlimited object tracking with persistent IDs | **ENABLED** |
-| `eop_predictd_enabled` | Trajectory Prediction | 5-second lookahead trajectory prediction | **ENABLED** |
-| `eop_gridd_enabled` | Spatial Mapping | Occupancy grid mapping for spatial awareness | **ENABLED** |
+| `EOPMultiCameraFusionEnabled` | Multi-Camera Fusion | Stereo + side camera fusion for 360° detection | **ENABLED** |
+| `EOPStereoEnabled` | Stereo Depth Perception | 3D object detection and depth estimation | **ENABLED** |
+| `EOPLeftCameraEnabled` | Left Camera Detection | Left blind-spot camera enhancement | **ENABLED** |
+| `EOPRightCameraEnabled` | Right Camera Detection | Right blind-spot camera enhancement | **ENABLED** |
+| `EOPTrackEnabled` | Object Tracking | Unlimited object tracking with persistent IDs | **ENABLED** |
+| `EOPPredictEnabled` | Trajectory Prediction | 5-second lookahead trajectory prediction | **ENABLED** |
+| `EOPGridEnabled` | Spatial Mapping | Occupancy grid mapping for spatial awareness | **ENABLED** |
 
 ## 🛠️ **Technical Implementation**
 
@@ -45,7 +45,7 @@ void EopPanel::add_enhanced_perception_toggles() {
       "",
     },
     {
-      "eop_trackd_enabled",
+      "EOPTrackEnabled",
       tr("Object Tracking (trackd)"),
       tr("Enable unlimited object tracking with persistent IDs.\n"
          "Provides 360° object awareness and trajectory prediction.\n"
@@ -70,9 +70,10 @@ params.putBool(key, state);  // Automatically handled by ParamControl
 ### **State Management**
 ```cpp
 // Enhanced perception parameters added to watcher
-fs_watch->addParam("eop_trackd_enabled");
-fs_watch->addParam("eop_predictd_enabled");
-fs_watch->addParam("eop_object_speed_control_enabled");
+fs_watch->addParam("EOPTrackEnabled");
+fs_watch->addParam("EOPPredictEnabled");
+fs_watch->addParam("EOPGridEnabled");
+fs_watch->addParam("EOPObjectSpeedControlEnabled");
 // ... more parameters
 ```
 
@@ -128,16 +129,16 @@ except Exception as e:
 
 ### **Basic Toggle Parameters:**
 ```
-eop_trackd_enabled: false (default)
-eop_object_speed_control_enabled: false (default)
-eop_soc_controller_enabled: false (default)
+EOPTrackEnabled: false (default)
+EOPObjectSpeedControlEnabled: false (default)
+EOPSOCControllerEnabled: false (default)
 ```
 
 ### **Configuration Parameters:**
 ```
-eop_vtsc_target_lat_accel: 1.9 (m/s²)
-eop_mtsc_target_lat_accel: 1.9 (m/s²)
-eop_alcc_brake_mode: "Maintain"
+EOPVTSCTargetLatAccel: 1.9 (m/s²)
+EOPMTSCTargetLatAccel: 1.9 (m/s²)
+EOPALCCBrakeMode: "Maintain"
 ```
 
 ## 🚀 **Usage Instructions**

@@ -59,10 +59,10 @@ void ui_update_params(UIState *s) {
   auto params = Params();
   s->scene.is_metric = params.getBool("IsMetric");
   s->scene.lite = getenv("LITE");
-  s->scene.display_mode = std::atoi(params.get("eop_ui_display_mode").c_str());
-  s->scene.eop_ui_hide_hud_speed_kph = std::atoi(params.get("eop_ui_hide_hud_speed_kph").c_str());
-  s->scene.eop_ui_rainbow = params.getBool("eop_ui_rainbow");
-  s->scene.eop_ui_radar_tracks = params.getBool("eop_ui_radar_tracks");
+  s->scene.display_mode = std::atoi(params.get("EOPUIDisplayMode").c_str());
+  s->scene.EOPUIHideHudSpeedKph = std::atoi(params.get("EOPUIHideHudSpeedKph").c_str());
+  s->scene.EOPUIRainbow = params.getBool("EOPUIRainbow");
+  s->scene.EOPUIRadarTracks = params.getBool("EOPUIRadarTracks");
 }
 
 void UIState::updateStatus() {

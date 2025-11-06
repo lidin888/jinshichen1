@@ -109,7 +109,7 @@ class EopAlccController:
   def set_enabled(self, enabled: bool) -> None:
     if enabled != self.enabled:
       self.enabled = enabled
-      self.params.put_bool("eop_lat_alcc", enabled)
+      self.params.put_bool("EOPLatALCC", enabled)
       if not enabled:
         self._reset_state()
 
@@ -117,27 +117,23 @@ class EopAlccController:
   # Internal helpers
   # --------------------------------------------------------------------------
   def _prime_params(self) -> None:
-    # Seamless upgrade: honour legacy eop_lat_alka if present
-    if self.params.get_bool("eop_lat_alka") and not self.params.get_bool("eop_lat_alcc"):
-      self.params.put_bool("eop_lat_alcc", True)
+    if not self.params.get("EOPALCCBrakeMode"):
+      self.params.put("EOPALCCBrakeMode", "1")
 
-    if not self.params.get("eop_alcc_brake_mode"):
-      self.params.put("eop_alcc_brake_mode", "1")
-
-    self.enabled = self.params.get_bool("eop_lat_alcc")
-    self.allow_always = self.params.get_bool("eop_alcc_allow_always")
-    self.hold_at_standstill = self.params.get_bool("eop_alcc_hold_at_standstill")
-    self.brake_mode = self._read_brake_mode(self.params.get("eop_alcc_brake_mode", encoding='utf-8'))
+    self.enabled = self.params.get_bool("EOPLatALCC")
+    self.allow_always = self.params.get_bool("EOPALCCAllowAlways")
+    self.hold_at_standstill = self.params.get_bool("EOPALCCHoldAtStandstill")
+    self.brake_mode = self._read_brake_mode(self.params.get("EOPALCCBrakeMode", encoding='utf-8'))
 
   def _refresh_params(self, now: float) -> None:
     if now - self._last_param_refresh < self.PARAM_REFRESH_S:
       return
     self._last_param_refresh = now
 
-    enabled = self.params.get_bool("eop_lat_alcc")
-    allow = self.params.get_bool("eop_alcc_allow_always")
-    hold = self.params.get_bool("eop_alcc_hold_at_standstill")
-    brake_mode_raw = self.params.get("eop_alcc_brake_mode", encoding='utf-8')
+    enabled = self.params.get_bool("EOPLatALCC")
+    allow = self.params.get_bool("EOPALCCAllowAlways")
+    hold = self.params.get_bool("EOPALCCHoldAtStandstill")
+    brake_mode_raw = self.params.get("EOPALCCBrakeMode", encoding='utf-8')
 
     self.enabled = enabled
     self.allow_always = allow

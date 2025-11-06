@@ -118,25 +118,25 @@ class Car:
         with car.CarParams.from_bytes(cached_params_raw) as _cached_params:
           cached_params = _cached_params
 
-      if self.params.get_bool("eop_lat_alcc"):
+      if self.params.get_bool("EOPLatALCC"):
         eop_params |= structs.DPFlags.LateralALKA  # TODO: Rename DPFlags to EopFlags upstream
 
-      if self.params.get_bool("eop_toyota_door_auto_lock_unlock"):
+      if self.params.get_bool("EOPToyotaDoorAutoLockUnlock"):
         eop_params |= structs.DPFlags.ToyotaLockCtrl
 
-      if self.params.get_bool("eop_toyota_tss1_sng"):
+      if self.params.get_bool("EOPToyotaTSS1SNG"):
         eop_params |= structs.DPFlags.ToyotaTSS1SnG
 
-      if self.params.get_bool("eop_toyota_stock_lon"):
+      if self.params.get_bool("EOPToyotaStockLon"):
         eop_params |= structs.DPFlags.ToyotaStockLon
 
-      if self.params.get_bool("eop_vag_a0_sng"):
+      if self.params.get_bool("EOPVAGA0SNG"):
         eop_params |= structs.DPFlags.VagA0SnG
 
-      if self.params.get_bool("eop_vag_pq_steering_patch"):
+      if self.params.get_bool("EOPVAGPQSteeringPatch"):
         eop_params |= structs.DPFlags.VAGPQSteeringPatch
 
-      if self.params.get_bool("eop_vag_avoid_eps_lockout"):
+      if self.params.get_bool("EOPVAGAvoidEPSLockout"):
         eop_params |= structs.DPFlags.VagAvoidEPSLockout
 
       self.CI = get_car(*self.can_callbacks, obd_callback(self.params), alpha_long_allowed, is_release, num_pandas, eop_params, cached_params)
@@ -149,7 +149,7 @@ class Car:
       self.CI, self.CP = CI, CI.CP
       self.RI = RI
 
-    if self.params.get_bool("eop_lon_ext_radar"):
+    if self.params.get_bool("EOPLonExtRadar"):
       from opendbc.car.radar_interface import RadarInterface
       self.RI = RadarInterface(self.CI.CP)
 

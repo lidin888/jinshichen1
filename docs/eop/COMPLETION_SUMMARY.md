@@ -27,7 +27,7 @@ Both controllers are universal across the product line (EOP2 SE → ProMax).
 | Stereo-aware enhancements | ✅ (auto-detects) | ✅ (n/a, modeld only) |
 | Kalman filtering | ✅ | ✅ |
 | Emergency override | ✅ | n/a |
-| Param toggle | `eop_dec_enabled` | `eop_lat_road_edge_detection` |
+| Param toggle | `EOPDecEnabled` | `EOPLatRoadEdgeDetection` |
 
 ---
 

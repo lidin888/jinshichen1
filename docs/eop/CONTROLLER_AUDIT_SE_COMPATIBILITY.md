@@ -23,10 +23,10 @@ Legacy `eop_mtsc` / `eop_vtsc` implementations were removed; upstream turn-speed
 
 | Parameter | Default | Used by |
 |-----------|---------|---------|
-| `eop_dec_enabled` | `0` | DEC toggle |
-| `eop_lat_road_edge_detection` | `0` | RED toggle |
+| `EOPDecEnabled` | `0` | DEC toggle |
+| `EOPLatRoadEdgeDetection` | `0` | RED toggle |
 | `eop_trip_*` | various | Trip statistics |
-| `eop_device_beep` | `0` | External buzzer |
+| `EOPDeviceBeep` | `0` | External buzzer |
 
 The off-road **EOP Panel** exposes these toggles for SE devices. No additional UI work is required.
 
@@ -44,7 +44,7 @@ The off-road **EOP Panel** exposes these toggles for SE devices. No additional U
 
 ## Outstanding Items
 
-- Verify `eop_dec_enabled` / `eop_lat_road_edge_detection` defaults during factory reset flows.
+- Verify `EOPDecEnabled` / `EOPLatRoadEdgeDetection` defaults during factory reset flows.
 - Ensure the EOP panel strings are updated in all translations (Chinese, Thai, etc.).
 - Review SOC helper usage when new stereo products are added.
 

@@ -19,8 +19,8 @@ class EnhancedALCCController:
     
     def __init__(self):
         self.params = Params()
-        self.brake_mode = self.params.get_int("eop_alcc_brake_mode")  # 0-4
-        self.personality_profile = self.params.get_int("eop_personality_profile")  # 0-3
+        self.brake_mode = self.params.get_int("EOPALCCBrakeMode")  # 0-4
+        self.personality_profile = self.params.get_int("EOPPersonalityProfile")  # 0-3
         
         # Enhanced brake mode configurations
         self.brake_configs = {
@@ -101,7 +101,7 @@ class LongitudinalPlanner:
         # ... existing update logic ...
         
         # Apply enhanced ALCC braking with RK3588 optimization
-        if self.enhanced_alcc.params.get_bool("eop_alcc_enabled"):
+        if self.enhanced_alcc.params.get_bool("EOPALCCEnabled"):
             enhanced_brake = self.enhanced_alcc.calculate_brake_force(
                 v_ego, v_target, d_target
             )
@@ -124,10 +124,10 @@ class LongitudinalPlanner:
 
 ```cpp
 // Enhanced ALCC Controller Parameters
-{"eop_alcc_brake_mode", {PERSISTENT, INT, "1"}},                    // 0-4: Comfort, Normal, Sport, Aggressive, Custom
-{"eop_alcc_personality_profile", {PERSISTENT, INT, "2"}},          // 0-3: Eco, Comfort, Normal, Sport
-{"eop_alcc_custom_aggressiveness", {PERSISTENT, FLOAT, "1.0"}},    // 0.5-2.0: Custom brake aggressiveness
-{"eop_alcc_custom_smooth_factor", {PERSISTENT, FLOAT, "0.6"}},     // 0.1-0.9: Custom smoothness factor
+{"EOPALCCBrakeMode", {PERSISTENT, INT, "1"}},                    // 0-4: Comfort, Normal, Sport, Aggressive, Custom
+{"EOPALCCPersonalityProfile", {PERSISTENT, INT, "2"}},          // 0-3: Eco, Comfort, Normal, Sport
+{"EOPALCCCustomAggressiveness", {PERSISTENT, FLOAT, "1.0"}},    // 0.5-2.0: Custom brake aggressiveness
+{"EOPALCCCustomSmoothFactor", {PERSISTENT, FLOAT, "0.6"}},     // 0.1-0.9: Custom smoothness factor
 ```
 
 ### **🎨 Add UI Controls**
@@ -139,7 +139,7 @@ class LongitudinalPlanner:
 void EopPanel::add_enhanced_alcc_toggles() {
   std::vector<std::tuple<QString, QString, QString>> toggle_defs{
     {
-      "eop_alcc_personality_profile",
+      "EOPALCCPersonalityProfile",
       tr("Driving Personality"),
       tr("Select driving personality profile: Eco (conservative), Comfort (smooth), "
          "Normal (balanced), Sport (aggressive). Affects all driving characteristics."),
@@ -148,7 +148,7 @@ void EopPanel::add_enhanced_alcc_toggles() {
   
   // Add brake mode dropdown
   auto brake_mode_dropdown = new ParamComboBoxControl(
-      "eop_alcc_brake_mode",
+      "EOPALCCBrakeMode",
       tr("Brake Mode:"),
       tr("Select braking characteristics: Comfort (smooth), Normal (balanced), "
          "Sport (aggressive), Aggressive (maximum), Custom (user-defined)."),
@@ -159,7 +159,7 @@ void EopPanel::add_enhanced_alcc_toggles() {
   
   // Add custom parameter sliders (visible only in Custom mode)
   auto custom_aggressiveness = new ParamDoubleSpinBoxControl(
-      "eop_alcc_custom_aggressiveness",
+      "EOPALCCCustomAggressiveness",
       tr("Custom Brake Aggressiveness:"),
       tr("Custom brake aggressiveness (0.5=gentle, 2.0=maximum)."),
       "", 0.5, 2.0, 0.1, "", ""
@@ -167,7 +167,7 @@ void EopPanel::add_enhanced_alcc_toggles() {
   addItem(custom_aggressiveness);
   
   auto custom_smoothness = new ParamDoubleSpinBoxControl(
-      "eop_alcc_custom_smooth_factor",
+      "EOPALCCCustomSmoothFactor",
       tr("Custom Brake Smoothness:"),
       tr("Custom brake smoothness factor (0.1=rough, 0.9=very smooth)."),
       "", 0.1, 0.9, 0.1, "", ""
@@ -473,18 +473,18 @@ void EopPanel::add_ui_toggles() {
   // Theme selection
   std::vector<std::tuple<QString, QString, QString>> theme_defs{
     {
-      "eop_ui_theme",
+      "EOPUITheme",
       tr("UI Theme"),
       tr("Select the user interface theme: Stock (original), Dark (modern dark theme), "
          "Light (clean light theme), Custom (user-defined colors)."),
     },
     {
-      "eop_ui_accent_color",
+      "EOPUIAccentColor",
       tr("Accent Color"),
       tr("Primary accent color for UI elements like buttons and highlights."),
     },
     {
-      "eop_ui_background_opacity",
+      "EOPUIBackgroundOpacity",
       tr("Background Opacity"),
       tr("Opacity of UI background elements (transparency level)."),
     },
@@ -492,7 +492,7 @@ void EopPanel::add_ui_toggles() {
   
   // Add theme selection dropdown
   auto theme_dropdown = new ParamComboBoxControl(
-      "eop_ui_theme",
+      "EOPUITheme",
       tr("Interface Theme:"),
       tr("Choose your preferred interface appearance."),
       QStringList{"Stock", "Dark", "Light", "Custom"},
@@ -502,7 +502,7 @@ void EopPanel::add_ui_toggles() {
   
   // Add color picker for custom themes
   auto accent_color = new ParamColorControl(
-      "eop_ui_accent_color",
+      "EOPUIAccentColor",
       tr("Accent Color:"),
       tr("Primary color for UI highlights and accents."),
       this
@@ -511,7 +511,7 @@ void EopPanel::add_ui_toggles() {
   
   // Add opacity slider
   auto opacity_slider = new ParamDoubleSpinBoxControl(
-      "eop_ui_background_opacity",
+      "EOPUIBackgroundOpacity",
       tr("Background Opacity:"),
       tr("UI background transparency level (0.1=very transparent, 1.0=opaque)."),
       "", 0.1, 1.0, 0.1, "", ""
@@ -850,8 +850,8 @@ class AdvancedParameterValidator:
         rules = {}
         
         # Enhanced ALCC parameters
-        rules["eop_alcc_brake_mode"] = ValidationRule(
-            param_name="eop_alcc_brake_mode",
+        rules["EOPALCCBrakeMode"] = ValidationRule(
+            param_name="EOPALCCBrakeMode",
             param_type=ParameterType.INT,
             min_value=0,
             max_value=4,
@@ -861,8 +861,8 @@ class AdvancedParameterValidator:
             frogpilot_equivalent="FPBrakeMode"
         )
         
-        rules["eop_alcc_custom_aggressiveness"] = ValidationRule(
-            param_name="eop_alcc_custom_aggressiveness",
+        rules["EOPALCCCustomAggressiveness"] = ValidationRule(
+            param_name="EOPALCCCustomAggressiveness",
             param_type=ParameterType.FLOAT,
             min_value=0.5,
             max_value=2.0,
@@ -873,8 +873,8 @@ class AdvancedParameterValidator:
         )
         
         # Weather adaptation parameters
-        rules["eop_rain_sensitivity"] = ValidationRule(
-            param_name="eop_rain_sensitivity",
+        rules["EOPRainSensitivity"] = ValidationRule(
+            param_name="EOPRainSensitivity",
             param_type=ParameterType.FLOAT,
             min_value=0.1,
             max_value=1.0,
@@ -884,8 +884,8 @@ class AdvancedParameterValidator:
         )
         
         # Enhanced perception parameters
-        rules["eop_stereod_enabled"] = ValidationRule(
-            param_name="eop_stereod_enabled",
+        rules["EOPStereoEnabled"] = ValidationRule(
+            param_name="EOPStereoEnabled",
             param_type=ParameterType.BOOL,
             depends_on="BlindSpotMonitoringAvailable",  # Hardware dependency
             validation_level=ValidationLevel.STRICT,
@@ -893,16 +893,16 @@ class AdvancedParameterValidator:
         )
         
         # UI theme parameters
-        rules["eop_ui_theme"] = ValidationRule(
-            param_name="eop_ui_theme",
+        rules["EOPUITheme"] = ValidationRule(
+            param_name="EOPUITheme",
             param_type=ParameterType.COMBO,
             allowed_values=["Stock", "Dark", "Light", "Custom"],
             validation_level=ValidationLevel.STRICT,
             user_message="UI theme must be one of: Stock, Dark, Light, Custom"
         )
         
-        rules["eop_ui_accent_color"] = ValidationRule(
-            param_name="eop_ui_accent_color",
+        rules["EOPUIAccentColor"] = ValidationRule(
+            param_name="EOPUIAccentColor",
             param_type=ParameterType.COLOR,
             regex_pattern=r"^#[0-9A-Fa-f]{6}$",
             validation_level=ValidationLevel.STRICT,
@@ -916,27 +916,27 @@ class AdvancedParameterValidator:
         
         return {
             0: {  # Eco/Conservative (FrogPilot Level 0)
-                "eop_alcc_custom_aggressiveness": {"min": 0.5, "max": 0.8, "default": 0.7},
-                "eop_alcc_custom_smooth_factor": {"min": 0.7, "max": 0.9, "default": 0.8},
-                "eop_rain_sensitivity": {"min": 0.6, "max": 1.0, "default": 0.8},
+                "EOPALCCCustomAggressiveness": {"min": 0.5, "max": 0.8, "default": 0.7},
+                "EOPALCCCustomSmoothFactor": {"min": 0.7, "max": 0.9, "default": 0.8},
+                "EOPRainSensitivity": {"min": 0.6, "max": 1.0, "default": 0.8},
                 "description": "Maximum comfort and efficiency"
             },
             1: {  # Comfort (FrogPilot Level 1)
-                "eop_alcc_custom_aggressiveness": {"min": 0.7, "max": 1.0, "default": 0.85},
-                "eop_alcc_custom_smooth_factor": {"min": 0.5, "max": 0.8, "default": 0.65},
-                "eop_rain_sensitivity": {"min": 0.4, "max": 0.8, "default": 0.6},
+                "EOPALCCCustomAggressiveness": {"min": 0.7, "max": 1.0, "default": 0.85},
+                "EOPALCCCustomSmoothFactor": {"min": 0.5, "max": 0.8, "default": 0.65},
+                "EOPRainSensitivity": {"min": 0.4, "max": 0.8, "default": 0.6},
                 "description": "Balanced comfort and performance"
             },
             2: {  # Normal (FrogPilot Level 2)
-                "eop_alcc_custom_aggressiveness": {"min": 0.9, "max": 1.2, "default": 1.0},
-                "eop_alcc_custom_smooth_factor": {"min": 0.3, "max": 0.7, "default": 0.5},
-                "eop_rain_sensitivity": {"min": 0.2, "max": 0.6, "default": 0.4},
+                "EOPALCCCustomAggressiveness": {"min": 0.9, "max": 1.2, "default": 1.0},
+                "EOPALCCCustomSmoothFactor": {"min": 0.3, "max": 0.7, "default": 0.5},
+                "EOPRainSensitivity": {"min": 0.2, "max": 0.6, "default": 0.4},
                 "description": "Balanced performance and efficiency"
             },
             3: {  # Sport/Aggressive (FrogPilot Level 3)
-                "eop_alcc_custom_aggressiveness": {"min": 1.1, "max": 1.5, "default": 1.3},
-                "eop_alcc_custom_smooth_factor": {"min": 0.1, "max": 0.5, "default": 0.3},
-                "eop_rain_sensitivity": {"min": 0.1, "max": 0.4, "default": 0.2},
+                "EOPALCCCustomAggressiveness": {"min": 1.1, "max": 1.5, "default": 1.3},
+                "EOPALCCCustomSmoothFactor": {"min": 0.1, "max": 0.5, "default": 0.3},
+                "EOPRainSensitivity": {"min": 0.1, "max": 0.4, "default": 0.2},
                 "description": "Maximum performance and responsiveness"
             }
         }
@@ -1426,7 +1426,7 @@ class AdvancedModelManager:
         recommendations = []
         
         # Get user preferences
-        auto_download = self.params.get_bool("eop_auto_download_models")
+        auto_download = self.params.get_bool("EOPAutoDownloadModels")
         preferred_categories = self._get_preferred_categories()
         
         for model_info in self.model_registry.values():

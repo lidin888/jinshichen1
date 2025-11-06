@@ -136,7 +136,7 @@ void AnnotatedCameraWidget::paintGL() {
   const bool showing_rear = current_stream == VISION_STREAM_REAR_LEFT || current_stream == VISION_STREAM_REAR_RIGHT;
   if (!showing_rear) {
     model.draw(painter, rect());
-    bool hide_hud = s->scene.eop_ui_hide_hud_speed_kph > 0 && sm["carState"].getCarState().getVEgo() > s->scene.eop_ui_hide_hud_speed_kph * 0.278;
+    bool hide_hud = s->scene.EOPUIHideHudSpeedKph > 0 && sm["carState"].getCarState().getVEgo() > s->scene.EOPUIHideHudSpeedKph * 0.278;
     if (!hide_hud) {
       hud.updateState(*s);
       hud.draw(painter, rect());

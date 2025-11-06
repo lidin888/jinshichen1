@@ -67,7 +67,7 @@ class EopLcaController:
         # Hardware detection
         self.has_axm1 = self.params.get_bool("HasAXM1Accelerator")
         self.has_side_cameras = self.params.get_bool("HasBlindSpotCameras")
-        self.enabled = self.params.get_bool("eop_auto_lane_change") and self.has_axm1 and self.has_side_cameras
+        self.enabled = self.params.get_bool("EOPAutoLaneChange") and self.has_axm1 and self.has_side_cameras
         
         # Simple state
         self.left_lane_clear = True

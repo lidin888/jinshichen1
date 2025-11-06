@@ -256,7 +256,7 @@ class Controls:
    - Update feature documentation
 
 2. **Update parameters**
-   - Rename `eop_soc_enabled` → `StardSOCEnabled`
+   - Rename `EOPSOCEnabled` → `StardSOCEnabled`
    - Keep other SOC parameters unchanged
    - Migrate existing user settings
 

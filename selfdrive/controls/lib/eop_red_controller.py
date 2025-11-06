@@ -101,7 +101,7 @@ class EopRedController:
     def __init__(self, enabled=False):
         """Initialize RED with optional enable state"""
         self.params = Params()
-        self.enabled = self.params.get_bool("eop_lat_road_edge_detection") if not enabled else enabled
+        self.enabled = self.params.get_bool("EOPLatRoadEdgeDetection") if not enabled else enabled
 
         # Detection state
         self.left_edge_detected = False
@@ -189,7 +189,7 @@ class EopRedController:
     def set_enabled(self, enabled: bool):
         """Enable or disable RED"""
         self.enabled = enabled
-        self.params.put_bool("eop_lat_road_edge_detection", enabled)
+        self.params.put_bool("EOPLatRoadEdgeDetection", enabled)
 
         # Reset filters when disabled
         if not enabled:

@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 EopTripController – Trip tracking helper for EnhancedOpenpilot.
-Provides distance tracking and Trip A/B functionality with `eop_` prefixed parameters.
+Provides distance tracking and Trip A/B functionality with `EOP`-prefixed parameters.
 Creates TotalDistance/TotalDrives params for UI compatibility and tracks interventions.
 """
 
@@ -16,7 +16,7 @@ UPDATE_RATE_HZ = 0.5  # 2 second intervals
 class EopTripController:
     """
     Trip tracking core that updates the shared parameter space for UI consumption.
-    All metrics use the `eop_` prefix to avoid collisions with upstream keys.
+    All metrics use the `EOP` prefix to avoid collisions with upstream keys.
     """
     
     def __init__(self):
@@ -28,10 +28,10 @@ class EopTripController:
         self.last_engaged_state = False
         
         # Initialize tracking state for all metrics
-        self.total_distance = self.get_float_param("eop_trip_total_distance", 0.0)
-        self.total_drives = self.get_int_param("eop_trip_total_drives", 0)
-        self.uptime_onroad = self.get_float_param("eop_trip_uptime_onroad", 0.0)
-        self.total_onroad_time = self.get_float_param("eop_trip_total_onroad_time", 0.0)
+        self.total_distance = self.get_float_param("EOPTripTotalDistance", 0.0)
+        self.total_drives = self.get_int_param("EOPTripTotalDrives", 0)
+        self.uptime_onroad = self.get_float_param("EOPTripUptimeOnroad", 0.0)
+        self.total_onroad_time = self.get_float_param("EOPTripTotalOnroadTime", 0.0)
         
         # Current session tracking (resettable rolling counter)
         self.current_uptime_onroad = 0.0  # Reset each session
@@ -86,11 +86,11 @@ class EopTripController:
             self.current_uptime_onroad += dt  # Current session engaged
             if not self.was_engaged:
                 self.was_engaged = True
-                print("eop_TripController: OpenPilot engaged - tracking onroad time")
+                print("EOPTripController: OpenPilot engaged - tracking onroad time")
         else:
             if self.was_engaged:
                 self.was_engaged = False
-                print("eop_TripController: OpenPilot disengaged")
+                print("EOPTripController: OpenPilot disengaged")
         
         # Only track distance when moving (> 1 m/s = ~3.6 km/h)
         if car_state.vEgo > 1.0:
@@ -98,8 +98,8 @@ class EopTripController:
             if not self.drive_started:
                 self.drive_started = True
                 self.total_drives += 1
-                self.params.put("eop_trip_total_drives", self.total_drives)
-                print(f"eop_TripController: Drive {self.total_drives} started")
+                self.params.put("EOPTripTotalDrives", self.total_drives)
+                print(f"EOPTripController: Drive {self.total_drives} started")
             
             # Calculate distance: v * t (same as original distanced)
             distance_delta = car_state.vEgo * dt
@@ -108,7 +108,7 @@ class EopTripController:
             # Reset drive state when stopped for a while
             if self.drive_started and dt > 30.0:  # 30 seconds stopped
                 self.drive_started = False
-                print("eop_TripController: Drive ended")
+                print("EOPTripController: Drive ended")
         
         # Update parameters every few cycles to avoid excessive writes
         if int(current_time) % 5 == 0:  # Every 5 seconds
@@ -117,15 +117,15 @@ class EopTripController:
             current_ratio = (self.current_uptime_onroad / self.current_total_onroad_time * 100.0) if self.current_total_onroad_time > 0 else 0.0
             
             # Write lifetime parameters
-            self.params.put("eop_trip_total_distance", self.total_distance)
-            self.params.put("eop_trip_uptime_onroad", self.uptime_onroad)
-            self.params.put("eop_trip_total_onroad_time", self.total_onroad_time)
-            self.params.put("eop_trip_lifetime_engagement_ratio", lifetime_ratio)
+            self.params.put("EOPTripTotalDistance", self.total_distance)
+            self.params.put("EOPTripUptimeOnroad", self.uptime_onroad)
+            self.params.put("EOPTripTotalOnroadTime", self.total_onroad_time)
+            self.params.put("EOPTripLifetimeEngagementRatio", lifetime_ratio)
             
             # Write current session parameters
-            self.params.put("eop_trip_current_uptime_onroad", self.current_uptime_onroad)
-            self.params.put("eop_trip_current_total_onroad_time", self.current_total_onroad_time)
-            self.params.put("eop_trip_current_engagement_ratio", current_ratio)
+            self.params.put("EOPTripCurrentUptimeOnroad", self.current_uptime_onroad)
+            self.params.put("EOPTripCurrentTotalOnroadTime", self.current_total_onroad_time)
+            self.params.put("EOPTripCurrentEngagementRatio", current_ratio)
             
             # Also create compatibility parameters for any legacy code
             self.params.put("TotalDistance", str(self.total_distance))
@@ -135,19 +135,19 @@ class EopTripController:
         self.last_update_time = current_time
         
     def update_trip_sessions(self):
-        """Update eop_ prefixed Trip A/B session parameters"""
+        """Update EOP-prefixed Trip A/B session parameters"""
         try:
-            # Add eop_ prefixed versions for EnhancedOpenpilot compatibility  
-            self.params.put("eop_trip_total_distance", self.total_distance)
-            self.params.put("eop_trip_uptime_onroad", self.uptime_onroad)
-            self.params.put("eop_trip_total_onroad_time", self.total_onroad_time)
-            self.params.put("eop_trip_total_drives", self.total_drives)
+            # Add EOP-prefixed versions for EnhancedOpenpilot compatibility  
+            self.params.put("EOPTripTotalDistance", self.total_distance)
+            self.params.put("EOPTripUptimeOnroad", self.uptime_onroad)
+            self.params.put("EOPTripTotalOnroadTime", self.total_onroad_time)
+            self.params.put("EOPTripTotalDrives", self.total_drives)
             
         except Exception as e:
-            print(f"eop_TripController: Error updating trip sessions: {e}")
+            print(f"EOPTripController: Error updating trip sessions: {e}")
     
     def track_interventions(self):
-        """Track interventions with eop_ prefix (detects OpenPilot disengagements)"""
+        """Track interventions with EOP prefix (detects OpenPilot disengagements)"""
         try:
             self.sm.update()
             if not (self.sm.updated['carState'] and self.sm.updated['controlsState']):
@@ -163,14 +163,14 @@ class EopTripController:
             self.last_engaged_state = current_engaged
             
         except Exception as e:
-            print(f"eop_TripController: Intervention tracking error: {e}")
+            print(f"EOPTripController: Intervention tracking error: {e}")
     
     def increment_interventions(self):
-        """Increment eop_ prefixed intervention counters"""
+        """Increment EOP-prefixed intervention counters"""
         # Get current counts from params
         try:
-            lifetime_str = self.params.get("eop_trip_lifetime_interventions")
-            current_str = self.params.get("eop_trip_current_interventions")
+            lifetime_str = self.params.get("EOPTripLifetimeInterventions")
+            current_str = self.params.get("EOPTripCurrentInterventions")
             
             lifetime_count = int(lifetime_str.decode('utf8')) if lifetime_str else 0
             current_count = int(current_str.decode('utf8')) if current_str else 0
@@ -180,13 +180,13 @@ class EopTripController:
             current_count += 1
             
             # Write back to params
-            self.params.put("eop_trip_lifetime_interventions", lifetime_count)
-            self.params.put("eop_trip_current_interventions", current_count)
+            self.params.put("EOPTripLifetimeInterventions", lifetime_count)
+            self.params.put("EOPTripCurrentInterventions", current_count)
             
-            print(f"eop_TripController: Intervention detected - Current: {current_count}, Lifetime: {lifetime_count}")
+            print(f"EOPTripController: Intervention detected - Current: {current_count}, Lifetime: {lifetime_count}")
             
         except Exception as e:
-            print(f"eop_TripController: Error incrementing interventions: {e}")
+            print(f"EOPTripController: Error incrementing interventions: {e}")
     
     def reset_current_session(self):
         """Reset current session counters (rolling counter)"""
@@ -195,12 +195,12 @@ class EopTripController:
         self.current_total_onroad_time = 0.0
         
         # Reset parameters
-        self.params.put("eop_trip_current_interventions", 0)
-        self.params.put("eop_trip_current_uptime_onroad", 0.0)
-        self.params.put("eop_trip_current_total_onroad_time", 0.0)
-        self.params.put("eop_trip_current_engagement_ratio", 0.0)
+        self.params.put("EOPTripCurrentInterventions", 0)
+        self.params.put("EOPTripCurrentUptimeOnroad", 0.0)
+        self.params.put("EOPTripCurrentTotalOnroadTime", 0.0)
+        self.params.put("EOPTripCurrentEngagementRatio", 0.0)
         
-        print("eop_TripController: Current session reset - interventions, engagement tracking cleared")
+        print("EOPTripController: Current session reset - interventions, engagement tracking cleared")
     
     def get_openpilot_control_ratio(self):
         """Calculate how much OpenPilot controlled vs driver took over"""
@@ -212,13 +212,13 @@ class EopTripController:
             openpilot_ratio = (self.uptime_onroad / self.total_onroad_time) * 100.0
             manual_ratio = 100.0 - openpilot_ratio
             
-            print(f"eop_TripController: Control Ratio - OpenPilot: {openpilot_ratio:.1f}%, Manual: {manual_ratio:.1f}%")
-            print(f"eop_TripController: Times - OP Engaged: {self.uptime_onroad:.1f}s, Total Onroad: {self.total_onroad_time:.1f}s")
+            print(f"EOPTripController: Control Ratio - OpenPilot: {openpilot_ratio:.1f}%, Manual: {manual_ratio:.1f}%")
+            print(f"EOPTripController: Times - OP Engaged: {self.uptime_onroad:.1f}s, Total Onroad: {self.total_onroad_time:.1f}s")
             
             return openpilot_ratio
             
         except Exception as e:
-            print(f"eop_TripController: Error calculating control ratio: {e}")
+            print(f"EOPTripController: Error calculating control ratio: {e}")
             return 0.0
     
     def run(self):
@@ -226,16 +226,16 @@ class EopTripController:
         rk = Ratekeeper(UPDATE_RATE_HZ)
         
         # Initialize intervention tracking
-        self.params.put("eop_trip_lifetime_interventions", 0)
-        self.params.put("eop_trip_current_interventions", 0)
+        self.params.put("EOPTripLifetimeInterventions", 0)
+        self.params.put("EOPTripCurrentInterventions", 0)
         
-        print("eop_TripController: Started - adding eop_ Trip A/B support to system tracking")
+        print("EOPTripController: Started - adding EOP Trip A/B support to system tracking")
         
         while self.running:
             # Core distance tracking (provides TotalDistance, TotalDrives for UI)
             self.update_distance_tracking()
             
-            # Add eop_ prefixed parameters for EnhancedOpenpilot compatibility
+            # Add EOP-prefixed parameters for EnhancedOpenpilot compatibility
             self.update_trip_sessions()
             
             # Track interventions
@@ -260,7 +260,7 @@ def main():
         controller.run()
     except KeyboardInterrupt:
         controller.stop()
-        print("eop_TripController stopped")
+        print("EOPTripController stopped")
 
 if __name__ == "__main__":
     main()

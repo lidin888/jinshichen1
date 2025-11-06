@@ -12,7 +12,7 @@ EnhancedOpenpilot ships the Dynamic Experimental Controller (DEC) and the Road E
   - `EopDecController`
   - `SmoothKalmanFilter`
   - `ModeTransitionManager`
-- **Parameter:** `eop_dec_enabled` (default `False`).
+- **Parameter:** `EOPDecEnabled` (default `False`).
 
 ## RED – Road Edge Detection
 
@@ -21,7 +21,7 @@ EnhancedOpenpilot ships the Dynamic Experimental Controller (DEC) and the Road E
 - **Key pieces:**
   - `EopRedController`
   - `EdgeKalmanFilter`
-- **Parameter:** `eop_lat_road_edge_detection` (default `False`).
+- **Parameter:** `EOPLatRoadEdgeDetection` (default `False`).
 
 ---
 
@@ -74,7 +74,7 @@ See the companion docs for deeper dives:
 
 | Param | Type | Purpose |
 |-------|------|---------|
-| `eop_dec_enabled` | bool | Toggle DEC controller |
-| `eop_lat_road_edge_detection` | bool | Toggle RED controller |
+| `EOPDecEnabled` | bool | Toggle DEC controller |
+| `EOPLatRoadEdgeDetection` | bool | Toggle RED controller |
 
 Enable/disable the features through the off-road panel (`EOP Panel` → Longitudinal / UI toggles).

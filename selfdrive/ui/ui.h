@@ -66,9 +66,9 @@ typedef struct UIScene {
   bool dlp_laneless_active = false;
   int dlp_mode = 1;
   int display_mode = 0;
-  int eop_ui_hide_hud_speed_kph = 0;
-  bool eop_ui_rainbow = false;
-  bool eop_ui_radar_tracks = false;
+  int EOPUIHideHudSpeedKph = 0;
+  bool EOPUIRainbow = false;
+  bool EOPUIRadarTracks = false;
 } UIScene;
 
 class UIState : public QObject {

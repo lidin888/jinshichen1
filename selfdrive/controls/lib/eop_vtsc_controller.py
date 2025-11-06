@@ -185,11 +185,11 @@ class EopVtscController:
 
   def _refresh_params(self):
     """Refresh parameters from persistent storage"""
-    self.enabled = self.params.get_bool("eop_vtsc_enabled")
+    self.enabled = self.params.get_bool("EOPVTSCEnabled")
 
     # Read target lateral acceleration (with bounds checking)
     try:
-      lat_a_str = self.params.get("eop_vtsc_target_lat_accel", encoding='utf-8')
+      lat_a_str = self.params.get("EOPVTSCTargetLatAccel", encoding='utf-8')
       if lat_a_str:
         self.target_lat_a = float(lat_a_str)
         # Safety bounds: 0.5 - 3.0 m/s²

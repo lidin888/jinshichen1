@@ -17,7 +17,7 @@ This guide documents the comprehensive EnhancedOpenpilot implementation with 20+
 ### **UI Integration (ParamControl Pattern)**
 ```cpp
 // Clean ParamControl pattern implementation
-auto toggle = new ParamControl("eop_vtsc_enabled", title, desc, "", this);
+auto toggle = new ParamControl("EOPVTSCEnabled", title, desc, "", this);
 bool locked = params.getBool((param + "Lock").toStdString());
 toggle->setEnabled(!locked);
 addItem(toggle);
@@ -27,7 +27,7 @@ toggles[param.toStdString()] = toggle;
 ### **Parameter Access (get_bool() Pattern)**
 ```python
 # Clean get_bool() pattern implementation
-self.enabled = self.params.get_bool("eop_vtsc_enabled")
+self.enabled = self.params.get_bool("EOPVTSCEnabled")
 if self.enabled:
     # Enhanced functionality here
 ```
@@ -35,8 +35,8 @@ if self.enabled:
 ### **State Management (ParamWatcher Pattern)**
 ```cpp
 // Clean ParamWatcher pattern implementation
-fs_watch->addParam("eop_vtsc_enabled");
-fs_watch->addParam("eop_object_speed_control_enabled");
+fs_watch->addParam("EOPVTSCEnabled");
+fs_watch->addParam("EOPObjectSpeedControlEnabled");
 ```
 
 ## 📊 **Performance Metrics**

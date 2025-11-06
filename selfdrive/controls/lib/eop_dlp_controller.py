@@ -159,19 +159,19 @@ class EopDlpController:
       return
     self._last_param_refresh = now
 
-    raw_mode = self.params.get("eop_dlp_mode", encoding='utf-8')
+    raw_mode = self.params.get("EOPDLPMode", encoding='utf-8')
     try:
       mode_value = int(raw_mode)
     except (TypeError, ValueError):
       mode_value = 1
-      self.params.put("eop_dlp_mode", str(mode_value))
+      self.params.put("EOPDLPMode", str(mode_value))
 
     if mode_value not in (0, 1, 2):
       mode_value = 1
-      self.params.put("eop_dlp_mode", str(mode_value))
+      self.params.put("EOPDLPMode", str(mode_value))
     self.mode = DlpMode(mode_value)
 
-    self.curve_assist = self.params.get_bool("eop_dlp_curves_enabled")
+    self.curve_assist = self.params.get_bool("EOPDLPCurvesEnabled")
 
   def _sync_with_param(self, now: float) -> None:
     if now - self._last_param_read < self.PARAM_READ_S:
@@ -185,21 +185,21 @@ class EopDlpController:
       self._manual_override_until = now + self.MANUAL_OVERRIDE_GRACE_S
 
   def _prime_params(self) -> None:
-    if not self.params.get("eop_dlp_mode"):
-      self.params.put("eop_dlp_mode", str(int(DlpMode.AUTO)))
-    if not self.params.get("eop_dlp_curves_enabled"):
-      self.params.put_bool("eop_dlp_curves_enabled", True)
+    if not self.params.get("EOPDLPMode"):
+      self.params.put("EOPDLPMode", str(int(DlpMode.AUTO)))
+    if not self.params.get("EOPDLPCurvesEnabled"):
+      self.params.put_bool("EOPDLPCurvesEnabled", True)
 
-    raw_mode = self.params.get("eop_dlp_mode", encoding='utf-8')
+    raw_mode = self.params.get("EOPDLPMode", encoding='utf-8')
     try:
       mode_value = int(raw_mode)
     except (TypeError, ValueError):
       mode_value = int(DlpMode.AUTO)
-      self.params.put("eop_dlp_mode", str(mode_value))
+      self.params.put("EOPDLPMode", str(mode_value))
 
     if mode_value not in (0, 1, 2):
       mode_value = int(DlpMode.AUTO)
-      self.params.put("eop_dlp_mode", str(mode_value))
+      self.params.put("EOPDLPMode", str(mode_value))
 
     self.mode = DlpMode(mode_value)
-    self.curve_assist = self.params.get_bool("eop_dlp_curves_enabled")
+    self.curve_assist = self.params.get_bool("EOPDLPCurvesEnabled")

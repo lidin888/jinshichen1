@@ -77,8 +77,8 @@ Declare the toggles via `common/params_keys.h` (already present in the tree):
 
 | Param | Type | Default | Purpose |
 |-------|------|---------|---------|
-| `eop_dec_enabled` | bool | `0` | Enable DEC |
-| `eop_lat_road_edge_detection` | bool | `0` | Enable RED |
+| `EOPDecEnabled` | bool | `0` | Enable DEC |
+| `EOPLatRoadEdgeDetection` | bool | `0` | Enable RED |
 
 The off-road EOP panel surfaces these settings for users.
 

@@ -287,11 +287,11 @@ class EopMtscController:
 
   def _refresh_params(self):
     """Refresh parameters from persistent storage"""
-    self.enabled = self.params.get_bool("eop_mtsc_enabled")
+    self.enabled = self.params.get_bool("EOPMTSCEnabled")
 
     # Read target lateral acceleration (with bounds checking)
     try:
-      lat_a_str = self.params.get("eop_mtsc_target_lat_accel", encoding='utf-8')
+      lat_a_str = self.params.get("EOPMTSCTargetLatAccel", encoding='utf-8')
       if lat_a_str:
         self.target_lat_a = float(lat_a_str)
         # Safety bounds: 0.5 - 3.0 m/s²

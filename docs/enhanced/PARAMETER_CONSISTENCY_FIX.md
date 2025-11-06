@@ -23,19 +23,19 @@ Added to `/home/vcar/EnhancedOpenpilot/common/params_keys.h`:
 
 ```cpp
 // Enhanced Perception Parameters (CRITICAL - UI was referencing non-existent params)
-{"eop_multi_camera_fusion_enabled", {PERSISTENT, BOOL, "1"}},
-{"eop_stereod_enabled", {PERSISTENT, BOOL, "1"}},
-{"eop_leftd_enabled", {PERSISTENT, BOOL, "1"}},
-{"eop_rightd_enabled", {PERSISTENT, BOOL, "1"}},
-{"eop_trackd_enabled", {PERSISTENT, BOOL, "1"}},
-{"eop_predictd_enabled", {PERSISTENT, BOOL, "1"}},
-{"eop_gridd_enabled", {PERSISTENT, BOOL, "1"}},
-{"eop_lca_controller_enabled", {PERSISTENT, BOOL, "0"}},
-{"eop_soc_controller_enabled", {PERSISTENT, BOOL, "0"}},
-{"eop_red_controller_enabled", {PERSISTENT, BOOL, "0"}},
-{"eop_object_speed_control_enabled", {PERSISTENT, BOOL, "0"}},
-{"eop_speed_bump_reduction_enabled", {PERSISTENT, BOOL, "0"}},
-{"eop_smart_offset_enabled", {PERSISTENT, BOOL, "0"}},
+{"EOPMultiCameraFusionEnabled", {PERSISTENT, BOOL, "1"}},
+{"EOPStereoEnabled", {PERSISTENT, BOOL, "1"}},
+{"EOPLeftCameraEnabled", {PERSISTENT, BOOL, "1"}},
+{"EOPRightCameraEnabled", {PERSISTENT, BOOL, "1"}},
+{"EOPTrackEnabled", {PERSISTENT, BOOL, "1"}},
+{"EOPPredictEnabled", {PERSISTENT, BOOL, "1"}},
+{"EOPGridEnabled", {PERSISTENT, BOOL, "1"}},
+{"EOPLCAControllerEnabled", {PERSISTENT, BOOL, "0"}},
+{"EOPSOCControllerEnabled", {PERSISTENT, BOOL, "0"}},
+{"EOPRedControllerEnabled", {PERSISTENT, BOOL, "0"}},
+{"EOPObjectSpeedControlEnabled", {PERSISTENT, BOOL, "0"}},
+{"EOPSpeedBumpReductionEnabled", {PERSISTENT, BOOL, "0"}},
+{"EOPSmartOffsetEnabled", {PERSISTENT, BOOL, "0"}},
 ```
 
 ### **2. Added 5 Missing UI Controls**
@@ -46,27 +46,27 @@ Added to `/home/vcar/EnhancedOpenpilot/selfdrive/ui/qt/offroad/eop_panel.cc`:
 ```cpp
 // Auto Lane Change (Critical Feature)
 {
-  "eop_auto_lane_change",
+  "EOPAutoLaneChange",
   tr("Auto Lane Change"),
   tr("Enable automatic lane changes when turn signal is activated."),
 },
 
 // Lane Change Configuration Sliders
 {
-  "eop_lane_change_delay",
+  "EOPLaneChangeDelay",
   tr("Lane Change Delay"),
   tr("Delay before executing lane change after turn signal activation."),
 },
 
 {
-  "eop_minimum_lane_width",
+  "EOPMinimumLaneWidth",
   tr("Minimum Lane Width"),
   tr("Minimum lane width required for lane change execution."),
 },
 
 // Safety Features
 {
-  "eop_one_lane_change",
+  "EOPOneLaneChange",
   tr("One Lane Change Only"),
   tr("Restrict to single lane change per turn signal activation."),
 },
@@ -76,7 +76,7 @@ Added to `/home/vcar/EnhancedOpenpilot/selfdrive/ui/qt/offroad/eop_panel.cc`:
 ```cpp
 // Display Mode Toggle
 {
-  "eop_ui_display_mode",
+  "EOPUIDisplayMode",
   tr("UI Display Mode"),
   tr("Alternative UI display mode for enhanced visibility."),
 },
@@ -85,13 +85,13 @@ Added to `/home/vcar/EnhancedOpenpilot/selfdrive/ui/qt/offroad/eop_panel.cc`:
 ### **3. Added Proper UI Implementation**
 
 **Boolean Toggles (ParamControl):**
-- `eop_auto_lane_change` - Auto Lane Change toggle
-- `eop_one_lane_change` - One Lane Change Only toggle  
-- `eop_ui_display_mode` - UI Display Mode toggle
+- `EOPAutoLaneChange` - Auto Lane Change toggle
+- `EOPOneLaneChange` - One Lane Change Only toggle  
+- `EOPUIDisplayMode` - UI Display Mode toggle
 
 **Float Sliders (ParamDoubleSpinBoxControl):**
-- `eop_lane_change_delay` - 0.5 to 5.0 seconds range
-- `eop_minimum_lane_width` - 2.0 to 4.0 meters range
+- `EOPLaneChangeDelay` - 0.5 to 5.0 seconds range
+- `EOPMinimumLaneWidth` - 2.0 to 4.0 meters range
 
 **Parameter Monitoring:**
 - Added all new parameters to `fs_watch` system
@@ -109,16 +109,16 @@ Added to `/home/vcar/EnhancedOpenpilot/selfdrive/ui/qt/offroad/eop_panel.cc`:
 ### **Specific Verifications:**
 ```bash
 # Verify parameter definitions exist
-grep -c "eop_multi_camera_fusion_enabled" /home/vcar/EnhancedOpenpilot/common/params_keys.h
+grep -c "EOPMultiCameraFusionEnabled" /home/vcar/EnhancedOpenpilot/common/params_keys.h
 # Result: 1 (✅ Found)
 
 # Verify UI controls exist  
-grep -c "eop_auto_lane_change" /home/vcar/EnhancedOpenpilot/selfdrive/ui/qt/offroad/eop_panel.cc
+grep -c "EOPAutoLaneChange" /home/vcar/EnhancedOpenpilot/selfdrive/ui/qt/offroad/eop_panel.cc
 # Result: 3 (✅ Found in toggle definition, implementation, and monitoring)
 
 # Verify parameter types match
-# BOOL parameters: eop_auto_lane_change, eop_one_lane_change, eop_ui_display_mode
-# FLOAT parameters: eop_lane_change_delay, eop_minimum_lane_width
+# BOOL parameters: EOPAutoLaneChange, EOPOneLaneChange, EOPUIDisplayMode
+# FLOAT parameters: EOPLaneChangeDelay, EOPMinimumLaneWidth
 # Result: ✅ All types correctly matched
 ```
 

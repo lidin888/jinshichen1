@@ -9,7 +9,7 @@ Based on thorough analysis of the EnhancedOpenpilot codebase, here are the speci
 ### **1. Common Parameter Access Pattern (7 controllers)**
 ```python
 # Found in multiple controllers:
-self.enabled = self.params.get_bool("eop_*_enabled")
+self.enabled = self.params.get_bool("EOP*Enabled")
 ```
 
 **Found in controllers:**

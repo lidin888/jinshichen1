@@ -83,27 +83,27 @@
 
 #### **✅ FIXED: 13 Critical Missing Parameters**
 **UI Toggles That Were Causing Crashes - NOW FIXED:**
-- `eop_multi_camera_fusion_enabled` - Multi-camera fusion system
-- `eop_stereod_enabled` - Stereo depth perception  
-- `eop_leftd_enabled` - Left camera detection
-- `eop_rightd_enabled` - Right camera detection
-- `eop_trackd_enabled` - Object tracking system
-- `eop_predictd_enabled` - Trajectory prediction
-- `eop_gridd_enabled` - Occupancy grid mapping
-- `eop_lca_controller_enabled` - Lane change assist
-- `eop_soc_controller_enabled` - Smart offset control
-- `eop_red_controller_enabled` - Road edge detection
-- `eop_object_speed_control_enabled` - Object-based speed control
-- `eop_speed_bump_reduction_enabled` - Speed bump reduction
-- `eop_smart_offset_enabled` - Smart offset functionality
+- `EOPMultiCameraFusionEnabled` - Multi-camera fusion system
+- `EOPStereoEnabled` - Stereo depth perception  
+- `EOPLeftCameraEnabled` - Left camera detection
+- `EOPRightCameraEnabled` - Right camera detection
+- `EOPTrackEnabled` - Object tracking system
+- `EOPPredictEnabled` - Trajectory prediction
+- `EOPGridEnabled` - Occupancy grid mapping
+- `EOPLCAControllerEnabled` - Lane change assist
+- `EOPSOCControllerEnabled` - Smart offset control
+- `EOPRedControllerEnabled` - Road edge detection
+- `EOPObjectSpeedControlEnabled` - Object-based speed control
+- `EOPSpeedBumpReductionEnabled` - Speed bump reduction
+- `EOPSmartOffsetEnabled` - Smart offset functionality
 
 #### **✅ ADDED: 5 Missing UI Controls**
 **Features That Existed But Had No UI - NOW ACCESSIBLE:**
-- `eop_auto_lane_change` - Auto lane change toggle
-- `eop_lane_change_delay` - Lane change delay slider (0.5-5.0s)
-- `eop_minimum_lane_width` - Minimum lane width slider (2.0-4.0m)
-- `eop_one_lane_change` - One lane change only safety toggle
-- `eop_ui_display_mode` - UI display mode toggle
+- `EOPAutoLaneChange` - Auto lane change toggle
+- `EOPLaneChangeDelay` - Lane change delay slider (0.5-5.0s)
+- `EOPMinimumLaneWidth` - Minimum lane width slider (2.0-4.0m)
+- `EOPOneLaneChange` - One lane change only safety toggle
+- `EOPUIDisplayMode` - UI display mode toggle
 
 ---
 
@@ -123,18 +123,18 @@
 
 #### **✅ FIXED: Core Safety Features Now Enabled by Default**
 **Changed from "0" to "1" (enabled by default):**
-- `eop_stereod_enabled` - **ENABLED** - Stereo depth perception
-- `eop_leftd_enabled` - **ENABLED** - Left blind-spot monitoring  
-- `eop_rightd_enabled` - **ENABLED** - Right blind-spot monitoring
-- `eop_trackd_enabled` - **ENABLED** - Object tracking system
-- `eop_predictd_enabled` - **ENABLED** - Trajectory prediction
-- `eop_gridd_enabled` - **ENABLED** - Spatial mapping
-- `eop_multi_camera_fusion_enabled` - **ENABLED** - 360° perception
+- `EOPStereoEnabled` - **ENABLED** - Stereo depth perception
+- `EOPLeftCameraEnabled` - **ENABLED** - Left blind-spot monitoring  
+- `EOPRightCameraEnabled` - **ENABLED** - Right blind-spot monitoring
+- `EOPTrackEnabled` - **ENABLED** - Object tracking system
+- `EOPPredictEnabled` - **ENABLED** - Trajectory prediction
+- `EOPGridEnabled` - **ENABLED** - Spatial mapping
+- `EOPMultiCameraFusionEnabled` - **ENABLED** - 360° perception
 
 #### **✅ MAINTAINED: Optional Features Remain Disabled**
 **Kept as "0" (disabled by default) - appropriate:**
-- `eop_object_speed_control_enabled` - **DISABLED** - Advanced speed management
-- `eop_speed_bump_reduction_enabled` - **DISABLED** - Convenience feature
+- `EOPObjectSpeedControlEnabled` - **DISABLED** - Advanced speed management
+- `EOPSpeedBumpReductionEnabled` - **DISABLED** - Convenience feature
 
 ---
 
