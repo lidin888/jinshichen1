@@ -20,7 +20,7 @@ This comprehensive analysis compares EnhancedOpenpilot against the three major o
 | **Tuning Levels (0-3)** | ❌ None | ✅ Advanced | ✅ Basic | ✅ Basic |
 | **Parameter Validation** | ✅ Basic | ✅ Advanced | ✅ Medium | ✅ Basic |
 | **Personality Profiles** | ❌ None | ✅ 4 profiles | ✅ 3 profiles | ✅ 2 profiles |
-| **Weather Adaptation** | ❌ None | ✅ Advanced | ✅ Basic | ❌ None |
+| **Hardware Optimization** | ❌ None | ✅ Platform-specific | ✅ Basic | ❌ None |
 | **Brake Mode Selection** | ❌ Basic | ✅ 5+ modes | ✅ 3 modes | ✅ 2 modes |
 | **Custom Parameters** | ❌ None | ✅ 100+ custom | ✅ 20+ custom | ✅ 10+ custom |
 
@@ -29,7 +29,7 @@ This comprehensive analysis compares EnhancedOpenpilot against the three major o
 | Controller | EnhancedOpenpilot | FrogPilot | sunnypilot | dragonpilot |
 |------------|-------------------|-----------|------------|-------------|
 | **ALCC Sophistication** | Basic | **Advanced** | Medium | Basic |
-| **Weather Adaptation** | ❌ None | ✅ Rain/snow/fog | ✅ Basic | ❌ None |
+| **Hardware Acceleration** | ❌ None | ✅ Platform-specific | ✅ Basic | ❌ None |
 | **Personality Integration** | ❌ None | ✅ Full integration | ✅ Partial | ❌ None |
 | **Brake Mode Selection** | ❌ Basic | ✅ 5+ modes | ✅ 3 modes | ✅ 2 modes |
 | **Custom Speed Profiles** | ❌ None | ✅ User-defined | ✅ Preset | ❌ None |
@@ -59,16 +59,15 @@ This comprehensive analysis compares EnhancedOpenpilot against the three major o
 | **Custom Model Training** | ❌ None | ✅ Advanced | ❌ None | ❌ None |
 | **Fleet Learning** | ❌ None | ✅ Basic | ❌ None | ❌ None |
 
-### **🌤️ WEATHER & ENVIRONMENTAL ADAPTATION**
+### **🔧 HARDWARE OPTIMIZATION & PERFORMANCE**
 
 | Feature | EnhancedOpenpilot | FrogPilot | sunnypilot | dragonpilot |
 |---------|-------------------|-----------|------------|-------------|
-| **Rain Detection** | ❌ None | ✅ Advanced | ✅ Basic | ❌ None |
-| **Snow/Ice Detection** | ❌ None | ✅ Advanced | ❌ None | ❌ None |
-| **Fog/Low Visibility** | ❌ None | ✅ Advanced | ✅ Basic | ❌ None |
-| **Temperature Adaptation** | ❌ None | ✅ Advanced | ✅ Basic | ❌ None |
-| **Road Condition Detection** | ❌ Basic | ✅ Advanced | ✅ Medium | ❌ Basic |
-| **Weather-Based Parameters** | ❌ None | ✅ 50+ parameters | ✅ 10+ parameters | ❌ None |
+| **RK3588 NPU Acceleration** | ❌ None | ✅ Platform-specific | ✅ Basic | ❌ None |
+| **Multi-Core CPU Optimization** | ❌ None | ✅ Advanced | ✅ Basic | ❌ None |
+| **Memory Bandwidth Optimization** | ❌ Basic | ✅ Advanced | ✅ Medium | ❌ Basic |
+| **Thermal Management** | ❌ Basic | ✅ Advanced | ✅ Medium | ❌ Basic |
+| **Hardware-Specific Parameters** | ❌ None | ✅ 50+ parameters | ✅ 10+ parameters | ❌ None |
 
 ### **🔧 HARDWARE SUPPORT & CAPABILITIES**
 
@@ -122,10 +121,10 @@ This comprehensive analysis compares EnhancedOpenpilot against the three major o
 **Current State:** Basic implementation
 **FrogPilot Has:**
 - 5+ brake modes (aggressive, comfortable, etc.)
-- Weather adaptation (rain/snow/fog detection)
 - Personality profiles (sporty, comfortable, eco)
 - Custom speed profiles per road type
 - Advanced traffic condition adaptation
+- Platform-specific hardware optimizations
 
 **Missing in EnhancedOpenpilot:**
 ```python

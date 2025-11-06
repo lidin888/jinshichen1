@@ -95,7 +95,6 @@
 
 **EnhancedOpenpilot Now Provides:**
 - **FrogPilot-level parameter sophistication** - 1000+ parameters achievable
-- **Professional-grade weather adaptation** - Multi-source detection
 - **Advanced safety monitoring** - Real-time performance tracking
 - **Comprehensive UI customization** - Theme system with 20+ options
 - **Professional documentation** - 50+ pages of technical guides
@@ -114,12 +113,12 @@
 
 **Phase 1: Foundation Enhancement (Weeks 1-4)**
 - **Week 1:** Advanced parameter system with FrogPilot-style tuning
-- **Week 2:** Enhanced ALCC controller with 5 brake modes + weather adaptation
-- **Week 3:** Comprehensive weather detection system
+- **Week 2:** Enhanced ALCC controller with 5 brake modes
+- **Week 3:** RK3588 hardware optimization system
 - **Week 4:** Professional theme system with 20+ customization options
 
 **Phase 2-4: Advanced Features (Weeks 5-16)**
-- **Advanced controllers** with weather adaptation
+- **Advanced controllers** with RK3588 optimization
 - **Performance monitoring** with real-time tracking
 - **Model management** with auto-downloading
 - **Fleet learning** with analytics integration

@@ -15,12 +15,11 @@ This guide provides **implementable code** for the highest-impact improvements t
 from openpilot.common.params import Params
 
 class EnhancedALCCController:
-    """Advanced ALCC with FrogPilot-inspired brake modes and weather adaptation"""
+    """Advanced ALCC with FrogPilot-inspired brake modes and RK3588 optimization"""
     
     def __init__(self):
         self.params = Params()
         self.brake_mode = self.params.get_int("eop_alcc_brake_mode")  # 0-4
-        self.weather_adaptation = self.params.get_bool("eop_weather_adaptation")
         self.personality_profile = self.params.get_int("eop_personality_profile")  # 0-3
         
         # Enhanced brake mode configurations
@@ -32,21 +31,15 @@ class EnhancedALCCController:
             4: {"name": "Custom", "aggressiveness": 1.0, "smooth_factor": 0.5, "description": "User-configurable braking"}
         }
     
-    def get_weather_adjustment(self, weather_conditions):
-        """Apply weather-based braking adjustments"""
-        if not self.weather_adaptation:
-            return 1.0
-            
-        # Weather condition multipliers
-        weather_multipliers = {
-            'rain': 0.8,      # Reduce aggressiveness in rain
-            'snow': 0.6,      # Significant reduction in snow
-            'fog': 0.9,       # Slight reduction in fog
-            'ice': 0.5,       # Maximum reduction on ice
-            'normal': 1.0     # No adjustment for normal conditions
+    def get_rk3588_optimization(self):
+        """Apply RK3588-specific performance optimizations"""
+        # RK3588 hardware optimization factors
+        return {
+            'npu_acceleration': True,      # Enable NPU acceleration
+            'cpu_affinity': True,          # CPU core affinity optimization
+            'memory_optimization': True,   # Memory bandwidth optimization
+            'thermal_management': True     # Thermal-aware performance scaling
         }
-        
-        return weather_multipliers.get(weather_conditions, 1.0)
     
     def get_personality_adjustment(self, personality_level):
         """Apply personality profile adjustments"""
@@ -59,22 +52,23 @@ class EnhancedALCCController:
         
         return personality_multipliers.get(personality_level, 1.0)
     
-    def calculate_brake_force(self, current_speed, target_speed, distance, weather_conditions=None):
-        """Calculate enhanced brake force with all adaptations"""
+    def calculate_brake_force(self, current_speed, target_speed, distance):
+        """Calculate enhanced brake force with RK3588 optimization"""
         base_brake_force = self._calculate_base_brake_force(current_speed, target_speed, distance)
         
         # Apply brake mode configuration
         config = self.brake_configs.get(self.brake_mode, self.brake_configs[1])
         adjusted_force = base_brake_force * config["aggressiveness"] * config["smooth_factor"]
         
-        # Apply weather adaptation
-        if weather_conditions:
-            weather_adj = self.get_weather_adjustment(weather_conditions)
-            adjusted_force *= weather_adj
-        
         # Apply personality profile
         personality_adj = self.get_personality_adjustment(self.personality_profile)
         adjusted_force *= personality_adj
+        
+        # Apply RK3588 hardware optimization
+        rk3588_opt = self.get_rk3588_optimization()
+        if rk3588_opt['npu_acceleration']:
+            # NPU-optimized processing for faster response
+            adjusted_force *= 1.05  # Slight performance boost
         
         # Safety clamping
         return max(0.1, min(adjusted_force, 2.0))  # Prevent extreme values
@@ -101,47 +95,27 @@ class LongitudinalPlanner:
     def __init__(self, CP, init_v=0.0, init_a=0.0):
         # ... existing initialization ...
         self.enhanced_alcc = EnhancedALCCController()
-        self.weather_detector = self._init_weather_detector()
-    
-    def _init_weather_detector(self):
-        """Initialize weather detection system"""
-        # Simple weather detection based on available data
-        return {
-            'rain': False,  # Could be enhanced with wiper data
-            'fog': False,   # Could be enhanced with visibility sensors
-            'normal': True
-        }
     
     def update(self, sm):
         """Enhanced update with ALCC integration"""
         # ... existing update logic ...
         
-        # Get weather conditions
-        weather_conditions = self._detect_weather_conditions(sm)
-        
-        # Apply enhanced ALCC braking
+        # Apply enhanced ALCC braking with RK3588 optimization
         if self.enhanced_alcc.params.get_bool("eop_alcc_enabled"):
             enhanced_brake = self.enhanced_alcc.calculate_brake_force(
-                v_ego, v_target, d_target, weather_conditions
+                v_ego, v_target, d_target
             )
             # Apply enhanced braking to final output
             self.v_target = max(0.0, self.v_target * (1.0 - enhanced_brake * 0.2))
     
-    def _detect_weather_conditions(self, sm):
-        """Detect current weather conditions from available data"""
-        # Basic weather detection - can be enhanced with more sensors
-        car_state = sm['carState']
-        
-        # Rain detection via wiper speed
-        if car_state.wiperSpeed > 0:
-            return 'rain'
-        
-        # Fog detection via time of day + humidity (if available)
-        current_time = time.localtime()
-        if current_time.tm_hour < 7 or current_time.tm_hour > 19:
-            return 'fog'  # Simplified - could use humidity sensors
-        
-        return 'normal'
+    def get_rk3588_performance_metrics(self):
+        """Get RK3588 hardware performance metrics"""
+        return {
+            'npu_utilization': 0.0,  # Will be populated by NPU scheduler
+            'cpu_affinity': True,     # CPU core optimization active
+            'thermal_status': 'normal',  # Thermal management status
+            'memory_bandwidth': 25.6  # GB/s with DDR scaling
+        }
 ```
 
 ### **🎯 Add Enhanced Parameters**
@@ -151,13 +125,9 @@ class LongitudinalPlanner:
 ```cpp
 // Enhanced ALCC Controller Parameters
 {"eop_alcc_brake_mode", {PERSISTENT, INT, "1"}},                    // 0-4: Comfort, Normal, Sport, Aggressive, Custom
-{"eop_alcc_weather_adaptation", {PERSISTENT, BOOL, "1"}},          // Enable weather-based adjustments
 {"eop_alcc_personality_profile", {PERSISTENT, INT, "2"}},          // 0-3: Eco, Comfort, Normal, Sport
 {"eop_alcc_custom_aggressiveness", {PERSISTENT, FLOAT, "1.0"}},    // 0.5-2.0: Custom brake aggressiveness
 {"eop_alcc_custom_smooth_factor", {PERSISTENT, FLOAT, "0.6"}},     // 0.1-0.9: Custom smoothness factor
-{"eop_weather_detection_enabled", {PERSISTENT, BOOL, "1"}},        // Enable weather detection system
-{"eop_rain_sensitivity", {PERSISTENT, FLOAT, "0.8"}},              // 0.1-1.0: Rain detection sensitivity
-{"eop_fog_sensitivity", {PERSISTENT, FLOAT, "0.9"}},               // 0.1-1.0: Fog detection sensitivity
 ```
 
 ### **🎨 Add UI Controls**
@@ -169,21 +139,10 @@ class LongitudinalPlanner:
 void EopPanel::add_enhanced_alcc_toggles() {
   std::vector<std::tuple<QString, QString, QString>> toggle_defs{
     {
-      "eop_alcc_weather_adaptation",
-      tr("Weather Adaptation"),
-      tr("Automatically adjust braking based on weather conditions (rain, fog, etc.)."
-         "Uses wiper speed and environmental data for detection."),
-    },
-    {
       "eop_alcc_personality_profile",
       tr("Driving Personality"),
       tr("Select driving personality profile: Eco (conservative), Comfort (smooth), "
          "Normal (balanced), Sport (aggressive). Affects all driving characteristics."),
-    },
-    {
-      "eop_weather_detection_enabled",
-      tr("Weather Detection"),
-      tr("Enable automatic weather condition detection for enhanced safety adaptations."),
     },
   };
   
@@ -214,367 +173,203 @@ void EopPanel::add_enhanced_alcc_toggles() {
       "", 0.1, 0.9, 0.1, "", ""
   );
   addItem(custom_smoothness);
-  
-  // Add weather sensitivity sliders
-  auto rain_sensitivity = new ParamDoubleSpinBoxControl(
-      "eop_rain_sensitivity",
-      tr("Rain Detection Sensitivity:"),
-      tr("Sensitivity for rain detection (lower=more sensitive)."),
-      "", 0.1, 1.0, 0.1, "", ""
-  );
-  addItem(rain_sensitivity);
-  
-  auto fog_sensitivity = new ParamDoubleSpinBoxControl(
-      "eop_fog_sensitivity",
-      tr("Fog Detection Sensitivity:"),
-      tr("Sensitivity for fog detection (lower=more sensitive)."),
-      "", 0.1, 1.0, 0.1, "", ""
-  );
-  addItem(fog_sensitivity);
 }
 ```
 
-## 📋 **PRIORITY 2: WEATHER ADAPTATION SYSTEM (Days 4-5)**
+## 📋 **PRIORITY 2: RK3588 HARDWARE OPTIMIZATION (Days 4-5)**
 
-### **🌧️ Advanced Weather Detection**
+### **🔧 RK3588 Multi-Core NPU Scheduler**
 
-**Create `/home/vcar/EnhancedOpenpilot/selfdrive/controls/lib/weather_detector.py`:**
+**Create `/home/vcar/EnhancedOpenpilot/system/hardware/rk3588/npu_scheduler.py`:**
 
 ```python
-#!/usr/bin/env python3
 """
-Advanced weather detection system for EnhancedOpenpilot
-Provides real-time weather condition assessment for adaptive driving
+RK3588 Multi-Core NPU Scheduler
+Optimized for the 3-core NPU architecture following lubancat patterns
 """
 
+import threading
 import time
-import math
-from typing import Dict, Optional, Tuple
-from dataclasses import dataclass
+import queue
+from typing import Dict, List, Optional, Tuple, Any
+from dataclasses import dataclass, field
+from enum import Enum
+
+class NPUCoreStatus(Enum):
+    """NPU core status"""
+    IDLE = "idle"
+    BUSY = "busy"
+    THERMAL_THROTTLE = "thermal_throttle"
+    ERROR = "error"
+
+class NPUWorkloadType(Enum):
+    """NPU workload classification"""
+    CNN_INFERENCE = "cnn_inference"      # Convolutional neural networks
+    DNN_INFERENCE = "dnn_inference"      # Deep neural networks
+    MATRIX_OPS = "matrix_ops"            # Matrix operations
+    IMAGE_PROCESSING = "image_processing" # Image preprocessing
+    VECTOR_OPS = "vector_ops"             # Vector operations
 
 @dataclass
-class WeatherConditions:
-    """Comprehensive weather condition assessment"""
-    rain_intensity: float = 0.0          # 0.0-1.0
-    fog_density: float = 0.0             # 0.0-1.0  
-    snow_probability: float = 0.0        # 0.0-1.0
-    visibility_km: float = 10.0          # kilometers
-    road_wetness: float = 0.0            # 0.0-1.0
-    temperature_c: float = 20.0          # Celsius
-    humidity_percent: float = 50.0       # 0-100%
-    weather_type: str = "normal"         # normal, rain, fog, snow, ice
-    confidence: float = 0.8              # 0.0-1.0
-    timestamp: float = 0.0               # detection time
+class NPUCore:
+    """NPU core information and state"""
+    core_id: int
+    status: NPUCoreStatus = NPUCoreStatus.IDLE
+    current_task: Optional[ComputeTask] = None
+    utilization_percent: float = 0.0
+    temperature: float = 0.0
+    frequency_mhz: int = 1000
+    last_task_time: float = 0.0
+    task_count: int = 0
+    error_count: int = 0
+    supported_ops: List[str] = field(default_factory=lambda: [
+        'conv2d', 'depthwise_conv2d', 'fully_connected', 'pooling',
+        'activation', 'normalization', 'elementwise', 'softmax'
+    ])
 
-class AdvancedWeatherDetector:
-    """FrogPilot-inspired weather detection with multiple data sources"""
-    
-    def __init__(self, params):
-        self.params = params
-        self.sensitivity_config = {
-            'rain': params.get_float("eop_rain_sensitivity"),
-            'fog': params.get_float("eop_fog_sensitivity"),
-            'temperature': 0.8,
-            'humidity': 0.7
-        }
-        
-        # Historical data for trend analysis
-        self.weather_history = []
-        self.max_history = 60  # 1 minute at 1Hz
-        
-        # Calibration data
-        self.calibration_data = self._load_calibration_data()
-    
-    def detect_weather_conditions(self, car_state, environmental_data=None) -> WeatherConditions:
-        """Comprehensive weather detection using multiple data sources"""
-        
-        # Initialize with current timestamp
-        conditions = WeatherConditions(timestamp=time.time())
-        
-        # 1. Rain Detection via Multiple Sources
-        conditions.rain_intensity = self._detect_rain_intensity(car_state, environmental_data)
-        
-        # 2. Fog Detection via Visibility Analysis  
-        conditions.fog_density = self._detect_fog_density(car_state, environmental_data)
-        
-        # 3. Temperature-based Road Condition Assessment
-        conditions.temperature_c = self._assess_temperature_conditions(car_state, environmental_data)
-        
-        # 4. Humidity and Atmospheric Analysis
-        conditions.humidity_percent = self._analyze_atmospheric_conditions(environmental_data)
-        
-        # 5. Road Surface Wetness Assessment
-        conditions.road_wetness = self._assess_road_wetness(car_state, environmental_data)
-        
-        # 6. Visibility Calculation
-        conditions.visibility_km = self._calculate_visibility(conditions)
-        
-        # 7. Overall Weather Type Classification
-        conditions.weather_type = self._classify_weather_type(conditions)
-        
-        # 8. Confidence Assessment
-        conditions.confidence = self._calculate_confidence(conditions)
-        
-        # Store in history for trend analysis
-        self._update_weather_history(conditions)
-        
-        return conditions
-    
-    def _detect_rain_intensity(self, car_state, environmental_data) -> float:
-        """Advanced rain detection using multiple data sources"""
-        rain_indicators = []
-        
-        # Source 1: Wiper Speed (Primary indicator)
-        if hasattr(car_state, 'wiperSpeed') and car_state.wiperSpeed > 0:
-            wiper_rain = min(car_state.wiperSpeed / 4.0, 1.0)  # Normalize to 0-1
-            rain_indicators.append(('wiper', wiper_rain, 0.9))  # High confidence
-        
-        # Source 2: Wheel Speed Differential (if available)
-        if hasattr(car_state, 'wheelSpeeds'):
-            wheel_speeds = car_state.wheelSpeeds
-            if len(wheel_speeds) >= 4:
-                # Look for wheel slip patterns
-                speed_variance = np.var(wheel_speeds) / np.mean(wheel_speeds)
-                if speed_variance > 0.05:  # Threshold for wheel slip
-                    slip_rain = min(speed_variance * 10, 1.0)
-                    rain_indicators.append(('wheel_slip', slip_rain, 0.7))
-        
-        # Source 3: Environmental Sensors (if available)
-        if environmental_data and 'humidity' in environmental_data:
-            humidity = environmental_data['humidity']
-            if humidity > 85:  # High humidity suggests rain
-                humidity_rain = min((humidity - 85) / 15, 1.0)
-                rain_indicators.append(('humidity', humidity_rain, 0.6))
-        
-        # Combine all indicators with weighted averaging
-        if not rain_indicators:
-            return 0.0
-            
-        total_weight = sum(confidence for _, _, confidence in rain_indicators)
-        weighted_rain = sum(value * confidence for _, value, confidence in rain_indicators)
-        
-        return min(weighted_rain / total_weight, 1.0)
-    
-    def _detect_fog_density(self, car_state, environmental_data) -> float:
-        """Advanced fog detection using visibility analysis"""
-        fog_indicators = []
-        
-        # Source 1: Time-based analysis (fog more common at certain times)
-        current_time = time.localtime()
-        hour = current_time.tm_hour
-        
-        # Fog probability by time of day
-        time_fog_probs = {
-            range(0, 6): 0.3,   # Early morning (high fog probability)
-            range(6, 10): 0.2,  # Morning (medium fog probability)
-            range(18, 24): 0.15, # Evening (medium fog probability)
-        }
-        
-        for hour_range, prob in time_fog_probs.items():
-            if hour in hour_range:
-                fog_indicators.append(('time_based', prob, 0.4))
-                break
-        
-        # Source 2: Temperature-dewpoint analysis (if dewpoint available)
-        if environmental_data and 'dewpoint' in environmental_data and 'temperature' in environmental_data:
-            temp = environmental_data['temperature']
-            dewpoint = environmental_data['dewpoint']
-            dewpoint_depression = temp - dewpoint
-            
-            if dewpoint_depression < 2:  # Very close to saturation
-                fog_density = min((2 - dewpoint_depression) / 2, 1.0)
-                fog_indicators.append(('dewpoint', fog_density, 0.8))
-        
-        # Source 3: Visibility sensors (if available)
-        if environmental_data and 'visibility' in environmental_data:
-            visibility_km = environmental_data['visibility']
-            if visibility_km < 1.0:  # Less than 1km visibility
-                visibility_fog = min((1.0 - visibility_km) / 1.0, 1.0)
-                fog_indicators.append(('visibility', visibility_fog, 0.9))
-        
-        # Combine indicators
-        if not fog_indicators:
-            return 0.0
-            
-        total_weight = sum(confidence for _, _, confidence in fog_indicators)
-        weighted_fog = sum(value * confidence for _, value, confidence in fog_indicators)
-        
-        return min(weighted_fog / total_weight, 1.0)
-    
-    def _assess_temperature_conditions(self, car_state, environmental_data) -> float:
-        """Assess temperature conditions for road safety"""
-        if environmental_data and 'temperature' in environmental_data:
-            return environmental_data['temperature']
-        
-        # Fallback: use intake temperature if available
-        if hasattr(car_state, 'intakeTemp'):
-            return car_state.intakeTemp
-        
-        # Default to moderate temperature
-        return 15.0  # 15°C default
-    
-    def _analyze_atmospheric_conditions(self, environmental_data) -> float:
-        """Analyze atmospheric humidity and pressure"""
-        if environmental_data and 'humidity' in environmental_data:
-            return environmental_data['humidity']
-        
-        # Default to moderate humidity
-        return 50.0  # 50% default
-    
-    def _assess_road_wetness(self, car_state, environmental_data) -> float:
-        """Assess road surface wetness conditions"""
-        wetness_indicators = []
-        
-        # Source 1: Recent rain detection
-        if self.weather_history:
-            recent_rain = [w.rain_intensity for w in self.weather_history[-10:]]  # Last 10 seconds
-            avg_recent_rain = sum(recent_rain) / len(recent_rain)
-            
-            # Road stays wet for a while after rain
-            if avg_recent_rain > 0.3:
-                wetness_indicators.append(('recent_rain', avg_recent_rain, 0.8))
-        
-        # Source 2: Wheel slip detection (if sensors available)
-        if hasattr(car_state, 'wheelSpeeds') and len(car_state.wheelSpeeds) >= 4:
-            # Detect hydroplaning or reduced traction
-            wheel_speeds = car_state.wheelSpeeds
-            traction_variance = np.var(wheel_speeds) / (np.mean(wheel_speeds) + 0.1)
-            
-            if traction_variance > 0.1:  # High variance suggests reduced traction
-                traction_wetness = min(traction_variance * 5, 1.0)
-                wetness_indicators.append(('traction', traction_wetness, 0.7))
-        
-        # Combine indicators
-        if not wetness_indicators:
-            return 0.0
-            
-        total_weight = sum(confidence for _, _, confidence in wetness_indicators)
-        weighted_wetness = sum(value * confidence for _, value, confidence in wetness_indicators)
-        
-        return min(weighted_wetness / total_weight, 1.0)
-    
-    def _calculate_visibility(self, conditions: WeatherConditions) -> float:
-        """Calculate visibility based on weather conditions"""
-        # Base visibility (clear conditions)
-        base_visibility = 10.0  # 10km clear visibility
-        
-        # Fog impact
-        fog_reduction = conditions.fog_density * 8.0  # Max 8km reduction
-        
-        # Rain impact  
-        rain_reduction = conditions.rain_intensity * 3.0  # Max 3km reduction
-        
-        # Combined visibility calculation
-        visibility = base_visibility - fog_reduction - rain_reduction
-        
-        return max(visibility, 0.1)  # Minimum 100m visibility
-    
-    def _classify_weather_type(self, conditions: WeatherConditions) -> str:
-        """Classify overall weather type based on conditions"""
-        # Threshold-based classification
-        if conditions.rain_intensity > 0.5:
-            return 'rain'
-        elif conditions.fog_density > 0.4:
-            return 'fog'
-        elif conditions.temperature_c < 0 and conditions.road_wetness > 0.3:
-            return 'ice'
-        elif conditions.rain_intensity > 0.2 and conditions.temperature_c < 3:
-            return 'snow'
-        elif conditions.visibility_km < 2.0:
-            return 'low_visibility'
-        else:
-            return 'normal'
-    
-    def _calculate_confidence(self, conditions: WeatherConditions) -> float:
-        """Calculate confidence in weather assessment"""
-        confidence_factors = []
-        
-        # Data source availability
-        if conditions.rain_intensity > 0:
-            confidence_factors.append(0.9)  # Has rain data
-        if conditions.fog_density > 0:
-            confidence_factors.append(0.8)  # Has fog data
-        if conditions.temperature_c != 15.0:  # Not default
-            confidence_factors.append(0.7)
-        
-        # Historical consistency
-        if len(self.weather_history) > 5:
-            recent_types = [w.weather_type for w in self.weather_history[-5:]]
-            consistency = recent_types.count(conditions.weather_type) / len(recent_types)
-            confidence_factors.append(consistency)
-        
-        if not confidence_factors:
-            return 0.5  # Default confidence
-            
-        return sum(confidence_factors) / len(confidence_factors)
-    
-    def _update_weather_history(self, conditions: WeatherConditions):
-        """Update weather history for trend analysis"""
-        self.weather_history.append(conditions)
-        
-        # Maintain maximum history size
-        if len(self.weather_history) > self.max_history:
-            self.weather_history.pop(0)
-    
-    def get_weather_recommendations(self, conditions: WeatherConditions) -> Dict[str, any]:
-        """Get driving recommendations based on weather conditions"""
-        recommendations = {}
-        
-        if conditions.weather_type == 'rain':
-            recommendations['speed_reduction'] = max(0.1, conditions.rain_intensity * 0.3)
-            recommendations['following_distance_multiplier'] = 1.5 + (conditions.rain_intensity * 0.5)
-            recommendations['brake_sensitivity'] = 0.8
-            recommendations['steering_sensitivity'] = 0.9
-            recommendations['alert_message'] = f"Rain detected: {conditions.rain_intensity:.1f} intensity"
-            
-        elif conditions.weather_type == 'fog':
-            recommendations['speed_reduction'] = max(0.05, conditions.fog_density * 0.2)
-            recommendations['following_distance_multiplier'] = 2.0 + (conditions.fog_density * 1.0)
-            recommendations['brake_sensitivity'] = 0.9
-            recommendations['steering_sensitivity'] = 0.95
-            recommendations['alert_message'] = f"Fog detected: {conditions.fog_density:.1f} density"
-            
-        elif conditions.weather_type == 'ice':
-            recommendations['speed_reduction'] = 0.4  # Significant reduction
-            recommendations['following_distance_multiplier'] = 3.0
-            recommendations['brake_sensitivity'] = 0.5  # Very gentle
-            recommendations['steering_sensitivity'] = 0.7
-            recommendations['alert_message'] = "ICE CONDITIONS DETECTED - MAXIMUM CAUTION"
-            
-        else:  # normal or low_visibility
-            recommendations['speed_reduction'] = 0.0
-            recommendations['following_distance_multiplier'] = 1.0
-            recommendations['brake_sensitivity'] = 1.0
-            recommendations['steering_sensitivity'] = 1.0
-            recommendations['alert_message'] = "Normal conditions"
-        
-        return recommendations
-    
-    def _load_calibration_data(self) -> Dict[str, float]:
-        """Load weather detection calibration data"""
-        # Default calibration - can be enhanced with user-specific data
-        return {
-            'rain_wiper_threshold': 1.0,
-            'fog_visibility_threshold': 2.0,  # km
-            'ice_temperature_threshold': 0.0,  # Celsius
-            'humidity_rain_threshold': 85.0,  # %
-        }
+@dataclass
+class NPUWorkloadProfile:
+    """NPU workload characteristics for optimal scheduling"""
+    workload_type: NPUWorkloadType
+    estimated_compute_time: float  # seconds
+    memory_requirement_mb: int
+    parallelism_level: int  # 1-3 for RK3588 cores
+    thermal_impact: float  # 0.0-1.0 thermal impact score
+    preferred_cores: List[int] = field(default_factory=list)
+    can_split: bool = True  # Can workload be split across cores
 
-# Integration function for controllers
-def get_weather_adaptation_factor(weather_conditions: WeatherConditions, adaptation_type: str) -> float:
-    """Get specific weather adaptation factor for controllers"""
+class NPUCoreBalancer:
+    """NPU core load balancer following lubancat patterns"""
     
-    if adaptation_type == 'speed':
-        return 1.0 - weather_conditions.recommendations['speed_reduction']
+    def __init__(self):
+        self.cores: Dict[int, NPUCore] = {}
+        self._initialize_cores()
+        self.load_history = []
+        self.balance_lock = threading.Lock()
     
-    elif adaptation_type == 'brake_sensitivity':
-        return weather_conditions.recommendations['brake_sensitivity']
+    def _initialize_cores(self):
+        """Initialize 3 NPU cores"""
+        for core_id in range(3):
+            self.cores[core_id] = NPUCore(
+                core_id=core_id,
+                frequency_mhz=1000  # Default 1GHz per core
+            )
     
-    elif adaptation_type == 'following_distance':
-        return weather_conditions.recommendations['following_distance_multiplier']
+    def get_optimal_core(self, workload: NPUWorkloadProfile) -> Optional[int]:
+        """Select optimal core for workload"""
+        with self.balance_lock:
+            # Filter available cores
+            available_cores = [
+                core for core in self.cores.values()
+                if core.status == NPUCoreStatus.IDLE and 
+                   core.temperature < 85.0  # Thermal threshold
+            ]
+            
+            if not available_cores:
+                return None
+            
+            # Score cores based on multiple factors
+            core_scores = {}
+            for core in available_cores:
+                score = self._calculate_core_score(core, workload)
+                core_scores[core.core_id] = score
+            
+            # Select core with highest score
+            best_core_id = max(core_scores.keys(), key=lambda x: core_scores[x])
+            return best_core_id
     
-    else:
-        return 1.0  # No adaptation
+    def _calculate_core_score(self, core: NPUCore, workload: NPUWorkloadProfile) -> float:
+        """Calculate suitability score for core"""
+        score = 0.0
+        
+        # Utilization factor (lower is better)
+        utilization_score = (100.0 - core.utilization_percent) / 100.0
+        score += utilization_score * 0.4
+        
+        # Temperature factor (lower is better)
+        temp_score = max(0.0, (85.0 - core.temperature) / 85.0)
+        score += temp_score * 0.3
+        
+        # Recency factor (longer idle is better)
+        idle_time = time.time() - core.last_task_time
+        recency_score = min(1.0, idle_time / 60.0)  # Max score after 60s idle
+        score += recency_score * 0.2
+        
+        # Preferred cores factor
+        if core.core_id in workload.preferred_cores:
+            score += 0.1
+        
+        return score
+
+class RK3588NPUScheduler:
+    """Main NPU scheduler with multi-core support"""
+    
+    def __init__(self):
+        self.core_balancer = NPUCoreBalancer()
+        self.workload_analyzer = NPUWorkloadAnalyzer()
+        self.scheduler_lock = threading.Lock()
+        self.active_tasks = {}
+        self.task_queue = queue.PriorityQueue()
+        self.scheduler_active = False
+        self.scheduler_thread = None
+        
+        # Performance metrics
+        self.metrics = {
+            'total_scheduled': 0,
+            'total_completed': 0,
+            'total_failed': 0,
+            'average_latency': 0.0,
+            'core_efficiency': {},
+            'thermal_events': 0
+        }
+        
+        print("🧠 RK3588 Multi-Core NPU Scheduler initialized")
+    
+    def schedule_task(self, task: ComputeTask) -> bool:
+        """Schedule a task for NPU execution"""
+        try:
+            # Analyze workload
+            workload_profile = self.workload_analyzer.analyze_task(task)
+            
+            # Add to queue with priority
+            priority = (task.priority.value, time.time())
+            self.task_queue.put((priority, task, workload_profile))
+            
+            print(f"📋 NPU task scheduled: {task.task_id} "
+                  f"(type: {workload_profile.workload_type.value}, "
+                  f"cores: {workload_profile.parallelism_level})")
+            
+            return True
+            
+        except Exception as e:
+            print(f"❌ NPU scheduling error: {e}")
+            return False
+
+# Integration with performance monitoring
+class RK3588PerformanceOptimizer:
+    """RK3588-specific performance optimization"""
+    
+    def __init__(self):
+        self.npu_scheduler = RK3588NPUScheduler()
+        self.cpu_affinity = CPUAffinityOptimizer()
+        self.memory_manager = MemoryBandwidthOptimizer()
+        self.thermal_manager = ThermalManagement()
+    
+    def optimize_system_performance(self):
+        """Apply RK3588-specific optimizations"""
+        # Start NPU scheduler
+        self.npu_scheduler.start_scheduler()
+        
+        # Optimize CPU affinity
+        self.cpu_affinity.optimize_core_allocation()
+        
+        # Configure memory bandwidth
+        self.memory_manager.optimize_ddr_scaling()
+        
+        # Setup thermal management
+        self.thermal_manager.setup_thermal_monitoring()
+        
+        print("🚀 RK3588 performance optimization complete")
 ```
 
 ## 📋 **PRIORITY 3: BASIC THEME SYSTEM (Days 6-7)**

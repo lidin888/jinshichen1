@@ -177,7 +177,7 @@ elif distance < 40.0:    # Medium range - moderate braking
 1. **Traffic Light Integration**: Red light detection and response
 2. **Highway Exit Anticipation**: Early preparation for highway exits
 3. **Construction Zone Handling**: Adaptive behavior in work zones
-4. **Weather-Based Adjustments**: Modified behavior for adverse conditions
+4. **Traffic-Based Adjustments**: Modified behavior for traffic conditions
 
 ### Architecture Improvements
 1. **Dedicated NOO Service**: Separate daemon for navigation processing
