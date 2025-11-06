@@ -10,6 +10,7 @@ from dataclasses import dataclass
 from enum import StrEnum
 from typing import NamedTuple
 from importlib.resources import as_file, files
+from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
 from openpilot.system.hardware import HARDWARE, PC
 from openpilot.common.realtime import Ratekeeper
@@ -150,7 +151,21 @@ class GuiApplication:
     atexit.register(self.close)  # Automatically call close() on exit
 
     HARDWARE.set_display_power(True)
-    HARDWARE.set_screen_brightness(65)
+
+    if hasattr(HARDWARE, "ensure_touchscreen_env") and HARDWARE.get_device_type() == "rk3588":
+      HARDWARE.ensure_touchscreen_env()
+
+    target_brightness = 65
+    try:
+      params = Params()
+      stored = params.get("EOPScreenBrightness")
+      if stored:
+        target_brightness = int(stored.decode() if isinstance(stored, (bytes, bytearray)) else stored)
+      else:
+        params.put("EOPScreenBrightness", str(target_brightness))
+    except (ValueError, TypeError):
+      target_brightness = 65
+    HARDWARE.set_screen_brightness(target_brightness)
 
     self._set_log_callback()
     rl.set_trace_log_level(rl.TraceLogLevel.LOG_ALL)

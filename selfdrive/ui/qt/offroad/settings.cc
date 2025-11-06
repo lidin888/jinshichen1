@@ -187,6 +187,17 @@ DevicePanel::DevicePanel(SettingsWindow *parent) : ListWidget(parent) {
   addItem(new LabelControl(tr("Dongle ID"), getDongleId().value_or(tr("N/A"))));
   addItem(new LabelControl(tr("Serial"), params.get("HardwareSerial").c_str()));
 
+  // screen controls
+  if (params.get("EOPScreenBrightness").empty()) {
+    params.put("EOPScreenBrightness", "65");
+  }
+  auto brightness_control = new ParamSpinBoxControl("EOPScreenBrightness",
+      tr("Screen Brightness"),
+      tr("Adjust the LCD backlight level when the device is offroad."),
+      "", 0, 100, 5, tr(" %"), tr("Off"), this);
+  addItem(brightness_control);
+  QObject::connect(brightness_control, &ParamSpinBoxControl::valChanged, device(), &Device::setOffroadBrightness);
+
   // offroad-only buttons
   // Note: LITE mode removed for brownpanda
   resetCalibBtn = new ButtonControl(tr("Reset Calibration"), tr("RESET"), "");

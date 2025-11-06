@@ -5,6 +5,8 @@ from pathlib import Path
 from typing import List, Dict
 
 from cereal import log
+from openpilot.common.params import Params
+from openpilot.common.swaglog import cloudlog
 from openpilot.system.hardware.base import HardwareBase, LPABase
 
 NetworkType = log.DeviceState.NetworkType
@@ -65,6 +67,9 @@ class RK3588Hardware(HardwareBase):
                 "lens_focal_mm": float(os.getenv("RK3588_STEREO_FOCAL_MM", "2.8")),
             },
         ]
+        self._backlight_base: Path | None = None
+        self._backlight_max: int | None = None
+        self._touch_env_configured = False
 
     def get_os_version(self):
         return None
@@ -115,10 +120,35 @@ class RK3588Hardware(HardwareBase):
         print("SHUTDOWN!")
 
     def set_screen_brightness(self, percentage):
-        pass
+        info = self._resolve_backlight()
+        if info is None:
+            return
+
+        brightness_path, max_value = info
+        try:
+            pct = max(0, min(int(percentage), 100))
+        except (TypeError, ValueError):
+            pct = 0
+
+        target = round((pct / 100.0) * max_value)
+        try:
+            with brightness_path.open("w") as f:
+                f.write(f"{target}\n")
+        except OSError as e:
+            cloudlog.warning(f"Failed to write screen brightness: {e}")
 
     def get_screen_brightness(self):
-        return 0
+        info = self._resolve_backlight()
+        if info is None:
+            return 0
+
+        brightness_path, max_value = info
+        try:
+            current = int(brightness_path.read_text().strip())
+            return max(0, min(100, round((current / max_value) * 100)))
+        except (OSError, ValueError) as e:
+            cloudlog.warning(f"Failed to read screen brightness: {e}")
+            return 0
 
     def set_power_save(self, powersave_enabled):
         pass
@@ -198,8 +228,104 @@ class RK3588Hardware(HardwareBase):
             return 'Unknown'
 
         except Exception as e:
-            print(f"⚠️ Hardware detection error: {e}")
+            cloudlog.warning(f"RK3588 variant detection failed: {e!r}")
             return 'Unknown'
+
+    def ensure_touchscreen_env(self) -> None:
+        """Configure Qt/Raylib touch environment for the GT911 controller when available."""
+        if self._touch_env_configured:
+            return
+
+        if os.getenv("QT_QPA_EVDEV_TOUCHSCREEN_PARAMETERS"):
+            self._touch_env_configured = True
+            return
+
+        params = Params()
+        cached = params.get("EOPTouchEventNode")
+        event_path: str | None = None
+        if cached:
+            try:
+                candidate = cached.decode()
+            except AttributeError:
+                candidate = str(cached)
+            if candidate and Path(candidate).exists():
+                event_path = candidate
+
+        if event_path is None:
+            event_path = self._discover_touchscreen_event()
+            if event_path:
+                params.put("EOPTouchEventNode", event_path)
+
+        if event_path:
+            os.environ.setdefault("QT_QPA_EVDEV_TOUCHSCREEN_PARAMETERS", f"{event_path}:rotate=0")
+            os.environ.setdefault("QT_QPA_GENERIC_PLUGINS", f"tslib:{event_path}")
+            os.environ.setdefault("TSLIB_TSDEVICE", event_path)
+            cloudlog.info(f"Configured Goodix touchscreen device at {event_path}")
+        else:
+            cloudlog.warning("Unable to locate Goodix touchscreen event node")
+
+        self._touch_env_configured = True
+
+    def _resolve_backlight(self):
+        if self._backlight_base is None or self._backlight_max in (None, 0):
+            base = Path("/sys/class/backlight")
+            try:
+                for entry in sorted(base.iterdir()):
+                    brightness = entry / "brightness"
+                    max_brightness = entry / "max_brightness"
+                    if brightness.exists() and max_brightness.exists():
+                        try:
+                            max_value = int(max_brightness.read_text().strip())
+                        except (OSError, ValueError):
+                            continue
+                        self._backlight_base = entry
+                        self._backlight_max = max_value
+                        break
+            except FileNotFoundError:
+                return None
+
+        if self._backlight_base is None or self._backlight_max in (None, 0):
+            return None
+        return self._backlight_base / "brightness", self._backlight_max
+
+    def _discover_touchscreen_event(self) -> str | None:
+        search_paths = [
+            Path("/dev/input/by-name"),
+            Path("/dev/input"),
+        ]
+
+        for base in search_paths:
+            if not base.exists():
+                continue
+
+            for entry in sorted(base.iterdir()):
+                if self._is_goodix_identifier(entry.name):
+                    if base.name == "by-name":
+                        try:
+                            resolved = entry.resolve(strict=True)
+                            return str(resolved)
+                        except OSError:
+                            continue
+                    if entry.name.startswith("event"):
+                        return f"/dev/input/{entry.name}"
+
+        sys_input = Path("/sys/class/input")
+        if sys_input.exists():
+            for event_dir in sorted(sys_input.glob("event*")):
+                name_path = event_dir / "device/name"
+                try:
+                    name = name_path.read_text().strip()
+                except (OSError, ValueError):
+                    continue
+                if self._is_goodix_identifier(name):
+                    return f"/dev/input/{event_dir.name}"
+
+        return None
+
+    @staticmethod
+    def _is_goodix_identifier(name: str) -> bool:
+        lowered = name.lower()
+        return any(key in lowered for key in ("goodix", "gt911", "imx6ul touchscreen controller"))
 
     def _probe_hardware_capabilities(self) -> dict:
         """Probe available hardware capabilities - lubancat pattern"""

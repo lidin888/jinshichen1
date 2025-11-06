@@ -5,6 +5,7 @@
 
 #include <QtConcurrent>
 
+#include "common/params.h"
 #include "common/transformations/orientation.hpp"
 #include "common/swaglog.h"
 #include "common/util.h"
@@ -119,6 +120,20 @@ void UIState::update() {
 }
 
 Device::Device(QObject *parent) : brightness_filter(BACKLIGHT_OFFROAD, BACKLIGHT_TS, BACKLIGHT_DT), QObject(parent) {
+  try {
+    Params params;
+    const std::string stored = params.get("EOPScreenBrightness");
+    if (!stored.empty()) {
+      const int pct = std::clamp(std::stoi(stored), 0, 100);
+      offroad_brightness = pct;
+      brightness_filter.reset(offroad_brightness);
+    } else {
+      params.put("EOPScreenBrightness", std::to_string(offroad_brightness));
+    }
+  } catch (const std::exception &e) {
+    LOGW("Failed to load stored screen brightness: %s", e.what());
+  }
+
   setAwake(true);
   resetInteractiveTimeout();
 

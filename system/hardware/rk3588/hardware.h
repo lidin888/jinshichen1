@@ -1,13 +1,16 @@
 #pragma once
 
+#include <algorithm>
 #include <cstdlib>
 #include <fstream>
 #include <map>
 #include <sstream>
 #include <string>
+#include <filesystem>
 
 #include "common/params.h"
 #include "common/util.h"
+#include "common/swaglog.h"
 #include "system/hardware/base.h"
 
 class HardwareRK3588 : public HardwareNone {
@@ -65,9 +68,56 @@ public:
 
   static void reboot() { std::system("sudo reboot"); }
   static void poweroff() { std::system("sudo poweroff"); }
-  static void set_brightness(int /*percent*/) {}
+  static void set_brightness(int percent) {
+    percent = std::clamp(percent, 0, 100);
+    const std::string base = backlight_base_path();
+    if (base.empty()) {
+      return;
+    }
+
+    try {
+      const std::string max_str = util::read_file((base + "/max_brightness").c_str());
+      const int max_value = std::stoi(max_str);
+      if (max_value <= 0) {
+        return;
+      }
+      const int target = std::clamp((percent * max_value + 50) / 100, 0, max_value);
+      const std::string out = std::to_string(target);
+      util::write_file((base + "/brightness").c_str(), out.data(), out.size());
+    } catch (const std::exception &e) {
+      LOGW("Failed to set brightness: %s", e.what());
+    }
+  }
   static void set_display_power(bool /*on*/) {}
 
   static bool get_ssh_enabled() { return Params().getBool("SshEnabled"); }
   static void set_ssh_enabled(bool enabled) { Params().putBool("SshEnabled", enabled); }
+
+private:
+  static std::string backlight_base_path() {
+    static std::string cached_path;
+    if (!cached_path.empty()) {
+      return cached_path;
+    }
+
+    try {
+      const std::filesystem::path base("/sys/class/backlight");
+      if (!std::filesystem::exists(base)) {
+        return "";
+      }
+
+      for (const auto &entry : std::filesystem::directory_iterator(base)) {
+        const auto brightness = entry.path() / "brightness";
+        const auto max_brightness = entry.path() / "max_brightness";
+        if (std::filesystem::exists(brightness) && std::filesystem::exists(max_brightness)) {
+          cached_path = entry.path().string();
+          break;
+        }
+      }
+    } catch (const std::exception &e) {
+      LOGW("Failed to locate backlight path: %s", e.what());
+    }
+
+    return cached_path;
+  }
 };
