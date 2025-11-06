@@ -10,6 +10,7 @@ except ImportError:
   # Fallback for legacy import paths
   from common.params import Params  # type: ignore
 
+from selfdrive.pathd.intent import NavIntent, parse_nav_instruction
 
 class EOPNOOController:
   """
@@ -43,6 +44,13 @@ class EOPNOOController:
       'speed_limit': 0.0,
       'distance_remaining': 0.0,
       'time_remaining': 0.0,
+      'turn_direction': None,         # 'left', 'right', 'straight', 'slight_left', 'slight_right'
+      'requires_lane_change': False,  # True when upcoming maneuver needs lateral shift
+      'show_full': False,
+      'all_maneuvers': [],
+      'nav_intent': None,
+      'intent_description': None,
+      'intent_severity': 'unknown',
     })
 
   def refresh_params(self) -> None:
@@ -63,19 +71,30 @@ class EOPNOOController:
       self._state['active'] = False
       return
 
+    intent = parse_nav_instruction(nav_instruction)
+    self._state['nav_intent'] = intent.to_dict()
+    self._state['intent_description'] = intent.description
+    self._state['intent_severity'] = intent.severity
+
     self._state['navigation_available'] = True
-    self._state['maneuver_type'] = getattr(nav_instruction, 'maneuverType', None)
-    self._state['maneuver_modifier'] = getattr(nav_instruction, 'maneuverModifier', None)
-    self._state['last_maneuver_distance'] = float(getattr(nav_instruction, 'maneuverDistance', 0.0) or 0.0)
+    self._state['maneuver_type'] = intent.maneuver_type
+    self._state['maneuver_modifier'] = intent.maneuver_modifier
+    self._state['last_maneuver_distance'] = intent.distance
     self._state['speed_limit'] = float(getattr(nav_instruction, 'speedLimit', 0.0) or 0.0)
     self._state['distance_remaining'] = float(getattr(nav_instruction, 'distanceRemaining', 0.0) or 0.0)
     self._state['time_remaining'] = float(getattr(nav_instruction, 'timeRemaining', 0.0) or 0.0)
+    self._state['show_full'] = bool(getattr(nav_instruction, 'showFull', False))
+
+    self._state['all_maneuvers'] = intent.upcoming_maneuvers
 
     self._state['active'] = (
       self._state['navigation_available']
       and self._state['distance_remaining'] > 10.0
       and self._state['time_remaining'] > 5.0
     )
+
+    self._state['turn_direction'] = intent.direction
+    self._state['requires_lane_change'] = intent.lane_change_required
 
   def tick(self, current_time: Optional[float] = None) -> None:
     """Update staleness bookkeeping when navInstruction is not refreshed."""

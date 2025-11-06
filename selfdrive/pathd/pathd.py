@@ -52,12 +52,15 @@ CRITICAL FIXES:
 import time
 import math
 from dataclasses import dataclass
+from typing import Any
 
 import numpy as np
 import cereal.messaging as messaging
 from cereal import log
 from selfdrive.pathd.noo import EOPNOOController
 from selfdrive.pathd.convoy import EOPConvoyController
+from selfdrive.pathd import blindspot
+from selfdrive.pathd.intent import nav_lane_change_offset
 # SOC (Smart Offset Controller) logic embedded directly in pathd
 
 # Smart offsetting parameters (from SOC)
@@ -559,7 +562,8 @@ def is_high_confidence_detection(tracked_obj):
   return tracked_obj.prob > 0.7
 
 
-def compute_smart_offset(tracked_objects, predicted_objects, soc_state, ego_velocity, ego_acceleration, model_v2):
+def compute_smart_offset(tracked_objects, predicted_objects, soc_state, ego_velocity, ego_acceleration,
+                         model_v2, steering_angle_deg: float | None = None):
   """
   Smart offsetting (SOC): smooth lateral offset from large vehicles AND road edges.
 
@@ -581,6 +585,15 @@ def compute_smart_offset(tracked_objects, predicted_objects, soc_state, ego_velo
 
   Returns constant lateral offset (applied to all trajectory points).
   """
+  STEERING_SUSPEND_DEG = 12.5
+
+  if steering_angle_deg is not None and math.isfinite(steering_angle_deg):
+    if abs(steering_angle_deg) > STEERING_SUSPEND_DEG:
+      # During tight turns/intersections, avoid additional lateral offsets.
+      soc_state['current_offset'] = 0.0
+      soc_state['last_update_time'] = time.time()
+      return 0.0
+
   # Convert trackedObjects to SOC detection format
   # Prefer side cameras for lateral tracking (better coverage)
   predictions_by_id = {obj.trackId: obj for obj in predicted_objects} if predicted_objects else {}
@@ -790,93 +803,29 @@ def compute_smart_offset(tracked_objects, predicted_objects, soc_state, ego_velo
   return smart_offset
 
 def check_lane_change_safety(tracked_objects, predicted_objects, direction, ego_velocity):
-  """
-  Check if lane change is safe based on side camera detections.
+  """Legacy wrapper for the shared blindspot checker."""
+  result = blindspot.check_lane_change_safety(tracked_objects, predicted_objects, direction, ego_velocity)
+  return result.safe, result.min_gap
 
-  CAMERA ROLE: Side cameras provide 360° awareness for lane changes
-  - leftFront/leftRear: Check left blind spot
-  - rightFront/rightRear: Check right blind spot
 
-  Returns: (safe: bool, min_gap: float)
-    - safe: True if no objects in target lane within safety zone
-    - min_gap: Minimum distance to closest object in target lane (meters)
-  """
-  # Safety thresholds (based on ego velocity)
-  MIN_REAR_GAP = max(10.0, ego_velocity * 1.5)  # 1.5s behind
-  MIN_FRONT_GAP = max(15.0, ego_velocity * 2.0)  # 2.0s ahead
-
-  # Target lane lateral position (standard lane width ~3.5m)
-  if direction == 'left':
-    target_lateral_min = 2.5
-    target_lateral_max = 4.0
-    side_cameras = ['leftFront', 'leftRear']
-  else:  # 'right'
-    target_lateral_min = -4.0
-    target_lateral_max = -2.5
-    side_cameras = ['rightFront', 'rightRear']
-
-  min_gap = float('inf')
-  objects_in_target_lane = []
-
-  predictions_by_id = {obj.trackId: obj for obj in predicted_objects} if predicted_objects else {}
-
-  for obj in tracked_objects:
-    if obj.prob < 0.5:
+def _has_side_camera_coverage(tracked_objects, direction: str) -> bool:
+  side_cameras = ['leftFront', 'leftRear'] if direction == 'left' else ['rightFront', 'rightRear']
+  for obj in tracked_objects or []:
+    sources = getattr(obj, 'cameraSources', None)
+    if not sources:
       continue
+    if any(cam in sources for cam in side_cameras):
+      return True
+  return False
 
-    # NaN safety
-    if not (math.isfinite(obj.dRel) and math.isfinite(obj.yRel)):
-      continue
 
-    # Enhanced camera source evaluation for lane change safety
-    # Check side cameras for blind spot, but also consider stereo for forward objects
-    if hasattr(obj, 'cameraSources') and obj.cameraSources:
-      has_side_camera = any(cam in obj.cameraSources for cam in side_cameras)
-      has_stereo = 'stereo' in obj.cameraSources
-      
-      # For forward objects (dRel > 0), allow stereo detections
-      # For blind spot checking (dRel <= 0 or close lateral), require side cameras
-      if obj.dRel > 5.0 and has_stereo:
-        pass  # Accept stereo for forward lane change safety
-      elif not has_side_camera:
-        continue  # Require side cameras for blind spot detection
-
-    in_lane_now = target_lateral_min <= obj.yRel <= target_lateral_max
-
-    pred_obj = predictions_by_id.get(obj.trackId)
-    in_lane_future = False
-    if pred_obj and getattr(pred_obj, 'y', None):
-      for t_val, y_val in zip(pred_obj.t, pred_obj.y):
-        if not math.isfinite(y_val):
-          continue
-        if t_val > 3.0:
-          break
-        if target_lateral_min <= y_val <= target_lateral_max:
-          in_lane_future = True
-          break
-
-    if not (in_lane_now or in_lane_future):
-      continue
-
-    # Object in target lane - check safety distance
-    distance_gap = obj.dRel
-
-    # For objects behind us (negative dRel), use absolute value
-    if distance_gap < 0:
-      # Behind us
-      if abs(distance_gap) < MIN_REAR_GAP:
-        return (False, abs(distance_gap))  # Not safe - object too close behind
-      min_gap = min(min_gap, abs(distance_gap))
-    else:
-      # Ahead of us
-      if distance_gap < MIN_FRONT_GAP:
-        return (False, distance_gap)  # Not safe - object too close ahead
-      min_gap = min(min_gap, distance_gap)
-
-    objects_in_target_lane.append(obj)
-
-  # No objects in target lane, or all objects at safe distance
-  return (True, min_gap if min_gap != float('inf') else 100.0)
+def _driver_torque_confirmed(car_state, direction: str) -> bool:
+  if car_state is None:
+    return False
+  if not getattr(car_state, 'steeringPressed', False):
+    return False
+  torque = getattr(car_state, 'steeringTorque', 0.0)
+  return torque > 0.0 if direction == 'left' else torque < 0.0
 
 def compute_speed_reduction_with_nav(tracked_objects, predicted_objects, model_v2, ego_velocity,
                                      nav_data, grid_view: OccupancyGridView | None = None, noo_state=None):
@@ -913,31 +862,26 @@ def compute_speed_reduction_with_nav(tracked_objects, predicted_objects, model_v
 
   nav_reduction = base_reduction
 
-  # NOO-specific navigation enhancements
-  if noo_state is not None and noo_state.get('active', False):
-    # Enhanced maneuver anticipation
-    maneuver_type = noo_state.get('maneuver_type', '')
-    maneuver_modifier = noo_state.get('maneuver_modifier', '')
-    maneuver_distance = noo_state.get('last_maneuver_distance', 0.0)
-    
-    # Proactive braking for upcoming maneuvers
-    if maneuver_distance > 0 and maneuver_distance < 100.0:
-      # Determine maneuver type and apply appropriate braking
-      turning = any(key in maneuver_type.lower() for key in ("turn", "uturn")) or \
-                maneuver_modifier.lower() in {"left", "right", "sharp left", "sharp right", "u-turn"}
-      
-      if turning:
-        if maneuver_distance < 30.0:
-          nav_reduction = min(nav_reduction, -0.8)  # Strong braking for close turns
-        elif maneuver_distance < 60.0:
-          nav_reduction = min(nav_reduction, -0.4)  # Moderate braking for distant turns
-      
-      # Intersection handling
-      if "intersection" in maneuver_type.lower() or maneuver_distance < 50.0:
-        if maneuver_distance < 20.0:
-          nav_reduction = min(nav_reduction, -0.6)  # Conservative approach to intersections
-        elif maneuver_distance < 40.0:
-          nav_reduction = min(nav_reduction, -0.3)
+  if noo_state is not None:
+    maneuver_distance = float(noo_state.get('last_maneuver_distance', 0.0) or 0.0)
+    maneuver_type = (noo_state.get('maneuver_type') or "").lower()
+    modifier = (noo_state.get('maneuver_modifier') or "").lower()
+    turn_direction = noo_state.get('turn_direction')
+    nav_active = bool(noo_state.get('active', False))
+
+    if nav_active and maneuver_distance > 0.0:
+      if maneuver_distance < 20.0:
+        nav_reduction = min(nav_reduction, -0.6)
+      elif maneuver_distance < 60.0:
+        nav_reduction = min(nav_reduction, -0.3)
+      elif maneuver_distance < 120.0:
+        nav_reduction = min(nav_reduction, -0.15)
+
+      if "u-turn" in maneuver_type or "uturn" in maneuver_type:
+        nav_reduction = min(nav_reduction, -0.8)
+
+      if turn_direction in ('left', 'right') and maneuver_distance < 45.0:
+        nav_reduction = min(nav_reduction, -0.35)
   
   # Standard navigation data processing
   # Speed limit transitions: brake gently if upcoming limit is much lower
@@ -991,7 +935,6 @@ class StarD:
       'navInstruction',    # Optional: SunnyPilot UI navigation
       'navigationData',    # Optional: Control data (future integration)
       'occupancyGrid',     # Gridd fused occupancy/cost map
-      'controlsState',     # Convoy activation + suppression hints
     ])
 
     try:
@@ -1001,7 +944,9 @@ class StarD:
 
     self.params = Params()
     self.noo_controller = EOPNOOController(self.params)
-    self.convoy_controller = EOPConvoyController()
+    self.convoy_controller = EOPConvoyController(self.params)
+    self._convoy_last_time = time.monotonic()
+    self._last_tracked_objects: list[Any] = []
 
     # SOC (Smart Offset Controller) state - embedded directly in pathd
     self.soc_enabled = self.params.get_bool("EOPSOCEnabled")
@@ -1030,17 +975,14 @@ class StarD:
   def update(self):
     self.sm.update(0)
 
-    # Refresh NOO + convoy controllers
+    now_monotonic = time.monotonic()
+    convoy_dt = now_monotonic - self._convoy_last_time
+    self._convoy_last_time = now_monotonic
+
+    # Refresh NOO controller state
     self.noo_controller.refresh_params()
     if self.sm.updated.get('navInstruction', False):
       self.noo_controller.update_from_nav_instruction(self.sm['navInstruction'])
-
-    if self.sm.updated.get('controlsState', False):
-      self.convoy_controller.update_from_controls_state(self.sm['controlsState'])
-
-    self.convoy_controller.tick()
-    self.noo_controller.set_suppressed(self.convoy_controller.should_suppress_noo())
-    self.noo_controller.tick()
 
     # Keep SOC toggle responsive to UI changes
     self.soc_enabled = self.params.get_bool("EOPSOCEnabled")
@@ -1072,7 +1014,9 @@ class StarD:
       # Too stale or never received - fallback to None (no offset)
       model_v2 = None
 
-    tracked_objects = self.sm['trackedObjects'].objects if self.sm.updated['trackedObjects'] else []
+    if self.sm.updated['trackedObjects']:
+      self._last_tracked_objects = list(self.sm['trackedObjects'].objects)
+    tracked_objects = self._last_tracked_objects
     predicted_objects = self.sm['predictedObjects'].objects if self.sm.updated.get('predictedObjects', False) else []
 
     # Get ego vehicle state
@@ -1148,6 +1092,18 @@ class StarD:
 
     self.prev_blinker_state = (left_blinker, right_blinker)
 
+    button_events = list(getattr(car_state, 'buttonEvents', []))
+    convoy_cmd = self.convoy_controller.update(
+      car_state=car_state,
+      button_events=button_events,
+      tracked_objects=tracked_objects,
+      path_y=path_y,
+      dt=convoy_dt,
+    )
+    self.noo_controller.set_suppressed(convoy_cmd.suppressed_noo)
+    self.noo_controller.tick()
+    noo_state = self.noo_controller.get_state()
+
     # 1. Compute smart lateral offset (SOC) - embedded in pathd
     # FIXES Issue #6: Always call SOC to keep state updated
     soc_state = {
@@ -1156,7 +1112,16 @@ class StarD:
       'offset_rate': self.soc_offset_rate,
       'last_update_time': self.soc_last_update_time
     }
-    smart_offset = compute_smart_offset(tracked_objects, predicted_objects, soc_state, ego_velocity, ego_acceleration, model_v2)
+    steering_angle_deg = getattr(car_state, 'steeringAngleDeg', 0.0)
+    smart_offset = compute_smart_offset(
+      tracked_objects,
+      predicted_objects,
+      soc_state,
+      ego_velocity,
+      ego_acceleration,
+      model_v2,
+      steering_angle_deg,
+    )
 
     # Update SOC state
     self.soc_current_offset = soc_state['current_offset']
@@ -1168,12 +1133,82 @@ class StarD:
     if not math.isfinite(smart_offset):
       smart_offset = 0.0
 
+    noo_active = False
+    noo_hint = 'none'
+    noo_requires_signal = False
+    noo_requires_torque = False
+    noo_torque_confirmed = False
+    noo_blocked = False
+    planned_noo_offset = 0.0
+    applied_noo_offset = 0.0
+
+    noo_intent = None
+    if noo_state is not None:
+      noo_intent = noo_state.get('nav_intent')
+
+    if noo_state is not None and not noo_state.get('suppressed', False) and noo_intent:
+      maneuver_distance = float(noo_intent.get('distance', math.inf) or math.inf)
+      requires_lane_change = bool(noo_intent.get('lane_change_required', False))
+      direction = noo_intent.get('direction')
+      nav_available = bool(noo_state.get('navigation_available', False))
+      severity = noo_intent.get('severity', 'unknown')
+
+      if requires_lane_change and direction in ('left', 'right') and nav_available and math.isfinite(maneuver_distance):
+        if maneuver_distance < 120.0:
+          noo_active = True
+          signal_confirmed = (direction == 'left' and left_blinker) or (direction == 'right' and right_blinker)
+          noo_hint = 'followLeft' if direction == 'left' else 'followRight'
+          sensor_available = _has_side_camera_coverage(tracked_objects, direction)
+          if not sensor_available:
+            noo_requires_torque = True
+          noo_torque_confirmed = _driver_torque_confirmed(car_state, direction)
+
+          # Severity-based lateral bias (future hook)
+          planned_noo_offset = nav_lane_change_offset(noo_intent)
+
+          if not signal_confirmed:
+            noo_requires_signal = True
+            noo_blocked = True
+          elif noo_requires_torque and not noo_torque_confirmed:
+            noo_blocked = True
+          else:
+            safe, _ = check_lane_change_safety(
+              tracked_objects,
+              predicted_objects,
+              direction,
+              ego_velocity,
+            )
+            noo_blocked = not safe
+
+          if not noo_blocked:
+            applied_noo_offset = planned_noo_offset
+
+    convoy_offset = convoy_cmd.offset if convoy_cmd.active else 0.0
+    convoy_blocked = False
+    if convoy_cmd.active:
+      if convoy_cmd.requires_signal:
+        convoy_blocked = True
+        convoy_offset = 0.0
+      if convoy_cmd.requires_torque and not convoy_cmd.torque_confirmed:
+        convoy_blocked = True
+        convoy_offset = 0.0
+      if convoy_cmd.signal_confirmed and convoy_cmd.lane_change_hint in ('followLeft', 'followRight') and (not convoy_cmd.requires_torque or convoy_cmd.torque_confirmed):
+        direction = 'left' if convoy_cmd.lane_change_hint == 'followLeft' else 'right'
+        safe, _ = check_lane_change_safety(
+          tracked_objects,
+          predicted_objects,
+          direction,
+          ego_velocity,
+        )
+        if not safe:
+          convoy_blocked = True
+          convoy_offset = 0.0
+
+    convoy_cmd.blocked = convoy_blocked
+
     # 2. Compute speed reduction for NEW objects in our path
     # MODULAR: Use navigation-aware version (falls back to standalone if nav_data is None)
     # Include NOO state for enhanced navigation features
-    _convoy_state = self.convoy_controller.get_state()
-    noo_state = self.noo_controller.get_state()
-
     speed_reduction_raw = compute_speed_reduction_with_nav(
       tracked_objects,
       predicted_objects,
@@ -1217,7 +1252,8 @@ class StarD:
 
     # Apply constant smart offset to all trajectory points
     num_points = len(path_y)
-    lateral_adjustments = [smart_offset] * num_points
+    total_offset = smart_offset + convoy_offset + applied_noo_offset
+    lateral_adjustments = [total_offset] * num_points
 
     # FIX Gap #10: Distance-dependent speed reduction (stronger near, weaker far)
     # Handle inf case (no braking needed)
@@ -1245,7 +1281,7 @@ class StarD:
       speed_adjustments = [0.0] * num_points
 
     enhanced_traj.y = [
-      path_y[i] + smart_offset
+      path_y[i] + lateral_adjustments[i]
       for i in range(num_points)
     ] if path_y else []
 
@@ -1259,6 +1295,19 @@ class StarD:
     enhanced_traj.lateralAdjustment = lateral_adjustments
     enhanced_traj.speedAdjustment = speed_adjustments
     enhanced_traj.numObjectsConsidered = len(tracked_objects)
+    enhanced_traj.convoyActive = convoy_cmd.active
+    enhanced_traj.convoyLaneChangeHint = convoy_cmd.lane_change_hint
+    enhanced_traj.convoyConfidence = convoy_cmd.confidence
+    enhanced_traj.convoyRequiresSignal = convoy_cmd.requires_signal
+    enhanced_traj.convoyRequiresTorque = convoy_cmd.requires_torque
+    enhanced_traj.convoyTorqueConfirmed = convoy_cmd.torque_confirmed
+    enhanced_traj.convoyBlocked = convoy_cmd.blocked
+    enhanced_traj.nooActive = noo_active
+    enhanced_traj.nooLaneChangeHint = noo_hint
+    enhanced_traj.nooRequiresSignal = noo_requires_signal
+    enhanced_traj.nooRequiresTorque = noo_requires_torque
+    enhanced_traj.nooTorqueConfirmed = noo_torque_confirmed
+    enhanced_traj.nooBlocked = noo_blocked
 
     self.pm.send('enhancedTrajectory', msg)
 
