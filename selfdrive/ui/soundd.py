@@ -32,9 +32,10 @@ from openpilot.selfdrive.controls.lib.eop_buzzer_controller import EopBuzzerCont
 SAMPLE_RATE = 48_000
 SAMPLE_BUFFER = 4096  # ≈100 ms
 MAX_VOLUME = 1.0
+DEFAULT_VOLUME_PERCENT = 70
 SELFDRIVE_STATE_TIMEOUT = 5.0  # seconds
 
-PARAM_AUDIBLE_MODE = "eop_device_audible_alert_mode"
+PARAM_AUDIBLE_MODE = "EOPDeviceAudibleAlertMode"
 PARAM_POLL_S = 1.0
 
 AudibleAlert = car.CarControl.HUDControl.AudibleAlert
@@ -74,9 +75,9 @@ class Soundd:
     self.current_sound_frame = 0
 
     self.selfdrive_timeout_alert = False
-    self.base_volume = MAX_VOLUME
+    self.base_volume = DEFAULT_VOLUME_PERCENT / 100.0
 
-    self._eop_device_audible_alert_mode = 0
+    self._device_audible_alert_mode = 0
     self._last_param_check = 0.0
     self._refresh_params(force=True)
 
@@ -98,14 +99,27 @@ class Soundd:
 
     try:
       raw = self.params.get(PARAM_AUDIBLE_MODE)
-      self._eop_device_audible_alert_mode = int(raw) if raw is not None else 0
+      self._device_audible_alert_mode = int(raw) if raw is not None else 0
     except Exception:
-      self._eop_device_audible_alert_mode = 0
+      self._device_audible_alert_mode = 0
 
     try:
-      self.buzzer.set_enabled(self.params.get_bool("eop_device_beep"))
+      self.buzzer.set_enabled(self.params.get_bool("EOPDeviceBeep"))
     except Exception:
       self.buzzer.set_enabled(False)
+
+    try:
+      raw_volume = self.params.get("EOPAlertVolumePercent")
+      if raw_volume:
+        percent = int(raw_volume.decode() if isinstance(raw_volume, (bytes, bytearray)) else raw_volume)
+        percent = max(0, min(percent, 100))
+        self.base_volume = (percent / 100.0) * MAX_VOLUME
+      else:
+        self.base_volume = DEFAULT_VOLUME_PERCENT / 100.0
+        self.params.put("EOPAlertVolumePercent", str(DEFAULT_VOLUME_PERCENT))
+    except Exception as e:
+      cloudlog.warning(f"Failed to read EOPAlertVolumePercent: {e}")
+      self.base_volume = DEFAULT_VOLUME_PERCENT / 100.0
 
   def load_sounds(self) -> None:
     self.loaded_sounds: dict[int, np.ndarray] = {}
@@ -145,8 +159,8 @@ class Soundd:
           break
 
       volume = self.base_volume
-      if self._eop_device_audible_alert_mode == 2 or (
-        self._eop_device_audible_alert_mode == 1 and self.current_alert in (AudibleAlert.engage, AudibleAlert.disengage)
+      if self._device_audible_alert_mode == 2 or (
+        self._device_audible_alert_mode == 1 and self.current_alert in (AudibleAlert.engage, AudibleAlert.disengage)
       ):
         volume = 0.0
 

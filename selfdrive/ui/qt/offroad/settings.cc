@@ -187,7 +187,7 @@ DevicePanel::DevicePanel(SettingsWindow *parent) : ListWidget(parent) {
   addItem(new LabelControl(tr("Dongle ID"), getDongleId().value_or(tr("N/A"))));
   addItem(new LabelControl(tr("Serial"), params.get("HardwareSerial").c_str()));
 
-  // screen controls
+  // screen & audio controls
   if (params.get("EOPScreenBrightness").empty()) {
     params.put("EOPScreenBrightness", "65");
   }
@@ -197,6 +197,15 @@ DevicePanel::DevicePanel(SettingsWindow *parent) : ListWidget(parent) {
       "", 0, 100, 5, tr(" %"), tr("Off"), this);
   addItem(brightness_control);
   QObject::connect(brightness_control, &ParamSpinBoxControl::valChanged, device(), &Device::setOffroadBrightness);
+
+  if (params.get("EOPAlertVolumePercent").empty()) {
+    params.put("EOPAlertVolumePercent", "70");
+  }
+  auto alert_volume_control = new ParamSpinBoxControl("EOPAlertVolumePercent",
+      tr("Alert Volume"),
+      tr("Set the loudness for on-device chimes played through the MAX98357A amplifier."),
+      "", 0, 100, 5, tr(" %"), tr("Muted"), this);
+  addItem(alert_volume_control);
 
   // offroad-only buttons
   // Note: LITE mode removed for brownpanda
