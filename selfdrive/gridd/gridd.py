@@ -5,6 +5,7 @@ from __future__ import annotations
 
 import math
 import time
+import logging
 from dataclasses import dataclass
 from typing import Sequence, Optional
 
@@ -39,11 +40,13 @@ STATIONARY_FOOTPRINT = ObjectFootprint(length=2.0, width=1.5)
 EOP_GRID_ENABLED = "EOPGridEnabled"
 EOP_GRID_AVAILABLE = "EOPGridAvailable"
 
+logger = logging.getLogger(__name__)
+
 class GridFusion:
   def __init__(self) -> None:
     self.params = Params()
     if not self._param_enabled():
-      print("GridFusion: disabled via parameter")
+      logger.info("GridFusion: disabled via parameter")
       self._set_available(False)
       raise SystemExit(0)
     self.config = GridConfig()
@@ -163,7 +166,7 @@ class GridFusion:
 
         rk.keep_time()
     except KeyboardInterrupt:
-      print("GridFusion: interrupted by user")
+      logger.info("GridFusion: interrupted by user")
     finally:
       self._set_available(False)
 

@@ -14,6 +14,7 @@ import math
 import os
 import time
 from collections import defaultdict
+import logging
 from typing import Dict, List, Tuple, Optional
 
 import cereal.messaging as messaging
@@ -24,6 +25,8 @@ from openpilot.selfdrive.controls.radard import Track, KalmanParams, laplacian_p
 
 EOP_TRACK_ENABLED = "EOPTrackEnabled"
 EOP_TRACK_AVAILABLE = "EOPTrackAvailable"
+
+logger = logging.getLogger(__name__)
 
 # Association / tracking parameters
 ASSOCIATION_THRESHOLD = 0.01
@@ -92,7 +95,7 @@ class TrackD:
   def __init__(self) -> None:
     self.params = Params()
     if not self._param_enabled():
-      print("TrackD: disabled via parameter")
+      logger.info("TrackD: disabled via parameter")
       self._set_available(False)
       raise SystemExit(0)
     self.pm = messaging.PubMaster(['trackedObjects'])
@@ -155,7 +158,7 @@ class TrackD:
           self._active_bias_keys[source] = key
           break
         except Exception as e:
-          print(f"⚠️ Failed to parse {key}: {e}")
+          logger.warning("Failed to parse %s: %s", key, e)
       if source not in self._active_bias_keys:
         self._active_bias_keys[source] = key_candidates[0]
 
@@ -397,7 +400,8 @@ class TrackD:
     if critical_objects:
       most_critical = min(critical_objects, key=lambda x: x['ttc'])
       if most_critical['ttc'] < 1.0:  # Very critical
-        print(f"🚨 CRITICAL: TTC {most_critical['ttc']:.1f}s with object {most_critical['track_id']} at {most_critical['dRel']:.1f}m")
+        logger.error("CRITICAL: TTC %.1fs with object %s at %.1fm",
+                     most_critical['ttc'], most_critical['track_id'], most_critical['dRel'])
     
     # Store for potential future use in control messages
     self.last_collision_data = {
@@ -497,7 +501,7 @@ class TrackD:
       while True:
         self.update()
     except KeyboardInterrupt:
-      print("TrackD: interrupted by user")
+      logger.info("TrackD: interrupted by user")
     finally:
       self._set_available(False)
 

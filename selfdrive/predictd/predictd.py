@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import math
 import time
+import logging
 from typing import Optional
 
 import cereal.messaging as messaging
@@ -17,6 +18,8 @@ from openpilot.common.params import Params
 
 EOP_PREDICT_ENABLED = "EOPPredictEnabled"
 EOP_PREDICT_AVAILABLE = "EOPPredictAvailable"
+
+logger = logging.getLogger(__name__)
 
 PRED_T = [0.0, 0.5, 1.0, 2.0, 3.0, 4.0, 5.0]
 MODEL_MAX_AGE = 0.5  # seconds
@@ -59,7 +62,7 @@ class PredictD:
   def __init__(self) -> None:
     self.params = Params()
     if not self._param_enabled():
-      print("PredictD: disabled via parameter")
+      logger.info("PredictD: disabled via parameter")
       self._set_available(False)
       raise SystemExit(0)
     self.pm = messaging.PubMaster(['predictedObjects'])
@@ -172,7 +175,7 @@ class PredictD:
       while True:
         self.update()
     except KeyboardInterrupt:
-      print("PredictD: interrupted by user")
+      logger.info("PredictD: interrupted by user")
     finally:
       self._set_available(False)
 

@@ -18,6 +18,7 @@ import json
 import math
 import os
 import time
+import logging
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -80,6 +81,8 @@ UNKNOWN_IOU_SUPPRESS = float(os.getenv("STEREO_UNKNOWN_IOU", "0.2"))
 UNKNOWN_PROB = float(os.getenv("STEREO_UNKNOWN_PROB", "0.45"))
 CAMERA_RESTART_COOLDOWN_SEC = float(os.getenv("STEREO_RESTART_COOLDOWN_SEC", "1.0"))
 
+logger = logging.getLogger(__name__)
+
 
 class StereoD:
   def _param_enabled(self) -> bool:
@@ -104,7 +107,7 @@ class StereoD:
 
     self.params = Params()
     if not self._param_enabled():
-      print("StereoD: disabled via EOPStereoEnabled parameter")
+      logger.info("StereoD: disabled via EOPStereoEnabled parameter")
       self._set_available(False)
       raise SystemExit(0)
     self._set_available(False)
@@ -158,14 +161,17 @@ class StereoD:
           nms_threshold=STEREO_YOLO_NMS,
         )
       except Exception as e:
-        print(f"⚠️ Failed to initialize stereo YOLO detector: {e}")
+        logger.warning("Failed to initialize stereo YOLO detector: %s", e)
         self.detector = None
 
-    print(f"🎯 Stereo matcher: {MATCHER_TYPE.upper()} numDisp={self.num_disparities} block={self.matcher_block_size} downscale={self.downscale}x")
-    print(f"📐 Stereo geometry ({self.calibration_source}): baseline={self.baseline_m:.3f} m fx={self.M1[0, 0]:.1f} cx={self.M1[0, 2]:.1f} cy={self.M1[1, 2]:.1f}")
+    logger.info("Stereo matcher: %s numDisp=%d block=%d downscale=%dx",
+                MATCHER_TYPE.upper(), self.num_disparities, self.matcher_block_size, self.downscale)
+    logger.info("Stereo geometry (%s): baseline=%.3f m fx=%.1f cx=%.1f cy=%.1f",
+                self.calibration_source, self.baseline_m, self.M1[0, 0], self.M1[0, 2], self.M1[1, 2])
     if self.detector is not None:
       model_name = Path(STEREO_YOLO_MODEL).name if STEREO_YOLO_MODEL else "unknown"
-      print(f"🔍 Stereo YOLO: {model_name} format={STEREO_YOLO_FORMAT} input={STEREO_YOLO_INPUT[0]}x{STEREO_YOLO_INPUT[1]} conf={STEREO_YOLO_CONF} nms={STEREO_YOLO_NMS}")
+      logger.info("Stereo YOLO: %s format=%s input=%dx%d conf=%.2f nms=%.2f",
+                  model_name, STEREO_YOLO_FORMAT, STEREO_YOLO_INPUT[0], STEREO_YOLO_INPUT[1], STEREO_YOLO_CONF, STEREO_YOLO_NMS)
 
     self.seg_model: PPLiteSegRKNN | None = None
     self.seg_interval = STEREO_SEG_INTERVAL
@@ -180,14 +186,15 @@ class StereoD:
           self.seg_road_labels = {self.seg_model.ROAD_ID}
           if STEREO_SEG_INCLUDE_SIDEWALK:
             self.seg_road_labels.add(self.seg_model.SIDEWALK_ID)
-          print(f"🛣️ PP-LiteSeg enabled ({seg_path.name}), interval={self.seg_interval} frame(s), sidewalk={'on' if STEREO_SEG_INCLUDE_SIDEWALK else 'off'}")
+          logger.info("PP-LiteSeg enabled (%s), interval=%d, sidewalk=%s",
+                      seg_path.name, self.seg_interval, "on" if STEREO_SEG_INCLUDE_SIDEWALK else "off")
         except Exception as e:
-          print(f"⚠️ Failed to initialize PP-LiteSeg model at {seg_path}: {e}")
+          logger.warning("Failed to initialize PP-LiteSeg model at %s: %s", seg_path, e)
           self.seg_model = None
       else:
-        print(f"⚠️ PP-LiteSeg model path missing: {seg_path}, segmentation disabled")
+        logger.warning("PP-LiteSeg model path missing: %s, segmentation disabled", seg_path)
     elif STEREO_SEG_MODEL and PPLiteSegRKNN is None:
-      print("⚠️ PP-LiteSeg requested but rknnlite is unavailable; install rknn-toolkit-lite2 to enable segmentation")
+      logger.warning("PP-LiteSeg requested but rknnlite is unavailable; install rknn-toolkit-lite2 to enable segmentation")
 
     self.ratekeeper = Ratekeeper(self.left_cam.sensor_specs['fps'], warning=False)
     
@@ -216,10 +223,10 @@ class StereoD:
       self.left_frame = max(0, int(left_frame_str))
       self.right_frame = max(0, int(right_frame_str))
       self.depth_frame = max(0, int(depth_frame_str))
-      
-      print(f"📊 Loaded persistent frame IDs: left={self.left_frame}, right={self.right_frame}, depth={self.depth_frame}")
+      logger.info("Loaded persistent frame IDs: left=%d right=%d depth=%d",
+                  self.left_frame, self.right_frame, self.depth_frame)
     except Exception as e:
-      print(f"⚠️ Failed to load persistent frame IDs: {e}")
+      logger.warning("Failed to load persistent frame IDs: %s", e)
       self.left_frame = self.right_frame = self.depth_frame = 0
 
   def _save_persistent_frame_ids(self):
@@ -229,7 +236,7 @@ class StereoD:
       self.params.put("StereoRightFrameId", str(self.right_frame))
       self.params.put("StereoDepthFrameId", str(self.depth_frame))
     except Exception as e:
-      print(f"⚠️ Failed to save persistent frame IDs: {e}")
+      logger.warning("Failed to save persistent frame IDs: %s", e)
 
   def _check_memory_pressure(self) -> bool:
     """Check if system is under memory pressure."""
@@ -257,10 +264,10 @@ class StereoD:
       if mem_total > 0:
         memory_usage = 1.0 - (mem_available / mem_total)
         if memory_usage > self._memory_pressure_threshold:
-          print(f"⚠️ Memory pressure detected: {memory_usage:.1%} usage")
+          logger.warning("Memory pressure detected: %.1f%% usage", memory_usage * 100.0)
           return True
     except Exception as e:
-      print(f"⚠️ Memory pressure check failed: {e}")
+      logger.warning("Memory pressure check failed: %s", e)
     
     return False
 
@@ -271,13 +278,13 @@ class StereoD:
       rga_pool = get_rga_pool()
       if hasattr(rga_pool, 'clear'):
         rga_pool.clear()
-        print("🧹 RGA pool cleared")
+        logger.info("RGA pool cleared")
     except Exception as e:
-      print(f"⚠️ RGA cleanup failed: {e}")
+      logger.warning("RGA cleanup failed: %s", e)
 
   def _handle_memory_pressure(self):
     """Handle memory pressure by cleaning up resources."""
-    print("🧹 Handling memory pressure...")
+    logger.info("Handling memory pressure...")
     
     # Clean up RGA resources
     self._cleanup_rga_resources()
@@ -289,11 +296,11 @@ class StereoD:
     # Clear any cached segmentation masks
     self._last_seg_mask = None
     
-    print("✅ Memory pressure handled")
+    logger.info("Memory pressure handled")
 
   def cleanup(self):
     """Cleanup resources and save persistent state."""
-    print("🧹 StereoD cleanup...")
+    logger.info("StereoD cleanup...")
     
     # Save persistent frame IDs
     self._save_persistent_frame_ids()
@@ -310,7 +317,7 @@ class StereoD:
       self._set_camera_health(side, False)
     self._set_available(False)
     
-    print("✅ StereoD cleanup complete")
+    logger.info("StereoD cleanup complete")
 
   def _release_camera(self, side: str) -> None:
     cam = self.left_cam if side == 'left' else self.right_cam
@@ -334,7 +341,7 @@ class StereoD:
       return False
 
     if not initial:
-      print(f"🔁 Restarting {side} stereo camera")
+      logger.info("Restarting %s stereo camera", side)
       self._release_camera(side)
 
     cam: Optional[RK3588Camera] = None
@@ -347,7 +354,7 @@ class StereoD:
       )
       gen = cam.read_frames()
     except Exception as e:
-      print(f"❌ Failed to initialize {side} stereo camera: {e}")
+      logger.error("Failed to initialize %s stereo camera: %s", side, e)
       self._set_camera_health(side, False)
       self._camera_restart_time[side] = now
       self._set_available(False)
@@ -390,11 +397,10 @@ class StereoD:
     self.stereo_matcher = self._build_matcher()
 
     try:
-      # Use clean RGA interface following AXCL patterns
-        self._rga_pool = get_rga_pool(self.left_cam.W, self.left_cam.H, VisionStreamType.VISION_STREAM_STEREO_LEFT)
+      self._rga_pool = get_rga_pool(self.left_cam.W, self.left_cam.H, VisionStreamType.VISION_STREAM_STEREO_LEFT)
     except Exception as e:
-      print(f"⚠️ Failed to initialize stereo RGA pool: {e}")
-      self.rga_pool = None
+      logger.warning("Failed to initialize stereo RGA pool: %s", e)
+      self._rga_pool = None
 
   def _get_frame(self, side: str) -> Optional[bytes]:
     attempts = 0
@@ -411,11 +417,11 @@ class StereoD:
         self._set_available(True)
         return frame
       except StopIteration:
-        print(f"⚠️ {side} stereo generator exhausted; attempting restart")
+        logger.warning("%s stereo generator exhausted; attempting restart", side)
         self._set_camera_health(side, False)
         self._release_camera(side)
       except Exception as e:
-        print(f"⚠️ {side} stereo frame error: {e}")
+        logger.warning("%s stereo frame error: %s", side, e)
         self._set_camera_health(side, False)
         self._release_camera(side)
       if not self._restart_camera(side):
@@ -450,7 +456,7 @@ class StereoD:
         self.baseline_m = float(np.linalg.norm(T))
         return m1, dist1, m2, dist2, R, T
       except Exception as e:
-        print(f"⚠️ Failed to parse StereoCalibrationParams: {e}")
+        logger.warning("Failed to parse StereoCalibrationParams: %s", e)
 
     calib_path = os.getenv("STEREO_CALIB_JSON")
     if calib_path and Path(calib_path).exists():
@@ -467,7 +473,7 @@ class StereoD:
         self.baseline_m = float(np.linalg.norm(T))
         return m1, dist1, m2, dist2, R, T
       except Exception as e:
-        print(f"⚠️ Failed to load stereo calibration ({calib_path}): {e}")
+        logger.warning("Failed to load stereo calibration (%s): %s", calib_path, e)
 
     self.calibration_source = "assumed"
     fx = float(os.getenv("STEREO_FOCAL_PX", str(self.focal_px)))
@@ -936,6 +942,7 @@ class StereoD:
     }
 
   def run(self) -> None:
+    logger.info("StereoD main loop starting...")
     try:
       while True:
         # Check for memory pressure periodically
@@ -981,7 +988,7 @@ class StereoD:
               self._last_seg_mask = seg_result
             seg_mask = self._last_seg_mask
           except Exception as e:
-            print(f"⚠️ PP-LiteSeg inference failed, disabling segmentation: {e}")
+            logger.warning("PP-LiteSeg inference failed, disabling segmentation: %s", e)
             self.seg_model = None
             self._last_seg_mask = None
             seg_mask = None
@@ -1000,13 +1007,13 @@ class StereoD:
 
             # Validate RGA output before feeding to detector
             if yolo_input is None or (isinstance(yolo_input, np.ndarray) and yolo_input.size == 0):
-              print(f"⚠️ RGA preprocessing failed, skipping YOLO inference")
+              logger.warning("RGA preprocessing failed, skipping YOLO inference")
               camera_objects = []
             else:
               yolo_detections = self.detector.infer(yolo_input)
               camera_objects = self._detections_to_camera_objects(yolo_detections, xyz_map)
           except Exception as e:
-            print(f"⚠️ Stereo YOLO inference failed: {e}")
+            logger.warning("Stereo YOLO inference failed: %s", e)
             camera_objects = []
 
         existing_boxes = [(obj.x[0], obj.y[0], obj.x[1], obj.y[1]) for obj in camera_objects]
@@ -1039,10 +1046,15 @@ class StereoD:
 
         if self.log_counter % 60 == 0:
           yolo_count = len(camera_objects) - unknown_count
-          print(f"📏 Stereo depth - min: {stats['min_depth']:.2f}m max: {stats['max_depth']:.2f}m mean: {stats['mean_depth']:.2f}m "
-                f"detections: {len(camera_objects)} (YOLO {yolo_count} / unknown {unknown_count})")
+          logger.info(
+            "Stereo depth stats: min=%.2fm max=%.2fm mean=%.2fm detections=%d (YOLO %d / unknown %d)",
+            stats['min_depth'], stats['max_depth'], stats['mean_depth'], len(camera_objects), yolo_count, unknown_count,
+          )
           if metadata['ground_width'] > 0:
-            print(f"🛣️ Ground: width={metadata['ground_width']:.1f}m min_dist={metadata['min_distance']:.1f}m max_dist={metadata['max_distance']:.1f}m")
+            logger.info(
+              "Ground: width=%.1fm min=%.1fm max=%.1fm",
+              metadata['ground_width'], metadata['min_distance'], metadata['max_distance'],
+            )
         self.log_counter += 1
 
         self.ratekeeper.keep_time()
