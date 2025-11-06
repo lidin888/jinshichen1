@@ -83,7 +83,8 @@ class SelfdriveD:
     self.sm = messaging.SubMaster(['deviceState', 'peripheralState', 'modelV2', 'liveCalibration',
                                    'carOutput', 'driverStateV2', 'longitudinalPlan', 'livePose', 'liveDelay',
                                    'managerState', 'liveParameters', 'radarState', 'liveTorqueParameters',
-                                   'controlsState', 'carControl', 'driverAssistance', 'alertDebug', 'modelExt'] + \
+                                   'controlsState', 'carControl', 'driverAssistance', 'alertDebug', 'modelExt',
+                                   'enhancedTrajectory'] + \
                                   self.camera_packets + self.sensor_packets + self.gps_packets,
                                   ignore_alive=ignore, ignore_avg_freq=ignore,
                                   ignore_valid=ignore, frequency=int(1/DT_CTRL))
@@ -265,6 +266,18 @@ class SelfdriveD:
     elif self.sm['modelV2'].meta.laneChangeState in (LaneChangeState.laneChangeStarting,
                                                     LaneChangeState.laneChangeFinishing):
       self.events.add(EventName.laneChange)
+
+    if self.sm.updated['enhancedTrajectory']:
+      et = self.sm['enhancedTrajectory'].getEnhancedTrajectory()
+      if et.getNooActive() and not et.getNooBlocked():
+        hint = et.getNooLaneChangeHint()
+        requires_signal = et.getNooRequiresSignal()
+        requires_torque = et.getNooRequiresTorque() and not et.getNooTorqueConfirmed()
+        if hint in ("followLeft", "followRight"):
+          if requires_signal:
+            self.events.add(EventName.navSignalLeft if hint == "followLeft" else EventName.navSignalRight)
+          elif requires_torque:
+            self.events.add(EventName.navTorqueLeft if hint == "followLeft" else EventName.navTorqueRight)
 
     # Handle HW and system malfunctions
     # Order is very intentional here. Be careful when modifying this.

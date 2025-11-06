@@ -552,6 +552,38 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
       Priority.LOW, VisualAlert.none, AudibleAlert.none, .1),
   },
 
+  EventName.navSignalLeft: {
+    ET.WARNING: Alert(
+      "Use Left Turn Signal",
+      "Confirm navigation lane change",
+      AlertStatus.userPrompt, AlertSize.small,
+      Priority.LOW, VisualAlert.none, AudibleAlert.prompt, .1),
+  },
+
+  EventName.navSignalRight: {
+    ET.WARNING: Alert(
+      "Use Right Turn Signal",
+      "Confirm navigation lane change",
+      AlertStatus.userPrompt, AlertSize.small,
+      Priority.LOW, VisualAlert.none, AudibleAlert.prompt, .1),
+  },
+
+  EventName.navTorqueLeft: {
+    ET.WARNING: Alert(
+      "Apply Left Torque",
+      "Confirm navigation lane change",
+      AlertStatus.userPrompt, AlertSize.small,
+      Priority.LOW, VisualAlert.steerRequired, AudibleAlert.warningSoft, .1),
+  },
+
+  EventName.navTorqueRight: {
+    ET.WARNING: Alert(
+      "Apply Right Torque",
+      "Confirm navigation lane change",
+      AlertStatus.userPrompt, AlertSize.small,
+      Priority.LOW, VisualAlert.steerRequired, AudibleAlert.warningSoft, .1),
+  },
+
   EventName.steerSaturated: {
     ET.WARNING: Alert(
       "Take Control",
