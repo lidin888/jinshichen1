@@ -37,7 +37,7 @@ MODULAR DESIGN:
 
 ENABLE/DISABLE:
   - Smart offset (SOC): Controlled by params:
-      * eop_soc_enabled = 1/0 (enable/disable lateral offset)
+      * EOPSOCEnabled = 1/0 (enable/disable lateral offset)
   - Longitudinal: Always active (safety - uses our superior object data)
   - Turn signals: Always active (safety feature)
   - Navigation: Auto-detected (if navInstruction/navigationData available)
@@ -56,6 +56,8 @@ from dataclasses import dataclass
 import numpy as np
 import cereal.messaging as messaging
 from cereal import log
+from selfdrive.pathd.noo import EOPNOOController
+from selfdrive.pathd.convoy import EOPConvoyController
 # SOC (Smart Offset Controller) logic embedded directly in pathd
 
 # Smart offsetting parameters (from SOC)
@@ -902,6 +904,9 @@ def compute_speed_reduction_with_nav(tracked_objects, predicted_objects, model_v
   # Base collision detection (always runs)
   base_reduction = compute_speed_reduction(tracked_objects, predicted_objects, model_v2, ego_velocity, grid_view)
 
+  if noo_state is not None and noo_state.get('suppressed', False):
+    return base_reduction
+
   # If no navigation data, return base reduction (standalone mode)
   if nav_data is None and noo_state is None:
     return base_reduction
@@ -986,53 +991,31 @@ class StarD:
       'navInstruction',    # Optional: SunnyPilot UI navigation
       'navigationData',    # Optional: Control data (future integration)
       'occupancyGrid',     # Gridd fused occupancy/cost map
+      'controlsState',     # Convoy activation + suppression hints
     ])
 
-  def _update_noo_state(self):
-    """Update NOO state based on navInstruction message."""
     try:
-      nav_instruction = self.sm['navInstruction']
-      
-      # Update navigation availability
-      self.noo_state['navigation_available'] = True
-      
-      # Extract maneuver information
-      self.noo_state['maneuver_type'] = nav_instruction.maneuverType if hasattr(nav_instruction, 'maneuverType') else None
-      self.noo_state['maneuver_modifier'] = nav_instruction.maneuverModifier if hasattr(nav_instruction, 'maneuverModifier') else None
-      self.noo_state['last_maneuver_distance'] = nav_instruction.maneuverDistance if hasattr(nav_instruction, 'maneuverDistance') else 0.0
-      self.noo_state['speed_limit'] = nav_instruction.speedLimit if hasattr(nav_instruction, 'speedLimit') else 0.0
-      self.noo_state['distance_remaining'] = nav_instruction.distanceRemaining if hasattr(nav_instruction, 'distanceRemaining') else 0.0
-      self.noo_state['time_remaining'] = nav_instruction.timeRemaining if hasattr(nav_instruction, 'timeRemaining') else 0.0
-      
-      # Determine if NOO should be active
-      # Active when we have valid navigation data and are not at destination
-      self.noo_state['active'] = (
-        self.noo_state['navigation_available'] and 
-        self.noo_state['distance_remaining'] > 10.0 and  # More than 10m from destination
-        self.noo_state['time_remaining'] > 5.0  # More than 5s to destination
-      )
-      
-    except Exception as e:
-      # Navigation data unavailable or invalid
-      self.noo_state['navigation_available'] = False
-      self.noo_state['active'] = False
-      self.noo_state['maneuver_type'] = None
-      self.noo_state['maneuver_modifier'] = None
+      from openpilot.common.params import Params
+    except ImportError:
+      from common.params import Params  # type: ignore
+
+    self.params = Params()
+    self.noo_controller = EOPNOOController(self.params)
+    self.convoy_controller = EOPConvoyController()
 
     # SOC (Smart Offset Controller) state - embedded directly in pathd
-    from openpilot.common.params import Params
-    self.soc_enabled = Params().get_bool("eop_soc_enabled")
+    self.soc_enabled = self.params.get_bool("EOPSOCEnabled")
     self.soc_current_offset = 0.0
     self.soc_max_offset = 0.25  # meters
     self.soc_offset_rate = 0.1  # m/s
     self.soc_last_update_time = time.time()
 
-    # FIXES Issue #5: modelV2 timeout tracking
+    # Model freshness tracking
     self.last_model_v2 = None
     self.last_model_time = 0.0
     self.MAX_MODEL_AGE = 0.5  # seconds - max staleness allowed
 
-    # FIX Gap #7: Speed reduction hysteresis (smooth transitions)
+    # Speed reduction smoothing
     self.last_speed_reduction = 0.0
     self.SPEED_REDUCTION_FILTER = 0.3  # Low-pass filter alpha (0=smooth, 1=instant)
 
@@ -1041,30 +1024,26 @@ class StarD:
     self.lane_change_direction = None  # 'left', 'right', or None
     self.prev_blinker_state = (False, False)  # (left, right)
 
-    # NOO (Navigation On Openpilot) state management
-    from openpilot.common.params import Params
-    self.params = Params()
-    self.noo_enabled = self.params.get_bool("eop_noo_enabled")
-    self.noo_state = {
-      'active': False,
-      'navigation_available': False,
-      'last_maneuver_distance': 0.0,
-      'maneuver_type': None,
-      'maneuver_modifier': None,
-      'speed_limit': 0.0,
-      'distance_remaining': 0.0,
-      'time_remaining': 0.0,
-    }
-
     self.grid_view: OccupancyGridView | None = None
     self._grid_last_time = 0.0
 
   def update(self):
     self.sm.update(0)
 
-    # Update NOO state based on navInstruction
-    if self.noo_enabled and self.sm.updated.get('navInstruction', False):
-      self._update_noo_state()
+    # Refresh NOO + convoy controllers
+    self.noo_controller.refresh_params()
+    if self.sm.updated.get('navInstruction', False):
+      self.noo_controller.update_from_nav_instruction(self.sm['navInstruction'])
+
+    if self.sm.updated.get('controlsState', False):
+      self.convoy_controller.update_from_controls_state(self.sm['controlsState'])
+
+    self.convoy_controller.tick()
+    self.noo_controller.set_suppressed(self.convoy_controller.should_suppress_noo())
+    self.noo_controller.tick()
+
+    # Keep SOC toggle responsive to UI changes
+    self.soc_enabled = self.params.get_bool("EOPSOCEnabled")
 
     if self.sm.updated.get('occupancyGrid', False):
       try:
@@ -1192,6 +1171,9 @@ class StarD:
     # 2. Compute speed reduction for NEW objects in our path
     # MODULAR: Use navigation-aware version (falls back to standalone if nav_data is None)
     # Include NOO state for enhanced navigation features
+    _convoy_state = self.convoy_controller.get_state()
+    noo_state = self.noo_controller.get_state()
+
     speed_reduction_raw = compute_speed_reduction_with_nav(
       tracked_objects,
       predicted_objects,
@@ -1199,7 +1181,7 @@ class StarD:
       ego_velocity,
       nav_data,
       grid_view,
-      self.noo_state if self.noo_enabled else None,
+      noo_state,
     )
 
     # FIX Gap #7: Apply low-pass filter for smooth transitions

@@ -6,6 +6,12 @@ NOO (Navigation On Openpilot) enables navigation-controlled lane changes and rou
 
 ## Implementation Details
 
+### Module Layout
+- `selfdrive/pathd/noo.py` — encapsulates NOO state management (enable flag, navigation message parsing, suppression).
+- `selfdrive/pathd/pathd.py` — consumes the controller and applies NOO trajectory overlays when not suppressed (e.g., by convoy mode).
+
+The dedicated module keeps NOO logic isolated so other features (like convoy mode) can temporarily suspend navigation overlays without duplicating state machines.
+
 ### Parameter Configuration
 
 **New Parameter Added:**
