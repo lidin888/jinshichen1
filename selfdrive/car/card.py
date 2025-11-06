@@ -121,23 +121,7 @@ class Car:
       if self.params.get_bool("EOPLatALCC"):
         eop_params |= structs.DPFlags.LateralALKA  # TODO: Rename DPFlags to EopFlags upstream
 
-      if self.params.get_bool("EOPToyotaDoorAutoLockUnlock"):
-        eop_params |= structs.DPFlags.ToyotaLockCtrl
-
-      if self.params.get_bool("EOPToyotaTSS1SNG"):
-        eop_params |= structs.DPFlags.ToyotaTSS1SnG
-
-      if self.params.get_bool("EOPToyotaStockLon"):
-        eop_params |= structs.DPFlags.ToyotaStockLon
-
-      if self.params.get_bool("EOPVAGA0SNG"):
-        eop_params |= structs.DPFlags.VagA0SnG
-
-      if self.params.get_bool("EOPVAGPQSteeringPatch"):
-        eop_params |= structs.DPFlags.VAGPQSteeringPatch
-
-      if self.params.get_bool("EOPVAGAvoidEPSLockout"):
-        eop_params |= structs.DPFlags.VagAvoidEPSLockout
+      # Vehicle-specific brand features removed for cleaner implementation
 
       self.CI = get_car(*self.can_callbacks, obd_callback(self.params), alpha_long_allowed, is_release, num_pandas, eop_params, cached_params)
       self.RI = interfaces[self.CI.CP.carFingerprint].RadarInterface(self.CI.CP)

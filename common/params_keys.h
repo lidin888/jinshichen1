@@ -173,12 +173,7 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"EOPDeviceAutoShutdownIn", {PERSISTENT, INT, "-5"}},
     {"EOPUIRadarTracks", {PERSISTENT, BOOL, "0"}},
     {"EOPDevDelayLoggerd", {PERSISTENT, INT, "0"}},
-    {"EOPToyotaDoorAutoLockUnlock", {PERSISTENT, BOOL, "0"}},
-    {"EOPToyotaTSS1SNG", {PERSISTENT, BOOL, "0"}},
-    {"EOPToyotaStockLon", {PERSISTENT, BOOL, "0"}},
-    {"EOPVAGA0SNG", {PERSISTENT, BOOL, "0"}},
-    {"EOPVAGPQSteeringPatch", {PERSISTENT, BOOL, "0"}},
-    {"EOPVAGAvoidEPSLockout", {PERSISTENT, BOOL, "0"}},
+
     {"EOPTripTotalDistance", {PERSISTENT, FLOAT, "0.0"}},
     {"EOPTripUptimeOnroad", {PERSISTENT, FLOAT, "0.0"}},
     {"EOPTripTotalDrives", {PERSISTENT, INT, "0"}},
@@ -192,7 +187,8 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"EOPNOOEnabled", {PERSISTENT, BOOL, "0"}},
     {"EOPAutoDownloadModels", {PERSISTENT, BOOL, "0"}},
     {"EOPSOCEnabled", {PERSISTENT, BOOL, "0"}},
-    {"EOPLQR", {PERSISTENT, BOOL, "0"}},
+    {"EOPConvoyEnabled", {PERSISTENT, BOOL, "0"}},
+    {"EOPLQREnabled", {PERSISTENT, BOOL, "0"}},
     {"EOPPersonalityProfile", {PERSISTENT, INT, "0"}},
     {"RemoteDriveEnabled", {PERSISTENT, BOOL, "0"}},
 
