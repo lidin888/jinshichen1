@@ -70,6 +70,18 @@ navd / pathd overlays ──┘                   ├─▶ updated controlsd pl
 - The resulting `ConvoyTrajectory` is published on a new `convoyTrajectory` message with 20 evenly spaced waypoints.
 - `pathd` listens for `convoyTrajectory`; when `convoyStatus == ACTIVE`, it forwards this trajectory to `controlsd` and ignores navigation-induced offsets.
 - If `convoyTrajectory` stales out (>0.2 s), `pathd` reverts to the upstream `modelV2` path ensuring a graceful fallback.
+- Convoy remains **lateral-only**: longitudinal planners (`longitudinal_planner`, DEC/RED) continue to govern speed. Pathd never modifies desired acceleration while convoy is active.
+
+### Controls Coordination
+- `controlsd` consumes both the standard `enhancedTrajectory` stream and the new `convoyTrajectory`. When convoy is active, curvature adjustments are taken from the convoy trajectory; otherwise, it reverts to enhanced/object-aware inputs.
+- A lightweight `convoyLaneChangeHint` (enum: `none`, `followLeft`, `followRight`, `abort`) is embedded in `convoyTrajectory`. Pathd sets this when the tracked lead completes or begins a lane change.
+- Upon receiving `followLeft/right`, `controlsd`:
+  1. Asserts the hint into `DesireHelper` to request a one-shot lane change pulse toward the indicated direction.
+  2. Passes the same direction into `EopLcaController` so the existing lane change assist stack performs blind-spot and availability checks.
+  3. Only commits to the lane change (raising `LaneChangeState`) if LCA returns `lane_available=True` and `blindspot_clear=True`. Otherwise, it sends `abort`, allowing pathd to hold position behind the lead until conditions clear.
+- Because DesireHelper already gates on lateral-active state and driver overrides, this mechanism preserves driver authority and maintains current longitudinal behavior.
+- Lead **turns vs. lane changes**: pathd emits `followLeft/right` only when the lead’s trajectory shifts to an adjacent lane (lateral translation with minimal heading change). For intersection turns or exit ramps (large heading change, minimal lateral offset relative to lane center), convoy simply provides the curved trajectory and leaves `convoyLaneChangeHint = none`; DesireHelper continues to treat the maneuver as a standard turn, so the car follows the path without toggling lane-change state.
+- Signal support: if the lead’s blinkers are observable (via CAN share or vision classification), hints can be gated on matching turn-signal direction to reduce false positives; otherwise the geometric lane-change detector alone drives hints.
 
 ## Message & Interface Changes
 - `cereal/log.capnp`
@@ -82,6 +94,8 @@ navd / pathd overlays ──┘                   ├─▶ updated controlsd pl
 - `selfdrive/car/interfaces.py`: Map the chosen hardware button to `ButtonType.convoy`.
 - `selfdrive/enhanced/noo.py`: Accept a `ConvoySuppression` input so convoy can suspend and resume NOO cleanly without conflicting with the UI toggle.
 - `selfdrive/controls/state_machine.py`: Handle new `EventName.convoyUnavailable`, `EventName.convoyFault`.
+- `enhancedTrajectory.capnp` (or new `convoyTrajectory.capnp`): add optional `convoyLaneChangeHint` field (values from `ConvoyLaneChangeHint` enum) consumed by `controlsd`.
+- `ConvoyLaneChangeHint` values map to `DesireHelper` intents (`laneChangeLeft`, `laneChangeRight`) only for true lane shifts; normal turning retains `log.Desire.none` so modeld remains in lane-follow mode while negotiating intersections or ramps.
 
 ## Safety & Fallback Considerations
 - **Lead Validation**: Require continuous vision and radar confirmation, consistent lateral offset (<1.5 m), and acceleration within ±3 m/s².

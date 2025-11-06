@@ -29,6 +29,10 @@ This implementation log tracks the staged integration of convoy mode with Naviga
    - Introduce `selfdrive/pathd/convoy.py` with a mirrored interface (e.g., `get_state()` / future `get_trajectory()`).
    - Have `pathd` treat both controllers as inputs, forwarding the convoy trajectory when `convoy_state.active` is true, otherwise deferring to NOO.
    - Keep the selection logic centralized so other path consumers do not need to special-case convoy vs. NOO.
+6. **Controlsd Handshake**
+   - Extend `convoyTrajectory` (or a dedicated capnp) with a `convoyLaneChangeHint`.
+   - Teach `controlsd` to translate hints into `DesireHelper` lane-change pulses and `EopLcaController` validation while leaving longitudinal planning untouched.
+   - Ensure pathd issues `abort` hints whenever convoy tracking confidence drops so `controlsd` safely cancels lane-change requests.
 
 ## Current Status
 - [x] Design doc (`docs/design/eop_convoy_controller.md`) for convoy architecture.
