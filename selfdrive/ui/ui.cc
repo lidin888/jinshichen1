@@ -53,6 +53,51 @@ static void update_state(UIState *s) {
   scene.dlp_laneless_active = eop_controls.getDlpLanelessActive();
   scene.dlp_mode = eop_controls.getDlpMode();
 
+  if (sm.updated("enhancedTrajectory")) {
+    auto et = sm["enhancedTrajectory"].getEnhancedTrajectory();
+    scene.convoy_active = et.getConvoyActive();
+    scene.convoy_lane_hint = et.getConvoyLaneChangeHint();
+    scene.convoy_requires_signal = et.getConvoyRequiresSignal();
+    scene.convoy_requires_torque = et.getConvoyRequiresTorque();
+    scene.convoy_torque_confirmed = et.getConvoyTorqueConfirmed();
+    scene.convoy_blocked = et.getConvoyBlocked();
+    scene.noo_active = et.getNooActive();
+    scene.noo_lane_hint = et.getNooLaneChangeHint().cStr();
+    scene.noo_requires_signal = et.getNooRequiresSignal();
+    scene.noo_requires_torque = et.getNooRequiresTorque();
+    scene.noo_torque_confirmed = et.getNooTorqueConfirmed();
+    scene.noo_blocked = et.getNooBlocked();
+  } else if (!sm.allAliveAndValid({"enhancedTrajectory"})) {
+    scene.convoy_active = false;
+    scene.convoy_lane_hint = cereal::EnhancedTrajectory::ConvoyLaneChangeHint::none;
+    scene.convoy_requires_signal = false;
+    scene.convoy_requires_torque = false;
+    scene.convoy_torque_confirmed = false;
+    scene.convoy_blocked = false;
+    scene.noo_active = false;
+    scene.noo_lane_hint.clear();
+    scene.noo_requires_signal = false;
+    scene.noo_requires_torque = false;
+    scene.noo_torque_confirmed = false;
+    scene.noo_blocked = false;
+    scene.nav_intent_available = false;
+    scene.nav_intent_description.clear();
+    scene.nav_intent_severity.clear();
+    scene.nav_intent_distance = NAN;
+    scene.nav_intent_requires_lane_change = false;
+  }
+  static Params params;
+  scene.rear_left_available = params.getBool("EOPLeftCameraAvailable");
+  scene.rear_right_available = params.getBool("EOPRightCameraAvailable");
+  if (sm.updated("enhancedTrajectory")) {
+    auto et = sm["enhancedTrajectory"].getEnhancedTrajectory();
+    scene.nav_intent_available = et.getNavIntentAvailable();
+    scene.nav_intent_description = et.getNavIntentDescription().cStr();
+    scene.nav_intent_severity = et.getNavIntentSeverity().cStr();
+    scene.nav_intent_distance = et.getNavIntentDistance();
+    scene.nav_intent_requires_lane_change = et.getNavIntentRequiresLaneChange();
+  }
+
 }
 
 void ui_update_params(UIState *s) {
@@ -97,6 +142,7 @@ UIState::UIState(QObject *parent) : QObject(parent) {
     "modelV2", "controlsState", "liveCalibration", "radarState", "deviceState",
     "carParams", "carState",
     "wideRoadCameraState", "managerState", "selfdriveState", "longitudinalPlan",
+    "enhancedTrajectory",
     "eopControlsState",
     "liveTracks",
   });

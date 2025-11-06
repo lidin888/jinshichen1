@@ -13,6 +13,7 @@
 #include "common/params.h"
 #include "common/util.h"
 #include "system/hardware/hw.h"
+#include "cereal/log.capnp.h"
 
 const int UI_BORDER_SIZE = 30;
 const int UI_HEADER_HEIGHT = 420;
@@ -69,6 +70,25 @@ typedef struct UIScene {
   int EOPUIHideHudSpeedKph = 0;
   bool EOPUIRainbow = false;
   bool EOPUIRadarTracks = false;
+  bool convoy_active = false;
+  cereal::EnhancedTrajectory::ConvoyLaneChangeHint convoy_lane_hint = cereal::EnhancedTrajectory::ConvoyLaneChangeHint::none;
+  bool convoy_requires_signal = false;
+  bool convoy_requires_torque = false;
+  bool convoy_torque_confirmed = false;
+  bool convoy_blocked = false;
+  bool noo_active = false;
+  std::string noo_lane_hint;
+  bool noo_requires_signal = false;
+  bool noo_requires_torque = false;
+  bool noo_torque_confirmed = false;
+  bool noo_blocked = false;
+  bool nav_intent_available = false;
+  std::string nav_intent_description;
+  std::string nav_intent_severity;
+  float nav_intent_distance = NAN;
+  bool nav_intent_requires_lane_change = false;
+  bool rear_left_available = false;
+  bool rear_right_available = false;
 } UIScene;
 
 class UIState : public QObject {

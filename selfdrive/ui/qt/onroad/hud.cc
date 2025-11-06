@@ -36,6 +36,12 @@ void HudRenderer::updateState(const UIState &s) {
   v_ego_cluster_seen = v_ego_cluster_seen || car_state.getVEgoCluster() != 0.0;
   float v_ego = v_ego_cluster_seen ? car_state.getVEgoCluster() : car_state.getVEgo();
   speed = std::max<float>(0.0f, v_ego * (is_metric ? MS_TO_KPH : MS_TO_MPH));
+
+  nav_intent_available = s.scene.nav_intent_available && !s.scene.nav_intent_description.empty();
+  nav_intent_description = QString::fromStdString(s.scene.nav_intent_description);
+  nav_intent_severity = QString::fromStdString(s.scene.nav_intent_severity);
+  nav_intent_distance = s.scene.nav_intent_distance;
+  nav_intent_requires_lane_change = s.scene.nav_intent_requires_lane_change;
 }
 
 void HudRenderer::draw(QPainter &p, const QRect &surface_rect) {
@@ -52,6 +58,7 @@ void HudRenderer::draw(QPainter &p, const QRect &surface_rect) {
     drawSetSpeed(p, surface_rect);
   }
   drawCurrentSpeed(p, surface_rect);
+  drawNavInstruction(p, surface_rect);
 
   p.restore();
 }
@@ -109,4 +116,50 @@ void HudRenderer::drawText(QPainter &p, int x, int y, const QString &text, int a
 
   p.setPen(QColor(0xff, 0xff, 0xff, alpha));
   p.drawText(real_rect.x(), real_rect.bottom(), text);
+}
+
+QString HudRenderer::formatDistance(float meters) const {
+  if (!std::isfinite(meters) || meters <= 0.f) {
+    return QString();
+  }
+  if (is_metric) {
+    if (meters < 1000.f) {
+      return QObject::tr("%1 m").arg(static_cast<int>(std::round(meters / 10.0f) * 10));
+    }
+    float km = meters / 1000.f;
+    return QObject::tr("%1 km").arg(km, 0, 'f', km < 10.f ? 1 : 0);
+  } else {
+    float feet = meters * 3.28084f;
+    if (feet < 1500.f) {
+      return QObject::tr("%1 ft").arg(static_cast<int>(std::round(feet / 10.0f) * 10));
+    }
+    float miles = meters * 0.000621371f;
+    return QObject::tr("%1 mi").arg(miles, 0, 'f', miles < 10.f ? 1 : 0);
+  }
+}
+
+void HudRenderer::drawNavInstruction(QPainter &p, const QRect &surface_rect) {
+  if (!nav_intent_available) return;
+  QString distance_str = formatDistance(nav_intent_distance);
+  if (distance_str.isEmpty() || nav_intent_description.isEmpty()) return;
+
+  QString text = QObject::tr("%1 in %2").arg(nav_intent_description, distance_str);
+  if (nav_intent_requires_lane_change) {
+    text = QObject::tr("Lane change %1").arg(text);
+  }
+
+  QRect bubble(QPoint(surface_rect.center().x() - 320, 320), QSize(640, 80));
+  p.setPen(Qt::NoPen);
+  p.setBrush(QColor(0, 0, 0, 160));
+  p.drawRoundedRect(bubble, 24, 24);
+
+  QColor color = QColor(255, 255, 255);
+  if (nav_intent_severity == "immediate") {
+    color = QColor(0xff, 0x55, 0x55);
+  } else if (nav_intent_severity == "near") {
+    color = QColor(0xff, 0xc1, 0x2b);
+  }
+  p.setPen(color);
+  p.setFont(InterFont(42, QFont::DemiBold));
+  p.drawText(bubble, Qt::AlignCenter, text);
 }

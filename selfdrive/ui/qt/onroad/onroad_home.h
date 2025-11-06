@@ -12,6 +12,8 @@ class OnroadWindow : public QWidget {
   const int EOP_INDICATOR_BLINK_RATE_FAST = 4;
   const QColor EOP_INDICATOR_COLOR_BLINKER = QColor(0, 0xff, 0, 255);
   const QColor EOP_INDICATOR_COLOR_BSM = QColor(0xff, 0xff, 0, 255);
+  const QColor EOP_INDICATOR_COLOR_AUTOP = QColor(0x00, 0x9f, 0xff, 255);
+  const QColor EOP_INDICATOR_COLOR_TORQUE = QColor(0xff, 0x8c, 0x00, 255);
 
 public:
   OnroadWindow(QWidget* parent = 0);

@@ -1,5 +1,7 @@
 #include "selfdrive/ui/qt/onroad/onroad_home.h"
 
+#include "cereal/log.capnp.h"
+
 #include <QPainter>
 #include <QResizeEvent>
 #include <QStackedLayout>
@@ -77,10 +79,36 @@ void OnroadWindow::updateState(const UIState &s) {
   updateEopIndicatorStates(s);
   bool indicator_states_changed = eop_indicator_show_left != eop_indicator_show_left_prev || eop_indicator_show_right != eop_indicator_show_right_prev;
 
+  bool convoy_left = s.scene.convoy_active && s.scene.convoy_lane_hint == cereal::EnhancedTrajectory::ConvoyLaneChangeHint::followLeft;
+  bool convoy_right = s.scene.convoy_active && s.scene.convoy_lane_hint == cereal::EnhancedTrajectory::ConvoyLaneChangeHint::followRight;
+  bool noo_left = s.scene.noo_active && s.scene.noo_lane_hint == "followLeft";
+  bool noo_right = s.scene.noo_active && s.scene.noo_lane_hint == "followRight";
+
+  bool autop_left = convoy_left || noo_left;
+  bool autop_right = convoy_right || noo_right;
+
+  bool torque_needed_left = (convoy_left && s.scene.convoy_requires_torque && !s.scene.convoy_torque_confirmed) ||
+                            (noo_left && s.scene.noo_requires_torque && !s.scene.noo_torque_confirmed);
+  bool torque_needed_right = (convoy_right && s.scene.convoy_requires_torque && !s.scene.convoy_torque_confirmed) ||
+                             (noo_right && s.scene.noo_requires_torque && !s.scene.noo_torque_confirmed);
+
+  if (autop_left) {
+    if (!eop_indicator_show_left) indicator_states_changed = true;
+    eop_indicator_show_left = true;
+    eop_indicator_color_left = torque_needed_left ? EOP_INDICATOR_COLOR_TORQUE : EOP_INDICATOR_COLOR_AUTOP;
+  }
+  if (autop_right) {
+    if (!eop_indicator_show_right) indicator_states_changed = true;
+    eop_indicator_show_right = true;
+    eop_indicator_color_right = torque_needed_right ? EOP_INDICATOR_COLOR_TORQUE : EOP_INDICATOR_COLOR_AUTOP;
+  }
+
+  bool left_blinker = cs.getLeftBlinker();
+  bool right_blinker = cs.getRightBlinker();
   VisionStreamType desired_stream = VISION_STREAM_ROAD;
-  if (eop_indicator_show_left && !eop_indicator_show_right) {
+  if (left_blinker && s.scene.rear_left_available && !(right_blinker && s.scene.rear_right_available)) {
     desired_stream = VISION_STREAM_REAR_LEFT;
-  } else if (eop_indicator_show_right && !eop_indicator_show_left) {
+  } else if (right_blinker && s.scene.rear_right_available && !(left_blinker && s.scene.rear_left_available)) {
     desired_stream = VISION_STREAM_REAR_RIGHT;
   }
 
