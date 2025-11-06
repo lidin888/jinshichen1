@@ -2,19 +2,27 @@
 
 ## Overview
 
-NOO (Navigation On Openpilot) enables navigation-controlled lane changes and route following by sending turn commands to modeld for navigation assistance. This feature integrates with the existing navigation system to provide proactive maneuver anticipation and enhanced driving assistance.
+NOO (Navigation On Openpilot) is a **rule-based overlay** that biases the existing `modelV2` policy trajectory inside `selfdrive/pathd/pathd.py`. It consumes `navInstruction` from `navd` (ported from FrogPilot) and turns upcoming maneuvers into metadata plus small lateral/speed adjustments. No nav-aware neural model is required; navigation cues stay outside modeld and can be suppressed (e.g., when convoy mode is active).
 
 ## Implementation Details
 
-### Module Layout
-- `selfdrive/pathd/noo.py` — encapsulates NOO state management (enable flag, navigation message parsing, suppression).
-- `selfdrive/pathd/pathd.py` — consumes the controller and applies NOO trajectory overlays when not suppressed (e.g., by convoy mode).
+### Reference Architecture
+- Upstream reference commit: `openpilot` @ `97db26b6a` (parent of #32106 “disable navigate on openpilot”). That revision still shipped `navd`, `navmodeld`, and navigation-aware model inputs; we reference it only for **message formats and UI behaviour**.
+- Community derivations (FrogPilot / DragonPilot) removed the dependency on navmodeld by treating navigation as a rule-based overlay. EnhancedOpenpilot adopts the same philosophy so we can keep the RK3588 RKNN stack untouched.
 
-The dedicated module keeps NOO logic isolated so other features (like convoy mode) can temporarily suspend navigation overlays without duplicating state machines.
+### Module Layout (rule-based adaptation)
+- `selfdrive/pathd/noo.py` — encapsulates NOO state management (enable flag, navigation message parsing, suppression). We only consume `navInstruction`/`navigationData`.
+- `selfdrive/pathd/pathd.py` — applies bounded lateral/speed nudges through `enhancedTrajectory` when NOO is active and not suppressed (e.g., by convoy mode).
+
+All navigation behaviour lives inside `pathd`, so `controlsd` continues reading a single `enhancedTrajectory` topic. Convoy (or any other overlay) can suspend NOO simply by setting the suppression flag.
+
+### Message & Interface updates
+- `cereal/log.capnp` (`EnhancedTrajectory`) now carries NOO metadata: `nooActive`, `nooLaneChangeHint`, `nooRequiresSignal`, `nooRequiresTorque`, `nooTorqueConfirmed`, and `nooBlocked`. These mirror the convoy fields so UI modules can display lane-change prompts or warning banners without new controlsd plumbing.
+- UI/alert surfacing is deferred to the existing events/overlay path by reading the above fields; no controlsd modifications are required.
 
 ### Parameter Configuration
 
-**New Parameter Added:**
+**Parameter:**
 ```cpp
 // In common/params_keys.h
 {"EOPNOOEnabled", {PERSISTENT, BOOL, "0"}}
@@ -23,31 +31,37 @@ The dedicated module keeps NOO logic isolated so other features (like convoy mod
 **UI Toggle:**
 - Located in EOP Panel → Longitudinal Control section
 - Label: "Navigation On Openpilot (NOO)"
-- Description: "Enable navigation-controlled lane changes and route following. Sends turn commands to modeld for navigation assistance."
+- Description: "Enable navigation-aware lane-change prompts and trajectory nudges (rule-based)."
 
 ### Architecture
 
 ```
-Navigation System → navInstruction → pathd → enhancedTrajectory → controlsd
-                            ↓
-                    NOO State Management → Turn Commands → modeld
+Mapbox (navd) ──► navInstruction/navRoute/navigationData
+                          │
+                          ▼
+                 pathd.EOPNOOController (state + gating)
+                          │
+                 Navigation nudge logic in pathd
+                          │
+                enhancedTrajectory metadata/offsets ──► controlsd + UI
 ```
 
 ### Key Components
 
 #### 1. NOO State Management (pathd.py)
 
-**State Tracking:**
+Core state mirrors the upstream nav pipeline but remains light-weight:
 ```python
-self.noo_enabled = False              # NOO toggle state
-self.noo_available = False            # Navigation availability
-self.noo_maneuver_type = None         # Current maneuver type
-self.noo_maneuver_modifier = None     # Maneuver direction/intensity
-self.noo_distance_remaining = 0.0     # Distance to maneuver
-self.noo_time_remaining = 0.0         # Time to maneuver
-self.noo_speed_limit = 0.0            # Upcoming speed limit
-self.noo_stop_signs_ahead = []        # Upcoming stop signs
+self.noo_enabled = False           # Toggle state
+self.noo_available = False         # navInstruction presence/freshness
+self.noo_maneuver_type = None      # e.g. 'turn', 'merge'
+self.noo_maneuver_modifier = None  # e.g. 'left', 'slight right'
+self.noo_distance_remaining = 0.0
+self.noo_time_remaining = 0.0
+self.noo_speed_limit = 0.0
+self.noo_stop_signs_ahead = []
 ```
+We intentionally omit navmodeld / ML-derived desire predictions to keep maintenance simple and RKNN-compatible.
 
 #### 2. Navigation Command Processing
 
@@ -68,45 +82,23 @@ self.noo_stop_signs_ahead = []        # Upcoming stop signs
 #### 3. Integration with Existing Systems
 
 **Navigation Data Sources:**
-- `navInstruction` - Primary navigation commands from SunnyPilot UI
-- `navigationData` - Control data including speed limits and stop signs
-- `modelV2` - Vision model for road geometry validation
+- `navInstruction` - Primary navigation commands from navd.
+- `navigationData` - Auxiliary data (speed limits, stop signs).
+- `modelV2` - Still the source of the base trajectory; used only for validation.
 
 **Safety Integration:**
 - Works with existing Smart Offset Controller (SOC)
 - Integrates with object-based speed control
 - Maintains compatibility with stock longitudinal control
 
-### Enhanced Navigation Features
+### Rule-Based Maneuver Handling
 
-#### 1. Proactive Maneuver Anticipation
-
-```python
-# 60-second advance warning with graduated response
-if distance < 20.0:      # Immediate action required
-    nav_reduction = min(nav_reduction, -0.6)
-elif distance < 60.0:    # Prepare for maneuver
-    nav_reduction = min(nav_reduction, -0.3)
-```
-
-#### 2. Speed Limit Transition Handling
-
-```python
-# Smooth braking for upcoming speed limit changes
-delta_v = current_speed - upcoming_limit
-if delta_v > 1.0:
-    nav_reduction = min(nav_reduction, -min(delta_v / 3.0, 1.0))
-```
-
-#### 3. Stop Sign Approach System
-
-```python
-# Gradual deceleration for stop signs
-if distance < 15.0:      # Close range - heavy braking
-    nav_reduction = min(nav_reduction, -0.8)
-elif distance < 40.0:    # Medium range - moderate braking  
-    nav_reduction = min(nav_reduction, -0.4)
-```
+- **Maneuver anticipation (≤ 60 s lookahead)**: apply a tiered speed offset when `maneuverDistance` drops below 60 m, with clamps to avoid abrupt braking.
+- **Speed limit transitions**: blend toward upcoming limits using linear ramps (`delta_v / 3`), capped to −1.0 m/s².
+- **Stop signs / intersections**: detect `stopSignsAhead` or low-speed maneuvers and apply a short-horizon decel profile (heavy braking inside 15 m, moderate 15–40 m).
+- **Trajectory shaping**: NOO never injects a new path—`modelV2` remains the source of the trajectory. Metadata + `lateralAdjustment` instruct downstream consumers/ UI.
+- **Alerts & confirmation**: NOO respects the same safety gates as convoy. Offsets remain zero until turn stalk confirmation, steering torque (when required), and blind-spot clearance succeed. Metadata (`nooLaneChangeHint`, `nooRequiresSignal`, `nooRequiresTorque`, `nooBlocked`) drives UI prompts.
+- **Sensor fallback**: if side-camera data is unavailable, the driver must provide a steering nudge before NOO clears the maneuver (`nooRequiresTorque`), mirroring FrogPilot’s conservative behaviour.
 
 ### Safety Features
 
@@ -128,14 +120,11 @@ elif distance < 40.0:    # Medium range - moderate braking
 ### Performance Characteristics
 
 #### Response Times
-- **Maneuver Detection**: < 100ms from navInstruction receipt
-- **Speed Adjustment**: < 50ms for speed limit changes
-- **Stop Sign Response**: < 200ms for emergency braking
+- Keep parity with upstream navd publishing rates (10 Hz). pathd reacts within a single 20 Hz update loop.
+- Speed adjustments respect existing filters (low-pass on speed reduction).
 
 #### Accuracy
-- **Distance Calculation**: ±2 meters for maneuver positioning
-- **Speed Limit Compliance**: ±3 km/h for speed transitions
-- **Turn Detection**: 95% accuracy for maneuver type classification
+- Relies on navd geometry; no additional AI inference. Validity hinges on navInstruction freshness and navRoute map accuracy.
 
 ## Usage
 
@@ -147,21 +136,16 @@ elif distance < 40.0:    # Medium range - moderate braking
 ### Operation Modes
 
 #### Active Navigation Mode
-- NOO enabled + navigation active
-- Full maneuver anticipation and control
-- Enhanced speed management
-- Turn command generation
+- NOO enabled + navInstruction alive
+- Maneuver anticipation, speed management, lane-change prompts active
 
 #### Standby Mode  
-- NOO enabled + navigation inactive
-- Basic pathd functionality maintained
-- Ready to activate when navigation available
-- No enhanced features
+- NOO enabled + navInstruction stale/missing
+- Pathd behaves as baseline (SOC + object-based speed)
 
 #### Disabled Mode
 - NOO toggle disabled
-- Standard pathd operation only
-- No navigation integration
+- Standard pathd behaviour only (no navigation inputs)
 
 ### Monitoring
 
@@ -177,19 +161,24 @@ elif distance < 40.0:    # Medium range - moderate braking
 - Speed adjustment applications
 - Error conditions and recovery
 
+### Setting Destinations
+
+- Run `python selfdrive/navd/set_destination.py "<google maps url>"` to write the `NavDestination`/`NavDestinationWaypoints` params that navd consumes. This mirrors the upstream/FrogPilot tooling and requires no extra services.
+- Any external front-end (e.g., FrogPilot’s The Pond) only needs to populate those params; once set, navd and the rule-based NOO layer will react automatically.
+
 ## Future Enhancements
 
 ### Planned Features
-1. **Traffic Light Integration**: Red light detection and response
-2. **Highway Exit Anticipation**: Early preparation for highway exits
-3. **Construction Zone Handling**: Adaptive behavior in work zones
-4. **Traffic-Based Adjustments**: Modified behavior for traffic conditions
+1. **Traffic Light Integration**: Explore rule-based heuristics using `navInstruction` metadata; avoid ML dependencies.
+2. **Highway Exit Anticipation**: Extend maneuver anticipation to multi-step instructions (similar to FrogPilot “approaching intersection” flags).
+3. **Construction Zone Handling**: Use map annotations when available; otherwise leave to default planners.
+4. **Traffic-Based Adjustments**: Optional, but only if map speed annotations are reliable.
 
 ### Architecture Improvements
-1. **Dedicated NOO Service**: Separate daemon for navigation processing
-2. **Machine Learning Integration**: Learn driver preferences for maneuvers
-3. **Cloud Integration**: Share navigation data for fleet learning
-4. **Enhanced Mapping**: Integration with high-definition maps
+1. **Dedicated NOO Service**: Keep navd upstream-compatible; avoid forking.
+2. **Rule-Based Enhancements**: Prefer deterministic logic (speed ramps, lateral nudges) over ML to simplify maintenance.
+3. **Cloud Integration**: Optional; keep navd’s Mapbox integration intact.
+4. **Enhanced Mapping**: Evaluate high-definition map overlays later without entangling core controls.
 
 ## Troubleshooting
 
@@ -205,10 +194,12 @@ elif distance < 40.0:    # Medium range - moderate braking
 - Check navigation data source (SunnyPilot UI recommended)
 - Validate road geometry alignment with vision model
 
-**Performance Issues:**
-- Monitor CPU usage during navigation processing
-- Check memory usage for state management
-- Verify messaging system performance
+**Performance / Alert Issues:**
+- Monitor CPU usage during navigation processing.
+- Check memory usage for state management.
+- Verify messaging system performance.
+- If lane-change prompts don’t appear, confirm the UI consumes `enhancedTrajectory.nooLaneChangeHint` and related flags.
+- If NOO lane changes remain blocked, inspect replay logs to see whether side-camera tracks or nav instructions are stale. `nooRequiresTorque` staying true indicates the fallback to driver steering confirmation is active.
 
 ### Debug Information
 
