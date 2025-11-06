@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Left blind-spot camera daemon with working AXCL integration.
+"""Right blind-spot camera daemon with working AXCL integration.
 
 This implementation provides a practical, production-ready solution that:
 1. Uses existing AXCL models where available (depth estimation)
@@ -12,7 +12,6 @@ This implementation provides a practical, production-ready solution that:
 from __future__ import annotations
 
 import os
-import json
 import math
 import time
 from pathlib import Path
@@ -72,7 +71,7 @@ COCO_CLASSES = [
 BLINDSPOT_RELEVANT_CLASSES = {0, 1, 2, 3, 4, 5, 7}  # person, bicycle, car, motorcycle, airplane, bus, truck
 
 class RightDFinal:
-    """Left blind-spot camera daemon with working AXCL integration."""
+    """Right blind-spot camera daemon with working AXCL integration."""
     
     def _param_enabled(self) -> bool:
         try:
@@ -119,7 +118,7 @@ class RightDFinal:
         # Messaging setup
         self.pm = messaging.PubMaster(['rearRightCameraState', 'rearRightObjects'])
         self.vipc = VisionIpcServer("rightd")
-        self.vipc.create_buffers(VisionStreamType.VISION_STREAM_REAR_LEFT, 20, self.width, self.height)
+        self.vipc.create_buffers(VisionStreamType.VISION_STREAM_REAR_RIGHT, 20, self.width, self.height)
         self.vipc.start_listener()
         
         self.frame_id = 0
@@ -141,11 +140,12 @@ class RightDFinal:
         # Initialize models with automatic backend selection
         self._init_models()
         
-        print(f"🚀 RightD initialized with working AXCL integration")
-        print(f"   Camera: {self.width}x{self.height} @ {self.fps}fps")
-        print(f"   Models: AXCL where available, RKNN fallback where needed")
-        print(f"   YOLO: conf={self.yolo_conf}, nms={self.yolo_nms}, input={self.yolo_input}")
-        print(f"   Depth: range=[{self.depth_min}, {self.depth_max}]m")
+        logger.info("RightD initialized")
+        logger.info("Camera: %sx%s @ %sfps", self.width, self.height, self.fps)
+        logger.info("Models: AXCL preferred, RKNN fallback")
+        logger.info("YOLO conf=%s nms=%s input=%s", self.yolo_conf, self.yolo_nms, self.yolo_input)
+        logger.info("Depth range: [%s, %s] m", self.depth_min, self.depth_max)
+        logger.info("Backends selected: YOLO=%s, Depth=%s", self._yolo_backend, self._depth_backend)
     
     def _open_camera(self, initial: bool = False) -> bool:
         """Open camera with error handling."""
@@ -167,7 +167,7 @@ class RightDFinal:
             actual_height = int(self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
             actual_fps = int(self.cap.get(cv2.CAP_PROP_FPS))
             
-            print(f"✅ Camera opened: {actual_width}x{actual_height} @ {actual_fps}fps")
+            logger.info("Camera opened: %sx%s @ %sfps", actual_width, actual_height, actual_fps)
             
             # Update health state
             self._health_states[self.health_keys['camera']] = True
@@ -178,7 +178,7 @@ class RightDFinal:
             return True
             
         except Exception as e:
-            print(f"⚠️ Camera open failed: {e}")
+            logger.warning("Camera open failed: %s", e)
             self._health_states[self.health_keys['camera']] = False
             self.params.put(self.health_keys['camera'], "0")
             self._set_available(False)
@@ -193,7 +193,7 @@ class RightDFinal:
             self._set_available(True)
             return frame
         except Exception as e:
-            print(f"⚠️ Frame capture error: {e}")
+            logger.warning("Frame capture error: %s", e)
             self._set_available(False)
             return None
     
@@ -623,7 +623,7 @@ class RightDFinal:
         """Publish detection results via messaging."""
         try:
             # Publish camera frame
-            self.vipc.send(VisionStreamType.VISION_STREAM_REAR_LEFT, frame, self.frame_id)
+            self.vipc.send(VisionStreamType.VISION_STREAM_REAR_RIGHT, frame, self.frame_id)
             
             # Create objects message
             objects_msg = messaging.new_message('rearRightObjects')
@@ -654,7 +654,7 @@ class RightDFinal:
             self.pm.send('rearRightCameraState', camera_msg)
             
         except Exception as e:
-            print(f"⚠️ Publishing failed: {e}")
+            logger.warning("Publishing failed: %s", e)
     
     def _update_performance_metrics(self, result: Dict[str, Any]) -> None:
         """Update performance tracking."""
@@ -666,68 +666,62 @@ class RightDFinal:
         if self._inference_count % 100 == 0:
             avg_time = self._total_inference_time / self._inference_count
             avg_detections = self._detection_count / self._inference_count
-            
-            print(f"📊 RightD Performance: {avg_time:.1f}ms avg, "
-                  f"{avg_detections:.1f} detections/frame, "
-                  f"YOLO: {result['yolo_backend']}, "
-                  f"Depth: {result['depth_backend']}")
+            logger.info(
+                "RightD performance: %.1fms avg, %.1f detections/frame, YOLO=%s, Depth=%s",
+                avg_time,
+                avg_detections,
+                result['yolo_backend'],
+                result['depth_backend'],
+            )
     
     def _handle_errors(self, error: Exception) -> None:
         """Handle runtime errors with recovery."""
-        print(f"⚠️ Runtime error: {error}")
+        logger.error("Runtime error: %s", error)
         self._set_available(False)
         
         # Check if camera needs restart
         current_time = time.time()
         if current_time - self._restart_time > self._restart_cooldown:
-            print("🔄 Attempting camera restart...")
+            logger.info("Attempting camera restart...")
             self._restart_time = current_time
             
             if self._open_camera():
-                print("✅ Camera restart successful")
+                logger.info("Camera restart successful")
             else:
-                print("❌ Camera restart failed")
+                logger.error("Camera restart failed")
                 time.sleep(1.0)
     
-    def run(self) -> None:
-        """Main processing loop with working AXCL integration."""
-        print("🚀 RightD main loop starting with working AXCL...")
-        rk = Ratekeeper(self.fps, print_delay_threshold=1.0)
+  def run(self) -> None:
+    """Main processing loop with working AXCL integration."""
+    logger.info("RightD main loop starting...")
+    rk = Ratekeeper(self.fps, print_delay_threshold=1.0)
+    
+    try:
+      while True:
+        try:
+          frame = self._capture_frame()
+          if frame is None:
+            self._handle_errors(RuntimeError("Frame capture failed"))
+            continue
+          
+          result = self._process_frame_axcl(frame)
+          self._publish_results(frame, result)
+          self._update_performance_metrics(result)
+          self.frame_id += 1
+          rk.keep_time()
         
-        while True:
-            try:
-                # Capture frame
-                frame = self._capture_frame()
-                if frame is None:
-                    self._handle_errors(RuntimeError("Frame capture failed"))
-                    continue
-                
-                # Process with working AXCL integration
-                result = self._process_frame_axcl(frame)
-                
-                # Publish results
-                self._publish_results(frame, result)
-                
-                # Update metrics
-                self._update_performance_metrics(result)
-                
-                # Update frame ID
-                self.frame_id += 1
-                
-                # Maintain frame rate
-                rk.keep_time()
-                
-            except KeyboardInterrupt:
-                print("\n⏹️ RightD interrupted by user")
-                break
-                
-            except Exception as e:
-                self._handle_errors(e)
-                rk.keep_time()
+        except KeyboardInterrupt:
+          logger.info("RightD interrupted by user")
+          break
+        except Exception as e:
+          self._handle_errors(e)
+          rk.keep_time()
+    finally:
+      self.cleanup()
     
     def cleanup(self) -> None:
         """Cleanup resources."""
-        print("🧹 RightD cleanup...")
+        logger.info("RightD cleanup...")
         
         if self.cap:
             self.cap.release()
@@ -737,7 +731,7 @@ class RightDFinal:
         for key in self.health_keys.values():
             self.params.put(key, "0")
         
-        print("✅ RightD cleanup complete")
+        logger.info("RightD cleanup complete")
 
 # Summary of this working implementation
 """

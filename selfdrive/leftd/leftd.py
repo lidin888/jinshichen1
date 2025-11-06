@@ -149,20 +149,20 @@ class LeftDFinal:
         # Initialize models with automatic backend selection
         self._init_models()
         
-        print(f"🚀 LeftD initialized with working AXCL integration")
-        print(f"   Camera: {self.width}x{self.height} @ {self.fps}fps")
-        print(f"   Models: AXCL where available, RKNN fallback where needed")
-        print(f"   YOLO: conf={self.yolo_conf}, nms={self.yolo_nms}, input={self.yolo_input}")
-        print(f"   Depth: range=[{self.depth_min}, {self.depth_max}]m")
+        logger.info("LeftD initialized")
+        logger.info("Camera: %sx%s @ %sfps", self.width, self.height, self.fps)
+        logger.info("Models: AXCL preferred, RKNN fallback")
+        logger.info("YOLO conf=%s nms=%s input=%s", self.yolo_conf, self.yolo_nms, self.yolo_input)
+        logger.info("Depth range: [%s, %s] m", self.depth_min, self.depth_max)
     
     def _load_persistent_frame_id(self):
         """Load persistent frame ID from params to maintain continuity across restarts."""
         try:
             frame_id_str = self.params.get("LeftCameraFrameId", "0")
             self.frame_id = max(0, int(frame_id_str))
-            print(f"📊 Loaded persistent frame ID: {self.frame_id}")
+            logger.info("Loaded persistent frame ID: %s", self.frame_id)
         except Exception as e:
-            print(f"⚠️ Failed to load persistent frame ID: {e}")
+            logger.warning("Failed to load persistent frame ID: %s", e)
             self.frame_id = 0
 
     def _save_persistent_frame_id(self):
@@ -170,7 +170,7 @@ class LeftDFinal:
         try:
             self.params.put("LeftCameraFrameId", str(self.frame_id))
         except Exception as e:
-            print(f"⚠️ Failed to save persistent frame ID: {e}")
+            logger.warning("Failed to save persistent frame ID: %s", e)
 
     def _check_memory_pressure(self) -> bool:
         """Check if system is under memory pressure."""
@@ -198,10 +198,10 @@ class LeftDFinal:
             if mem_total > 0:
                 memory_usage = 1.0 - (mem_available / mem_total)
                 if memory_usage > self._memory_pressure_threshold:
-                    print(f"⚠️ Memory pressure detected: {memory_usage:.1%} usage")
+                    logger.warning("Memory pressure detected: %.1f%% usage", memory_usage * 100.0)
                     return True
         except Exception as e:
-            print(f"⚠️ Memory pressure check failed: {e}")
+            logger.warning("Memory pressure check failed: %s", e)
         
         return False
 
@@ -212,13 +212,13 @@ class LeftDFinal:
             rga_pool = get_rga_pool()
             if hasattr(rga_pool, 'clear'):
                 rga_pool.clear()
-                print("🧹 RGA pool cleared")
+                logger.info("RGA pool cleared")
         except Exception as e:
-            print(f"⚠️ RGA cleanup failed: {e}")
+            logger.warning("RGA cleanup failed: %s", e)
 
     def _handle_memory_pressure(self):
         """Handle memory pressure by cleaning up resources."""
-        print("🧹 Handling memory pressure...")
+        logger.info("Handling memory pressure...")
         
         # Clean up RGA resources
         self._cleanup_rga_resources()
@@ -230,7 +230,7 @@ class LeftDFinal:
         # Clear cached depth maps
         self._last_depth_map = None
         
-        print("✅ Memory pressure handled")
+        logger.info("Memory pressure handled")
     
     def _open_camera(self, initial: bool = False) -> bool:
         """Open camera with error handling."""
@@ -252,7 +252,7 @@ class LeftDFinal:
             actual_height = int(self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
             actual_fps = int(self.cap.get(cv2.CAP_PROP_FPS))
             
-            print(f"✅ Camera opened: {actual_width}x{actual_height} @ {actual_fps}fps")
+            logger.info("Camera opened: %sx%s @ %sfps", actual_width, actual_height, actual_fps)
             
             # Update health state
             self._health_states[self.health_keys['camera']] = True
@@ -263,7 +263,7 @@ class LeftDFinal:
             return True
             
         except Exception as e:
-            print(f"⚠️ Camera open failed: {e}")
+            logger.warning("Camera open failed: %s", e)
             self._health_states[self.health_keys['camera']] = False
             self.params.put(self.health_keys['camera'], "0")
             self._set_available(False)
@@ -278,13 +278,13 @@ class LeftDFinal:
             self._set_available(True)
             return frame
         except Exception as e:
-            print(f"⚠️ Frame capture error: {e}")
+            logger.warning("Frame capture error: %s", e)
             self._set_available(False)
             return None
     
-    def _init_models(self):
-        """Initialize models with automatic backend selection."""
-        # Model paths
+  def _init_models(self):
+    """Initialize models with automatic backend selection."""
+    # Model paths
         self._yolo_model = None
         self._depth_model = None
         self._yolo_backend = None
@@ -294,9 +294,9 @@ class LeftDFinal:
         self._load_yolo_model()
         
         # Try to load depth model (AXCL preferred, RKNN fallback)
-        self._load_depth_model()
-        
-        logger.info("Models initialized with backend selection")
+    self._load_depth_model()
+    
+    logger.info("Models initialized (YOLO=%s, Depth=%s)", self._yolo_backend, self._depth_backend)
     
     def _load_yolo_model(self) -> bool:
         """Load YOLO model with automatic backend selection."""
@@ -741,7 +741,7 @@ class LeftDFinal:
             self.pm.send('rearLeftCameraState', camera_msg)
             
         except Exception as e:
-            print(f"⚠️ Publishing failed: {e}")
+            logger.warning("Publishing failed: %s", e)
     
     def _update_performance_metrics(self, result: Dict[str, Any]) -> None:
         """Update performance tracking."""
@@ -753,76 +753,67 @@ class LeftDFinal:
         if self._inference_count % 100 == 0:
             avg_time = self._total_inference_time / self._inference_count
             avg_detections = self._detection_count / self._inference_count
-            
-            print(f"📊 LeftD Performance: {avg_time:.1f}ms avg, "
-                  f"{avg_detections:.1f} detections/frame, "
-                  f"YOLO: {result['yolo_backend']}, "
-                  f"Depth: {result['depth_backend']}")
+            logger.info(
+                "LeftD performance: %.1fms avg, %.1f detections/frame, YOLO=%s, Depth=%s",
+                avg_time,
+                avg_detections,
+                result['yolo_backend'],
+                result['depth_backend'],
+            )
     
     def _handle_errors(self, error: Exception) -> None:
         """Handle runtime errors with recovery."""
-        print(f"⚠️ Runtime error: {error}")
+        logger.error("Runtime error: %s", error)
         self._set_available(False)
         
         # Check if camera needs restart
         current_time = time.time()
         if current_time - self._restart_time > self._restart_cooldown:
-            print("🔄 Attempting camera restart...")
+            logger.info("Attempting camera restart...")
             self._restart_time = current_time
             
             if self._open_camera():
-                print("✅ Camera restart successful")
+                logger.info("Camera restart successful")
             else:
-                print("❌ Camera restart failed")
+                logger.error("Camera restart failed")
                 time.sleep(1.0)
     
-    def run(self) -> None:
-        """Main processing loop with working AXCL integration."""
-        print("🚀 LeftD main loop starting with working AXCL...")
-        rk = Ratekeeper(self.fps, print_delay_threshold=1.0)
+  def run(self) -> None:
+    """Main processing loop with working AXCL integration."""
+    logger.info("LeftD main loop starting...")
+    rk = Ratekeeper(self.fps, print_delay_threshold=1.0)
+    
+    try:
+      while True:
+        try:
+          if self._check_memory_pressure():
+            self._handle_memory_pressure()
+          
+          frame = self._capture_frame()
+          if frame is None:
+            self._handle_errors(RuntimeError("Frame capture failed"))
+            continue
+          
+          result = self._process_frame_axcl(frame)
+          self._publish_results(frame, result)
+          self._update_performance_metrics(result)
+          self.frame_id += 1
+          if self.frame_id % 100 == 0:
+            self._save_persistent_frame_id()
+          rk.keep_time()
         
-        while True:
-            try:
-                # Check for memory pressure periodically
-                if self._check_memory_pressure():
-                    self._handle_memory_pressure()
-                
-                # Capture frame
-                frame = self._capture_frame()
-                if frame is None:
-                    self._handle_errors(RuntimeError("Frame capture failed"))
-                    continue
-                
-                # Process with working AXCL integration
-                result = self._process_frame_axcl(frame)
-                
-                # Publish results
-                self._publish_results(frame, result)
-                
-                # Update metrics
-                self._update_performance_metrics(result)
-                
-                # Update frame ID
-                self.frame_id += 1
-                
-                # Save persistent frame ID periodically
-                if self.frame_id % 100 == 0:  # Every 100 frames
-                    self._save_persistent_frame_id()
-                
-                # Maintain frame rate
-                rk.keep_time()
-                
-            except KeyboardInterrupt:
-                print("\n⏹️ LeftD interrupted by user")
-                break
-                
-            except Exception as e:
-                self._handle_errors(e)
-                rk.keep_time()
+        except KeyboardInterrupt:
+          logger.info("LeftD interrupted by user")
+          break
+        except Exception as e:
+          self._handle_errors(e)
+          rk.keep_time()
+    finally:
+      self.cleanup()
     
     def cleanup(self) -> None:
         """Cleanup resources."""
-        print("🧹 LeftD cleanup...")
+        logger.info("LeftD cleanup...")
         
         # Save persistent frame ID
         self._save_persistent_frame_id()
@@ -836,9 +827,8 @@ class LeftDFinal:
         # Update health states
         for key in self.health_keys.values():
             self.params.put(key, "0")
-        self._set_available(False)
-        self._set_available(False)
-        print("✅ LeftD cleanup complete")
+    self._set_available(False)
+        logger.info("LeftD cleanup complete")
 
 # Summary of this working implementation
 """
@@ -879,34 +869,27 @@ This implementation provides a working solution that:
 """
 
 if __name__ == "__main__":
-    # Direct execution test
-    print("=== LeftD Working AXCL Test ===")
-    
+    logger.info("=== LeftD Working AXCL Test ===")
     try:
         leftd = LeftDFinal()
-        print("✅ LeftD initialized successfully")
-        
-        # Test with dummy frame
+        logger.info("LeftD initialized successfully")
         test_frame = np.random.randint(0, 255, (720, 1280, 3), dtype=np.uint8)
         result = leftd._process_frame_axcl(test_frame)
-        
-        print(f"✅ Frame processing test: {result['detection_count']} detections, "
-              f"{result['processing_time_ms']:.1f}ms")
-        print(f"📊 Backend usage: YOLO={result['yolo_backend']}, Depth={result['depth_backend']}")
-        
+        logger.info(
+            "Frame processing test: %d detections, %.1f ms (YOLO=%s Depth=%s)",
+            result['detection_count'],
+            result['processing_time_ms'],
+            result['yolo_backend'],
+            result['depth_backend'],
+        )
     except Exception as e:
-        print(f"❌ Test failed: {e}")
-        import traceback
-        traceback.print_exc()
-    
-    print("=== Test completed ===")
-# Test RGA integration
-if __name__ == "__main__":
-    # Simple test of RGA integration
+        logger.exception("LeftD test failed: %s", e)
+    logger.info("=== Test completed ===")
+
     try:
         from openpilot.common.rga_inference import rga_resize
         test_frame = np.random.randint(0, 255, (720, 1280, 3), dtype=np.uint8)
         resized = rga_resize(test_frame, (640, 640))
-        print(f"✅ RGA integration test: {test_frame.shape} → {resized.shape}")
+        logger.info("RGA integration test: %s → %s", test_frame.shape, resized.shape)
     except Exception as e:
-        print(f"⚠️ RGA integration test: {e} (using software fallback)")
+        logger.warning("RGA integration test fallback: %s", e)
