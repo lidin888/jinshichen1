@@ -286,9 +286,9 @@ def main(demo=False):
   long_delay = CP.longitudinalActuatorDelay + LONG_SMOOTH_SECONDS
   prev_action = log.ModelDataV2.Action()
 
-  eop_lat_lca_speed = int(params.get("eop_lat_lca_speed"))
-  DH = DesireHelper(eop_lat_lca_speed=eop_lat_lca_speed)
-  RED = EopRedController(params.get_bool("eop_lat_road_edge_detection"))
+  EOPLatLCASpeed = int(params.get("EOPLatLCASpeed"))
+  DH = DesireHelper(EOPLatLCASpeed=EOPLatLCASpeed)
+  RED = EopRedController(params.get_bool("EOPLatRoadEdgeDetection"))
 
   while True:
     # Keep receiving frames until we are at least 1 frame ahead of previous extra frame

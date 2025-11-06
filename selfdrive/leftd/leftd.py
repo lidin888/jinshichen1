@@ -15,6 +15,7 @@ import os
 import json
 import math
 import time
+import logging
 from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
@@ -26,6 +27,9 @@ from msgq.visionipc import VisionIpcServer, VisionStreamType
 from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
 from openpilot.common.rga_inference import rga_resize, rga_resize_for_yolo, get_rga_pool
+
+EOP_LEFT_CAMERA_ENABLED = "EOPLeftCameraEnabled"
+EOP_LEFT_CAMERA_AVAILABLE = "EOPLeftCameraAvailable"
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -70,9 +74,30 @@ BLINDSPOT_RELEVANT_CLASSES = {0, 1, 2, 3, 4, 5, 7}  # person, bicycle, car, moto
 class LeftDFinal:
     """Left blind-spot camera daemon with working AXCL integration."""
     
+    def _param_enabled(self) -> bool:
+        try:
+            return self.params.get_bool(EOP_LEFT_CAMERA_ENABLED)
+        except Exception:
+            return True
+
+    def _set_available(self, available: bool) -> None:
+        try:
+            self.params.put_bool(EOP_LEFT_CAMERA_AVAILABLE, available)
+        except Exception:
+            pass
+
     def __init__(self) -> None:
         """Initialize LeftD with practical AXCL integration."""
         self.params = Params()
+        if not self._param_enabled():
+            logger.info("LeftD: disabled via EOPLeftCameraEnabled parameter")
+            self._set_available(False)
+            raise SystemExit(0)
+        self.device_path = LEFT_CAMERA_PATH
+        self.width = LEFT_CAMERA_WIDTH
+        self.height = LEFT_CAMERA_HEIGHT
+        self.fps = LEFT_CAMERA_FPS
+        self._set_available(False)
         self.health_keys = {
             'camera': 'RearLeftCameraReady',
             'depth': 'RearLeftDepthReady',
@@ -87,12 +112,9 @@ class LeftDFinal:
         
         # Camera setup
         self.cap: Optional[cv2.VideoCapture] = None
-        self.width = LEFT_CAMERA_WIDTH
-        self.height = LEFT_CAMERA_HEIGHT
-        self.fps = LEFT_CAMERA_FPS
         
         if not self._open_camera(initial=True):
-            raise RuntimeError(f"Unable to open rear-left USB camera at {LEFT_CAMERA_PATH}")
+            raise RuntimeError(f"Unable to open rear-left USB camera at {self.device_path}")
         
         # Messaging setup
         self.pm = messaging.PubMaster(['rearLeftCameraState', 'rearLeftObjects'])
@@ -216,9 +238,9 @@ class LeftDFinal:
             if self.cap is not None:
                 self.cap.release()
             
-            self.cap = cv2.VideoCapture(LEFT_CAMERA_PATH)
+            self.cap = cv2.VideoCapture(self.device_path)
             if not self.cap.isOpened():
-                raise RuntimeError(f"Failed to open {LEFT_CAMERA_PATH}")
+                raise RuntimeError(f"Failed to open {self.device_path}")
             
             # Configure camera
             self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.width)
@@ -236,6 +258,7 @@ class LeftDFinal:
             self._health_states[self.health_keys['camera']] = True
             if initial:
                 self.params.put(self.health_keys['camera'], "1")
+            self._set_available(True)
             
             return True
             
@@ -243,6 +266,7 @@ class LeftDFinal:
             print(f"⚠️ Camera open failed: {e}")
             self._health_states[self.health_keys['camera']] = False
             self.params.put(self.health_keys['camera'], "0")
+            self._set_available(False)
             return False
     
     def _capture_frame(self) -> Optional[np.ndarray]:
@@ -251,9 +275,11 @@ class LeftDFinal:
             ret, frame = self.cap.read()
             if not ret or frame is None:
                 raise RuntimeError("Frame capture failed")
+            self._set_available(True)
             return frame
         except Exception as e:
             print(f"⚠️ Frame capture error: {e}")
+            self._set_available(False)
             return None
     
     def _init_models(self):
@@ -736,6 +762,7 @@ class LeftDFinal:
     def _handle_errors(self, error: Exception) -> None:
         """Handle runtime errors with recovery."""
         print(f"⚠️ Runtime error: {error}")
+        self._set_available(False)
         
         # Check if camera needs restart
         current_time = time.time()
@@ -809,7 +836,8 @@ class LeftDFinal:
         # Update health states
         for key in self.health_keys.values():
             self.params.put(key, "0")
-        
+        self._set_available(False)
+        self._set_available(False)
         print("✅ LeftD cleanup complete")
 
 # Summary of this working implementation
@@ -882,4 +910,3 @@ if __name__ == "__main__":
         print(f"✅ RGA integration test: {test_frame.shape} → {resized.shape}")
     except Exception as e:
         print(f"⚠️ RGA integration test: {e} (using software fallback)")
-

@@ -6,12 +6,13 @@ from __future__ import annotations
 import math
 import time
 from dataclasses import dataclass
-from typing import Sequence
+from typing import Sequence, Optional
 
 import numpy as np
 
 import cereal.messaging as messaging
 from cereal import log
+from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
 
 from .grid.grid_map import GridConfig, GridMap
@@ -35,9 +36,16 @@ class ObjectFootprint:
 DEFAULT_FOOTPRINT = ObjectFootprint()
 STATIONARY_FOOTPRINT = ObjectFootprint(length=2.0, width=1.5)
 
+EOP_GRID_ENABLED = "EOPGridEnabled"
+EOP_GRID_AVAILABLE = "EOPGridAvailable"
 
 class GridFusion:
   def __init__(self) -> None:
+    self.params = Params()
+    if not self._param_enabled():
+      print("GridFusion: disabled via parameter")
+      self._set_available(False)
+      raise SystemExit(0)
     self.config = GridConfig()
     self.grid = GridMap(self.config)
     self.ground = GroundProjector()
@@ -53,6 +61,19 @@ class GridFusion:
     ])
     self.frame_id = 0
     self.last_update = time.monotonic()
+    self._set_available(False)
+
+  def _param_enabled(self) -> bool:
+    try:
+      return self.params.get_bool(EOP_GRID_ENABLED)
+    except Exception:
+      return True
+
+  def _set_available(self, available: bool) -> None:
+    try:
+      self.params.put_bool(EOP_GRID_AVAILABLE, available)
+    except Exception:
+      pass
 
   def _fuse_camera_objects(
     self,
@@ -108,37 +129,43 @@ class GridFusion:
 
   def run(self) -> None:
     rk = Ratekeeper(20, warning=False)
-    while True:
-      start_time = time.monotonic()
-      dt = max(0.0, start_time - self.last_update)
-      self.last_update = start_time
+    self._set_available(True)
+    try:
+      while True:
+        start_time = time.monotonic()
+        dt = max(0.0, start_time - self.last_update)
+        self.last_update = start_time
 
-      self.grid.decay(dt)
-      self.grid.start_frame()
+        self.grid.decay(dt)
+        self.grid.start_frame()
 
-      self.sm.update(0)
-      source_flags = 0
+        self.sm.update(0)
+        source_flags = 0
 
-      if self.sm.updated["stereoObjects"]:
-        source_flags |= self._fuse_camera_objects(self.sm["stereoObjects"].objects, DEFAULT_FOOTPRINT, SOURCE_STEREO)
-      if self.sm.updated["rearLeftObjects"]:
-        source_flags |= self._fuse_camera_objects(self.sm["rearLeftObjects"].objects, DEFAULT_FOOTPRINT, SOURCE_REAR_LEFT)
-      if self.sm.updated["rearRightObjects"]:
-        source_flags |= self._fuse_camera_objects(self.sm["rearRightObjects"].objects, DEFAULT_FOOTPRINT, SOURCE_REAR_RIGHT)
-      if self.sm.updated["trackedObjects"]:
-        source_flags |= self._fuse_tracked(self.sm["trackedObjects"].objects)
-      if self.sm.updated.get("predictedObjects", False):
-        source_flags |= self._fuse_predicted(self.sm["predictedObjects"].objects)
-      if self.sm.updated["stereoGround"]:
-        self.ground.apply(self.grid, self.sm["stereoGround"])
-      if self.sm.updated.get("navigationData", False):
-        source_flags |= SOURCE_ROUTE
+        if self.sm.updated["stereoObjects"]:
+          source_flags |= self._fuse_camera_objects(self.sm["stereoObjects"].objects, DEFAULT_FOOTPRINT, SOURCE_STEREO)
+        if self.sm.updated["rearLeftObjects"]:
+          source_flags |= self._fuse_camera_objects(self.sm["rearLeftObjects"].objects, DEFAULT_FOOTPRINT, SOURCE_REAR_LEFT)
+        if self.sm.updated["rearRightObjects"]:
+          source_flags |= self._fuse_camera_objects(self.sm["rearRightObjects"].objects, DEFAULT_FOOTPRINT, SOURCE_REAR_RIGHT)
+        if self.sm.updated["trackedObjects"]:
+          source_flags |= self._fuse_tracked(self.sm["trackedObjects"].objects)
+        if self.sm.updated.get("predictedObjects", False):
+          source_flags |= self._fuse_predicted(self.sm["predictedObjects"].objects)
+        if self.sm.updated["stereoGround"]:
+          self.ground.apply(self.grid, self.sm["stereoGround"])
+        if self.sm.updated.get("navigationData", False):
+          source_flags |= SOURCE_ROUTE
 
-      msg = self.grid.to_message(int(time.time() * 1e9), self.frame_id, source_flags)
-      self.pm.send("occupancyGrid", msg)
-      self.frame_id += 1
+        msg = self.grid.to_message(int(time.time() * 1e9), self.frame_id, source_flags)
+        self.pm.send("occupancyGrid", msg)
+        self.frame_id += 1
 
-      rk.keep_time()
+        rk.keep_time()
+    except KeyboardInterrupt:
+      print("GridFusion: interrupted by user")
+    finally:
+      self._set_available(False)
 
 
 def main() -> None:

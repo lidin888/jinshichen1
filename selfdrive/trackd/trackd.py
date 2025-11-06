@@ -14,13 +14,16 @@ import math
 import os
 import time
 from collections import defaultdict
-from typing import Dict, List, Tuple
+from typing import Dict, List, Tuple, Optional
 
 import cereal.messaging as messaging
 from cereal import log
 from openpilot.common.params import Params
 from openpilot.common.realtime import DT_MDL
 from openpilot.selfdrive.controls.radard import Track, KalmanParams, laplacian_pdf
+
+EOP_TRACK_ENABLED = "EOPTrackEnabled"
+EOP_TRACK_AVAILABLE = "EOPTrackAvailable"
 
 # Association / tracking parameters
 ASSOCIATION_THRESHOLD = 0.01
@@ -87,6 +90,11 @@ PRIORITY_ORDER = ["stereo", "rear_left", "rear_right", "modelV2"]
 
 class TrackD:
   def __init__(self) -> None:
+    self.params = Params()
+    if not self._param_enabled():
+      print("TrackD: disabled via parameter")
+      self._set_available(False)
+      raise SystemExit(0)
     self.pm = messaging.PubMaster(['trackedObjects'])
     self.sm = messaging.SubMaster([
       'carState',
@@ -110,7 +118,6 @@ class TrackD:
     self.last_update_time = time.time()
     self.last_matched_ids: set[int] = set()
 
-    self.params = Params()
     self.camera_bias = {
       'rear_left': {'d': 0.0, 'y': 0.0},
       'rear_right': {'d': 0.0, 'y': 0.0},
@@ -118,10 +125,23 @@ class TrackD:
     self._active_bias_keys: Dict[str, str] = {}
     self._load_camera_bias()
     self.last_bias_save = time.time()
+    self._set_available(False)
 
-  # ---------------------------------------------------------------------
-  # Bias management
-  # ---------------------------------------------------------------------
+  def _param_enabled(self) -> bool:
+    try:
+      return self.params.get_bool(EOP_TRACK_ENABLED)
+    except Exception:
+      return True
+
+  def _set_available(self, available: bool) -> None:
+    try:
+      self.params.put_bool(EOP_TRACK_AVAILABLE, available)
+    except Exception:
+      pass
+
+# ---------------------------------------------------------------------
+# Bias management
+# ---------------------------------------------------------------------
   def _load_camera_bias(self) -> None:
     for source, key_candidates in BIAS_PARAM_KEYS.items():
       for key in key_candidates:
@@ -472,8 +492,14 @@ class TrackD:
     self.pm.send('trackedObjects', msg)
 
   def run(self) -> None:
-    while True:
-      self.update()
+    self._set_available(True)
+    try:
+      while True:
+        self.update()
+    except KeyboardInterrupt:
+      print("TrackD: interrupted by user")
+    finally:
+      self._set_available(False)
 
 
 def main() -> None:

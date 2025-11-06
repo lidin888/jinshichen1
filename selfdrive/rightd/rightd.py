@@ -28,6 +28,9 @@ from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
 from openpilot.common.rga_inference import rga_resize, rga_resize_for_yolo, get_rga_pool
 
+EOP_RIGHT_CAMERA_ENABLED = "EOPRightCameraEnabled"
+EOP_RIGHT_CAMERA_AVAILABLE = "EOPRightCameraAvailable"
+
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
@@ -71,9 +74,30 @@ BLINDSPOT_RELEVANT_CLASSES = {0, 1, 2, 3, 4, 5, 7}  # person, bicycle, car, moto
 class RightDFinal:
     """Left blind-spot camera daemon with working AXCL integration."""
     
+    def _param_enabled(self) -> bool:
+        try:
+            return self.params.get_bool(EOP_RIGHT_CAMERA_ENABLED)
+        except Exception:
+            return True
+
+    def _set_available(self, available: bool) -> None:
+        try:
+            self.params.put_bool(EOP_RIGHT_CAMERA_AVAILABLE, available)
+        except Exception:
+            pass
+    
     def __init__(self) -> None:
         """Initialize RightD with practical AXCL integration."""
         self.params = Params()
+        if not self._param_enabled():
+            logger.info("RightD: disabled via EOPRightCameraEnabled parameter")
+            self._set_available(False)
+            raise SystemExit(0)
+        self.device_path = RIGHT_CAMERA_PATH
+        self.width = RIGHT_CAMERA_WIDTH
+        self.height = RIGHT_CAMERA_HEIGHT
+        self.fps = RIGHT_CAMERA_FPS
+        self._set_available(False)
         self.health_keys = {
             'camera': 'RearRightCameraReady',
             'depth': 'RearRightDepthReady',
@@ -88,12 +112,9 @@ class RightDFinal:
         
         # Camera setup
         self.cap: Optional[cv2.VideoCapture] = None
-        self.width = RIGHT_CAMERA_WIDTH
-        self.height = RIGHT_CAMERA_HEIGHT
-        self.fps = RIGHT_CAMERA_FPS
         
         if not self._open_camera(initial=True):
-            raise RuntimeError(f"Unable to open rear-left USB camera at {RIGHT_CAMERA_PATH}")
+            raise RuntimeError(f"Unable to open rear-right USB camera at {self.device_path}")
         
         # Messaging setup
         self.pm = messaging.PubMaster(['rearRightCameraState', 'rearRightObjects'])
@@ -132,9 +153,9 @@ class RightDFinal:
             if self.cap is not None:
                 self.cap.release()
             
-            self.cap = cv2.VideoCapture(RIGHT_CAMERA_PATH)
+            self.cap = cv2.VideoCapture(self.device_path)
             if not self.cap.isOpened():
-                raise RuntimeError(f"Failed to open {RIGHT_CAMERA_PATH}")
+                raise RuntimeError(f"Failed to open {self.device_path}")
             
             # Configure camera
             self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.width)
@@ -152,6 +173,7 @@ class RightDFinal:
             self._health_states[self.health_keys['camera']] = True
             if initial:
                 self.params.put(self.health_keys['camera'], "1")
+            self._set_available(True)
             
             return True
             
@@ -159,6 +181,7 @@ class RightDFinal:
             print(f"⚠️ Camera open failed: {e}")
             self._health_states[self.health_keys['camera']] = False
             self.params.put(self.health_keys['camera'], "0")
+            self._set_available(False)
             return False
     
     def _capture_frame(self) -> Optional[np.ndarray]:
@@ -167,9 +190,11 @@ class RightDFinal:
             ret, frame = self.cap.read()
             if not ret or frame is None:
                 raise RuntimeError("Frame capture failed")
+            self._set_available(True)
             return frame
         except Exception as e:
             print(f"⚠️ Frame capture error: {e}")
+            self._set_available(False)
             return None
     
     def _init_models(self):
@@ -650,6 +675,7 @@ class RightDFinal:
     def _handle_errors(self, error: Exception) -> None:
         """Handle runtime errors with recovery."""
         print(f"⚠️ Runtime error: {error}")
+        self._set_available(False)
         
         # Check if camera needs restart
         current_time = time.time()
@@ -705,6 +731,7 @@ class RightDFinal:
         
         if self.cap:
             self.cap.release()
+        self._set_available(False)
         
         # Update health states
         for key in self.health_keys.values():

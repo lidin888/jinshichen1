@@ -39,6 +39,9 @@ except ImportError:
 
 from .voxel import voxel_obstacles
 
+EOP_STEREO_ENABLED = "EOPStereoEnabled"
+EOP_STEREO_AVAILABLE = "EOPStereoAvailable"
+
 STEREO_LEFT_ID = "stereo_left_camera"
 STEREO_RIGHT_ID = "stereo_right_camera"
 PIXEL_SIZE_MM = float(os.getenv("STEREO_PIXEL_SIZE_MM", "0.002"))
@@ -79,6 +82,18 @@ CAMERA_RESTART_COOLDOWN_SEC = float(os.getenv("STEREO_RESTART_COOLDOWN_SEC", "1.
 
 
 class StereoD:
+  def _param_enabled(self) -> bool:
+    try:
+      return self.params.get_bool(EOP_STEREO_ENABLED)
+    except Exception:
+      return True
+
+  def _set_available(self, available: bool) -> None:
+    try:
+      self.params.put_bool(EOP_STEREO_AVAILABLE, available)
+    except Exception:
+      pass
+
   def __init__(self) -> None:
     configs: Dict[str, dict] = {cfg['id']: cfg for cfg in HARDWARE.get_camera_configs()}
     if STEREO_LEFT_ID not in configs or STEREO_RIGHT_ID not in configs:
@@ -88,6 +103,11 @@ class StereoD:
     self.right_cfg = configs[STEREO_RIGHT_ID]
 
     self.params = Params()
+    if not self._param_enabled():
+      print("StereoD: disabled via EOPStereoEnabled parameter")
+      self._set_available(False)
+      raise SystemExit(0)
+    self._set_available(False)
     self._health_keys = {'left': "StereoLeftCameraReady", 'right': "StereoRightCameraReady"}
     self._camera_health: Dict[str, bool] = {side: False for side in self._health_keys}
     self._camera_restart_time: Dict[str, float] = {side: 0.0 for side in self._health_keys}
@@ -99,6 +119,7 @@ class StereoD:
 
     if not self._restart_camera('left', initial=True) or not self._restart_camera('right', initial=True):
       raise RuntimeError("Failed to initialize stereo cameras")
+    self._set_available(True)
 
     self.baseline_m = self.left_cfg.get('baseline_mm', 80.0) / 1000.0
     lens_focal_mm = self.left_cfg.get('lens_focal_mm', 2.8)
@@ -287,6 +308,7 @@ class StereoD:
     # Update health states
     for side in self._health_keys:
       self._set_camera_health(side, False)
+    self._set_available(False)
     
     print("✅ StereoD cleanup complete")
 
@@ -328,6 +350,7 @@ class StereoD:
       print(f"❌ Failed to initialize {side} stereo camera: {e}")
       self._set_camera_health(side, False)
       self._camera_restart_time[side] = now
+      self._set_available(False)
       return False
 
     if side == 'left':
@@ -339,6 +362,8 @@ class StereoD:
 
     self._camera_restart_time[side] = now
     self._set_camera_health(side, True)
+    if self.left_cam is not None and self.right_cam is not None:
+      self._set_available(True)
 
     if hasattr(self, "M1") and self.left_cam is not None and self.right_cam is not None:
       self._refresh_camera_geometry()
@@ -383,6 +408,7 @@ class StereoD:
       try:
         frame = next(gen)
         self._set_camera_health(side, True)
+        self._set_available(True)
         return frame
       except StopIteration:
         print(f"⚠️ {side} stereo generator exhausted; attempting restart")
@@ -395,6 +421,7 @@ class StereoD:
       if not self._restart_camera(side):
         break
       attempts += 1
+    self._set_available(False)
     return None
 
   @staticmethod

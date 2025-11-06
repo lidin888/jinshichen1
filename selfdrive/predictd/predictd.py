@@ -9,9 +9,14 @@ from __future__ import annotations
 
 import math
 import time
+from typing import Optional
 
 import cereal.messaging as messaging
 from cereal import log
+from openpilot.common.params import Params
+
+EOP_PREDICT_ENABLED = "EOPPredictEnabled"
+EOP_PREDICT_AVAILABLE = "EOPPredictAvailable"
 
 PRED_T = [0.0, 0.5, 1.0, 2.0, 3.0, 4.0, 5.0]
 MODEL_MAX_AGE = 0.5  # seconds
@@ -52,10 +57,28 @@ def _road_curvature(model_v2):
 
 class PredictD:
   def __init__(self) -> None:
+    self.params = Params()
+    if not self._param_enabled():
+      print("PredictD: disabled via parameter")
+      self._set_available(False)
+      raise SystemExit(0)
     self.pm = messaging.PubMaster(['predictedObjects'])
     self.sm = messaging.SubMaster(['trackedObjects', 'modelV2'])
     self._last_model = None
     self._last_model_time = 0.0
+    self._set_available(False)
+
+  def _param_enabled(self) -> bool:
+    try:
+      return self.params.get_bool(EOP_PREDICT_ENABLED)
+    except Exception:
+      return True
+
+  def _set_available(self, available: bool) -> None:
+    try:
+      self.params.put_bool(EOP_PREDICT_AVAILABLE, available)
+    except Exception:
+      pass
 
   def _current_model(self):
     if self.sm.updated['modelV2']:
@@ -144,8 +167,14 @@ class PredictD:
     self.pm.send('predictedObjects', msg)
 
   def run(self) -> None:
-    while True:
-      self.update()
+    self._set_available(True)
+    try:
+      while True:
+        self.update()
+    except KeyboardInterrupt:
+      print("PredictD: interrupted by user")
+    finally:
+      self._set_available(False)
 
 
 def main() -> None:
