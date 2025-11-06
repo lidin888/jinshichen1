@@ -142,12 +142,12 @@ def ui_thread(addr):
     intrinsic_matrix = camera.fcam.intrinsics
 
     w = sm['controlsState'].lateralControlState.which()
-    if w == 'lqrStateDEPRECATED':
-      angle_steers_k = sm['controlsState'].lateralControlState.lqrStateDEPRECATED.steeringAngleDeg
-    elif w == 'indiState':
+    if w == 'indiState':
       angle_steers_k = sm['controlsState'].lateralControlState.indiState.steeringAngleDeg
+    elif w == 'angleState':
+      angle_steers_k = sm['controlsState'].lateralControlState.angleState.steeringAngleDeg
     else:
-      angle_steers_k = np.inf
+      angle_steers_k = np.inf  # Handle new controllers or unknown states
 
     plot_arr[:-1] = plot_arr[1:]
     plot_arr[-1, name_to_arr_idx['angle_steers']] = sm['carState'].steeringAngleDeg
