@@ -995,6 +995,26 @@ struct EnhancedTrajectory @0xb2c3d4e5f6789013 {
   lateralAdjustment @6 :List(Float32);
   speedAdjustment @7 :List(Float32);
   numObjectsConsidered @8 :UInt32;
+  convoyActive @9 :Bool;
+  convoyLaneChangeHint @10 :ConvoyLaneChangeHint;
+  convoyConfidence @11 :Float32;
+  convoyRequiresSignal @12 :Bool;
+  convoyBlocked @13 :Bool;
+  nooActive @14 :Bool;
+  nooLaneChangeHint @15 :Text;
+  nooRequiresSignal @16 :Bool;
+  nooBlocked @17 :Bool;
+  convoyRequiresTorque @18 :Bool;
+  convoyTorqueConfirmed @19 :Bool;
+  nooRequiresTorque @20 :Bool;
+  nooTorqueConfirmed @21 :Bool;
+
+  enum ConvoyLaneChangeHint {
+    none @0;
+    followLeft @1;
+    followRight @2;
+    abort @3;
+  }
 }
 
 struct LiveCalibrationData {
@@ -1154,6 +1174,16 @@ struct ControlsState @0x97ff69c53601abf1 {
     lqrOutput @4 :Float32;
     saturated @5 :Bool;
     steeringAngleDesiredDeg @6 :Float32;
+  }
+
+  # EOP LQR Controller State
+  struct EOPLQRState @0xc8c6abfb6c37f2d4 {
+    enabled @0 :Bool;
+    lateralError @1 :Float32;
+    headingError @2 :Float32;
+    integralError @3 :Float32;
+    steerAngle @4 :Float32;
+    saturated @5 :Bool;
   }
 
   struct LateralAngleState {
