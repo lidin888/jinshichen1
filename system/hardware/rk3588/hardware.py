@@ -1,13 +1,21 @@
 import random
 import os
 import subprocess
+from functools import lru_cache
 from pathlib import Path
-from typing import List, Dict
+from typing import List, Dict, TYPE_CHECKING
 
 from cereal import log
-from openpilot.common.params import Params
-from openpilot.common.swaglog import cloudlog
 from openpilot.system.hardware.base import HardwareBase, LPABase
+
+if TYPE_CHECKING:
+    from openpilot.common.params import Params
+
+
+@lru_cache()
+def _cloudlog():
+    from openpilot.common.swaglog import cloudlog as _cloudlog
+    return _cloudlog
 
 NetworkType = log.DeviceState.NetworkType
 NetworkStrength = log.DeviceState.NetworkStrength
@@ -135,7 +143,7 @@ class RK3588Hardware(HardwareBase):
             with brightness_path.open("w") as f:
                 f.write(f"{target}\n")
         except OSError as e:
-            cloudlog.warning(f"Failed to write screen brightness: {e}")
+            _cloudlog().warning(f"Failed to write screen brightness: {e}")
 
     def get_screen_brightness(self):
         info = self._resolve_backlight()
@@ -147,7 +155,7 @@ class RK3588Hardware(HardwareBase):
             current = int(brightness_path.read_text().strip())
             return max(0, min(100, round((current / max_value) * 100)))
         except (OSError, ValueError) as e:
-            cloudlog.warning(f"Failed to read screen brightness: {e}")
+            _cloudlog().warning(f"Failed to read screen brightness: {e}")
             return 0
 
     def set_power_save(self, powersave_enabled):
@@ -228,7 +236,7 @@ class RK3588Hardware(HardwareBase):
             return 'Unknown'
 
         except Exception as e:
-            cloudlog.warning(f"RK3588 variant detection failed: {e!r}")
+            _cloudlog().warning(f"RK3588 variant detection failed: {e!r}")
             return 'Unknown'
 
     def ensure_touchscreen_env(self) -> None:
@@ -239,6 +247,8 @@ class RK3588Hardware(HardwareBase):
         if os.getenv("QT_QPA_EVDEV_TOUCHSCREEN_PARAMETERS"):
             self._touch_env_configured = True
             return
+
+        from openpilot.common.params import Params  # pylint: disable=import-error
 
         params = Params()
         cached = params.get("EOPTouchEventNode")
@@ -260,9 +270,9 @@ class RK3588Hardware(HardwareBase):
             os.environ.setdefault("QT_QPA_EVDEV_TOUCHSCREEN_PARAMETERS", f"{event_path}:rotate=0")
             os.environ.setdefault("QT_QPA_GENERIC_PLUGINS", f"tslib:{event_path}")
             os.environ.setdefault("TSLIB_TSDEVICE", event_path)
-            cloudlog.info(f"Configured Goodix touchscreen device at {event_path}")
+            _cloudlog().info(f"Configured Goodix touchscreen device at {event_path}")
         else:
-            cloudlog.warning("Unable to locate Goodix touchscreen event node")
+            _cloudlog().warning("Unable to locate Goodix touchscreen event node")
 
         self._touch_env_configured = True
 

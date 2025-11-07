@@ -1,6 +1,6 @@
 #include "selfdrive/ui/qt/offroad/eop_panel.h"
 
-
+#include "system/hardware/hw.h"
 
 void EopPanel::add_lateral_toggles() {
   std::vector<std::tuple<QString, QString, QString>> toggle_defs{
@@ -347,6 +347,29 @@ void EopPanel::add_ui_toggles() {
   }
 }
 
+void EopPanel::add_recording_controls() {
+  auto ensure_param = [&](const std::string &key, const std::string &val) {
+    if (params.get(key).empty()) {
+      params.put(key, val);
+    }
+  };
+  auto ensure_bool = [&](const std::string &key, bool val) {
+    if (params.get(key).empty()) {
+      params.putBool(key, val);
+    }
+  };
+
+  ensure_bool("RecordersEnabled", true);
+
+  addItem(new LabelControl(tr("📹 Recording"), tr("Enable or disable on-road recording")));
+
+  recorders_toggle = new ParamControl("RecordersEnabled",
+      tr("Enable On-Road Recording"),
+      tr("When enabled and storage is present, loopd/crashd/snapd run automatically while on-road."),
+      "", this);
+  addItem(recorders_toggle);
+}
+
 void EopPanel::add_device_toggles() {
   std::vector<std::tuple<QString, QString, QString>> toggle_defs{
     {
@@ -425,6 +448,7 @@ EopPanel::EopPanel(SettingsWindow *parent) : ListWidget(parent) {
   add_enhanced_perception_toggles();
   add_ui_toggles();
   add_device_toggles();
+  add_recording_controls();
 
 
   fs_watch = new ParamWatcher(this);
@@ -477,7 +501,7 @@ void EopPanel::updateStates() {
   fs_watch->addParam("EOPSOCControllerEnabled");
   fs_watch->addParam("EOPRedControllerEnabled");
   fs_watch->addParam("EOPPlateEnabled");
-  
+
   // Add missing UI and lateral controls to watcher
   fs_watch->addParam("EOPAutoLaneChange");
   fs_watch->addParam("EOPLaneChangeDelay");

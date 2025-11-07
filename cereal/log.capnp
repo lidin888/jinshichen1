@@ -480,6 +480,9 @@ struct DeviceState @0xa4d8b5af2aa492eb {
   memoryUsagePercent @19 :Int8;
   gpuUsagePercent @33 :Int8;
   cpuUsagePercent @34 :List(Int8);  # per-core cpu usage
+  externalStoragePresent @50 :Bool;
+  externalStorageFreePercent @51 :Float32;
+  externalStoragePath @52 :Text;
 
   # power
   offroadPowerUsageUwh @23 :UInt32;
@@ -2911,6 +2914,7 @@ struct Event {
     livestreamStereoRightEncodeIdx @171 :EncodeIndex;
     livestreamRearLeftEncodeIdx @172 :EncodeIndex;
     livestreamRearRightEncodeIdx @173 :EncodeIndex;
+    uiEncodeIdx @202 :EncodeIndex;
 
     # systems stuff
     androidLog @20 :AndroidLogEntry;
@@ -2962,6 +2966,7 @@ struct Event {
     livestreamStereoRightEncodeData @177 :EncodeData;
     livestreamRearLeftEncodeData @178 :EncodeData;
     livestreamRearRightEncodeData @179 :EncodeData;
+    uiEncodeData @203 :EncodeData;
 
     # voice pipeline
     voiceAudioChunk @166 :VoiceAudioChunk;
@@ -3020,6 +3025,8 @@ struct Event {
     customReserved37 @197 :Custom.CustomReserved37;
     customReserved38 @198 :Custom.CustomReserved38;
     customReserved39 @199 :Custom.CustomReserved39;
+    loopdState @201 :Custom.LoopdState;
+    recordersHealth @204 :Custom.RecordersHealth;
 
     # *********** legacy + deprecated ***********
     model @9 :Legacy.ModelData; # TODO: rename modelV2 and mark this as deprecated

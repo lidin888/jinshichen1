@@ -63,6 +63,35 @@ struct EopPlateDebug {
   rgaAvailable @6 :Bool;
 }
 
+struct LoopdState {
+  enabled @0 :Bool;
+  recording @1 :Bool;
+  activeStream @2 :Text;
+  currentSegment @3 :Text;
+  segmentAgeSec @4 :Float32;
+  storageUsageGb @5 :Float32;
+  storageCapGb @6 :Float32;
+  error @7 :Text;
+  segmentCount @8 :UInt16;
+  lastDeletionAgoSec @9 :Float32;
+  packetLagSec @10 :Float32;
+}
+
+struct RecorderStatus {
+  name @0 :Text;
+  running @1 :Bool;
+  recording @2 :Bool;
+  packetLagSec @3 :Float32;
+  stream @4 :Text;
+  error @5 :Text;
+}
+
+struct RecordersHealth {
+  timestampMonoMs @0 :UInt64;
+  storageOk @1 :Bool;
+  statuses @2 :List(RecorderStatus);
+}
+
 struct LiveMapDataSP {
   speedLimitValid @0 :Bool;
   speedLimit @1 :Float32;

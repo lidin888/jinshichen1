@@ -121,7 +121,54 @@ static void update_state(UIState *s) {
     scene.eopPlateOverlayActive = false;
     scene.eopPlateDetections.clear();
   }
-
+  if (sm.updated("recordersHealth")) {
+    auto health = sm["recordersHealth"].getRecordersHealth();
+    scene.recorder_storage_ok = health.getStorageOk();
+    const double msg_ms = static_cast<double>(health.getTimestampMonoMs());
+    auto apply_status = [&](UIScene::RecorderUISummary &dst, const cereal::Custom::RecorderStatus::Reader &st) {
+      dst.running = st.getRunning();
+      dst.recording = st.getRecording();
+      dst.lag_sec = st.getPacketLagSec();
+      dst.last_msg_ms = msg_ms;
+      dst.stream = st.getStream();
+      dst.error = st.getError();
+    };
+    for (const auto &status : health.getStatuses()) {
+      const auto name = status.getName();
+      if (name == "loopd") {
+        apply_status(scene.recorder_loopd, status);
+      } else if (name == "crashd") {
+        apply_status(scene.recorder_crashd, status);
+      } else if (name == "snapd") {
+        apply_status(scene.recorder_snapd, status);
+      }
+    }
+  }
+  auto compute_recorder_severity = [](const UIScene::RecorderUISummary &src, bool expect_recording) -> int {
+    if (src.last_msg_ms <= 0.0) {
+      return 2;
+    }
+    const double now_ms = nanos_since_boot() / 1e6;
+    const double age_ms = now_ms - src.last_msg_ms;
+    int severity = 0;
+    if (!src.running) severity = 2;
+    if (!src.error.empty()) severity = std::max(severity, 2);
+    if (age_ms > 8000.0) {
+      severity = std::max(severity, 2);
+    } else if (age_ms > 4000.0) {
+      severity = std::max(severity, 1);
+    }
+    if (expect_recording && !src.recording) {
+      severity = std::max(severity, 1);
+    }
+    if (src.lag_sec > 3.0) {
+      severity = std::max(severity, 1);
+    }
+    return severity;
+  };
+  scene.recorder_loopd_severity = compute_recorder_severity(scene.recorder_loopd, true);
+  scene.recorder_crashd_severity = compute_recorder_severity(scene.recorder_crashd, false);
+  scene.recorder_snapd_severity = compute_recorder_severity(scene.recorder_snapd, false);
 }
 
 void ui_update_params(UIState *s) {
@@ -183,7 +230,8 @@ UIState::UIState(QObject *parent) : QObject(parent) {
     "wideRoadCameraState", "managerState", "selfdriveState", "longitudinalPlan",
     "enhancedTrajectory",
     "eopControlsState",
-    "liveTracks", "navInstruction", "navRoute", "eopPlateOverlay",
+    "liveTracks", "navInstruction", "navRoute", "eopPlateOverlay", "loopdState",
+    "recordersHealth",
   });
   language = QString::fromStdString(Params().get("LanguageSetting"));
 

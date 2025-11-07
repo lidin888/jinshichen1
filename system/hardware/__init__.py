@@ -21,6 +21,7 @@ def _is_rk3588() -> bool:
 # development).
 RK3588_DETECTED = _is_rk3588()
 RK3588 = True
+PC = not RK3588_DETECTED
 
 HARDWARE = cast(HardwareBase, RK3588Hardware(detected=RK3588_DETECTED))
 
@@ -28,4 +29,5 @@ __all__ = [
     'HARDWARE',
     'RK3588',
     'RK3588_DETECTED',
+    'PC',
 ]

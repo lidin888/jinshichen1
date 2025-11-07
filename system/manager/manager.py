@@ -44,6 +44,9 @@ def manager_init() -> None:
     default_value = params.get_default_value(k)
     if default_value is not None and params.get(k) is None:
       params.put(k, default_value)
+  if params.get("RecordersEnabled") is None:
+    params.put_bool("RecordersEnabled", True)
+  params.put_bool("DisableLogging", False)
   params.put("EOPDeviceModelList", VehicleModelCollector().get())
 
   # Create folders needed for msgq
@@ -134,6 +137,8 @@ def manager_thread() -> None:
   }
   ignition_prev = False
 
+  last_storage_state: tuple[bool, float, str] | None = None
+
   while True:
     sm.update(1000)
 
@@ -168,6 +173,22 @@ def manager_thread() -> None:
     ignition_prev = ignition
 
     ensure_running(managed_processes.values(), started, params=params, CP=sm['carParams'], not_run=list(set(ignore) | set(eop_ignore)))
+
+    if sm.all_checks(['deviceState']):
+      device_state = sm['deviceState']
+      current_storage = (
+        device_state.externalStoragePresent,
+        round(device_state.externalStorageFreePercent, 2),
+        device_state.externalStoragePath or "",
+      )
+      if current_storage != last_storage_state:
+        params.put_bool("ExternalStoragePresent", device_state.externalStoragePresent)
+        params.put("ExternalStorageFreePercent", f"{device_state.externalStorageFreePercent:.2f}")
+        if device_state.externalStoragePath:
+          params.put("ExternalStoragePath", device_state.externalStoragePath)
+        else:
+          params.remove("ExternalStoragePath")
+        last_storage_state = current_storage
 
     running = ' '.join("{}{}\u001b[0m".format("\u001b[32m" if p.proc.is_alive() else "\u001b[31m", p.name)
                        for p in managed_processes.values() if p.proc)

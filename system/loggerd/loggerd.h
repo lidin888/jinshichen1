@@ -227,6 +227,13 @@ const EncoderInfo stream_rear_right_encoder_info = {
   INIT_ENCODE_FUNCTIONS(LivestreamRearRightEncode),
 };
 
+const EncoderInfo ui_encoder_info = {
+  .publish_name = "uiEncodeData",
+  .record = false,
+  .get_settings = [](int){return EncoderSettings::StreamEncoderSettings(VISION_STREAM_MAP);},
+  INIT_ENCODE_FUNCTIONS(UiEncode),
+};
+
 const EncoderInfo qcam_encoder_info = {
   .publish_name = "qRoadEncodeData",
   .filename = "qcamera.ts",
@@ -332,6 +339,12 @@ const LogCameraInfo stream_rear_right_camera_info{
   .encoder_infos = {stream_rear_right_encoder_info}
 };
 
+const LogCameraInfo annotated_ui_camera_info{
+  .thread_name = "ui_overlay_cam_encoder",
+  .stream_type = VISION_STREAM_MAP,
+  .encoder_infos = {ui_encoder_info}
+};
+
 // RK3588 multi-camera configurations
 const LogCameraInfo stereo_left_camera_info{
   .thread_name = "stereo_left_cam_encoder",
@@ -381,4 +394,7 @@ const LogCameraInfo stream_cameras_logged[] = {
   stream_stereo_right_camera_info,
   stream_rear_left_camera_info,
   stream_rear_right_camera_info
+};
+const LogCameraInfo annotated_ui_cameras_logged[] = {
+  annotated_ui_camera_info,
 };

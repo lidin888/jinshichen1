@@ -84,10 +84,25 @@ def predict_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
 def grid_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
   return started and _param_enabled(params, "EOPGridEnabled")
 
+def recorders_allowed(started: bool, params: Params, CP: car.CarParams) -> bool:
+  storage_ok = True
+  recorders_on = True
+  try:
+    storage_ok = params.get_bool("ExternalStoragePresent")
+  except Exception:
+    storage_ok = True
+  try:
+    recorders_on = params.get_bool("RecordersEnabled")
+  except Exception:
+    recorders_on = True
+  return started and storage_ok and recorders_on
+
 procs = [
   NativeProcess("loggerd", "system/loggerd", ["./loggerd"], logging),
   NativeProcess("encoderd", "system/loggerd", ["./encoderd"], only_onroad),
   NativeProcess("stream_encoderd", "system/loggerd", ["./encoderd", "--stream"], notcar),
+  PythonProcess("packetd", "selfdrive.recording.packetd", only_onroad),
+  PythonProcess("annotated_renderer", "selfdrive.recording.annotated_renderer", recorders_allowed),
   PythonProcess("logmessaged", "system.logmessaged", always_run),
 
   PythonProcess("camerad", "selfdrive.camerad.camerad", driverview, enabled=RK3588_CAMERAS or WEBCAM),
@@ -133,6 +148,9 @@ procs = [
   PythonProcess("monitoringd", "selfdrive.monitoring.monitoringd", driverview, enabled=WEBCAM),
   PythonProcess("trackd", "selfdrive.trackd.trackd", only_onroad, enabled=track_enabled),
   PythonProcess("predictd", "selfdrive.predictd.predictd", only_onroad, enabled=predict_enabled),
+  PythonProcess("loopd", "selfdrive.loopd.loopd", recorders_allowed),
+  PythonProcess("crashd", "selfdrive.crashd.crashd", recorders_allowed),
+  PythonProcess("snapd", "selfdrive.snapd.snapd", recorders_allowed),
   PythonProcess("pathd", "selfdrive.pathd", only_onroad),
   PythonProcess("navd", "selfdrive.navd.navd", only_onroad),
   PythonProcess("hardwared", "system.hardware.hardwared", always_run),

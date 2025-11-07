@@ -173,6 +173,7 @@ int main(int argc, char* argv[]) {
         static const LogCameraInfo stream_webcam_cameras_logged[] = {stream_webcam_camera_info};
         threads.emplace_back(encoderd_thread, "webcamd", stream_webcam_cameras_logged, std::size(stream_webcam_cameras_logged));
       }
+      threads.emplace_back(encoderd_thread, "annotated_renderer", annotated_ui_cameras_logged, std::size(annotated_ui_cameras_logged));
       for (auto &t : threads) t.join();
     } else {
       LOGE("Argument '%s' is not supported", arg1.c_str());
@@ -184,6 +185,7 @@ int main(int argc, char* argv[]) {
       static const LogCameraInfo webcam_cameras_logged[] = {webcam_camera_info};
       threads.emplace_back(encoderd_thread, "webcamd", webcam_cameras_logged, std::size(webcam_cameras_logged));
     }
+    threads.emplace_back(encoderd_thread, "annotated_renderer", annotated_ui_cameras_logged, std::size(annotated_ui_cameras_logged));
     for (auto &t : threads) t.join();
   }
   return 0;

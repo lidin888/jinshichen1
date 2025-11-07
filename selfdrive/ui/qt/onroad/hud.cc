@@ -42,6 +42,10 @@ void HudRenderer::updateState(const UIState &s) {
   nav_intent_severity = QString::fromStdString(s.scene.nav_intent_severity);
   nav_intent_distance = s.scene.nav_intent_distance;
   nav_intent_requires_lane_change = s.scene.nav_intent_requires_lane_change;
+  recorder_loopd_severity = s.scene.recorder_loopd_severity;
+  recorder_crashd_severity = s.scene.recorder_crashd_severity;
+  recorder_snapd_severity = s.scene.recorder_snapd_severity;
+  recorder_storage_ok = s.scene.recorder_storage_ok;
 }
 
 void HudRenderer::draw(QPainter &p, const QRect &surface_rect) {
@@ -59,6 +63,7 @@ void HudRenderer::draw(QPainter &p, const QRect &surface_rect) {
   }
   drawCurrentSpeed(p, surface_rect);
   drawNavInstruction(p, surface_rect);
+  drawRecorderStatus(p, surface_rect);
 
   p.restore();
 }
@@ -164,4 +169,38 @@ void HudRenderer::drawNavInstruction(QPainter &p, const QRect &surface_rect) {
   p.drawText(bubble, Qt::AlignCenter, text);
 
   QStringList debug_lines;
+}
+
+void HudRenderer::drawRecorderStatus(QPainter &p, const QRect &surface_rect) {
+  const int indicator_width = 120;
+  const int indicator_height = 46;
+  int margin = 36;
+  int x = surface_rect.right() - indicator_width - margin;
+  int y = margin;
+
+  auto severity_color = [](int severity) -> QColor {
+    if (severity <= 0) return QColor("#4CD964");
+    if (severity == 1) return QColor("#FFA033");
+    return QColor("#FF453A");
+  };
+
+  auto draw_indicator = [&](const QString &label, int severity) {
+    if (severity < 0) return;
+    QRect pill(QPoint(x, y), QSize(indicator_width, indicator_height));
+    p.setPen(Qt::NoPen);
+    p.setBrush(QColor(0, 0, 0, 160));
+    p.drawRoundedRect(pill, 18, 18);
+    QRect inner = pill.adjusted(4, 4, -4, -4);
+    p.setBrush(severity_color(severity));
+    p.drawRoundedRect(QRect(inner.left(), inner.top(), 16, inner.height()), 8, 8);
+    p.setPen(Qt::white);
+    p.setFont(InterFont(30, QFont::DemiBold));
+    p.drawText(inner.adjusted(24, 0, -4, 0), Qt::AlignCenter, label);
+    y += indicator_height + 8;
+  };
+
+  draw_indicator("SD", recorder_storage_ok ? 0 : 2);
+  draw_indicator("LOOP", recorder_loopd_severity);
+  draw_indicator("CRSH", recorder_crashd_severity);
+  draw_indicator("SNAP", recorder_snapd_severity);
 }

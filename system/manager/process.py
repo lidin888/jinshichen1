@@ -8,7 +8,12 @@ from collections.abc import Callable, ValuesView
 from abc import ABC, abstractmethod
 from multiprocessing import Process
 
-from setproctitle import setproctitle
+try:
+  from setproctitle import setproctitle
+except ImportError:
+  def setproctitle(title: str) -> None:  # type: ignore[override]
+    """Fallback no-op when setproctitle is unavailable."""
+    pass
 
 from cereal import car, log
 import cereal.messaging as messaging

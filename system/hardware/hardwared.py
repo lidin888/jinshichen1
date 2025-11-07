@@ -17,6 +17,7 @@ from openpilot.common.params import Params
 from openpilot.common.realtime import DT_HW
 from openpilot.selfdrive.selfdrived.alertmanager import set_offroad_alert
 from openpilot.system.hardware import HARDWARE
+from openpilot.system.hardware.storage import get_external_storage_status
 from openpilot.system.loggerd.config import get_available_percent
 from openpilot.system.statsd import statlog
 from openpilot.common.swaglog import cloudlog
@@ -187,6 +188,14 @@ def hardware_thread(end_event, hw_queue) -> None:
     online_cpu_usage = [int(round(n)) for n in psutil.cpu_percent(percpu=True)]
     offline_cpu_usage = [0., ] * (len(msg.deviceState.cpuTempC) - len(online_cpu_usage))
     msg.deviceState.cpuUsagePercent = online_cpu_usage + offline_cpu_usage
+
+    storage_status = get_external_storage_status()
+    msg.deviceState.externalStoragePresent = storage_status.present
+    msg.deviceState.externalStorageFreePercent = storage_status.free_percent
+    if storage_status.path is not None:
+      msg.deviceState.externalStoragePath = str(storage_status.path)
+    else:
+      msg.deviceState.externalStoragePath = ""
 
     msg.deviceState.networkType = last_hw_state.network_type
     msg.deviceState.networkMetered = last_hw_state.network_metered

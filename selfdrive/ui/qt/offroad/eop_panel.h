@@ -2,6 +2,8 @@
 
 #include "selfdrive/ui/qt/offroad/settings.h"
 
+class LabelControl;
+
 class EopPanel : public ListWidget {
   Q_OBJECT
 public:
@@ -23,6 +25,7 @@ private:
   void add_lateral_toggles();
   void add_longitudinal_toggles();
   void add_enhanced_perception_toggles();
+  void add_recording_controls();
   void add_ui_toggles();
   void add_device_toggles();
   void updateStates();
@@ -32,4 +35,5 @@ private:
   ParamDoubleSpinBoxControl* mtsc_lat_accel_toggle;
   ParamDoubleSpinBoxControl* lane_change_delay_slider;
   ParamDoubleSpinBoxControl* minimum_lane_width_slider;
+  ParamControl *recorders_toggle = nullptr;
 };

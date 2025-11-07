@@ -64,6 +64,15 @@ struct EopPlateDetectionUI {
   std::string camera_id;
 };
 
+struct RecorderUISummary {
+  bool running = false;
+  bool recording = false;
+  double lag_sec = -1.0;
+  double last_msg_ms = 0.0;
+  std::string stream;
+  std::string error;
+};
+
 typedef struct UIScene {
   Eigen::Matrix3f view_from_calib = VIEW_FROM_DEVICE;
   Eigen::Matrix3f view_from_wide_calib = VIEW_FROM_DEVICE;
@@ -107,6 +116,13 @@ typedef struct UIScene {
   float eopPlateRoofRatio = 8.0f;
   float eopPlateWindshieldBias = 0.02f;
   float eopPlateFontScale = 1.0f;
+  RecorderUISummary recorder_loopd;
+  RecorderUISummary recorder_crashd;
+  RecorderUISummary recorder_snapd;
+  int recorder_loopd_severity = -1;
+  int recorder_crashd_severity = -1;
+  int recorder_snapd_severity = -1;
+  bool recorder_storage_ok = true;
 } UIScene;
 
 class UIState : public QObject {

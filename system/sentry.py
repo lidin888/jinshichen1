@@ -1,8 +1,13 @@
 """Install exception handler for process crash."""
 import os
-import sentry_sdk
 from enum import Enum
-from sentry_sdk.integrations.threading import ThreadingIntegration
+
+try:
+  import sentry_sdk
+  from sentry_sdk.integrations.threading import ThreadingIntegration
+except ImportError:  # Optional dependency in host/dev environments
+  sentry_sdk = None
+  ThreadingIntegration = None  # type: ignore[misc]
 
 from openpilot.common.params import Params
 from openpilot.system.device import is_registered_device
@@ -21,6 +26,9 @@ class SentryProject(Enum):
 def report_tombstone(fn: str, message: str, contents: str) -> None:
   cloudlog.error({'tombstone': message})
 
+  if sentry_sdk is None:
+    return
+
   with sentry_sdk.configure_scope() as scope:
     scope.set_extra("tombstone_fn", fn)
     scope.set_extra("tombstone", contents)
@@ -34,6 +42,9 @@ def save_exception(exc_text):
 def capture_exception(*args, **kwargs) -> None:
   cloudlog.error("crash", exc_info=kwargs.get('exc_info', 1))
 
+  if sentry_sdk is None:
+    return
+
   try:
     import traceback
     save_exception(traceback.format_exc())
@@ -44,10 +55,15 @@ def capture_exception(*args, **kwargs) -> None:
 
 
 def set_tag(key: str, value: str) -> None:
-  sentry_sdk.set_tag(key, value)
+  if sentry_sdk is not None:
+    sentry_sdk.set_tag(key, value)
 
 
 def init(project: SentryProject) -> bool:
+  if sentry_sdk is None:
+    cloudlog.warning("sentry_sdk not available; Sentry disabled")
+    return False
+
   if os.getenv("ENABLE_SENTRY", "0") != "1":
     return False
   build_metadata = get_build_metadata()
@@ -60,7 +76,7 @@ def init(project: SentryProject) -> bool:
   dongle_id = Params().get("DongleId")
 
   integrations = []
-  if project == SentryProject.SELFDRIVE:
+  if project == SentryProject.SELFDRIVE and ThreadingIntegration is not None:
     integrations.append(ThreadingIntegration(propagate_hub=True))
 
   sentry_sdk.init(project.value,

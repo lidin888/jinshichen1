@@ -82,6 +82,9 @@ _services: dict[str, tuple] = {
   "navigationData": (True, 1.),  # Navigation control data for pathd.py
   "occupancyGrid": (True, 20.),
   "qRoadEncodeIdx": (False, 20.),
+  "uiEncodeIdx": (False, 20.),
+  "loopdState": (False, 1., 1),
+  "recordersHealth": (False, 1., 1),
 
   # debug
   "uiDebug": (True, 0., 1),
@@ -90,9 +93,13 @@ _services: dict[str, tuple] = {
   "remoteDriveStick": (True, 0.),
   "alertDebug": (True, 20., 5),
   "roadEncodeData": (False, 20.),
+  "recordingRoadPackets": (False, 20.),
+  "recordingWidePackets": (False, 20.),
+  "recordingUiPackets": (False, 20.),
   "wideRoadEncodeData": (False, 20.),
   "driverEncodeData": (False, 20.),
   "qRoadEncodeData": (False, 20.),
+  "uiEncodeData": (False, 20.),
   "stereoLeftCameraEncodeData": (False, 20.),
   "stereoRightCameraEncodeData": (False, 20.),
   "rearLeftCameraEncodeData": (False, 20.),

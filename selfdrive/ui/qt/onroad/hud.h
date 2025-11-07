@@ -16,6 +16,7 @@ private:
   void drawCurrentSpeed(QPainter &p, const QRect &surface_rect);
   void drawText(QPainter &p, int x, int y, const QString &text, int alpha = 255);
   void drawNavInstruction(QPainter &p, const QRect &surface_rect);
+  void drawRecorderStatus(QPainter &p, const QRect &surface_rect);
   QString formatDistance(float meters) const;
 
   float speed = 0;
@@ -30,4 +31,8 @@ private:
   QString nav_intent_severity;
   float nav_intent_distance = NAN;
   bool nav_intent_requires_lane_change = false;
+  int recorder_loopd_severity = -1;
+  int recorder_crashd_severity = -1;
+  int recorder_snapd_severity = -1;
+  bool recorder_storage_ok = true;
 };

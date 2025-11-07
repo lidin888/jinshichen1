@@ -3,8 +3,14 @@ import gc
 import os
 import sys
 import time
+from functools import lru_cache
+from pathlib import Path
 
-from setproctitle import getproctitle
+try:
+  from setproctitle import getproctitle
+except ImportError:
+  def getproctitle() -> str:
+    return ""
 
 from openpilot.common.util import MovingAverage
 
@@ -34,6 +40,47 @@ BIG_CORES = [4, 5, 6, 7]  # A76 @ 2.256 GHz
 LITTLE_CORES = [0, 1, 2, 3]  # A55 @ 1.8 GHz
 # All cores - for non-critical processes (allows automatic migration)
 ALL_CORES = [0, 1, 2, 3, 4, 5, 6, 7]
+
+
+@lru_cache()
+def _cpu_freq_map() -> dict[int, int]:
+  """Discover per-core max frequency (kHz) from sysfs to detect clusters."""
+  freq_map: dict[int, int] = {}
+  base = Path("/sys/devices/system/cpu")
+  for cpu_dir in base.glob("cpu[0-9]*"):
+    try:
+      idx = int(cpu_dir.name[3:])
+    except ValueError:
+      continue
+    freq_file = cpu_dir / "cpufreq" / "cpuinfo_max_freq"
+    if not freq_file.exists():
+      continue
+    try:
+      freq = int(freq_file.read_text().strip())
+      if freq > 0:
+        freq_map[idx] = freq
+    except Exception:
+      continue
+  return freq_map
+
+
+def _cores_by_freq(extreme_fn) -> list[int] | None:
+  freq_map = _cpu_freq_map()
+  if not freq_map:
+    return None
+  target = extreme_fn(freq_map.values())
+  cores = sorted([cpu for cpu, freq in freq_map.items() if freq == target])
+  return cores or None
+
+
+def detect_little_cores() -> list[int]:
+  """Return detected LITTLE cluster cores, falling back to compile-time defaults."""
+  return _cores_by_freq(min) or LITTLE_CORES
+
+
+def detect_big_cores() -> list[int]:
+  """Return detected BIG cluster cores, falling back to compile-time defaults."""
+  return _cores_by_freq(max) or BIG_CORES
 
 
 def set_core_affinity(cores: list[int]) -> None:
@@ -66,6 +113,22 @@ def config_realtime_process(cores: int | list[int], priority: int) -> None:
     os.sched_setscheduler(0, os.SCHED_FIFO, os.sched_param(priority))
   c = cores if isinstance(cores, list) else [cores, ]
   set_core_affinity(c)
+
+
+def configure_recorder_process(priority: int = 1, pool: str | None = None) -> None:
+  """
+  Shared helper for recorder/auxiliary daemons to pin themselves to the
+  LITTLE cluster (or an override) without hard-coding CPU IDs. The cluster
+  selection can be overridden via RECORDER_CORE_POOL env var.
+  """
+  pool_name = (pool or os.getenv("RECORDER_CORE_POOL", "little")).strip().lower()
+  if pool_name == "big":
+    cores = detect_big_cores()
+  elif pool_name == "all":
+    cores = ALL_CORES
+  else:
+    cores = detect_little_cores()
+  config_realtime_process(cores, priority)
 
 
 class Ratekeeper:
