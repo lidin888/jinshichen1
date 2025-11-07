@@ -5,6 +5,11 @@
 #include "selfdrive/ui/qt/onroad/alerts.h"
 #include "selfdrive/ui/qt/onroad/annotated_camera.h"
 
+#ifdef ENABLE_MAPS
+#include "selfdrive/ui/qt/maps/map_helpers.h"
+#include "selfdrive/ui/qt/maps/map_panel.h"
+#endif
+
 class OnroadWindow : public QWidget {
   Q_OBJECT
 
@@ -18,8 +23,12 @@ class OnroadWindow : public QWidget {
 public:
   OnroadWindow(QWidget* parent = 0);
 
+signals:
+  void mapPanelRequested();
+
 private:
   void paintEvent(QPaintEvent *event);
+  void resizeEvent(QResizeEvent *event) override;
   OnroadAlerts *alerts;
   AnnotatedCameraWidget *nvg;
   QColor bg = bg_colors[STATUS_DISENGAGED];
@@ -39,6 +48,10 @@ private:
   bool eop_indicator_show_right = false;
   bool eop_indicator_show_right_prev = false;
 
+#ifdef ENABLE_MAPS
+  void createMapWidget();
+  MapPanel *map_panel = nullptr;
+#endif
 
 private slots:
   void offroadTransition(bool offroad);

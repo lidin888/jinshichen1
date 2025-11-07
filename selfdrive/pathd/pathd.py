@@ -59,8 +59,8 @@ import cereal.messaging as messaging
 from cereal import log
 from selfdrive.pathd.noo import EOPNOOController
 from selfdrive.pathd.convoy import EOPConvoyController
-from selfdrive.pathd import blindspot
 from selfdrive.pathd.intent import nav_lane_change_offset
+from selfdrive.pathd.lane_change import evaluate_lane_change_gate
 # SOC (Smart Offset Controller) logic embedded directly in pathd
 
 # Smart offsetting parameters (from SOC)
@@ -802,31 +802,6 @@ def compute_smart_offset(tracked_objects, predicted_objects, soc_state, ego_velo
 
   return smart_offset
 
-def check_lane_change_safety(tracked_objects, predicted_objects, direction, ego_velocity):
-  """Legacy wrapper for the shared blindspot checker."""
-  result = blindspot.check_lane_change_safety(tracked_objects, predicted_objects, direction, ego_velocity)
-  return result.safe, result.min_gap
-
-
-def _has_side_camera_coverage(tracked_objects, direction: str) -> bool:
-  side_cameras = ['leftFront', 'leftRear'] if direction == 'left' else ['rightFront', 'rightRear']
-  for obj in tracked_objects or []:
-    sources = getattr(obj, 'cameraSources', None)
-    if not sources:
-      continue
-    if any(cam in sources for cam in side_cameras):
-      return True
-  return False
-
-
-def _driver_torque_confirmed(car_state, direction: str) -> bool:
-  if car_state is None:
-    return False
-  if not getattr(car_state, 'steeringPressed', False):
-    return False
-  torque = getattr(car_state, 'steeringTorque', 0.0)
-  return torque > 0.0 if direction == 'left' else torque < 0.0
-
 def compute_speed_reduction_with_nav(tracked_objects, predicted_objects, model_v2, ego_velocity,
                                      nav_data, grid_view: OccupancyGridView | None = None, noo_state=None):
   """
@@ -1069,22 +1044,6 @@ class StarD:
 
     if turn_signal_activated or (current_direction == self.lane_change_direction):
       self.lane_change_timer += 0.05  # ~20Hz update rate
-
-      # Check lane change safety using side cameras
-      if self.lane_change_direction:
-        safe, min_gap = check_lane_change_safety(
-          tracked_objects,
-          predicted_objects,
-          self.lane_change_direction,
-          ego_velocity
-        )
-
-        # If not safe, we could:
-        # 1. Keep offset at 0 (don't assist)
-        # 2. Add small offset to prepare but not execute
-        # 3. Warn driver (would need UI integration)
-        # For now: just track the state (future: integrate with SOC)
-
     else:
       # No turn signal or direction mismatch - reset lane change state
       self.lane_change_direction = None
@@ -1156,53 +1115,45 @@ class StarD:
       if requires_lane_change and direction in ('left', 'right') and nav_available and math.isfinite(maneuver_distance):
         if maneuver_distance < 120.0:
           noo_active = True
-          signal_confirmed = (direction == 'left' and left_blinker) or (direction == 'right' and right_blinker)
           noo_hint = 'followLeft' if direction == 'left' else 'followRight'
-          sensor_available = _has_side_camera_coverage(tracked_objects, direction)
-          if not sensor_available:
-            noo_requires_torque = True
-          noo_torque_confirmed = _driver_torque_confirmed(car_state, direction)
-
-          # Severity-based lateral bias (future hook)
           planned_noo_offset = nav_lane_change_offset(noo_intent)
 
-          if not signal_confirmed:
-            noo_requires_signal = True
-            noo_blocked = True
-          elif noo_requires_torque and not noo_torque_confirmed:
-            noo_blocked = True
-          else:
-            safe, _ = check_lane_change_safety(
-              tracked_objects,
-              predicted_objects,
-              direction,
-              ego_velocity,
-            )
-            noo_blocked = not safe
+          gate = evaluate_lane_change_gate(
+            direction=direction,
+            car_state=car_state,
+            tracked_objects=tracked_objects,
+            predicted_objects=predicted_objects,
+            ego_velocity=ego_velocity,
+          )
 
-          if not noo_blocked:
+          noo_requires_signal = gate.requires_signal
+          noo_requires_torque = gate.requires_torque
+          noo_torque_confirmed = gate.torque_confirmed
+          signal_confirmed = gate.signal_confirmed
+
+          noo_blocked = not gate.safe
+          if gate.safe:
             applied_noo_offset = planned_noo_offset
 
     convoy_offset = convoy_cmd.offset if convoy_cmd.active else 0.0
-    convoy_blocked = False
-    if convoy_cmd.active:
-      if convoy_cmd.requires_signal:
+    convoy_blocked = convoy_cmd.blocked
+    if convoy_cmd.active and convoy_cmd.lane_change_hint in ('followLeft', 'followRight'):
+      direction = 'left' if convoy_cmd.lane_change_hint == 'followLeft' else 'right'
+      gate = evaluate_lane_change_gate(
+        direction=direction,
+        car_state=car_state,
+        tracked_objects=tracked_objects,
+        predicted_objects=predicted_objects,
+        ego_velocity=ego_velocity,
+      )
+      convoy_cmd.requires_signal = gate.requires_signal
+      convoy_cmd.signal_confirmed = gate.signal_confirmed
+      convoy_cmd.requires_torque = gate.requires_torque
+      convoy_cmd.torque_confirmed = gate.torque_confirmed
+
+      if gate.requires_signal or (gate.requires_torque and not gate.torque_confirmed) or not gate.safe:
         convoy_blocked = True
         convoy_offset = 0.0
-      if convoy_cmd.requires_torque and not convoy_cmd.torque_confirmed:
-        convoy_blocked = True
-        convoy_offset = 0.0
-      if convoy_cmd.signal_confirmed and convoy_cmd.lane_change_hint in ('followLeft', 'followRight') and (not convoy_cmd.requires_torque or convoy_cmd.torque_confirmed):
-        direction = 'left' if convoy_cmd.lane_change_hint == 'followLeft' else 'right'
-        safe, _ = check_lane_change_safety(
-          tracked_objects,
-          predicted_objects,
-          direction,
-          ego_velocity,
-        )
-        if not safe:
-          convoy_blocked = True
-          convoy_offset = 0.0
 
     convoy_cmd.blocked = convoy_blocked
 

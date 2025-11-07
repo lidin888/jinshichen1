@@ -10,6 +10,7 @@ Original: https://github.com/FrogAi/FrogPilot
 mapd binary: https://github.com/pfeiferj/openpilot-mapd
 """
 
+import hashlib
 import json
 import os
 import shutil
@@ -33,7 +34,18 @@ GITLAB_VERSION_URL = f"https://gitlab.com/FrogAi/FrogPilot-Resources/-/raw/Versi
 # Storage paths
 MAPD_PATH = Path("/data/media/0/osm/mapd")
 VERSION_PATH = Path("/data/media/0/osm/mapd_version")
+MANIFEST_PATH = Path(__file__).with_name("manifest_v2.json")
 
+DOWNLOAD_BACKOFF_BASE_S = 30
+DOWNLOAD_BACKOFF_MAX_S = 1800
+RUN_FAILURE_BACKOFF_BASE_S = 5
+RUN_FAILURE_BACKOFF_MAX_S = 300
+
+try:
+  with open(MANIFEST_PATH) as f:
+    MAPD_MANIFEST = json.load(f)
+except Exception:
+  MAPD_MANIFEST = {}
 
 def is_url_pingable(url: str, timeout: int = 5) -> bool:
   """Check if URL is reachable."""
@@ -68,7 +80,42 @@ def cleanup_temp_files():
     cloudlog.debug(f"Skipping cleanup in {parent} due to I/O error: {e}")
 
 
-def download():
+def _expected_hash(version: str | None) -> str | None:
+  entry = MAPD_MANIFEST.get(version, {})
+  if isinstance(entry, dict):
+    sha = entry.get("sha256")
+    if isinstance(sha, str):
+      return sha.lower()
+  return None
+
+
+def _compute_sha256(path: Path) -> str:
+  h = hashlib.sha256()
+  with open(path, "rb") as f:
+    for chunk in iter(lambda: f.read(1024 * 1024), b""):
+      if not chunk:
+        break
+      h.update(chunk)
+  return h.hexdigest().lower()
+
+
+def _verify_hash(path: Path, expected_hash: str | None, context: str) -> bool:
+  if expected_hash is None:
+    cloudlog.warning("mapd: Missing expected hash for %s, skipping verification", context)
+    return True
+
+  if not path.exists():
+    return False
+
+  actual_hash = _compute_sha256(path)
+  if actual_hash != expected_hash:
+    cloudlog.error("mapd: SHA256 mismatch for %s (expected %s, got %s)", context, expected_hash, actual_hash)
+    cloudlog.event("mapd.hash_mismatch", error=True, expected_hash=expected_hash, actual_hash=actual_hash, context=context)
+    return False
+  return True
+
+
+def download(version: str, expected_hash: str | None) -> tuple[bool, str]:
   """Download mapd binary from GitHub/GitLab."""
   MAPD_PATH.parent.mkdir(parents=True, exist_ok=True)
 
@@ -77,10 +124,9 @@ def download():
     cloudlog.info("mapd: Waiting for network connectivity...")
     time.sleep(60)
 
-  latest_version = get_latest_version()
   urls = [
-    f"https://github.com/pfeiferj/openpilot-mapd/releases/download/{latest_version}/mapd",
-    f"https://gitlab.com/FrogAi/FrogPilot-Resources/-/raw/Mapd/{latest_version}"
+    f"https://github.com/pfeiferj/openpilot-mapd/releases/download/{version}/mapd",
+    f"https://gitlab.com/FrogAi/FrogPilot-Resources/-/raw/Mapd/{version}"
   ]
 
   for url in urls:
@@ -98,12 +144,16 @@ def download():
       os.rename(temp_file_path, MAPD_PATH)
 
       # Save version
+      temp_hash = _compute_sha256(temp_file_path)
+      if expected_hash and temp_hash != expected_hash:
+        raise RuntimeError(f"sha mismatch (expected {expected_hash}, got {temp_hash})")
+
       with open(VERSION_PATH, "w") as version_file:
-        version_file.write(latest_version)
+        version_file.write(version)
         os.fsync(version_file.fileno())
 
-      cloudlog.info(f"mapd: Successfully downloaded version {latest_version}")
-      return
+      cloudlog.info(f"mapd: Successfully downloaded version {version} from {url}")
+      return True, ""
 
     except Exception as e:
       cloudlog.warning(f"mapd: Failed to download from {url}: {e}")
@@ -111,6 +161,8 @@ def download():
         temp_file_path.unlink(missing_ok=True)
 
   cloudlog.error("mapd: Failed to download from all sources")
+  cloudlog.event("mapd.download_failed", error=True, version=version)
+  return False, "download_failed"
 
 
 def get_latest_version() -> str:
@@ -133,53 +185,62 @@ def get_latest_version() -> str:
   return "v0"
 
 
-def update_mapd() -> bool:
+def update_mapd() -> tuple[bool, str, str | None]:
   """
   Check if mapd binary needs updating and download if necessary.
 
   Returns:
-    True if mapd is ready to run, False if it needs more time
+    (ready, reason, version)
   """
-  # Download if binary missing
-  if not MAPD_PATH.exists():
-    cloudlog.info("mapd: Binary not found, downloading...")
-    download()
-    return False
+  try:
+    latest_version = get_latest_version()
+  except Exception as e:
+    cloudlog.warning(f"mapd: Unable to query latest version: {e}")
+    return False, "version_lookup_failed", None
 
-  # Download if version file missing
-  if not VERSION_PATH.exists():
-    cloudlog.info("mapd: Version file not found, downloading...")
-    download()
-    return False
+  expected_hash = _expected_hash(latest_version)
 
-  # Check for updates if network available
-  if is_url_pingable("https://github.com") or is_url_pingable("https://gitlab.com"):
+  def _local_version() -> str | None:
     try:
-      with open(VERSION_PATH) as version_file:
-        local_version = version_file.read().strip()
-
-      latest_version = get_latest_version()
-      if local_version != latest_version:
-        cloudlog.info(f"mapd: New version available ({local_version} → {latest_version}), updating...")
-        download()
-        return False
-      else:
-        cloudlog.debug(f"mapd: Version {local_version} is up to date")
-        return True
+      if VERSION_PATH.exists():
+        return VERSION_PATH.read_text().strip()
     except Exception as e:
-      cloudlog.warning(f"mapd: Error checking version: {e}")
-      return False
+      cloudlog.warning(f"mapd: Failed reading local version file: {e}")
+    return None
 
-  # Fix permissions if needed
+  local_version = _local_version()
+  binary_exists = MAPD_PATH.exists()
+
+  if not binary_exists or not local_version:
+    cloudlog.info("mapd: Missing binary or version metadata, downloading fresh copy")
+    ok, reason = download(latest_version, expected_hash)
+    if not ok:
+      return False, reason, latest_version
+    os.chmod(MAPD_PATH, os.stat(MAPD_PATH).st_mode | stat.S_IEXEC)
+    return True, "", latest_version
+
+  if local_version != latest_version:
+    cloudlog.info(f"mapd: New version available ({local_version} → {latest_version}), updating...")
+    ok, reason = download(latest_version, expected_hash)
+    if not ok:
+      return False, reason, latest_version
+    os.chmod(MAPD_PATH, os.stat(MAPD_PATH).st_mode | stat.S_IEXEC)
+    return True, "", latest_version
+
   if not os.access(MAPD_PATH, os.X_OK):
     cloudlog.warning("mapd: Binary not executable, fixing permissions...")
     try:
       os.chmod(MAPD_PATH, os.stat(MAPD_PATH).st_mode | stat.S_IEXEC)
     except Exception as e:
       cloudlog.error(f"mapd: Failed to set executable permissions: {e}")
-    return False
+      return False, "chmod_failed", local_version
 
-  return True
+  if not _verify_hash(MAPD_PATH, expected_hash, f"mapd-{local_version}"):
+    MAPD_PATH.unlink(missing_ok=True)
+    return False, "hash_mismatch", local_version
+
+  cloudlog.debug(f"mapd: Version {local_version} verified and up to date")
+  return True, "", local_version
 
 
 def mapd_thread():
@@ -191,6 +252,7 @@ def mapd_thread():
 
   cloudlog.info("mapd: Starting daemon")
 
+  run_failures = 0
   while True:
     # Clean up old temp files
     try:
@@ -201,22 +263,48 @@ def mapd_thread():
       continue
 
     # Ensure binary is up to date
-    while not update_mapd():
-      cloudlog.info("mapd: Waiting for binary to be ready...")
-      time.sleep(60)
-      continue
+    update_failures = 0
+    while True:
+      ready, reason, version = update_mapd()
+      if ready:
+        update_failures = 0
+        break
+
+      update_failures += 1
+      wait_time = min(DOWNLOAD_BACKOFF_BASE_S * (2 ** (update_failures - 1)), DOWNLOAD_BACKOFF_MAX_S)
+      cloudlog.info(f"mapd: Update retry {update_failures} (reason={reason}, next in {wait_time}s)")
+      cloudlog.event("mapd.update_retry", error=True, retry=update_failures, wait_s=wait_time, reason=reason, version=version or "")
+      time.sleep(wait_time)
 
     # Run mapd binary
     try:
       cloudlog.info("mapd: Starting binary subprocess")
       process = subprocess.Popen(str(MAPD_PATH))
-      process.wait()
-      cloudlog.warning(f"mapd: Binary exited with code {process.returncode}")
+      ret = process.wait()
+      if ret == 0:
+        cloudlog.info("mapd: Binary exited cleanly")
+        run_failures = 0
+      else:
+        cloudlog.warning(f"mapd: Binary exited with code {ret}")
+        raise subprocess.CalledProcessError(ret, str(MAPD_PATH))
     except FileNotFoundError as e:
       cloudlog.error(f"mapd: Binary not found: {e}")
-      download()
+      MAPD_PATH.unlink(missing_ok=True)
+      continue
+    except subprocess.CalledProcessError as e:
+      cloudlog.error(f"mapd: Subprocess error: {e}")
+      run_failures += 1
+      run_wait = min(RUN_FAILURE_BACKOFF_BASE_S * (2 ** (run_failures - 1)), RUN_FAILURE_BACKOFF_MAX_S)
+      cloudlog.event("mapd.process_retry", error=True, retry=run_failures, wait_s=run_wait, exit_code=e.returncode)
+      time.sleep(run_wait)
+      continue
     except Exception as e:
       cloudlog.error(f"mapd: Subprocess error: {e}")
+      run_failures += 1
+      run_wait = min(RUN_FAILURE_BACKOFF_BASE_S * (2 ** (run_failures - 1)), RUN_FAILURE_BACKOFF_MAX_S)
+      cloudlog.event("mapd.process_retry", error=True, retry=run_failures, wait_s=run_wait, exit_code=-1)
+      time.sleep(run_wait)
+      continue
 
     # Brief pause before restart
     time.sleep(5)

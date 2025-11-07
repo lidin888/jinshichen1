@@ -31,6 +31,12 @@ HomeWindow::HomeWindow(QWidget* parent) : QWidget(parent) {
   onroad = new OnroadWindow(this);
   slayout->addWidget(onroad);
 
+#ifdef ENABLE_MAPS
+  QObject::connect(onroad, &OnroadWindow::mapPanelRequested, this, [this]() {
+    sidebar->setVisible(false);
+  });
+#endif
+
   body = new BodyWindow(this);
   slayout->addWidget(body);
 

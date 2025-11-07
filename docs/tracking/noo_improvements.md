@@ -6,27 +6,26 @@ This document tracks ongoing work to integrate Navigation On openpilot (NOO) wit
 
 | Area | Status | Notes |
 |------|--------|-------|
-| navd + MapLibre | ✅ | FrogPilot-derived navd publishes `navInstruction`/`navRoute`. |
+| navd + MapLibre | ✅ | navd is publishing and MapLibre renderer now mirrors FrogPilot behaviour on-road. |
 | Pathd nav intent parsing | ✅ | `selfdrive/pathd/intent.py` normalizes nav instructions and feeds severity-based nudges. |
 | Convoy interaction | ✅ | Convoy suppresses NOO and shares blind-spot gating logic. |
 | EnhancedTrajectory metadata | ✅ | Includes convoy + NOO flags plus nav intent description/severity/distance. |
 | UI HUD prompt | ✅ | HUD displays nav text prompt with severity coloring. |
 | Auditory alerts | ✅ | New `navSignal*`/`navTorque*` audible alerts trigger when NOO awaits driver confirmation. |
-| Rear camera previews | ⏳ | Convoy camera switching implemented; NOO still needs integration. |
-| Navigation path shaping | ⏳ | Only severity-based offsets; no lane-level path blending yet. |
+| Rear camera previews | 🟡 in progress | Side-camera previews fire on stalk input; need NOO/convoy intent-driven previews before stalk confirmation. |
+| Navigation path shaping | 🟡 in progress | Distance-based lane-change ramp merged; lane-level path blending still pending. |
 
 ## Improvement Backlog
 
-1. **Camera previews for NOO lane changes**  
-   - Reuse the convoy camera switching logic to show the relevant side camera when NOO requests a lane change.  
-   - Add UI hints (icons/labels) to distinguish convoy vs. nav-induced previews.  
+1. **NOO lane-change offset generator**  
+   - ✅ Replace the fixed severity offset with a distance-based ramp (0–120 m horizon) and share the signal → torque → blind-spot gating helper with convoy.  
+   - ⏳ Wire the richer metadata into UI prompts/camera previews so drivers see the nav request before the stalk input.  
 
-2. **Nav lane alerts in UI overlays / camera previews**  
-   - ✅ Camera switching now follows pure autop intent (convoy or NOO), independent of pathd internals. Cyan accent highlights NOO; legend/tooltips still pending.  
+2. **Camera previews for NOO lane changes**  
+   - Trigger side-camera previews when NOO raises a lane-change hint (even before stalk confirmation) and add UI affordances to distinguish nav vs. convoy previews.  
 
-3. **Path shaping**  
-   - Extend the severity-based nudge into a distance-dependent curve (e.g., gradually ramp offset over 80 m).  
-   - Optionally feed intent into a lane-graph or A* planner once map data is ready.  
+3. **MapLibre/navRoute overlays**  
+   - Render navRoute geometry in the on-road UI, validate tile loading, and surface Mapbox attribution before marking the nav stack as production ready.  
 
 4. **Convoy/nav interlock**  
    - Allow convoy to consume nav intent for fallback or routing cues (e.g., resume NOO path when convoy cancels).  

@@ -2,11 +2,17 @@
 
 #include "cereal/log.capnp.h"
 
+#include <algorithm>
+
 #include <QPainter>
 #include <QResizeEvent>
 #include <QStackedLayout>
 
 #include "selfdrive/ui/qt/util.h"
+
+#ifdef ENABLE_MAPS
+#include "selfdrive/ui/qt/maps/map_helpers.h"
+#endif
 
 OnroadWindow::OnroadWindow(QWidget *parent) : QWidget(parent) {
   QVBoxLayout *main_layout  = new QVBoxLayout(this);
@@ -27,6 +33,12 @@ OnroadWindow::OnroadWindow(QWidget *parent) : QWidget(parent) {
     CameraWidget *arCam = new CameraWidget("camerad", VISION_STREAM_ROAD, this);
     split->insertWidget(0, arCam);
   }
+
+#ifdef ENABLE_MAPS
+  if (!MAPBOX_TOKEN.isEmpty()) {
+    createMapWidget();
+  }
+#endif
 
   stacked_layout->addWidget(split_wrapper);
 
@@ -131,6 +143,30 @@ void OnroadWindow::updateState(const UIState &s) {
 
 void OnroadWindow::offroadTransition(bool offroad) {
   alerts->clear();
+}
+
+#ifdef ENABLE_MAPS
+void OnroadWindow::createMapWidget() {
+  if (map_panel != nullptr) {
+    return;
+  }
+
+  map_panel = new MapPanel(get_mapbox_settings(), this);
+  map_panel->setFixedWidth(std::max(0, width() / 2 - UI_BORDER_SIZE));
+  split->insertWidget(0, map_panel);
+  map_panel->setVisible(false);
+
+  QObject::connect(map_panel, &MapPanel::mapPanelRequested, this, &OnroadWindow::mapPanelRequested);
+}
+#endif
+
+void OnroadWindow::resizeEvent(QResizeEvent *event) {
+  QWidget::resizeEvent(event);
+#ifdef ENABLE_MAPS
+  if (map_panel) {
+    map_panel->setFixedWidth(std::max(0, width() / 2 - UI_BORDER_SIZE));
+  }
+#endif
 }
 
 void OnroadWindow::paintEvent(QPaintEvent *event) {

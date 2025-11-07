@@ -144,7 +144,7 @@ UIState::UIState(QObject *parent) : QObject(parent) {
     "wideRoadCameraState", "managerState", "selfdriveState", "longitudinalPlan",
     "enhancedTrajectory",
     "eopControlsState",
-    "liveTracks",
+    "liveTracks", "navInstruction", "navRoute",
   });
   language = QString::fromStdString(Params().get("LanguageSetting"));
 

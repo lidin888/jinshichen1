@@ -4,9 +4,10 @@ import math
 import time
 from dataclasses import dataclass
 from enum import Enum
-from typing import Iterable, List, Optional, Sequence
+from typing import Iterable, Optional, Sequence
 
 from cereal import car
+from selfdrive.pathd.lane_change import evaluate_lane_change_gate
 
 
 class ConvoyState(Enum):
@@ -217,26 +218,6 @@ class EOPConvoyController:
       return True
     return False
 
-  @staticmethod
-  def _has_side_data(direction: str, tracked_objects: Sequence) -> bool:
-    side_cameras = ['leftFront', 'leftRear'] if direction == 'left' else ['rightFront', 'rightRear']
-    for obj in tracked_objects or []:
-      sources = getattr(obj, 'cameraSources', None)
-      if not sources:
-        continue
-      if any(cam in sources for cam in side_cameras):
-        return True
-    return False
-
-  @staticmethod
-  def _driver_torque_confirmed(car_state, direction: str) -> bool:
-    if car_state is None:
-      return False
-    if not getattr(car_state, 'steeringPressed', False):
-      return False
-    torque = getattr(car_state, 'steeringTorque', 0.0)
-    return torque > 0.0 if direction == 'left' else torque < 0.0
-
   def update(self,
              car_state,
              button_events: Sequence,
@@ -299,25 +280,31 @@ class EOPConvoyController:
       hint = self._lane_hint
 
     status = self.state.value if active or suppressed_noo else "inactive"
-    left_signal = bool(getattr(car_state, 'leftBlinker', False)) if car_state is not None else False
-    right_signal = bool(getattr(car_state, 'rightBlinker', False)) if car_state is not None else False
-    signal_confirmed = (
-      (hint == 'followLeft' and left_signal) or
-      (hint == 'followRight' and right_signal)
-    )
-    requires_signal = active and hint in ('followLeft', 'followRight') and not signal_confirmed
 
+    signal_confirmed = False
+    requires_signal = False
     requires_torque = False
     torque_confirmed = False
+    gate_safe = True
+
     if active and hint in ('followLeft', 'followRight'):
       direction = 'left' if hint == 'followLeft' else 'right'
-      if not self._has_side_data(direction, tracked_objects):
-        requires_torque = True
-      torque_confirmed = self._driver_torque_confirmed(car_state, direction)
+      gate = evaluate_lane_change_gate(
+        direction=direction,
+        car_state=car_state,
+        tracked_objects=tracked_objects,
+        predicted_objects=None,
+        ego_velocity=getattr(car_state, 'vEgo', 0.0),
+      )
+      signal_confirmed = gate.signal_confirmed
+      requires_signal = gate.requires_signal
+      requires_torque = gate.requires_torque
+      torque_confirmed = gate.torque_confirmed
+      gate_safe = gate.safe
 
-    offset_allowed = active and not requires_signal and (not requires_torque or torque_confirmed)
+    offset_allowed = active and gate_safe and not requires_signal and (not requires_torque or torque_confirmed)
     offset = self._current_offset if offset_allowed else 0.0
-    blocked = requires_signal or (requires_torque and not torque_confirmed)
+    blocked = not gate_safe or requires_signal or (requires_torque and not torque_confirmed)
 
     return ConvoyCommand(
       active=active,

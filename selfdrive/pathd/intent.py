@@ -4,13 +4,16 @@ import math
 from dataclasses import dataclass, asdict
 from typing import Any, Dict, List, Optional
 
+from openpilot.common.numpy_fast import interp
 
 LANE_CHANGE_TYPES = {"fork", "merge", "ramp", "exit", "lane change"}
 TURN_TYPES = {"turn", "uturn"}
-SEVERITY_OFFSETS = {
-  "immediate": 0.25,
-  "near": 0.15,
-  "distant": 0.05,
+LANE_CHANGE_DISTANCE_POINTS = [0.0, 15.0, 35.0, 60.0, 90.0, 120.0]
+LANE_CHANGE_OFFSET_PROFILE = [0.35, 0.3, 0.22, 0.15, 0.08, 0.0]
+SEVERITY_DEFAULT_DISTANCE = {
+  "immediate": 10.0,
+  "near": 60.0,
+  "distant": 110.0,
 }
 
 
@@ -141,15 +144,21 @@ def nav_lane_change_offset(intent: NavIntent | Dict[str, Any]) -> float:
     direction = intent.get('direction')
     severity = intent.get('severity', 'unknown')
     lane_change_required = intent.get('lane_change_required', False)
+    distance = float(intent.get('distance', math.inf) or math.inf)
   else:
     direction = intent.direction
     severity = intent.severity
     lane_change_required = intent.lane_change_required
+    distance = intent.distance
 
   if not lane_change_required or direction not in ('left', 'right'):
     return 0.0
 
-  magnitude = SEVERITY_OFFSETS.get(severity, 0.0)
+  if not math.isfinite(distance):
+    distance = SEVERITY_DEFAULT_DISTANCE.get(severity, LANE_CHANGE_DISTANCE_POINTS[-1])
+
+  clipped_distance = max(0.0, min(LANE_CHANGE_DISTANCE_POINTS[-1], distance))
+  magnitude = float(interp(clipped_distance, LANE_CHANGE_DISTANCE_POINTS, LANE_CHANGE_OFFSET_PROFILE))
   if magnitude == 0.0:
     return 0.0
 
