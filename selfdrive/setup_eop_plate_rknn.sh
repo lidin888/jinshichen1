@@ -200,6 +200,9 @@ params.put_bool('EOPPlateEnabled', True)
 params.put_bool('EOPPlateShowZoom', True)
 params.put_bool('EOPPlateUseWideCamera', True)
 params.put_bool('EOPPlateUseRearCameras', True)
+params.put('EOPPlateRoofRatio', '8.0')
+params.put('EOPPlateWindshieldBias', '0.02')
+params.put('EOPPlateFontScale', '1.0')
 print('EOP Plate enabled in parameters')
 " || print_warning "Failed to enable via parameters"
     

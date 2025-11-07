@@ -111,6 +111,9 @@ static void update_state(UIState *s) {
       entry.x2 = det.getBboxX2();
       entry.y2 = det.getBboxY2();
       entry.confidence = det.getConfidence();
+      entry.frame_width = overlay.getFrameWidth();
+      entry.frame_height = overlay.getFrameHeight();
+      entry.camera_id = det.getCameraId().cStr();
       scene.eopPlateDetections.push_back(entry);
     }
     scene.eopPlateOverlayActive = !scene.eopPlateDetections.empty();
@@ -130,6 +133,20 @@ void ui_update_params(UIState *s) {
   s->scene.EOPUIRainbow = params.getBool("EOPUIRainbow");
   s->scene.EOPUIRadarTracks = params.getBool("EOPUIRadarTracks");
   s->scene.eopPlateFeatureEnabled = params.getBool("EOPPlateEnabled");
+  auto read_float_param = [&params](const char *key, float default_value) -> float {
+    const std::string value = params.get(key);
+    if (value.empty()) {
+      return default_value;
+    }
+    try {
+      return std::stof(value);
+    } catch (...) {
+      return default_value;
+    }
+  };
+  s->scene.eopPlateRoofRatio = std::clamp(read_float_param("EOPPlateRoofRatio", 8.0f), 2.0f, 15.0f);
+  s->scene.eopPlateWindshieldBias = std::clamp(read_float_param("EOPPlateWindshieldBias", 0.02f), 0.0f, 0.2f);
+  s->scene.eopPlateFontScale = std::clamp(read_float_param("EOPPlateFontScale", 1.0f), 0.5f, 2.0f);
 }
 
 void UIState::updateStatus() {

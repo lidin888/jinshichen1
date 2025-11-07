@@ -174,6 +174,15 @@ void AnnotatedCameraWidget::showEvent(QShowEvent *event) {
   prev_draw_t = millis_since_boot();
 }
 
+namespace {
+constexpr float kPlateHeightMeters = 0.15f;
+constexpr float kMinLabelYNorm = 0.05f;
+constexpr float kMaxLabelYNorm = 0.95f;
+constexpr float kFontBasePointSize = 11.0f;
+constexpr float kFontScaleMin = 0.5f;
+constexpr float kFontScaleMax = 1.3f;
+}
+
 void AnnotatedCameraWidget::drawPlateOverlay(QPainter &painter) {
   UIState *s = uiState();
   if (s == nullptr) return;
@@ -208,8 +217,41 @@ void AnnotatedCameraWidget::drawPlateOverlay(QPainter &painter) {
     );
 
     painter.drawRect(bbox);
+    float frame_h = det.frame_height > 0 ? det.frame_height : 1.0f;
+    float frame_w = det.frame_width > 0 ? det.frame_width : 1.0f;
+    const float plate_height_norm = det.y2 - det.y1;
+    const float plate_width_norm = det.x2 - det.x1;
+    const float plate_height_pixels = plate_height_norm * frame_h;
+    const float plate_width_pixels = plate_width_norm * frame_w;
+
+    // Estimate roof-line offset using plate height ratio and apply windshield bias
+    const float roof_ratio = std::max(scene.eopPlateRoofRatio, 1.0f);
+    const float windshield_bias = std::clamp(scene.eopPlateWindshieldBias, 0.0f, 0.2f);
+    float offset_norm = (plate_height_pixels * roof_ratio) / frame_h + windshield_bias;
+    offset_norm = std::min(offset_norm, 0.5f);
+    float label_y_norm = std::clamp(det.y1 - offset_norm, kMinLabelYNorm, kMaxLabelYNorm);
+    float label_x_norm = std::clamp((det.x1 + det.x2) * 0.5f, 0.0f, 1.0f);
+    QPointF label_center(label_x_norm * width, label_y_norm * height);
+
+    // Scale font relative to apparent plate width
+    float width_ratio = plate_width_pixels / frame_w;
+    const float font_scale_multiplier = std::clamp(scene.eopPlateFontScale, 0.5f, 2.0f);
+    float font_scale = std::clamp(width_ratio * 4.0f * font_scale_multiplier, kFontScaleMin, kFontScaleMax);
+    QFont font = painter.font();
+    font.setPointSizeF(kFontBasePointSize * font_scale);
+    painter.setFont(font);
+
     QString label = QString::number(det.confidence * 100.0f, 'f', 0) + QStringLiteral("%");
-    painter.drawText(bbox.topLeft() + QPointF(4, -4), label);
+    QFontMetrics fm(font);
+    const int text_width = fm.horizontalAdvance(label);
+    const int text_height = fm.height();
+    const int padding = 6;
+    QRect text_rect(label_center.x() - text_width / 2 - padding,
+                    label_center.y() - text_height - padding,
+                    text_width + padding * 2,
+                    text_height + padding);
+    painter.fillRect(text_rect, QColor(0, 0, 0, 160));
+    painter.drawText(text_rect, Qt::AlignCenter, label);
   }
 
   painter.restore();

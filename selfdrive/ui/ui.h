@@ -59,6 +59,9 @@ struct EopPlateDetectionUI {
   float x2 = 0.0f;
   float y2 = 0.0f;
   float confidence = 0.0f;
+  int frame_width = 0;
+  int frame_height = 0;
+  std::string camera_id;
 };
 
 typedef struct UIScene {
@@ -101,6 +104,9 @@ typedef struct UIScene {
   bool eopPlateFeatureEnabled = false;
   bool eopPlateOverlayActive = false;
   std::vector<EopPlateDetectionUI> eopPlateDetections;
+  float eopPlateRoofRatio = 8.0f;
+  float eopPlateWindshieldBias = 0.02f;
+  float eopPlateFontScale = 1.0f;
 } UIScene;
 
 class UIState : public QObject {

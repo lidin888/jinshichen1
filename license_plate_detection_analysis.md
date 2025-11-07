@@ -119,6 +119,12 @@ cropped_plate = rga_resize(frame[bbox[1]:bbox[3], bbox[0]:bbox[2]], (160, 80))
 ocr_input = rga_resize(cropped_plate, (94, 24), input_format="RGB")
 ```
 
+### Overlay Placement Strategy
+- **Camera Calibration**: Uses FCAM/ECAM intrinsic matrices (f ≈ 2648 px for road cam, 567 px for wide cam)
+- **Depth Approximation**: Estimate per-plate range from pixel height vs. 150 mm real-world plate height
+- **Roof-Line Offset**: Multiply plate pixel height by a tunable ratio (`EOPPlateRoofRatio`, default ~8×) plus a windshield bias (`EOPPlateWindshieldBias`) so labels float above each car regardless of follow distance
+- **Adaptive Font Scaling**: Label size follows apparent plate width, scaled by `EOPPlateFontScale`, to keep text readable without covering the vehicle
+
 ## Recommended Implementation Strategy
 
 ### Option 1: Hailo + EasyOCR (Primary Recommendation)

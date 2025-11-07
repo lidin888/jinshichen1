@@ -164,6 +164,11 @@ void EopPanel::add_enhanced_perception_toggles() {
       tr("Spatial Mapping (gridd)"),
       tr("Enable occupancy grid mapping for spatial awareness.\nCreates cost map for path planning and obstacle avoidance.\nDisabled by default for upstream compatibility."),
     },
+    {
+      "EOPPlateEnabled",
+      tr("License Plate Overlay"),
+      tr("Enable RK3588 license plate detection and onroad overlay rendering.\nShows plate confidence labels above vehicles when supported."),
+    },
   };
 
   QWidget *label = nullptr;
@@ -471,6 +476,7 @@ void EopPanel::updateStates() {
   fs_watch->addParam("EOPLCAControllerEnabled");
   fs_watch->addParam("EOPSOCControllerEnabled");
   fs_watch->addParam("EOPRedControllerEnabled");
+  fs_watch->addParam("EOPPlateEnabled");
   
   // Add missing UI and lateral controls to watcher
   fs_watch->addParam("EOPAutoLaneChange");

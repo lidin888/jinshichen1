@@ -132,7 +132,8 @@ for camera_id, client in camera_clients.items():
 ### Detection Visualization
 - **Confidence-based Colors**: Green (>0.7), Yellow (0.5-0.7), Orange (<0.5)
 - **Bounding Boxes**: Clean, unobtrusive overlay
-- **Confidence Scores**: Optional display
+- **Confidence Scores**: Roof-line labels automatically offset using plate-to-roof scaling tied to the OX03C10 8 mm optics
+- **Adaptive Sizing**: Label font/offset scales with plate pixel size so text remains readable regardless of follow distance
 - **Real-time Updates**: Frame-synchronized
 
 ### Zoom Enhancement
@@ -149,6 +150,9 @@ for camera_id, client in camera_clients.items():
 - **EOPPlateShowZoom**: Enable/disable zoom previews
 - **EOPPlateUseRearCameras**: Enable rear camera detection
 - **EOPPlateUseWideCamera**: Enable wide camera detection
+- **EOPPlateRoofRatio**: Controls how far above each car the confidence label floats (default 8.0)
+- **EOPPlateWindshieldBias**: Adds/subtracts a normalized vertical bias to compensate for windshield mounting
+- **EOPPlateFontScale**: Multiplier for label size on the overlay (0.5×–2×)
 
 ### Performance Tuning
 - **Processing FPS**: Adjustable frame rate (15-30)
