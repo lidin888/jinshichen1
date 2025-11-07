@@ -1,14 +1,15 @@
 # functions common among cars
 import numpy as np
 from dataclasses import dataclass, field
-from enum import IntFlag, auto
+from enum import IntFlag, auto, Enum
 try:
     from enum import ReprEnum, StrEnum, EnumType
 except ImportError:
     # Python 3.10 compatibility
-    ReprEnum = object
+    from enum import EnumMeta
+    ReprEnum = Enum
     StrEnum = str
-    EnumType = type
+    EnumType = EnumMeta
 from dataclasses import replace
 
 from opendbc.car import structs, uds
@@ -228,11 +229,18 @@ class ExtraPlatformConfig(PlatformConfigBase):
 
 class PlatformsType(EnumType):
   def __new__(metacls, cls, bases, classdict, *, boundary=None, _simple=False, **kwds):
-    for key in classdict._member_names.keys():
-      cfg: PlatformConfig = classdict[key]
+    member_names = classdict._member_names
+    iterable = member_names.keys() if hasattr(member_names, "keys") else member_names
+    for key in iterable:
+      cfg: PlatformConfigBase = classdict[key]
       cfg.platform_str = key
       cfg.freeze()
-    return super().__new__(metacls, cls, bases, classdict, boundary=boundary, _simple=_simple, **kwds)
+    try:
+      return super().__new__(metacls, cls, bases, classdict, boundary=boundary, _simple=_simple, **kwds)
+    except TypeError as e:
+      if "init_subclass" in str(e):
+        return super().__new__(metacls, cls, bases, classdict)
+      raise
 
 
 class Platforms(str, ReprEnum, metaclass=PlatformsType):
