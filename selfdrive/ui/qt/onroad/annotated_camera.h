@@ -7,6 +7,8 @@
 #include "selfdrive/ui/qt/onroad/model.h"
 #include "selfdrive/ui/qt/widgets/cameraview.h"
 
+class QPainter;
+
 class AnnotatedCameraWidget : public CameraWidget {
   Q_OBJECT
 
@@ -32,4 +34,6 @@ protected:
 
   double prev_draw_t = 0;
   FirstOrderFilter fps_filter;
+
+  void drawPlateOverlay(QPainter &painter);
 };

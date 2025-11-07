@@ -2,6 +2,8 @@
 #include "selfdrive/ui/qt/onroad/annotated_camera.h"
 
 #include <QPainter>
+#include <QPen>
+#include <QPointF>
 #include <algorithm>
 #include <cmath>
 
@@ -148,6 +150,8 @@ void AnnotatedCameraWidget::paintGL() {
     experimental_btn->setVisible(false);
   }
 
+  drawPlateOverlay(painter);
+
   double cur_draw_t = millis_since_boot();
   double dt = cur_draw_t - prev_draw_t;
   double fps = fps_filter.update(1. / dt * 1000);
@@ -168,4 +172,45 @@ void AnnotatedCameraWidget::showEvent(QShowEvent *event) {
 
   ui_update_params(uiState());
   prev_draw_t = millis_since_boot();
+}
+
+void AnnotatedCameraWidget::drawPlateOverlay(QPainter &painter) {
+  UIState *s = uiState();
+  if (s == nullptr) return;
+  const UIScene &scene = s->scene;
+  if (!scene.eopPlateFeatureEnabled || !scene.eopPlateOverlayActive || scene.eopPlateDetections.empty()) {
+    return;
+  }
+
+  painter.save();
+  QPen pen(QColor(0, 255, 0, 230));
+  pen.setWidth(4);
+  painter.setPen(pen);
+  painter.setBrush(Qt::NoBrush);
+
+  const QRect viewport = rect();
+  const float width = viewport.width();
+  const float height = viewport.height();
+
+  for (const auto &det : scene.eopPlateDetections) {
+    const float x1 = std::clamp(det.x1, 0.0f, 1.0f);
+    const float y1 = std::clamp(det.y1, 0.0f, 1.0f);
+    const float x2 = std::clamp(det.x2, 0.0f, 1.0f);
+    const float y2 = std::clamp(det.y2, 0.0f, 1.0f);
+    const float w = std::max(0.001f, x2 - x1);
+    const float h = std::max(0.001f, y2 - y1);
+
+    QRectF bbox(
+      viewport.left() + x1 * width,
+      viewport.top() + y1 * height,
+      w * width,
+      h * height
+    );
+
+    painter.drawRect(bbox);
+    QString label = QString::number(det.confidence * 100.0f, 'f', 0) + QStringLiteral("%");
+    painter.drawText(bbox.topLeft() + QPointF(4, -4), label);
+  }
+
+  painter.restore();
 }

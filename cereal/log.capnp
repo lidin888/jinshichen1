@@ -2978,8 +2978,8 @@ struct Event {
     # DO change the name of the field and struct
     # DON'T change the ID (e.g. @107)
     # DON'T change which struct it points to
-    customReserved0 @105 :Custom.CustomReserved0;
-    customReserved1 @106 :Custom.CustomReserved1;
+    eopPlateOverlay @105 :Custom.EopPlateOverlay;
+    eopPlateDebug @106 :Custom.EopPlateDebug;
     eopControlsState @107 :Custom.EopControlsState;
     modelExt @108 :Custom.ModelExt;
     customReserved2 @109 :Custom.CustomReserved2;
@@ -3000,6 +3000,26 @@ struct Event {
     customReserved17 @143 :Custom.CustomReserved17;
     customReserved18 @144 :Custom.CustomReserved18;
     customReserved19 @145 :Custom.CustomReserved19;
+    customReserved20 @180 :Custom.CustomReserved20;
+    customReserved21 @181 :Custom.CustomReserved21;
+    customReserved22 @182 :Custom.CustomReserved22;
+    customReserved23 @183 :Custom.CustomReserved23;
+    customReserved24 @184 :Custom.CustomReserved24;
+    customReserved25 @185 :Custom.CustomReserved25;
+    customReserved26 @186 :Custom.CustomReserved26;
+    customReserved27 @187 :Custom.CustomReserved27;
+    customReserved28 @188 :Custom.CustomReserved28;
+    customReserved29 @189 :Custom.CustomReserved29;
+    customReserved30 @190 :Custom.CustomReserved30;
+    customReserved31 @191 :Custom.CustomReserved31;
+    customReserved32 @192 :Custom.CustomReserved32;
+    customReserved33 @193 :Custom.CustomReserved33;
+    customReserved34 @194 :Custom.CustomReserved34;
+    customReserved35 @195 :Custom.CustomReserved35;
+    customReserved36 @196 :Custom.CustomReserved36;
+    customReserved37 @197 :Custom.CustomReserved37;
+    customReserved38 @198 :Custom.CustomReserved38;
+    customReserved39 @199 :Custom.CustomReserved39;
 
     # *********** legacy + deprecated ***********
     model @9 :Legacy.ModelData; # TODO: rename modelV2 and mark this as deprecated

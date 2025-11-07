@@ -98,6 +98,27 @@ static void update_state(UIState *s) {
     scene.nav_intent_requires_lane_change = et.getNavIntentRequiresLaneChange();
   }
 
+  if (scene.eopPlateFeatureEnabled && sm.updated("eopPlateOverlay")) {
+    const auto overlay = sm["eopPlateOverlay"].getEopPlateOverlay();
+    scene.eopPlateDetections.clear();
+    const auto dets = overlay.getDetections();
+    scene.eopPlateDetections.reserve(dets.size());
+    for (int i = 0; i < dets.size(); ++i) {
+      const auto det = dets[i];
+      EopPlateDetectionUI entry;
+      entry.x1 = det.getBboxX1();
+      entry.y1 = det.getBboxY1();
+      entry.x2 = det.getBboxX2();
+      entry.y2 = det.getBboxY2();
+      entry.confidence = det.getConfidence();
+      scene.eopPlateDetections.push_back(entry);
+    }
+    scene.eopPlateOverlayActive = !scene.eopPlateDetections.empty();
+  } else if (!scene.eopPlateFeatureEnabled) {
+    scene.eopPlateOverlayActive = false;
+    scene.eopPlateDetections.clear();
+  }
+
 }
 
 void ui_update_params(UIState *s) {
@@ -108,6 +129,7 @@ void ui_update_params(UIState *s) {
   s->scene.EOPUIHideHudSpeedKph = std::atoi(params.get("EOPUIHideHudSpeedKph").c_str());
   s->scene.EOPUIRainbow = params.getBool("EOPUIRainbow");
   s->scene.EOPUIRadarTracks = params.getBool("EOPUIRadarTracks");
+  s->scene.eopPlateFeatureEnabled = params.getBool("EOPPlateEnabled");
 }
 
 void UIState::updateStatus() {
@@ -144,7 +166,7 @@ UIState::UIState(QObject *parent) : QObject(parent) {
     "wideRoadCameraState", "managerState", "selfdriveState", "longitudinalPlan",
     "enhancedTrajectory",
     "eopControlsState",
-    "liveTracks", "navInstruction", "navRoute",
+    "liveTracks", "navInstruction", "navRoute", "eopPlateOverlay",
   });
   language = QString::fromStdString(Params().get("LanguageSetting"));
 

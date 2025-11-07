@@ -3,6 +3,7 @@
 #include <eigen3/Eigen/Dense>
 #include <memory>
 #include <string>
+#include <vector>
 
 #include <QTimer>
 #include <QColor>
@@ -52,6 +53,14 @@ const QColor bg_colors [] = {
   [STATUS_ALCC] = QColor(0x22, 0xa0, 0xdc, 0xf1),
 };
 
+struct EopPlateDetectionUI {
+  float x1 = 0.0f;
+  float y1 = 0.0f;
+  float x2 = 0.0f;
+  float y2 = 0.0f;
+  float confidence = 0.0f;
+};
+
 typedef struct UIScene {
   Eigen::Matrix3f view_from_calib = VIEW_FROM_DEVICE;
   Eigen::Matrix3f view_from_wide_calib = VIEW_FROM_DEVICE;
@@ -89,6 +98,9 @@ typedef struct UIScene {
   bool nav_intent_requires_lane_change = false;
   bool rear_left_available = false;
   bool rear_right_available = false;
+  bool eopPlateFeatureEnabled = false;
+  bool eopPlateOverlayActive = false;
+  std::vector<EopPlateDetectionUI> eopPlateDetections;
 } UIScene;
 
 class UIState : public QObject {

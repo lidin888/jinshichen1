@@ -85,6 +85,8 @@ _services: dict[str, tuple] = {
 
   # debug
   "uiDebug": (True, 0., 1),
+  "eopPlateOverlay": (False, 20.),
+  "eopPlateDebug": (False, 2.),
   "remoteDriveStick": (True, 0.),
   "alertDebug": (True, 20., 5),
   "roadEncodeData": (False, 20.),
