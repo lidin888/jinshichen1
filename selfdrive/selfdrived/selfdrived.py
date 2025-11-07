@@ -151,6 +151,9 @@ class SelfdriveD:
       self.events.add(EventName.joystickDebug)
       self.startup_event = None
 
+    if self.sm.valid['controlsState'] and self.sm['controlsState'].tjaResumeRequired:
+      self.events.add(EventName.resumeRequired)
+
     if self.sm.recv_frame['alertDebug'] > 0:
       self.events.add(EventName.longitudinalManeuver)
       self.startup_event = None

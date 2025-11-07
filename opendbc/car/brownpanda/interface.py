@@ -8,6 +8,7 @@ from opendbc.car.brownpanda.values import (
     BROWNPANDA_CN_VARIANTS, detect_brownpanda_cn_variant, ChineseEVVariantSpec, 
     BROWNPANDA_CN_SAFETY_PARAMS, CN_BRAND_MARKERS, CN_MODEL_MARKERS
 )
+from openpilot.common.params import Params
 
 
 class CarInterface(CarInterfaceBase):
@@ -28,6 +29,9 @@ class CarInterface(CarInterfaceBase):
         # Enhanced safety configuration
         self.enhanced_safety_enabled = True
         self.cn_safety_override = False
+        
+        # Parameters for ALCC and CONVOY control
+        self.params = Params()
         
         # BrownPanda-style validation
         self.validation_errors = 0
@@ -661,7 +665,7 @@ class CarInterface(CarInterfaceBase):
                     self._process_button_press(event.type)
 
     def _process_button_press(self, button_type):
-        """Process individual button press with simple altButton1/altButton2 support for Chinese EVs"""
+        """Process individual button press with ALCC and CONVOY functionality for Chinese EVs"""
         
         from cereal import car
         ButtonType = car.CarState.ButtonEvent.Type
@@ -671,14 +675,21 @@ class CarInterface(CarInterfaceBase):
             # Standard cruise control functions are handled by selfdrived
             pass
         
-        # Handle simple generic altButton functions - just altButton1 and altButton2
-        elif button_type == ButtonType.altButton1:  # Generic altButton 1
-            print(f"🐼 BrownPanda altButton1 pressed: Generic function (car port decides)")
-            # Car port decides what this does - could be anything
+        # Handle ALCC enable/disable with altButton1
+        elif button_type == ButtonType.altButton1:
+            # Toggle ALCC state
+            current_alcc_state = self.params.get_bool("EOPLatALCC")
+            new_alcc_state = not current_alcc_state
+            self.params.put_bool("EOPLatALCC", new_alcc_state)
+            print(f"🐼 BrownPanda altButton1 pressed: ALCC {'enabled' if new_alcc_state else 'disabled'}")
             
-        elif button_type == ButtonType.altButton2:  # Generic altButton 2
-            print(f"🐼 BrownPanda altButton2 pressed: Generic function (car port decides)")
-            # Car port decides what this does
+        # Handle CONVOY mode enable/disable with altButton2
+        elif button_type == ButtonType.altButton2:
+            # CONVOY mode is handled by the convoy controller in pathd
+            # We just need to generate the appropriate button event
+            print(f"🐼 BrownPanda altButton2 pressed: CONVOY mode toggle")
+            # The convoy controller in pathd will handle the actual toggle logic
+            # by processing the altButton2 event from carState.buttonEvents
 
     def get_button_diagnostics(self) -> Dict[str, Any]:
         """Get simple button diagnostics for BrownPanda Chinese EVs"""

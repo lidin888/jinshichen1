@@ -506,9 +506,9 @@ EVENTS: dict[int, dict[str, Alert | AlertCallbackType]] = {
   EventName.resumeRequired: {
     ET.WARNING: Alert(
       "Press Resume to Exit Standstill",
-      "",
+      "Traffic Jam Assist timed out",
       AlertStatus.userPrompt, AlertSize.small,
-      Priority.LOW, VisualAlert.none, AudibleAlert.none, .2),
+      Priority.LOW, VisualAlert.none, AudibleAlert.prompt, .2),
   },
 
   EventName.belowSteerSpeed: {

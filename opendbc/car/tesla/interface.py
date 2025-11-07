@@ -8,6 +8,7 @@ from opendbc.car.tesla.values import (
     TESLA_CN_VARIANTS, detect_tesla_cn_variant, TeslaCNVariantSpec, 
     TESLA_CN_SAFETY_PARAMS
 )
+from openpilot.common.params import Params
 
 
 class CarInterface(CarInterfaceBase):
@@ -30,6 +31,9 @@ class CarInterface(CarInterfaceBase):
     # BrownPanda-style validation
     self.validation_errors = 0
     self.max_validation_errors = 10
+    
+    # Parameters for ALCC and CONVOY control
+    self.params = Params
 
   @staticmethod
   def _get_params(ret: structs.CarParams, candidate, fingerprint, car_fw, alpha_long, is_release, docs) -> structs.CarParams:
@@ -163,7 +167,7 @@ class CarInterface(CarInterfaceBase):
           self._process_button_press(event.type)
 
   def _process_button_press(self, button_type):
-    """Process individual button press with simple altButton1/altButton2 support"""
+    """Process individual button press with ALCC and CONVOY functionality for Tesla"""
     
     from cereal import car
     ButtonType = car.CarState.ButtonEvent.Type
@@ -173,14 +177,21 @@ class CarInterface(CarInterfaceBase):
       # Standard cruise control functions are handled by selfdrived
       pass
     
-    # Handle simple generic altButton functions - just altButton1 and altButton2
-    elif button_type == ButtonType.altButton1:  # Generic altButton 1
-      print("🚗 Tesla altButton1 pressed: Generic function (car port decides)")
-      # Car port decides what this does - could be anything
+    # Handle ALCC enable/disable with altButton1
+    elif button_type == ButtonType.altButton1:
+      # Toggle ALCC state
+      current_alcc_state = self.params.get_bool("EOPLatALCC")
+      new_alcc_state = not current_alcc_state
+      self.params.put_bool("EOPLatALCC", new_alcc_state)
+      print(f"🚗 Tesla altButton1 pressed: ALCC {'enabled' if new_alcc_state else 'disabled'}")
       
-    elif button_type == ButtonType.altButton2:  # Generic altButton 2
-      print("🚗 Tesla altButton2 pressed: Generic function (car port decides)")
-      # Car port decides what this does
+    # Handle CONVOY mode enable/disable with altButton2
+    elif button_type == ButtonType.altButton2:
+      # CONVOY mode is handled by the convoy controller in pathd
+      # We just need to generate the appropriate button event
+      print(f"🚗 Tesla altButton2 pressed: CONVOY mode toggle")
+      # The convoy controller in pathd will handle the actual toggle logic
+      # by processing the altButton2 event from carState.buttonEvents
 
   def get_button_diagnostics(self) -> Dict[str, Any]:
     """Get comprehensive button diagnostics for Tesla"""
