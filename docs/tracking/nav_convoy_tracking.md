@@ -28,7 +28,7 @@ This log tracks the migration toward the policy-friendly navigation/convoy archi
 |------|----------|--------|-------|
 | **NOO/Nav intent completion** | pathd/navd | ▶️ planned | Expand `nav_lane_change_offset` into a full offset generator (distance-based ramp + planner gating) and finish the NOO UI prompts so navd outputs are consumed end-to-end. |
 | **mapd hardening** | system/ui | ▶️ planned | Validate mapd binary signatures/hashes, add exponential backoff + alerts for repeated failures, and finish the MapLibre renderer wiring so navRoute is visible in UI. |
-| **Replay/HIL validation** | QA | ⭕ blocked | Run nav-heavy replays + HIL sessions with navd+mapd enabled once the above items land to sign off “production ready.” |
+| **Replay/HIL validation** | QA | 🟡 in progress | Follow `docs/how-to/navd_mapd_validation.md` to run nav-heavy replays + HIL sessions before sign-off. |
 
 Legend: 🟢 done, 🟡 in progress, ▶️ planned, ⭕ blocked, ❌ n/a
 
