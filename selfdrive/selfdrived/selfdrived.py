@@ -141,8 +141,6 @@ class SelfdriveD:
     if not car_recognized:
       self.events.add(EventName.carUnrecognized, static=True)
       set_offroad_alert("Offroad_CarUnrecognized", True)
-    elif self.CP.passive:
-      self.events.add(EventName.dashcamMode, static=True)
 
   def update_events(self, CS):
     """Compute onroadEvents from carState"""
@@ -165,10 +163,6 @@ class SelfdriveD:
     # Don't add any more events if not initialized
     if not self.initialized:
       self.events.add(EventName.selfdriveInitializing)
-      return
-
-    # Don't add any more events while in dashcam mode
-    if self.CP.passive:
       return
 
     # Block resume if cruise never previously enabled

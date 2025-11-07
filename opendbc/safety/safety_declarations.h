@@ -14,6 +14,7 @@
 #define SAFETY_HYUNDAI 8U
 #define SAFETY_CHRYSLER 9U
 #define SAFETY_TESLA 10U
+#define SAFETY_BROWNPANDA 20U  // BrownPanda Chinese EV Framework
 #define SAFETY_SUBARU 11U
 #define SAFETY_MAZDA 13U
 #define SAFETY_NISSAN 14U
@@ -339,6 +340,7 @@ extern const safety_hooks nissan_hooks;
 extern const safety_hooks subaru_hooks;
 extern const safety_hooks subaru_preglobal_hooks;
 extern const safety_hooks tesla_hooks;
+extern const safety_hooks brownpanda_hooks;  // BrownPanda Chinese EV Framework
 extern const safety_hooks toyota_hooks;
 extern const safety_hooks volkswagen_mqb_hooks;
 extern const safety_hooks volkswagen_pq_hooks;

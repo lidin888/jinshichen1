@@ -1,6 +1,18 @@
 from dataclasses import dataclass as _dataclass, field, is_dataclass
-from enum import Enum, StrEnum as _StrEnum, auto
-from typing import dataclass_transform, get_origin
+from enum import Enum, auto
+try:
+    from enum import StrEnum as _StrEnum
+except ImportError:
+    # Python 3.10 compatibility
+    class _StrEnum(str, Enum):
+        pass
+from typing import get_origin
+try:
+    from typing import dataclass_transform
+except ImportError:
+    # Python 3.10 compatibility
+    def dataclass_transform(**kwargs):
+        return lambda x: x
 
 import os
 import capnp

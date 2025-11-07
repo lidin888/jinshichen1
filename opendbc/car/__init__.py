@@ -1,7 +1,14 @@
 # functions common among cars
 import numpy as np
 from dataclasses import dataclass, field
-from enum import IntFlag, ReprEnum, StrEnum, EnumType, auto
+from enum import IntFlag, auto
+try:
+    from enum import ReprEnum, StrEnum, EnumType
+except ImportError:
+    # Python 3.10 compatibility
+    ReprEnum = object
+    StrEnum = str
+    EnumType = type
 from dataclasses import replace
 
 from opendbc.car import structs, uds

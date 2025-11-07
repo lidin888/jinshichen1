@@ -476,6 +476,26 @@ struct CarParams {
   maxLateralAccel @68 :Float32;
   autoResumeSng @69 :Bool;               # describes whether car can resume from a stop automatically
 
+  # BrownPanda Chinese EV Framework fields
+  variantSpec @78 :VariantSpec;         # Chinese EV variant specification
+  market @79 :Text;                      # Market designation (CN, INTL, etc.)
+  brand @80 :Text;                       # Brand name (BYD, CHANGAN, MG, etc.)
+  model @81 :Text;                       # Model name (DOLPHIN, DEEPAL_S05, etc.)
+  physicsProfile @82 :Text;              # Physics profile for enhanced control
+  specialFeatures @83 :List(Text);       # Special features enabled for this variant
+  detectionConfidence @84 :Float32;      # Confidence level in variant detection (0.0-1.0)
+
+  struct VariantSpec {
+    brandMarker @0 :UInt8;                # Chinese EV brand identification marker
+    modelMarker @1 :UInt8;                # Chinese EV model identification marker
+    market @2 :Text;                      # Market designation
+    safetyModel @3 :Text;                 # Safety model designation
+    dtEnabled @4 :Bool;                   # Dynamic Torque Steering Assist enabled
+    regenEnabled @5 :Bool;                # Enhanced regenerative braking enabled
+    physicsProfile @6 :Text;              # Physics profile identifier
+    specialFeatures @7 :List(Text);       # Special features for this variant
+  }
+
   # things about the car in the manual
   mass @17 :Float32;            # [kg] curb weight: all fluids no cargo
   wheelbase @18 :Float32;       # [m] distance from rear axle to front axle
@@ -611,6 +631,7 @@ struct CarParams {
     hyundai @8;
     chrysler @9;
     tesla @10;
+    brownpanda @20;  # BrownPanda Chinese EV Framework using Tesla protocol as container
     subaru @11;
     gmPassive @12;
     mazda @13;
