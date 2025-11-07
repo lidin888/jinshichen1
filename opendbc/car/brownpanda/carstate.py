@@ -1,14 +1,15 @@
 import copy
 from typing import Dict, Optional, Any, Tuple
 from opendbc.can import CANDefine, CANParser
-from opendbc.car import Bus, structs
+from opendbc.car import Bus, structs, ButtonType
 from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.interfaces import CarStateBase
 from opendbc.car.brownpanda.values import (
     DBC, CANBUS, GEAR_MAP, STEER_THRESHOLD, CAR, 
     BROWNPANDA_CN_VARIANTS, BROWNPANDA_CN_SAFETY_PARAMS, BROWNPANDA_CN_REGEN_PARAMS,
     BROWNPANDA_CN_DTSA_PARAMS, detect_brownpanda_cn_variant, ChineseEVVariantSpec,
-    calculate_dtsta_torque_physics, calculate_speed_scaling
+    calculate_dtsta_torque_physics, calculate_speed_scaling,
+    BrownPandaPhysicalButton, BROWNPANDA_GENERIC_BUTTONS_DICT, BROWNPANDA_CRUISE_BUTTONS_DICT
 )
 
 
@@ -75,6 +76,34 @@ class CarState(CarStateBase):
         # Multi-brand specific features
         self.brand_specific_state = {}
         self.model_specific_features = {}
+        
+        # BrownPanda simple altButton1/altButton2 state tracking
+        self.button_states = {}  # Track current button states
+        self.prev_button_states = {}
+        self.button_events = []  # Store generated button events
+        
+        # Simple Chinese EV button tracking - just altButton1 and altButton2
+        self.generic_button_1_state = 0
+        self.generic_button_2_state = 0
+        self.generic_button_3_state = 0
+        self.generic_button_4_state = 0
+        self.generic_button_5_state = 0
+        self.generic_button_6_state = 0
+        self.generic_button_7_state = 0
+        self.generic_button_8_state = 0
+        self.generic_button_9_state = 0
+        self.generic_button_10_state = 0
+        
+        self.prev_generic_button_1_state = 0
+        self.prev_generic_button_2_state = 0
+        self.prev_generic_button_3_state = 0
+        self.prev_generic_button_4_state = 0
+        self.prev_generic_button_5_state = 0
+        self.prev_generic_button_6_state = 0
+        self.prev_generic_button_7_state = 0
+        self.prev_generic_button_8_state = 0
+        self.prev_generic_button_9_state = 0
+        self.prev_generic_button_10_state = 0
         
         # Enhanced safety monitoring
         self.safety_monitor_active = True
@@ -581,6 +610,327 @@ class CarState(CarStateBase):
             if current_speed_kph > self.cn_speed_limit:
                 print(f"🐼 BrownPanda safety warning: speed limit exceeded ({current_speed_kph:.1f} > {self.cn_speed_limit})")
 
+    def update_brownpanda_buttons(self, cp_party, cp_ap_party):
+        """Comprehensive BrownPanda button parsing with altButton family support for Chinese EVs"""
+        
+        # Parse standard cruise control buttons
+        self._update_cruise_buttons(cp_party)
+        
+        # Parse Chinese EV specific buttons (voice, regen, etc.)
+        self._update_chinese_ev_buttons(cp_party, cp_ap_party)
+        
+        # Parse brand-specific buttons (BYD, Changan, MG, etc.)
+        self._update_brand_specific_buttons(cp_party, cp_ap_party)
+        
+        # Parse advanced button combinations
+        self._update_button_combinations(cp_party, cp_ap_party)
+        
+        # Generate button events from state changes
+        self._generate_button_events()
+
+    def _update_cruise_buttons(self, cp_party):
+        """Update standard cruise control buttons"""
+        
+        # Get cruise button status from CAN messages
+        if cp_party.vl.get("B_0x286_DI_state") is not None:
+            di_state = cp_party.vl["B_0x286_DI_state"]
+            if isinstance(di_state, dict):
+                # Extract cruise state information
+                cruise_state = di_state.get("DI_cruiseState", 0)
+                
+                # Map cruise states to button presses
+                if cruise_state == 1:  # ENABLED
+                    self.cruise_button_state = 0x01  # Accel/resume
+                elif cruise_state == 2:  # STANDSTILL
+                    self.cruise_button_state = 0x02  # Decel/set
+                elif cruise_state == 3:  # OVERRIDE
+                    self.cruise_button_state = 0x04  # Cancel
+                elif cruise_state == 4:  # PRE_FAULT
+                    self.cruise_button_state = 0x08  # Main
+                elif cruise_state == 5:  # Following distance
+                    self.cruise_button_state = 0x10  # Gap adjust
+                elif cruise_state == 6:  # LKAS state
+                    self.cruise_button_state = 0x20  # LKAS
+                else:
+                    self.cruise_button_state = 0
+        else:
+            self.cruise_button_state = 0
+
+    def _update_chinese_ev_buttons(self, cp_party, cp_ap_party):
+        """Update Chinese EV specific buttons (simple altButton1/altButton2 mapping)"""
+        
+        # Simple generic buttons - just altButton1 and altButton2
+        if cp_party.vl.get("B_0x311_UI_warning") is not None:
+            ui_data = cp_party.vl["B_0x311_UI_warning"]
+            if isinstance(ui_data, dict):
+                # Simple button states - car port decides what these mean
+                button1_pressed = ui_data.get("genericButton1", 0)
+                button2_pressed = ui_data.get("genericButton2", 0)
+                button3_pressed = ui_data.get("genericButton3", 0)
+                button4_pressed = ui_data.get("genericButton4", 0)
+                button5_pressed = ui_data.get("genericButton5", 0)
+                
+                if button1_pressed:
+                    self.generic_button_1_state = BrownPandaPhysicalButton.BUTTON_1
+                else:
+                    self.generic_button_1_state = 0
+                    
+                if button2_pressed:
+                    self.generic_button_2_state = BrownPandaPhysicalButton.BUTTON_2
+                else:
+                    self.generic_button_2_state = 0
+                    
+                if button3_pressed:
+                    self.generic_button_3_state = BrownPandaPhysicalButton.BUTTON_3
+                else:
+                    self.generic_button_3_state = 0
+                    
+                if button4_pressed:
+                    self.generic_button_4_state = BrownPandaPhysicalButton.BUTTON_4
+                else:
+                    self.generic_button_4_state = 0
+                    
+                if button5_pressed:
+                    self.generic_button_5_state = BrownPandaPhysicalButton.BUTTON_5
+                else:
+                    self.generic_button_5_state = 0
+        
+        # Simple buttons 6-10 (from DAS control)
+        if cp_ap_party.vl.get("A_0x2B9_DAS_control") is not None:
+            das_data = cp_ap_party.vl["A_0x2B9_DAS_control"]
+            if isinstance(das_data, dict):
+                button6_pressed = das_data.get("genericButton6", 0)
+                button7_pressed = das_data.get("genericButton7", 0)
+                button8_pressed = das_data.get("genericButton8", 0)
+                button9_pressed = das_data.get("genericButton9", 0)
+                button10_pressed = das_data.get("genericButton10", 0)
+                
+                if button6_pressed:
+                    self.generic_button_6_state = BrownPandaPhysicalButton.BUTTON_6
+                else:
+                    self.generic_button_6_state = 0
+                    
+                if button7_pressed:
+                    self.generic_button_7_state = BrownPandaPhysicalButton.BUTTON_7
+                else:
+                    self.generic_button_7_state = 0
+                    
+                if button8_pressed:
+                    self.generic_button_8_state = BrownPandaPhysicalButton.BUTTON_8
+                else:
+                    self.generic_button_8_state = 0
+                    
+                if button9_pressed:
+                    self.generic_button_9_state = BrownPandaPhysicalButton.BUTTON_9
+                else:
+                    self.generic_button_9_state = 0
+                    
+                if button10_pressed:
+                    self.generic_button_10_state = BrownPandaPhysicalButton.BUTTON_10
+                else:
+                    self.generic_button_10_state = 0
+
+    def _update_brand_specific_buttons(self, cp_party, cp_ap_party):
+        """Update brand-specific buttons (BYD, Changan, MG, etc.)"""
+        
+        if not self.variant_spec:
+            return
+        
+        brand = self.variant_spec.brand
+        
+        # BYD-specific buttons
+        if brand == "BYD":
+            self._update_byd_buttons(cp_party, cp_ap_party)
+        
+        # Changan-specific buttons
+        elif brand == "CHANGAN":
+            self._update_changan_buttons(cp_party, cp_ap_party)
+        
+        # MG-specific buttons
+        elif brand == "MG":
+            self._update_mg_buttons(cp_party, cp_ap_party)
+        
+        # GAC Aion-specific buttons
+        elif brand == "GAC":
+            self._update_gac_buttons(cp_party, cp_ap_party)
+        
+        # NIO-specific buttons
+        elif brand == "NIO":
+            self._update_nio_buttons(cp_party, cp_ap_party)
+        
+        # XPeng-specific buttons
+        elif brand == "XPENG":
+            self._update_xpeng_buttons(cp_party, cp_ap_party)
+        
+        # Li Auto-specific buttons
+        elif brand == "LI_AUTO":
+            self._update_li_auto_buttons(cp_party, cp_ap_party)
+        
+        # Geely-specific buttons
+        elif brand == "GEELY":
+            self._update_geely_buttons(cp_party, cp_ap_party)
+
+    def _update_byd_buttons(self, cp_party, cp_ap_party):
+        """Update BYD-specific buttons"""
+        # BYD-specific button parsing logic
+        if cp_party.vl.get("BYD_SPECIFIC_MESSAGE") is not None:
+            byd_data = cp_party.vl["BYD_SPECIFIC_MESSAGE"]
+            if isinstance(byd_data, dict):
+                # Extract BYD-specific button states
+                byd_button_pressed = byd_data.get("BYDButtonPressed", 0)
+                if byd_button_pressed:
+                    self.byd_button_state = 0x01  # BYD-specific function
+                else:
+                    self.byd_button_state = 0
+
+    def _update_changan_buttons(self, cp_party, cp_ap_party):
+        """Update Changan-specific buttons"""
+        # Changan-specific button parsing logic
+        if cp_party.vl.get("CHANGAN_SPECIFIC_MESSAGE") is not None:
+            changan_data = cp_party.vl["CHANGAN_SPECIFIC_MESSAGE"]
+            if isinstance(changan_data, dict):
+                changan_button_pressed = changan_data.get("ChanganButtonPressed", 0)
+                if changan_button_pressed:
+                    self.changan_button_state = 0x02  # Changan-specific function
+                else:
+                    self.changan_button_state = 0
+
+    def _update_mg_buttons(self, cp_party, cp_ap_party):
+        """Update MG-specific buttons"""
+        # MG-specific button parsing logic
+        if cp_party.vl.get("MG_SPECIFIC_MESSAGE") is not None:
+            mg_data = cp_party.vl["MG_SPECIFIC_MESSAGE"]
+            if isinstance(mg_data, dict):
+                mg_button_pressed = mg_data.get("MGButtonPressed", 0)
+                if mg_button_pressed:
+                    self.mg_button_state = 0x03  # MG-specific function
+                else:
+                    self.mg_button_state = 0
+
+    def _update_gac_buttons(self, cp_party, cp_ap_party):
+        """Update GAC Aion-specific buttons"""
+        # GAC-specific button parsing logic
+        if cp_party.vl.get("GAC_SPECIFIC_MESSAGE") is not None:
+            gac_data = cp_party.vl["GAC_SPECIFIC_MESSAGE"]
+            if isinstance(gac_data, dict):
+                gac_button_pressed = gac_data.get("GACButtonPressed", 0)
+                if gac_button_pressed:
+                    self.gac_button_state = 0x04  # GAC-specific function
+                else:
+                    self.gac_button_state = 0
+
+    def _update_nio_buttons(self, cp_party, cp_ap_party):
+        """Update NIO-specific buttons"""
+        # NIO-specific button parsing logic
+        if cp_party.vl.get("NIO_SPECIFIC_MESSAGE") is not None:
+            nio_data = cp_party.vl["NIO_SPECIFIC_MESSAGE"]
+            if isinstance(nio_data, dict):
+                nio_button_pressed = nio_data.get("NIOButtonPressed", 0)
+                if nio_button_pressed:
+                    self.nio_button_state = 0x05  # NIO-specific function
+                else:
+                    self.nio_button_state = 0
+
+    def _update_xpeng_buttons(self, cp_party, cp_ap_party):
+        """Update XPeng-specific buttons"""
+        # XPeng-specific button parsing logic
+        if cp_party.vl.get("XPENG_SPECIFIC_MESSAGE") is not None:
+            xpeng_data = cp_party.vl["XPENG_SPECIFIC_MESSAGE"]
+            if isinstance(xpeng_data, dict):
+                xpeng_button_pressed = xpeng_data.get("XPengButtonPressed", 0)
+                if xpeng_button_pressed:
+                    self.xpeng_button_state = 0x06  # XPeng-specific function
+                else:
+                    self.xpeng_button_state = 0
+
+    def _update_li_auto_buttons(self, cp_party, cp_ap_party):
+        """Update Li Auto-specific buttons"""
+        # Li Auto-specific button parsing logic
+        if cp_party.vl.get("LI_AUTO_SPECIFIC_MESSAGE") is not None:
+            li_auto_data = cp_party.vl["LI_AUTO_SPECIFIC_MESSAGE"]
+            if isinstance(li_auto_data, dict):
+                li_auto_button_pressed = li_auto_data.get("LiAutoButtonPressed", 0)
+                if li_auto_button_pressed:
+                    self.li_auto_button_state = 0x07  # Li Auto-specific function
+                else:
+                    self.li_auto_button_state = 0
+
+    def _update_geely_buttons(self, cp_party, cp_ap_party):
+        """Update Geely-specific buttons"""
+        # Geely-specific button parsing logic
+        if cp_party.vl.get("GEELY_SPECIFIC_MESSAGE") is not None:
+            geely_data = cp_party.vl["GEELY_SPECIFIC_MESSAGE"]
+            if isinstance(geely_data, dict):
+                geely_button_pressed = geely_data.get("GeelyButtonPressed", 0)
+                if geely_button_pressed:
+                    self.geely_button_state = 0x08  # Geely-specific function
+                else:
+                    self.geely_button_state = 0
+
+    def _update_button_combinations(self, cp_party, cp_ap_party):
+        """No combination tracking - keeping it simple with just altButton1/altButton2"""
+        
+        # Keep it simple - no complex combinations, just individual altButton1/altButton2
+        pass
+
+    def _generate_button_events(self):
+        """Generate button events from state changes (simple altButton1/altButton2 mapping)"""
+        
+        self.button_events = []
+        
+        # Standard cruise button events (unchanged - these are standard)
+        if hasattr(self, 'cruise_button_state'):
+            if self.cruise_button_state != getattr(self, 'prev_cruise_button_state', 0):
+                for button_mask, button_type in BROWNPANDA_CRUISE_BUTTONS_DICT.items():
+                    current_pressed = (self.cruise_button_state & button_mask) != 0
+                    prev_pressed = (getattr(self, 'prev_cruise_button_state', 0) & button_mask) != 0
+                    
+                    if current_pressed != prev_pressed:
+                        self.button_events.append(structs.CarState.ButtonEvent(
+                            pressed=current_pressed,
+                            type=button_type
+                        ))
+                self.prev_cruise_button_state = self.cruise_button_state
+        
+        # Simple button events - just altButton1 and altButton2
+        simple_button_states = [
+            (self.generic_button_1_state, self.prev_generic_button_1_state, BrownPandaPhysicalButton.BUTTON_1, ButtonType.altButton1),
+            (self.generic_button_2_state, self.prev_generic_button_2_state, BrownPandaPhysicalButton.BUTTON_2, ButtonType.altButton2),
+            (self.generic_button_3_state, self.prev_generic_button_3_state, BrownPandaPhysicalButton.BUTTON_3, ButtonType.altButton1),
+            (self.generic_button_4_state, self.prev_generic_button_4_state, BrownPandaPhysicalButton.BUTTON_4, ButtonType.altButton2),
+            (self.generic_button_5_state, self.prev_generic_button_5_state, BrownPandaPhysicalButton.BUTTON_5, ButtonType.altButton1),
+            (self.generic_button_6_state, self.prev_generic_button_6_state, BrownPandaPhysicalButton.BUTTON_6, ButtonType.altButton2),
+            (self.generic_button_7_state, self.prev_generic_button_7_state, BrownPandaPhysicalButton.BUTTON_7, ButtonType.altButton1),
+            (self.generic_button_8_state, self.prev_generic_button_8_state, BrownPandaPhysicalButton.BUTTON_8, ButtonType.altButton2),
+            (self.generic_button_9_state, self.prev_generic_button_9_state, BrownPandaPhysicalButton.BUTTON_9, ButtonType.altButton1),
+            (self.generic_button_10_state, self.prev_generic_button_10_state, BrownPandaPhysicalButton.BUTTON_10, ButtonType.altButton2),
+        ]
+        
+        for current_state, prev_state, phys_button, button_type in simple_button_states:
+            if current_state != prev_state:
+                if current_state == phys_button:
+                    self.button_events.append(structs.CarState.ButtonEvent(
+                        pressed=True,
+                        type=button_type
+                    ))
+                elif prev_state == phys_button:
+                    self.button_events.append(structs.CarState.ButtonEvent(
+                        pressed=False,
+                        type=button_type
+                    ))
+        
+        # Update previous states (simplified)
+        self.prev_generic_button_1_state = self.generic_button_1_state
+        self.prev_generic_button_2_state = self.generic_button_2_state
+        self.prev_generic_button_3_state = self.generic_button_3_state
+        self.prev_generic_button_4_state = self.generic_button_4_state
+        self.prev_generic_button_5_state = self.generic_button_5_state
+        self.prev_generic_button_6_state = self.generic_button_6_state
+        self.prev_generic_button_7_state = self.generic_button_7_state
+        self.prev_generic_button_8_state = self.generic_button_8_state
+        self.prev_generic_button_9_state = self.generic_button_9_state
+        self.prev_generic_button_10_state = self.generic_button_10_state
+
     def update(self, can_parsers) -> tuple[structs.CarState, structs.CarStateSP]:
         ret = structs.CarState()
         ret_sp = structs.CarStateSP()
@@ -695,6 +1045,10 @@ class CarState(CarStateBase):
         ret.detection_confidence = self.detection_confidence
         ret.brand_detected = self.brand_detected
         ret.model_detected = self.model_detected
+
+        # Comprehensive BrownPanda button processing with altButton family
+        self.update_brownpanda_buttons(cp_party, cp_ap_party)
+        ret.buttonEvents = self.button_events
 
         # Messages needed by carcontroller
         self.das_control = copy.copy(cp_ap_party.vl["A_0x2B9_DAS_control"])

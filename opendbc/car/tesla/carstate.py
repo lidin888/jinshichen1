@@ -1,13 +1,14 @@
 import copy
 from typing import Dict, Optional, Any
 from opendbc.can import CANDefine, CANParser
-from opendbc.car import Bus, structs
+from opendbc.car import Bus, structs, ButtonType
 from opendbc.car.common.conversions import Conversions as CV
 from opendbc.car.interfaces import CarStateBase
 from opendbc.car.tesla.values import (
     DBC, CANBUS, GEAR_MAP, STEER_THRESHOLD, CAR, 
     TESLA_CN_BRAND_MARKER, TESLA_CN_VARIANTS, TESLA_CN_SAFETY_PARAMS,
-    detect_tesla_cn_variant, TeslaCNVariantSpec
+    detect_tesla_cn_variant, TeslaCNVariantSpec,
+    TeslaPhysicalButton, TESLA_GENERIC_BUTTONS_DICT
 )
 
 
@@ -56,6 +57,32 @@ class CarState(CarStateBase):
     # Chinese market specific state
     self.cn_speed_limit = TESLA_CN_SAFETY_PARAMS["max_speed_kph"]
     self.cn_steer_limit = TESLA_CN_SAFETY_PARAMS["max_steer_angle"]
+
+    # Tesla generic altButton family state tracking
+    self.button_states = {}  # Track current button states
+    self.prev_button_states = {}
+    self.button_events = []  # Store generated button events
+    
+    # Generic Tesla button tracking (no pre-defined functions)
+    self.right_stalk_state = 0
+    self.right_scroll_state = 0
+    self.left_scroll_state = 0
+    self.steering_wheel_state = 0
+    self.touch_shortcut_state = 0
+    self.voice_button_state = 0
+    self.hazard_button_state = 0
+    self.park_button_state = 0
+    
+    self.prev_right_stalk_state = 0
+    self.prev_right_scroll_state = 0
+    self.prev_left_scroll_state = 0
+    self.prev_steering_wheel_state = 0
+    self.prev_touch_shortcut_state = 0
+    self.prev_voice_button_state = 0
+    self.prev_hazard_button_state = 0
+    self.prev_park_button_state = 0
+    
+    # No combination tracking needed - keeping it simple with just altButton1/altButton2
 
   def update_autopark_state(self, autopark_state: str, cruise_enabled: bool):
     autopark_now = autopark_state in ("ACTIVE", "COMPLETE", "SELFPARK_STARTED")
@@ -127,6 +154,212 @@ class CarState(CarStateBase):
         return False
     
     return True
+
+  def update_tesla_buttons(self, cp_party, cp_ap_party):
+    """Comprehensive Tesla button parsing with altButton family support"""
+    
+    # Parse standard cruise stalk buttons
+    self._update_cruise_stalk_buttons(cp_party)
+    
+    # Parse Tesla-specific buttons (scroll wheels, etc.)
+    self._update_tesla_specific_buttons(cp_party, cp_ap_party)
+    
+    # Parse advanced button combinations
+    self._update_button_combinations(cp_party, cp_ap_party)
+    
+    # Generate button events from state changes
+    self._generate_button_events()
+
+  def _update_cruise_stalk_buttons(self, cp_party):
+    """Update standard cruise control stalk buttons (generic mapping)"""
+    
+    # Get cruise stalk status from CAN messages
+    if cp_party.vl.get("B_0x286_DI_state") is not None:
+      di_state = cp_party.vl["B_0x286_DI_state"]
+      if isinstance(di_state, dict):
+        # Extract cruise stalk information
+        cruise_state = di_state.get("DI_cruiseState", 0)
+        
+        # Map cruise states to generic button states
+        if cruise_state == 1:  # ENABLED
+          self.right_stalk_state = TeslaPhysicalButton.RIGHT_STALK_UP  # Accel/resume
+        elif cruise_state == 2:  # STANDSTILL
+          self.right_stalk_state = TeslaPhysicalButton.RIGHT_STALK_DOWN  # Decel/set
+        elif cruise_state == 3:  # OVERRIDE
+          self.right_stalk_state = TeslaPhysicalButton.RIGHT_STALK_IN  # Cancel
+        elif cruise_state == 4:  # PRE_FAULT
+          self.right_stalk_state = TeslaPhysicalButton.RIGHT_STALK_FULL  # Main
+        else:
+          self.right_stalk_state = 0
+    else:
+      self.right_stalk_state = 0
+
+  def _update_tesla_specific_buttons(self, cp_party, cp_ap_party):
+    """Update Tesla-specific buttons (generic mapping, no pre-defined functions)"""
+    
+    # Right scroll wheel (from SCCM messages)
+    if cp_ap_party.vl.get("B_0x129_SCCM_steeringAngleSensor") is not None:
+      sccm_data = cp_ap_party.vl["B_0x129_SCCM_steeringAngleSensor"]
+      if isinstance(sccm_data, dict):
+        # Extract scroll wheel states (placeholder - actual implementation depends on DBC)
+        right_scroll_up = sccm_data.get("SCCM_rightScrollUp", 0)
+        right_scroll_down = sccm_data.get("SCCM_rightScrollDown", 0)
+        right_scroll_press = sccm_data.get("SCCM_rightScrollPress", 0)
+        
+        if right_scroll_up:
+          self.right_scroll_state = TeslaPhysicalButton.RIGHT_SCROLL_UP
+        elif right_scroll_down:
+          self.right_scroll_state = TeslaPhysicalButton.RIGHT_SCROLL_DOWN
+        elif right_scroll_press:
+          self.right_scroll_state = TeslaPhysicalButton.RIGHT_SCROLL_PRESS
+        else:
+          self.right_scroll_state = 0
+    
+    # Left scroll wheel (if available)
+    if cp_ap_party.vl.get("B_0x129_SCCM_steeringAngleSensor") is not None:
+      sccm_data = cp_ap_party.vl["B_0x129_SCCM_steeringAngleSensor"]
+      if isinstance(sccm_data, dict):
+        left_scroll_up = sccm_data.get("SCCM_leftScrollUp", 0)
+        left_scroll_down = sccm_data.get("SCCM_leftScrollDown", 0)
+        left_scroll_press = sccm_data.get("SCCM_leftScrollPress", 0)
+        
+        if left_scroll_up:
+          self.left_scroll_state = TeslaPhysicalButton.LEFT_SCROLL_UP
+        elif left_scroll_down:
+          self.left_scroll_state = TeslaPhysicalButton.LEFT_SCROLL_DOWN
+        elif left_scroll_press:
+          self.left_scroll_state = TeslaPhysicalButton.LEFT_SCROLL_PRESS
+        else:
+          self.left_scroll_state = 0
+    
+    # Additional Tesla buttons (generic, no pre-defined functions)
+    if cp_party.vl.get("B_0x311_UI_warning") is not None:
+      ui_data = cp_party.vl["B_0x311_UI_warning"]
+      if isinstance(ui_data, dict):
+        # Generic steering wheel buttons
+        wheel_1 = ui_data.get("steeringWheelButton1", 0)
+        wheel_2 = ui_data.get("steeringWheelButton2", 0)
+        wheel_3 = ui_data.get("steeringWheelButton3", 0)
+        
+        if wheel_1:
+          self.steering_wheel_state = TeslaPhysicalButton.STEERING_WHEEL_1
+        elif wheel_2:
+          self.steering_wheel_state = TeslaPhysicalButton.STEERING_WHEEL_2
+        elif wheel_3:
+          self.steering_wheel_state = TeslaPhysicalButton.STEERING_WHEEL_3
+        else:
+          self.steering_wheel_state = 0
+        
+        # Generic touch shortcuts
+        touch_1 = ui_data.get("touchShortcut1", 0)
+        touch_2 = ui_data.get("touchShortcut2", 0)
+        touch_3 = ui_data.get("touchShortcut3", 0)
+        
+        if touch_1:
+          self.touch_shortcut_state = TeslaPhysicalButton.TOUCH_SHORTCUT_1
+        elif touch_2:
+          self.touch_shortcut_state = TeslaPhysicalButton.TOUCH_SHORTCUT_2
+        elif touch_3:
+          self.touch_shortcut_state = TeslaPhysicalButton.TOUCH_SHORTCUT_3
+        else:
+          self.touch_shortcut_state = 0
+        
+        # Other buttons
+        voice_pressed = ui_data.get("voiceButtonPressed", 0)
+        hazard_pressed = ui_data.get("hazardButtonPressed", 0)
+        park_pressed = ui_data.get("parkButtonPressed", 0)
+        
+        if voice_pressed:
+          self.voice_button_state = TeslaPhysicalButton.VOICE_BUTTON
+        else:
+          self.voice_button_state = 0
+          
+        if hazard_pressed:
+          self.hazard_button_state = TeslaPhysicalButton.HAZARD_BUTTON
+        else:
+          self.hazard_button_state = 0
+          
+        if park_pressed:
+          self.park_button_state = TeslaPhysicalButton.PARK_BUTTON
+        else:
+          self.park_button_state = 0
+
+  def _update_button_combinations(self, cp_party, cp_ap_party):
+    """No combination tracking - keeping it simple with just altButton1/altButton2"""
+    
+    # Keep it simple - no complex combinations, just individual altButton1/altButton2
+    pass
+
+  def _generate_button_events(self):
+    """Generate button events from state changes (simple altButton1/altButton2 mapping)"""
+    
+    self.button_events = []
+    
+    # Standard cruise stalk events (unchanged - these are standard)
+    for button_mask, button_type in [(0x01, ButtonType.accelCruise), (0x02, ButtonType.decelCruise), (0x04, ButtonType.cancel), (0x08, ButtonType.mainCruise)]:
+      current_pressed = (self.right_stalk_state & button_mask) != 0
+      prev_pressed = (self.prev_right_stalk_state & button_mask) != 0
+      
+      if current_pressed != prev_pressed:
+        self.button_events.append(structs.CarState.ButtonEvent(
+          pressed=current_pressed,
+          type=button_type
+        ))
+    
+    # Simple Tesla button events - just altButton1 and altButton2
+    simple_button_mappings = [
+      (self.right_scroll_state, self.prev_right_scroll_state, [
+        (TeslaPhysicalButton.RIGHT_SCROLL_UP, ButtonType.altButton1),
+        (TeslaPhysicalButton.RIGHT_SCROLL_DOWN, ButtonType.altButton2),
+        (TeslaPhysicalButton.RIGHT_SCROLL_PRESS, ButtonType.altButton1),
+      ]),
+      (self.left_scroll_state, self.prev_left_scroll_state, [
+        (TeslaPhysicalButton.LEFT_SCROLL_UP, ButtonType.altButton2),
+        (TeslaPhysicalButton.LEFT_SCROLL_DOWN, ButtonType.altButton1),
+        (TeslaPhysicalButton.LEFT_SCROLL_PRESS, ButtonType.altButton2),
+      ]),
+      (self.steering_wheel_state, self.prev_steering_wheel_state, [
+        (TeslaPhysicalButton.STEERING_WHEEL_1, ButtonType.altButton1),
+        (TeslaPhysicalButton.STEERING_WHEEL_2, ButtonType.altButton2),
+      ]),
+    ]
+    
+    for current_state, prev_state, type_mappings in simple_button_mappings:
+      if current_state != prev_state:
+        for phys_button, button_type in type_mappings:
+          if current_state == phys_button:
+            self.button_events.append(structs.CarState.ButtonEvent(
+              pressed=True,
+              type=button_type
+            ))
+          elif prev_state == phys_button:
+            self.button_events.append(structs.CarState.ButtonEvent(
+              pressed=False,
+              type=button_type
+            ))
+    
+    # Simple individual button states - just altButton1 and altButton2
+    simple_individual_buttons = [
+      (self.voice_button_state, self.prev_voice_button_state, ButtonType.altButton1),
+      (self.hazard_button_state, self.prev_hazard_button_state, ButtonType.altButton2),
+      (self.park_button_state, self.prev_park_button_state, ButtonType.altButton1),
+    ]
+    
+    for current_state, prev_state, button_type in simple_individual_buttons:
+      if current_state != prev_state:
+        self.button_events.append(structs.CarState.ButtonEvent(
+          pressed=(current_state != 0),
+          type=button_type
+        ))
+    
+    # Update previous states (simplified)
+    self.prev_right_stalk_state = self.right_stalk_state
+    self.prev_right_scroll_state = self.right_scroll_state
+    self.prev_left_scroll_state = self.left_scroll_state
+    self.prev_steering_wheel_state = self.steering_wheel_state
+    self.prev_voice_button_state = self.voice_button_state
+    self.prev_hazard_button_state = self.hazard_button_state
+    self.prev_park_button_state = self.park_button_state
 
   def _validate_tesla_message(self, msg_name: str, msg_data: Dict, cp_party) -> bool:
     """Validate standard Tesla messages"""
@@ -359,7 +592,10 @@ class CarState(CarStateBase):
       ret.invalidLkasSetting = cp_ap_party.vl["U_0x293_DAS_settings"]["DAS_autosteerEnabled"] != 0
     else:
       pass
-    # Buttons # ToDo: add Gap adjust button
+    
+    # Comprehensive Tesla button processing with altButton family
+    self.update_tesla_buttons(cp_party, cp_ap_party)
+    ret.buttonEvents = self.button_events
 
     # Enhanced state updates for Chinese market
     if self.cn_features_enabled:

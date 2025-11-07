@@ -10,6 +10,53 @@ from opendbc.car.fw_query_definitions import FwQueryConfig, Request, StdQueries
 Ecu = CarParams.Ecu
 
 
+# Tesla generic altButton mapping - simple with just altButton1 and altButton2
+from opendbc.car import ButtonType
+
+class TeslaPhysicalButton:
+  """Generic Tesla physical button locations - map to altButton1 and altButton2"""
+  
+  # Tesla physical button locations (generic, no pre-defined functions)
+  RIGHT_STALK_UP = 0x01
+  RIGHT_STALK_DOWN = 0x02
+  RIGHT_STALK_IN = 0x03
+  RIGHT_STALK_FULL = 0x04
+  RIGHT_SCROLL_UP = 0x05
+  RIGHT_SCROLL_DOWN = 0x06
+  RIGHT_SCROLL_PRESS = 0x07
+  LEFT_SCROLL_UP = 0x08
+  LEFT_SCROLL_DOWN = 0x09
+  LEFT_SCROLL_PRESS = 0x0A
+  STEERING_WHEEL_1 = 0x0B  # Generic wheel button 1
+  STEERING_WHEEL_2 = 0x0C  # Generic wheel button 2
+  VOICE_BUTTON = 0x0D      # Voice button (if available)
+  HAZARD_BUTTON = 0x0E     # Hazard button
+  PARK_BUTTON = 0x0F       # Park button
+
+# Simple Tesla button mapping - just altButton1 and altButton2 for maximum flexibility
+TESLA_GENERIC_BUTTONS_DICT = {
+  # Standard cruise buttons (unchanged)
+  TeslaPhysicalButton.RIGHT_STALK_UP: ButtonType.accelCruise,     # Standard cruise
+  TeslaPhysicalButton.RIGHT_STALK_DOWN: ButtonType.decelCruise,   # Standard cruise
+  TeslaPhysicalButton.RIGHT_STALK_IN: ButtonType.cancel,          # Standard cruise
+  TeslaPhysicalButton.RIGHT_STALK_FULL: ButtonType.mainCruise,    # Standard cruise
+  
+  # Tesla-specific buttons mapped to just altButton1 and altButton2
+  TeslaPhysicalButton.RIGHT_SCROLL_UP: ButtonType.altButton1,     # Generic alt 1
+  TeslaPhysicalButton.RIGHT_SCROLL_DOWN: ButtonType.altButton2,   # Generic alt 2
+  TeslaPhysicalButton.RIGHT_SCROLL_PRESS: ButtonType.altButton1,  # Generic alt 1
+  TeslaPhysicalButton.LEFT_SCROLL_UP: ButtonType.altButton2,      # Generic alt 2
+  TeslaPhysicalButton.LEFT_SCROLL_DOWN: ButtonType.altButton1,    # Generic alt 1
+  TeslaPhysicalButton.LEFT_SCROLL_PRESS: ButtonType.altButton2,   # Generic alt 2
+  
+  # Additional buttons mapped to altButton1/2
+  TeslaPhysicalButton.STEERING_WHEEL_1: ButtonType.altButton1,    # Generic alt 1
+  TeslaPhysicalButton.STEERING_WHEEL_2: ButtonType.altButton2,    # Generic alt 2
+  TeslaPhysicalButton.VOICE_BUTTON: ButtonType.altButton1,        # Generic alt 1
+  TeslaPhysicalButton.HAZARD_BUTTON: ButtonType.altButton2,       # Generic alt 2
+  TeslaPhysicalButton.PARK_BUTTON: ButtonType.altButton1,         # Generic alt 1
+}
+
 # BrownPanda-style Chinese Tesla variant support
 TESLA_CN_BRAND_MARKER = 0x6F4  # Chinese Tesla brand identification
 

@@ -281,6 +281,9 @@ struct CarState {
       resumeCruise @10;
       gapAdjustCruise @11;
       convoy @12;
+      
+      # Generic alternative buttons - no pre-defined functions
+      altButton1 @13;      # Generic alternative button 1
     }
   }
 

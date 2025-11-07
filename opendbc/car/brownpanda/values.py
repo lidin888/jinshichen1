@@ -10,6 +10,49 @@ from opendbc.car.fw_query_definitions import FwQueryConfig, Request, StdQueries
 Ecu = CarParams.Ecu
 
 
+# BrownPanda simple altButton mapping - just altButton1 and altButton2
+from opendbc.car import ButtonType
+
+class BrownPandaPhysicalButton:
+  """Generic Chinese EV physical button locations - map to altButton1 and altButton2"""
+  
+  # Generic Chinese EV physical buttons (no pre-defined functions)
+  BUTTON_1 = 0x01           # Generic button 1
+  BUTTON_2 = 0x02           # Generic button 2
+  BUTTON_3 = 0x03           # Generic button 3
+  BUTTON_4 = 0x04           # Generic button 4
+  BUTTON_5 = 0x05           # Generic button 5
+  BUTTON_6 = 0x06           # Generic button 6
+  BUTTON_7 = 0x07           # Generic button 7
+  BUTTON_8 = 0x08           # Generic button 8
+  BUTTON_9 = 0x09           # Generic button 9
+  BUTTON_10 = 0x0A          # Generic button 10
+
+# Simple BrownPanda button mapping - just altButton1 and altButton2
+BROWNPANDA_GENERIC_BUTTONS_DICT = {
+  # Map physical buttons to just altButton1 and altButton2
+  BrownPandaPhysicalButton.BUTTON_1: ButtonType.altButton1,     # Generic alt 1
+  BrownPandaPhysicalButton.BUTTON_2: ButtonType.altButton2,     # Generic alt 2
+  BrownPandaPhysicalButton.BUTTON_3: ButtonType.altButton1,     # Generic alt 1
+  BrownPandaPhysicalButton.BUTTON_4: ButtonType.altButton2,     # Generic alt 2
+  BrownPandaPhysicalButton.BUTTON_5: ButtonType.altButton1,     # Generic alt 1
+  BrownPandaPhysicalButton.BUTTON_6: ButtonType.altButton2,     # Generic alt 2
+  BrownPandaPhysicalButton.BUTTON_7: ButtonType.altButton1,     # Generic alt 1
+  BrownPandaPhysicalButton.BUTTON_8: ButtonType.altButton2,     # Generic alt 2
+  BrownPandaPhysicalButton.BUTTON_9: ButtonType.altButton1,     # Generic alt 1
+  BrownPandaPhysicalButton.BUTTON_10: ButtonType.altButton2,    # Generic alt 2
+}
+
+# BrownPanda cruise control buttons (standard functions - unchanged)
+BROWNPANDA_CRUISE_BUTTONS_DICT = {
+  0x01: ButtonType.accelCruise,     # Cruise accel/resume
+  0x02: ButtonType.decelCruise,     # Cruise decel/set
+  0x04: ButtonType.cancel,          # Cruise cancel
+  0x08: ButtonType.mainCruise,      # Cruise main/enable
+  0x10: ButtonType.gapAdjustCruise, # Following distance
+  0x20: ButtonType.lkas,            # Lane keeping
+}
+
 # BrownPanda Multi-Brand Chinese EV Framework
 # Following NagasPilot patterns exactly
 

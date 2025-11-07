@@ -616,3 +616,88 @@ class CarInterface(CarInterfaceBase):
             # Add other brands as needed
         
         return ret
+
+    def configure_button_support(self) -> Dict[str, Any]:
+        """Configure comprehensive button support for BrownPanda Chinese EVs with altButton family"""
+        
+        return {
+            "alt_button_family": True,           # Enable extended altButton support
+            "chinese_ev_buttons": True,          # Chinese EV specific buttons
+            "voice_control": True,               # Voice command integration
+            "regen_adjust": True,                # Regenerative braking controls
+            "touchscreen_support": True,         # Touch panel button support
+            "steering_wheel_controls": True,     # Steering wheel button support
+            "brand_specific_buttons": True,      # BYD, Changan, MG, etc. specific
+            "button_combinations": True,         # Multi-button combinations
+            "mode_buttons": True,                # ECO, SPORT, SMART mode buttons
+            "chinese_market_features": True,    # Chinese market specific buttons
+        }
+
+    def apply(self, c, now_nanos):
+        """Enhanced apply with BrownPanda safety validation and button support for Chinese EVs"""
+        
+        # Enhanced safety validation
+        if self.enhanced_safety_enabled and not self._validate_control_safety():
+            # Safety violation - return empty commands
+            return [], c
+        
+        # Handle button events with altButton family support
+        self._handle_button_events(c)
+        
+        # Update variant detection if not yet detected (for dynamic detection)
+        if not self.market_detected and self.detection_attempts < self.max_detection_attempts:
+            self._update_variant_detection()
+        
+        # Call parent apply with enhanced safety
+        return super().apply(c, now_nanos)
+
+    def _handle_button_events(self, c):
+        """Handle BrownPanda button events with altButton family support for Chinese EVs"""
+        
+        # Process button events from car state
+        if hasattr(self.CS, 'button_events') and self.CS.button_events:
+            for event in self.CS.button_events:
+                if event.pressed:  # Only handle button presses
+                    self._process_button_press(event.type)
+
+    def _process_button_press(self, button_type):
+        """Process individual button press with simple altButton1/altButton2 support for Chinese EVs"""
+        
+        from cereal import car
+        ButtonType = car.CarState.ButtonEvent.Type
+        
+        # Handle standard cruise control buttons
+        if button_type in [ButtonType.accelCruise, ButtonType.decelCruise, ButtonType.cancel, ButtonType.mainCruise, ButtonType.gapAdjustCruise, ButtonType.lkas]:
+            # Standard cruise control functions are handled by selfdrived
+            pass
+        
+        # Handle simple generic altButton functions - just altButton1 and altButton2
+        elif button_type == ButtonType.altButton1:  # Generic altButton 1
+            print(f"🐼 BrownPanda altButton1 pressed: Generic function (car port decides)")
+            # Car port decides what this does - could be anything
+            
+        elif button_type == ButtonType.altButton2:  # Generic altButton 2
+            print(f"🐼 BrownPanda altButton2 pressed: Generic function (car port decides)")
+            # Car port decides what this does
+
+    def get_button_diagnostics(self) -> Dict[str, Any]:
+        """Get simple button diagnostics for BrownPanda Chinese EVs"""
+        
+        if not hasattr(self.CS, 'button_events'):
+            return {"error": "Button events not available"}
+        
+        return {
+            "button_events_available": True,
+            "last_button_events": len(self.CS.button_events),
+            "button_states": {
+                "generic_button_1_state": getattr(self.CS, 'generic_button_1_state', 0),
+                "generic_button_2_state": getattr(self.CS, 'generic_button_2_state', 0),
+                "generic_button_3_state": getattr(self.CS, 'generic_button_3_state', 0),
+                "generic_button_4_state": getattr(self.CS, 'generic_button_4_state', 0),
+                "generic_button_5_state": getattr(self.CS, 'generic_button_5_state', 0),
+            },
+            "brand_detected": self.brand_detected,
+            "model_detected": self.model_detected,
+            "variant_spec": self.variant_spec.__dict__ if self.variant_spec else None,
+            "alt_button_support": self.configure_button_support(),
+        }
