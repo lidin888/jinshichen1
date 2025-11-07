@@ -63,5 +63,13 @@ Refer to **slice_outputs** and **parse_vision_outputs/parse_policy_outputs** in 
     * using phone probability: 1
     * distracted probability: 1
   * common outputs 2
-    * poor camera vision probability: 1
-    * left hand drive probability: 1
+* poor camera vision probability: 1
+* left hand drive probability: 1
+
+## License Plate Detector (RK3588)
+* **File**: `tiny_yolov4_license_plate.rknn`
+* **Architecture**: Tiny YOLOv4 trained on license plate datasets
+* **Target**: Rockchip RK3588 NPU (run via `rknnlite`)
+* **Usage**: Consumed by `selfdrive/plated/controller.py` for real-time overlays
+* **Performance**: ~0.3 TOPS @ 30 Hz (<0.5 TOPS budget)
+* **Redeploy**: Copy to `/data/params/d/eop_plate_rk3588.rknn` or rerun `selfdrive/setup_eop_plate_rknn.sh install`

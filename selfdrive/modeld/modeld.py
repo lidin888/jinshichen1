@@ -26,7 +26,7 @@ from openpilot.selfdrive.controls.lib.eop_red_controller import EopRedController
 
 # Try to import RGA pool for hardware-accelerated preprocessing
 try:
-  from openpilot.common.rga_inference import rga_resize, rga_resize_for_yolo, get_rga_pool
+  from openpilot.common.rga_interface import rga_resize, rga_resize_for_yolo, get_rga_pool
   RGA_AVAILABLE = True
   cloudlog.info("RGA hardware acceleration available for modeld preprocessing")
 except ImportError:

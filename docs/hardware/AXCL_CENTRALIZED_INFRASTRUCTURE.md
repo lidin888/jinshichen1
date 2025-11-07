@@ -76,7 +76,7 @@ class AXCLPostprocessor:
     """Unified post-processing for all model types."""
 ```
 
-### 2. Simplified API (`common/axcl_inference.py`)
+### 2. Simplified API (`common/axcl_interface.py`)
 **Purpose:** High-level convenience functions
 **Functions:**
 ```python
@@ -179,7 +179,7 @@ class LeftD:
 ### 1. LeftD Integration
 ```python
 # selfdrive/leftd/leftd.py
-from openpilot.common.axcl_inference import axcl_detect, axcl_depth
+from openpilot.common.axcl_interface import axcl_detect, axcl_depth
 
 def process_frame(self, frame):
     # Object detection with segmentation masks
@@ -196,7 +196,7 @@ def process_frame(self, frame):
 ### 2. RightD Integration  
 ```python
 # selfdrive/rightd/rightd.py
-from openpilot.common.axcl_inference import axcl_detect, axcl_depth
+from openpilot.common.axcl_interface import axcl_detect, axcl_depth
 
 def process_frame(self, frame):
     # Same API as leftd - perfect symmetry
@@ -209,7 +209,7 @@ def process_frame(self, frame):
 ### 3. StereoD Integration
 ```python
 # selfdrive/stereod/stereod.py  
-from openpilot.common.axcl_inference import axcl_detect, axcl_segment
+from openpilot.common.axcl_interface import axcl_detect, axcl_segment
 
 def process_frame(self, stereo_frame):
     # YOLO detection on stereo rectified image
@@ -460,7 +460,7 @@ systemctl restart leftd rightd stereod
 
 ### Code Documentation
 - **`common/axcl_pool.py`** - Core infrastructure (32,000 chars)
-- **`common/axcl_inference.py`** - Simplified API (14,000 chars)
+- **`common/axcl_interface.py`** - Simplified API (14,000 chars)
 - **`selfdrive/leftd/leftd_refactored.py`** - Example implementation (17,000 chars)
 
 ---

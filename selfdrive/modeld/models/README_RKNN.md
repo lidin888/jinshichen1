@@ -25,6 +25,7 @@ Convert these ONNX models to RKNN:
 1. `driving_vision.onnx` → `driving_vision.rknn`
 2. `driving_policy.onnx` → `driving_policy.rknn`
 3. `dmonitoring_model.onnx` → `dmonitoring_model.rknn`
+4. `tiny_yolov4_license_plates.onnx` → `tiny_yolov4_license_plate.rknn` (already generated and tracked in repo)
 
 ## Conversion Script
 
@@ -103,3 +104,26 @@ Add to CI/CD:
 - Lubancat examples: `~/lubancat/lubancat_rk_code_storage/python_lubancat_RK_tutorial_code/ai/`
 - RKNN docs: https://github.com/rockchip-linux/rknn-toolkit2
 - Model runner: `selfdrive/modeld/runners/rknn_runner.py`
+### Rebuilding the License Plate Detector
+
+```python
+from pathlib import Path
+from rknn.api import RKNN
+
+onnx = Path('/home/vcar/AXCL/tiny_yolov4_license_plates.onnx')
+output = Path('selfdrive/modeld/models/tiny_yolov4_license_plate.rknn')
+output.parent.mkdir(parents=True, exist_ok=True)
+
+rknn = RKNN(verbose=False)
+rknn.config(target_platform='rk3588', optimization_level=3)
+rknn.load_onnx(str(onnx))
+rknn.build(do_quantization=False)
+rknn.export_rknn(str(output))
+rknn.release()
+```
+
+Deploy to device:
+
+```bash
+cp selfdrive/modeld/models/tiny_yolov4_license_plate.rknn /data/params/d/eop_plate_rk3588.rknn
+```

@@ -26,7 +26,7 @@ from cereal import log
 from msgq.visionipc import VisionIpcServer, VisionStreamType
 from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
-from openpilot.common.rga_inference import rga_resize, rga_resize_for_yolo, get_rga_pool
+from openpilot.common.rga_interface import rga_resize, rga_resize_for_yolo, get_rga_pool
 
 EOP_LEFT_CAMERA_ENABLED = "EOPLeftCameraEnabled"
 EOP_LEFT_CAMERA_AVAILABLE = "EOPLeftCameraAvailable"
@@ -282,9 +282,9 @@ class LeftDFinal:
             self._set_available(False)
             return None
     
-  def _init_models(self):
-    """Initialize models with automatic backend selection."""
-    # Model paths
+    def _init_models(self):
+        """Initialize models with automatic backend selection."""
+        # Model paths
         self._yolo_model = None
         self._depth_model = None
         self._yolo_backend = None
@@ -294,9 +294,9 @@ class LeftDFinal:
         self._load_yolo_model()
         
         # Try to load depth model (AXCL preferred, RKNN fallback)
-    self._load_depth_model()
-    
-    logger.info("Models initialized (YOLO=%s, Depth=%s)", self._yolo_backend, self._depth_backend)
+        self._load_depth_model()
+        
+        logger.info("Models initialized (YOLO=%s, Depth=%s)", self._yolo_backend, self._depth_backend)
     
     def _load_yolo_model(self) -> bool:
         """Load YOLO model with automatic backend selection."""
@@ -778,38 +778,38 @@ class LeftDFinal:
                 logger.error("Camera restart failed")
                 time.sleep(1.0)
     
-  def run(self) -> None:
-    """Main processing loop with working AXCL integration."""
-    logger.info("LeftD main loop starting...")
-    rk = Ratekeeper(self.fps, print_delay_threshold=1.0)
-    
-    try:
-      while True:
-        try:
-          if self._check_memory_pressure():
-            self._handle_memory_pressure()
-          
-          frame = self._capture_frame()
-          if frame is None:
-            self._handle_errors(RuntimeError("Frame capture failed"))
-            continue
-          
-          result = self._process_frame_axcl(frame)
-          self._publish_results(frame, result)
-          self._update_performance_metrics(result)
-          self.frame_id += 1
-          if self.frame_id % 100 == 0:
-            self._save_persistent_frame_id()
-          rk.keep_time()
+    def run(self) -> None:
+        """Main processing loop with working AXCL integration."""
+        logger.info("LeftD main loop starting...")
+        rk = Ratekeeper(self.fps, print_delay_threshold=1.0)
         
-        except KeyboardInterrupt:
-          logger.info("LeftD interrupted by user")
-          break
-        except Exception as e:
-          self._handle_errors(e)
-          rk.keep_time()
-    finally:
-      self.cleanup()
+        try:
+            while True:
+                try:
+                    if self._check_memory_pressure():
+                        self._handle_memory_pressure()
+                    
+                    frame = self._capture_frame()
+                    if frame is None:
+                        self._handle_errors(RuntimeError("Frame capture failed"))
+                        continue
+                    
+                    result = self._process_frame_axcl(frame)
+                    self._publish_results(frame, result)
+                    self._update_performance_metrics(result)
+                    self.frame_id += 1
+                    if self.frame_id % 100 == 0:
+                        self._save_persistent_frame_id()
+                    rk.keep_time()
+                
+                except KeyboardInterrupt:
+                    logger.info("LeftD interrupted by user")
+                    break
+                except Exception as e:
+                    self._handle_errors(e)
+                    rk.keep_time()
+        finally:
+            self.cleanup()
     
     def cleanup(self) -> None:
         """Cleanup resources."""
@@ -827,9 +827,9 @@ class LeftDFinal:
         # Update health states
         for key in self.health_keys.values():
             self.params.put(key, "0")
-    self._set_available(False)
+        self._set_available(False)
         logger.info("LeftD cleanup complete")
-
+        logger.info("LeftD cleanup complete")
 # Summary of this working implementation
 """
 KEY FEATURES of this working AXCL integration:
@@ -887,7 +887,7 @@ if __name__ == "__main__":
     logger.info("=== Test completed ===")
 
     try:
-        from openpilot.common.rga_inference import rga_resize
+        from openpilot.common.rga_interface import rga_resize
         test_frame = np.random.randint(0, 255, (720, 1280, 3), dtype=np.uint8)
         resized = rga_resize(test_frame, (640, 640))
         logger.info("RGA integration test: %s → %s", test_frame.shape, resized.shape)

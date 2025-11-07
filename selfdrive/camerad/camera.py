@@ -16,7 +16,7 @@ except ImportError:
     HAS_AV = False
     print("⚠️ PyAV not available, using manual YUV conversion")
 
-from openpilot.common.rga_inference import rga_resize, get_rga_pool
+from openpilot.common.rga_interface import get_rga_pool, RgaSURF_FORMAT
 from msgq.visionipc import VisionStreamType
 
 class RK3588Camera:

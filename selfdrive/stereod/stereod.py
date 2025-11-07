@@ -29,7 +29,7 @@ from cereal import log
 from msgq.visionipc import VisionIpcServer, VisionStreamType
 from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
-from openpilot.common.rga_inference import rga_resize, rga_resize_for_yolo, get_rga_pool
+from openpilot.common.rga_interface import rga_resize, rga_resize_for_yolo, get_rga_pool
 from openpilot.system.hardware import HARDWARE
 from selfdrive.camerad.camera import RK3588Camera
 from selfdrive.modeld.vision.yolo_rknn import YoloRKNNDetector, Detection

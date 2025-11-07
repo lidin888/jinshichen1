@@ -113,7 +113,7 @@ class RGAPool:
     This follows the same singleton pattern as AXCLPool for consistency.
     """
     
-    def __init__(self, camera_width: int = 1280, camera_height: int = 720, 
+    def __init__(self, camera_width: int = 1280, camera_height: int = 720,
                  stream_type: VisionStreamType = VisionStreamType.VISION_STREAM_REAR_LEFT):
         """Initialize RGA pool following AXCLPool pattern.
         
@@ -133,6 +133,12 @@ class RGAPool:
         self.cache_hits = 0
         self.cache_misses = 0
         self.backend_used = "unknown"
+        self._format_map = {
+            "BGR": RgaSURF_FORMAT.RK_FORMAT_BGR_888,
+            "RGB": RgaSURF_FORMAT.RK_FORMAT_RGB_888,
+            "NV12": RgaSURF_FORMAT.RK_FORMAT_YCbCr_420_SP,
+            "NV16": RgaSURF_FORMAT.RK_FORMAT_YCbCr_422_SP,
+        }
         
         # Initialize RGA library (following AXCL pattern with fallbacks)
         self._rga_available = False
@@ -228,11 +234,13 @@ class RGAPool:
                 # Hardware acceleration (following lubancat examples)
                 self._perform_rga_resize(output)
                 self.backend_used = "rga"
+                self.rga_operations += 1
                 logger.debug(f"RGA resize completed in {(time.time() - start_time)*1000:.1f}ms")
             else:
                 # Software fallback (graceful degradation like AXCL)
                 self._perform_software_resize(output)
                 self.backend_used = "cpu"
+                self.rga_operations += 1
                 logger.debug(f"Software resize completed in {(time.time() - start_time)*1000}ms")
                 
         except Exception as e:
@@ -269,7 +277,9 @@ class RGAPool:
             
             # Create output buffer
             dst_buffer = rga_buffer_t()
-            dst_buffer.vir_addr = output.data.ctypes.data if output.data is not None else 0
+            if output.data is None or output.data.shape[:2] != (output.height, output.width):
+                output.data = np.zeros((output.height, output.width, 3), dtype=np.uint8)
+            dst_buffer.vir_addr = output.data.ctypes.data
             dst_buffer.fd = -1
             dst_buffer.width = output.width
             dst_buffer.height = output.height
@@ -323,6 +333,18 @@ class RGAPool:
             output.data = np.zeros((output.height, output.width, 3), dtype=np.uint8)
             output.valid = False
 
+    def resize_frame(self, array: np.ndarray, target_size: Tuple[int, int],
+                     input_format: str = "BGR", output_format: str = "BGR") -> np.ndarray:
+        """Resize arbitrary arrays using the underlying RGA pool."""
+        if array.size == 0:
+            return np.zeros((target_size[1], target_size[0], 3), dtype=np.uint8)
+        fmt_in = self._format_map.get(input_format.upper(), RgaSURF_FORMAT.RK_FORMAT_BGR_888)
+        fmt_out = self._format_map.get(output_format.upper(), RgaSURF_FORMAT.RK_FORMAT_BGR_888)
+        contiguous = np.ascontiguousarray(array)
+        self.set_input_array(contiguous, fmt_in)
+        output = self.get_output(target_size[0], target_size[1], fmt_out)
+        return output.to_numpy()
+
     def get_performance_stats(self) -> Dict[str, Any]:
         """Get performance statistics (following AXCL pattern)."""
         return {
@@ -345,7 +367,7 @@ def get_rga_pool(camera_width: int = 1280, camera_height: int = 720,
     return _rga_pool
 
 def rga_resize(image: np.ndarray, target_size: Tuple[int, int],
-              backend: Optional[str] = None, input_format: Optional[str] = None) -> np.ndarray:
+              input_format: Optional[str] = None) -> np.ndarray:
     """Simple one-line RGA resize following AXCL patterns.
     
     Args:
@@ -362,8 +384,22 @@ def rga_resize(image: np.ndarray, target_size: Tuple[int, int],
         >>> resized = rga_resize(frame, (640, 640))
         >>> print(f"Resized: {frame.shape} → {resized.shape}")
     """
-    pool = get_rga_pool()
-    return pool.rga_resize_simple(target_size, input_format)
+    pool = get_rga_pool(image.shape[1], image.shape[0])
+    input_fmt = input_format or "BGR"
+    return pool.resize_frame(np.ascontiguousarray(image), target_size, input_fmt, output_format="BGR")
+
+def rga_resize_region(image: np.ndarray, bbox: Tuple[int, int, int, int],
+                      target_size: Tuple[int, int],
+                      input_format: str = "BGR") -> np.ndarray:
+    """Resize a region-of-interest using the shared RGA pool."""
+    x1, y1, x2, y2 = bbox
+    x1 = max(0, min(x1, image.shape[1] - 1))
+    y1 = max(0, min(y1, image.shape[0] - 1))
+    x2 = max(x1 + 1, min(x2, image.shape[1]))
+    y2 = max(y1 + 1, min(y2, image.shape[0]))
+    roi = np.ascontiguousarray(image[y1:y2, x1:x2])
+    pool = get_rga_pool(image.shape[1], image.shape[0])
+    return pool.resize_frame(roi, target_size, input_format, output_format="BGR")
 
 def rga_resize_for_yolo(image: np.ndarray) -> np.ndarray:
     """Convenience function: resize for YOLO models (640x640 RGB).

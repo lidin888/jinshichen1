@@ -132,7 +132,7 @@ class CentralRK3588ResourceManager:
         
         try:
             # Reuse existing RGA pool but expand for all resources
-            from openpilot.common.rga_inference import get_rga_pool
+            from openpilot.common.rga_interface import get_rga_pool
             base_rga_pool = get_rga_pool()
             
             # Create expanded DMA-BUF pool for all resources

@@ -25,7 +25,7 @@ from cereal import log
 from msgq.visionipc import VisionIpcServer, VisionStreamType
 from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
-from openpilot.common.rga_inference import rga_resize, rga_resize_for_yolo, get_rga_pool
+from openpilot.common.rga_interface import rga_resize, rga_resize_for_yolo, get_rga_pool
 
 EOP_RIGHT_CAMERA_ENABLED = "EOPRightCameraEnabled"
 EOP_RIGHT_CAMERA_AVAILABLE = "EOPRightCameraAvailable"
@@ -691,33 +691,33 @@ class RightDFinal:
                 logger.error("Camera restart failed")
                 time.sleep(1.0)
     
-  def run(self) -> None:
-    """Main processing loop with working AXCL integration."""
-    logger.info("RightD main loop starting...")
-    rk = Ratekeeper(self.fps, print_delay_threshold=1.0)
-    
-    try:
-      while True:
-        try:
-          frame = self._capture_frame()
-          if frame is None:
-            self._handle_errors(RuntimeError("Frame capture failed"))
-            continue
-          
-          result = self._process_frame_axcl(frame)
-          self._publish_results(frame, result)
-          self._update_performance_metrics(result)
-          self.frame_id += 1
-          rk.keep_time()
+    def run(self) -> None:
+        """Main processing loop with working AXCL integration."""
+        logger.info("RightD main loop starting...")
+        rk = Ratekeeper(self.fps, print_delay_threshold=1.0)
         
-        except KeyboardInterrupt:
-          logger.info("RightD interrupted by user")
-          break
-        except Exception as e:
-          self._handle_errors(e)
-          rk.keep_time()
-    finally:
-      self.cleanup()
+        try:
+            while True:
+                try:
+                    frame = self._capture_frame()
+                    if frame is None:
+                        self._handle_errors(RuntimeError("Frame capture failed"))
+                        continue
+                    
+                    result = self._process_frame_axcl(frame)
+                    self._publish_results(frame, result)
+                    self._update_performance_metrics(result)
+                    self.frame_id += 1
+                    rk.keep_time()
+                
+                except KeyboardInterrupt:
+                    logger.info("RightD interrupted by user")
+                    break
+                except Exception as e:
+                    self._handle_errors(e)
+                    rk.keep_time()
+        finally:
+            self.cleanup()
     
     def cleanup(self) -> None:
         """Cleanup resources."""
