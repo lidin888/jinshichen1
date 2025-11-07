@@ -23,6 +23,7 @@ from openpilot.selfdrive.controls.lib.longcontrol import LongControl
 from openpilot.selfdrive.controls.lib.eop_alcc_controller import AlccStatus, EopAlccController
 from openpilot.selfdrive.controls.lib.eop_dlp_controller import DlpStatus, EopDlpController
 from openpilot.selfdrive.controls.lib.eop_lca_controller import LcaStatus, EopLcaController
+from openpilot.selfdrive.controls.lib.eop_tja_controller import EopTjaController
 from openpilot.selfdrive.locationd.helpers import PoseCalibrator, Pose
 
 State = log.SelfdriveState.OpenpilotState
@@ -198,6 +199,8 @@ class Controls:
     self.dlp_status = DlpStatus(mode=self.dlp.mode, desired_laneless=self.params.get_bool("ExperimentalMode"),
                                 active_laneless=self.params.get_bool("ExperimentalMode"), reason="init")
     self.remote_override = RemoteDriveOverride(self.params, self.CP)
+    self.tja = EopTjaController(self.CP, self.params)
+    self.tja_status = self.tja.status
 
   def update(self):
     self.sm.update(15)
@@ -286,6 +289,15 @@ class Controls:
       self.LaC.reset()
       return CC, None
 
+    self.tja_status = self.tja.update(enabled=CC.enabled,
+                                      cruise_enabled=CS.cruiseState.enabled,
+                                      standstill=standstill,
+                                      cruise_standstill=CS.cruiseState.standstill,
+                                      should_stop=long_plan.shouldStop,
+                                      brake_pressed=CS.brakePressed,
+                                      gas_pressed=CS.gasPressed,
+                                      v_ego=CS.vEgo)
+
     # Emergency collision detection based on trackd TTC data (DIRECT - no planning layers)
     emergency_brake = self._check_emergency_collision()
     if emergency_brake:
@@ -296,7 +308,10 @@ class Controls:
     else:
       # Normal longitudinal control
       pid_accel_limits = self.CI.get_pid_accel_limits(self.CP, CS.vEgo, CS.vCruise * CV.KPH_TO_MS)
-      actuators.accel = float(self.LoC.update(CC.longActive, CS, long_plan.aTarget, long_plan.shouldStop, pid_accel_limits))
+      plan_a_target = long_plan.aTarget
+      if self.tja_status.accel_limit is not None and plan_a_target > self.tja_status.accel_limit:
+        plan_a_target = self.tja_status.accel_limit
+      actuators.accel = float(self.LoC.update(CC.longActive, CS, plan_a_target, long_plan.shouldStop, pid_accel_limits))
 
     # Steering PID loop and lateral MPC
     # Reset desired curvature to current to avoid violating the limits on engage
@@ -393,6 +408,7 @@ class Controls:
 
   def publish(self, CC, lac_log):
     CS = self.sm['carState']
+    sd_state = self.sm['selfdriveState']
 
     # Orientation and angle rates can be useful for carcontroller
     # Only calibrated (car) frame is relevant for the carcontroller
@@ -403,7 +419,7 @@ class Controls:
 
     CC.cruiseControl.override = CC.enabled and not CC.longActive and self.CP.openpilotLongitudinalControl
     CC.cruiseControl.cancel = CS.cruiseState.enabled and (not CC.enabled or not self.CP.pcmCruise)
-    CC.cruiseControl.resume = CC.enabled and CS.cruiseState.standstill and not self.sm['longitudinalPlan'].shouldStop
+    CC.cruiseControl.resume = self.tja_status.resume_command
 
     hudControl = CC.hudControl
     hudControl.setSpeed = float(CS.vCruiseCluster * CV.KPH_TO_MS)
@@ -456,6 +472,9 @@ class Controls:
     cs.ufAccelCmd = float(self.LoC.pid.f)
     cs.forceDecel = bool((self.sm['driverStateV2'].awarenessStatus < 0.) or
                          (self.sm['selfdriveState'].state == State.softDisabling))
+    cs.tjaActive = self.tja_status.active
+    cs.tjaResumeRequired = self.tja_status.resume_required
+    cs.tjaHoldTime = float(self.tja_status.hold_time_s)
 
     lat_tuning = self.CP.lateralTuning.which()
     if lac_log is not None:

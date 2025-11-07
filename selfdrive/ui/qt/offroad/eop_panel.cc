@@ -238,9 +238,19 @@ void EopPanel::add_longitudinal_toggles() {
       tr("Apply graduated speed reduction for detected speed bumps.\nUses stereo vision geometric detection with unlimited tracking.\nDisabled by default for upstream compatibility."),
     },
     {
+      "EOPConvoyEnabled",
+      tr("Convoy Mode"),
+      tr("Advanced lateral lead-follow: locks onto a tracked vehicle, generates lane-change hints (signal/torque/BSM), and nudges the path toward the lead. Toggle with the convoy button or altButton2."),
+    },
+    {
       "EOPSmartOffsetEnabled",
       tr("Smart Offset Control (SOC)"),
       tr("Intelligent lateral positioning based on surrounding vehicles.\nUses multi-camera fusion for optimal lane positioning.\nDisabled by default for upstream compatibility."),
+    },
+    {
+      "EOPTJAEnabled",
+      tr("Traffic Jam Assist Ramp"),
+      tr("Limit acceleration after every stop to keep gaps tight.\nCapped at 0.25→1.2 m/s² over the first 2 seconds before returning to normal cruise."),
     },
   };
 
@@ -284,6 +294,15 @@ void EopPanel::add_longitudinal_toggles() {
       "", 1.0, 2.5, 0.1, tr(" m/s²"), tr("")
   );
   addItem(mtsc_lat_accel_toggle);
+
+  auto tja_hold_control = new ParamSpinBoxControl(
+      "EOPTJAMaxHoldMinutes",
+      QString::fromUtf8("　") + tr("Traffic Jam Assist Hold Timer:"),
+      tr("Maximum time TJA will auto-manage standstill resume before requiring driver input.\n"
+         "Range: 2–20 minutes, adjustable in 2-minute increments."),
+      "", 2, 20, 2, tr(" min"), tr("")
+  );
+  addItem(tja_hold_control);
 
   // If no toggles were added, hide the label
   if (!has_toggle && label) {

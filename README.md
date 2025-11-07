@@ -7,6 +7,8 @@ EnhancedOpenpilot is a community build of comma's openpilot tuned for comma 3/3X
 - Drop-in upgrade for comma 3/3X with RK3588 acceleration already on the device.
 - Multi-camera awareness that combines stereo depth with side-camera fusion for 360° context.
 - EnhancedOpenpilot (EOP) controllers that smooth longitudinal behavior and lateral safety without breaking upstream compatibility.
+- Traffic Jam Assist ramp that eases every stop-and-go (0.4 → 1.2 m/s² over 2 s) while keeping the stock cruise tables beyond that window.
+- Convoy Mode that locks onto a user-selected lead, lets you keep adjusting cruise speed, and surfaces lane-change/trottle prompts when a manual assist is needed.
 
 **Need something fast?**
 
@@ -51,6 +53,8 @@ EnhancedOpenpilot is a community build of comma's openpilot tuned for comma 3/3X
 - **Road Edge Detection (RED)**: Enhanced safety for lane changes near drop-offs
 - **Smart Offset Control (SOC)**: Stereo-assisted lateral positioning
 - **YOLOv8 + PP-LiteSeg**: State-of-the-art perception pipeline
+- **Traffic Jam Assist Ramp**: Configurable hold timer + gentle acceleration release after every stop so bumper gaps stay tight without lunging.
+- **Convoy Lead-Follow**: Steering-wheel button locks onto a tracked lead, provides lane-change hints (signal/torque/BSM), and suppresses NOO offsets until you exit the mode.
 
 ### Performance Improvements
 - Zero-copy camera data sharing with DMA-BUF

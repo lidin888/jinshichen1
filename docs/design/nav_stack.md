@@ -24,7 +24,7 @@ modelV2 base trajectory ───────────────►        
 | **NavigationIntentProcessor** | `selfdrive/pathd/intent.py` | Parses nav instructions into structured intents (distance, lane-change flags, severity). |
 | **Shared Lane-Change Gate** | `selfdrive/pathd/lane_change.py` + `blindspot.py` | Consumes intents + trackd/predictd + CAN blind-spot flags to enforce the turn-stalk → torque → blind-spot sequence. Used by NOO, convoy, MTSC, and any future LCA features. |
 | **Navigation Nudge + SOC** | `selfdrive/pathd/pathd.py` | Converts intents into lateral offsets when gates pass, blends them with SOC offsets. |
-| **Convoy Controller** | `selfdrive/pathd/convoy.py` | User-triggered lead-follow mode. Shares the same gating helper and suppresses NOO offsets while active. |
+| **Convoy Controller** | `selfdrive/pathd/convoy.py` | User-triggered lead-follow mode. Locks onto a tracked lead, mirrors FrogPilot’s turn-stalk → torque → blind-spot sequence, surfaces lane-change hints, and suppresses NOO offsets while active. |
 | **MTSC** | `selfdrive/controls/lib/eop_mtsc_controller.py` + `longitudinal_planner.py` | Applies map-based speed caps using `liveMapDataSP` + shared nav gate info. |
 | **Telemetry / UI** | `selfdrive/ui/ui.cc`, `selfdrive/ui/qt/onroad/hud.*` | Shows nav prompts, convoy/NOO status, and (future) nav intent hash & gate health. |
 
@@ -46,7 +46,7 @@ modelV2 base trajectory ───────────────►        
   - `NavigationIntentProcessor` and `Navigation Nudge` live in `selfdrive/pathd/pathd.py`.
   - `NavIntentGate` reused across NOO, convoy, MTSC.
 - **Convoy**
-  - `EOPConvoyController` defines states and overrides NOO offsets while active.
+  - `EOPConvoyController` defines states, keeps the driver in the loop with lane-change hints (`requiresSignal`, `requiresTorque`, `convoyLaneChangeHint`), and overrides NOO offsets while active.
 - **MTSC**
   - Reads shared gate and mapd freshness, emits `mtsc.map_target_velocities_stale` when needed.
 - **Validation**
