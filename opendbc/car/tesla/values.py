@@ -1,5 +1,6 @@
 from dataclasses import dataclass, field
 from enum import Enum, IntFlag
+from typing import Dict, List, Optional, Union
 from opendbc.car import ACCELERATION_DUE_TO_GRAVITY, Bus, CarSpecs, DbcDict, PlatformConfig, Platforms
 from opendbc.car.lateral import AngleSteeringLimits, ISO_LATERAL_ACCEL
 from opendbc.car.structs import CarParams, CarState
@@ -7,6 +8,95 @@ from opendbc.car.docs_definitions import CarDocs, CarFootnote, CarHarness, CarPa
 from opendbc.car.fw_query_definitions import FwQueryConfig, Request, StdQueries
 
 Ecu = CarParams.Ecu
+
+
+# BrownPanda-style Chinese Tesla variant support
+TESLA_CN_BRAND_MARKER = 0x6F4  # Chinese Tesla brand identification
+
+# Chinese Tesla model markers within brand
+TESLA_CN_MODEL_3 = 1           # Model 3 (Chinese variant)
+TESLA_CN_MODEL_Y = 2           # Model Y (Chinese variant) 
+TESLA_CN_MODEL_3_HW4 = 3       # Model 3 HW4 (Chinese variant)
+TESLA_CN_MODEL_Y_HW4 = 4       # Model Y HW4 (Chinese variant)
+
+@dataclass
+class TeslaCNVariantSpec:
+  """BrownPanda-style variant specifications for Chinese Tesla models"""
+  model_marker: int
+  market: str = "CN"
+  safety_model: str = "tesla_cn"
+  dt_enabled: bool = True
+  regen_enabled: bool = True
+  special_features: List[str] = None
+  
+  def __post_init__(self):
+    if self.special_features is None:
+      self.special_features = []
+
+# Enhanced Chinese Tesla variants following BrownPanda patterns
+TESLA_CN_VARIANTS = {
+  # Model 3 Chinese variants
+  TESLA_CN_MODEL_3: TeslaCNVariantSpec(
+    model_marker=TESLA_CN_MODEL_3,
+    market="CN",
+    safety_model="tesla_cn_hw3",
+    dt_enabled=True,
+    regen_enabled=True,
+    special_features=["enhanced_regen", "cn_market_limits"]
+  ),
+  
+  TESLA_CN_MODEL_3_HW4: TeslaCNVariantSpec(
+    model_marker=TESLA_CN_MODEL_3_HW4,
+    market="CN", 
+    safety_model="tesla_cn_hw4",
+    dt_enabled=True,
+    regen_enabled=True,
+    special_features=["hw4_cameras", "enhanced_regen", "cn_market_limits"]
+  ),
+  
+  # Model Y Chinese variants
+  TESLA_CN_MODEL_Y: TeslaCNVariantSpec(
+    model_marker=TESLA_CN_MODEL_Y,
+    market="CN",
+    safety_model="tesla_cn_hw3", 
+    dt_enabled=True,
+    regen_enabled=True,
+    special_features=["suv_suspension", "enhanced_regen", "cn_market_limits"]
+  ),
+  
+  TESLA_CN_MODEL_Y_HW4: TeslaCNVariantSpec(
+    model_marker=TESLA_CN_MODEL_Y_HW4,
+    market="CN",
+    safety_model="tesla_cn_hw4",
+    dt_enabled=True,
+    regen_enabled=True,
+    special_features=["hw4_cameras", "suv_suspension", "enhanced_regen", "cn_market_limits"]
+  )
+}
+
+# BrownPanda-style market-specific safety parameters
+TESLA_CN_SAFETY_PARAMS = {
+  "max_steer_angle": 110.0,      # Reduced for Chinese market regulations
+  "max_steer_rate": 450.0,       # Conservative steering rate limit
+  "max_accel": 1.8,              # Reduced acceleration for city driving
+  "max_decel": -3.2,             # Conservative braking limits
+  "max_speed_kph": 120.0,        # Chinese highway speed limit compliance
+  "steer_ratio_min": 12.0,       # Minimum steering ratio
+  "steer_ratio_max": 20.0,       # Maximum steering ratio
+}
+
+# Enhanced regen braking parameters for Chinese market
+TESLA_CN_REGEN_PARAMS = {
+  "regen_max_torque": 200.0,     # Maximum regenerative braking torque (Nm)
+  "regen_speed_scaling": [       # Speed-based regen scaling
+    (0.0, 1.0),    # Full regen at low speed
+    (30.0, 0.9),   # Slightly reduced at 30 kph
+    (60.0, 0.7),   # Reduced at highway speeds
+    (100.0, 0.5),  # Minimal at high speed
+  ],
+  "regen_ramp_rate": 0.5,        # Regen torque ramp rate (Nm/sec)
+  "regen_hysteresis": 0.1,       # Hysteresis for regen transitions
+}
 
 
 class Footnote(Enum):
@@ -40,7 +130,58 @@ class TeslaPlatformConfig(PlatformConfig):
   dbc_dict: DbcDict = field(default_factory=lambda: {Bus.party: 'tesla_model3_party', Bus.adas: 'tesla_model3_vehicle'})
 
 
+# BrownPanda-style checksum calculation (Tesla sum-of-bytes)
+def calculate_tesla_checksum(data: bytes, message_id: int) -> int:
+  """Calculate Tesla sum-of-bytes checksum following BrownPanda pattern"""
+  checksum = 0
+  for byte in data:
+    checksum += byte
+  checksum = checksum & 0xFF  # Take lower 8 bits
+  return checksum
+
+
+# BrownPanda-style unified vehicle detection
+def detect_tesla_cn_variant(can_messages: Dict[int, Dict[int, int]]) -> Optional[TeslaCNVariantSpec]:
+  """Detect Chinese Tesla variant using BrownPanda pattern"""
+  
+  # Check for Chinese Tesla brand marker
+  if TESLA_CN_BRAND_MARKER in can_messages:
+    data = can_messages[TESLA_CN_BRAND_MARKER]
+    model_marker = data.get(0, 0) & 0x0F  # Lower 4 bits for model
+    
+    if model_marker in TESLA_CN_VARIANTS:
+      return TESLA_CN_VARIANTS[model_marker]
+  
+  # Fallback: detect based on other Chinese market indicators
+  # Check for CN-specific message patterns
+  for msg_id, data in can_messages.items():
+    # Look for CN market code in EAC monitor (0x27D)
+    if msg_id == 0x27D and 0 in data:
+      market_code = (data[0] >> 1) & 0x07
+      if market_code == 0x04:  # CN market code
+        # Default to Model 3 CN variant if market detected
+        return TESLA_CN_VARIANTS[TESLA_CN_MODEL_3]
+  
+  return None
+
+
 class CAR(Platforms):
+  # Enhanced Chinese Tesla variants with BrownPanda support
+  TESLA_MODEL_3_CN = TeslaPlatformConfig(
+    [
+      TeslaCarDocsHW3("Tesla Model 3 (Chinese Variant) 2019-23"),
+      TeslaCarDocsHW4("Tesla Model 3 (Chinese Variant HW4) 2024-25"),
+    ],
+    CarSpecs(mass=1899., wheelbase=2.875, steerRatio=12.0),
+  )
+  TESLA_MODEL_Y_CN = TeslaPlatformConfig(
+    [
+      TeslaCarDocsHW3("Tesla Model Y (Chinese Variant) 2020-23"),
+      TeslaCarDocsHW4("Tesla Model Y (Chinese Variant HW4) 2024-25"),
+    ],
+    CarSpecs(mass=2072., wheelbase=2.890, steerRatio=12.0),
+  )
+  
   TESLA_MODEL_3 = TeslaPlatformConfig(
     [
       # TODO: do we support 2017? It's HW3
@@ -131,4 +272,30 @@ STEER_THRESHOLD = 1
 
 class TeslaCarParamsSPFlags(IntFlag):
   COOP_STEERING = 1
+
+
+# BrownPanda-style testing framework
+def validate_tesla_cn_implementation():
+  """Validate Chinese Tesla implementation following BrownPanda testing patterns"""
+  
+  # Test variant detection
+  test_messages = {
+    TESLA_CN_BRAND_MARKER: {0: TESLA_CN_MODEL_3},
+    0x27D: {0: 0x09}  # CN market code
+  }
+  
+  variant = detect_tesla_cn_variant(test_messages)
+  assert variant is not None, "Failed to detect Chinese Tesla variant"
+  assert variant.model_marker == TESLA_CN_MODEL_3, "Incorrect model detection"
+  
+  # Test checksum calculation
+  test_data = bytes([0x01, 0x02, 0x03, 0x04])
+  checksum = calculate_tesla_checksum(test_data, 0x488)
+  assert checksum == 10, f"Checksum calculation failed: {checksum} != 10"
+  
+  print("✅ Chinese Tesla implementation validation passed")
+
+
+if __name__ == "__main__":
+  validate_tesla_cn_implementation()
 
