@@ -1,0 +1,39 @@
+[Unit]
+Description=OpenBLT Firmware Update Service (Simple Integration)
+After=multi-user.target
+Wants=multi-user.target
+
+[Service]
+Type=simple
+ExecStart=/usr/bin/openblt_service
+Restart=always
+RestartSec=5
+User=root
+Group=root
+StandardOutput=journal
+StandardError=journal
+
+# Security settings
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/data/params
+ReadWritePaths=/data
+
+# Resource limits
+LimitNOFILE=1024
+MemoryLimit=200M
+CPUQuota=50%
+
+# Logging
+SyslogIdentifier=openblt_service
+
+# Watchdog
+WatchdogSec=10
+
+# Environment for stable USB operation
+Environment="LIBUSB_DEBUG=0"
+
+[Install]
+WantedBy=multi-user.target

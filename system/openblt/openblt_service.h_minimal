@@ -1,0 +1,83 @@
+#pragma once
+
+#include <string>
+#include <memory>
+#include <functional>
+#include <atomic>
+
+// Simplified version without cereal dependency for now
+
+namespace openblt {
+
+/**
+ * Simple OpenBLT Service
+ * 
+ * This provides a simplified interface for OpenBLT firmware updates
+ * using proven OpenBLT tools.
+ */
+
+enum class ServiceState {
+    IDLE,
+    CONNECTING,
+    CHECKING_UPDATES,
+    DOWNLOADING,
+    VALIDATING,
+    PROGRAMMING,
+    VERIFYING,
+    COMPLETED,
+    ERROR,
+    ROLLING_BACK
+};
+
+enum class UpdateMode {
+    MANUAL,
+    AUTOMATIC,
+    SCHEDULED
+};
+
+struct UpdateConfig {
+    UpdateMode mode = UpdateMode::AUTOMATIC;
+    bool require_offroad = true;
+    bool validate_signatures = true;
+    bool allow_rollback = true;
+    int timeout_seconds = 300;
+    int retry_count = 3;
+    std::vector<std::string> supported_devices;
+};
+
+struct UpdateInfo {
+    std::string device_type;
+    std::string current_version;
+    std::string update_version;
+    std::string download_url;
+    std::string checksum;
+    size_t file_size;
+    std::string release_notes;
+    bool is_critical;
+};
+
+// Simple service interface
+class OpenBLTService {
+public:
+    OpenBLTService();
+    ~OpenBLTService();
+    
+    // Main operations
+    bool check_for_updates();
+    bool start_update(const std::string& device_type = "");
+    bool cancel_update();
+    bool validate_firmware(const std::string& firmware_file);
+    
+    // Status and monitoring
+    bool is_update_in_progress() const { return update_in_progress; }
+    bool is_update_available() const { return update_available; }
+    std::string get_last_error() const { return last_error; }
+
+private:
+    UpdateConfig update_config;
+    std::atomic<bool> update_in_progress{false};
+    std::atomic<bool> update_available{false};
+    std::string last_error;
+};
+
+} // namespace openblt

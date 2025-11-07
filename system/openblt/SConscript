@@ -1,0 +1,47 @@
+# OpenBLT System SConscript - Simplified Version
+# Uses proven OpenBLT tools instead of reimplementing protocol
+
+Import('env', 'arch', 'messaging', 'common', 'cereal')
+
+# Build the tools library first
+SConscript('tools/SConscript', exports=['env', 'arch', 'messaging', 'common', 'cereal'])
+
+# Simple OpenBLT sources
+openblt_sources = [
+    "openblt_service.cc",
+    "main.cc"
+]
+
+# Create OpenBLT library - only service layer, tools are separate
+openblt_lib = env.SharedLibrary('libopenblt', openblt_sources,
+    LIBS=['$OPENBLT_TOOLS_LIB', messaging, common, 'usb-1.0', 'pthread'],
+    CPPPATH=['#system/openblt', '#system/openblt/tools', '#common', '#cereal']
+)
+
+# Create OpenBLT service executable
+openblt_service = env.Program("openblt_service", openblt_sources,
+    LIBS=[openblt_lib, '$OPENBLT_TOOLS_LIB', messaging, common, 'usb-1.0', 'pthread'],
+    CPPPATH=['#system/openblt', '#system/openblt/tools', '#common', '#cereal']
+)
+
+# Install targets
+env.Install("/usr/lib", openblt_lib)
+env.Install("/usr/lib", '$OPENBLT_TOOLS_LIB')
+env.Install("/usr/bin", openblt_service)
+
+# Install header files
+env.Install("/usr/include/openblt", [
+    "openblt_service.h",
+    "simple_openblt_tools.h",
+    "simple_srec_handler.h"
+])
+
+# Install systemd service file
+env.Install("/etc/systemd/system", ["openblt_service.service"])
+
+# Install udev rules for OpenBLT USB devices
+env.Install("/etc/udev/rules.d", ["99-openblt.rules"])
+
+# Export for other components
+env['OPENBLT_LIB'] = openblt_lib
+env['OPENBLT_SERVICE'] = openblt_service

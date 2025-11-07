@@ -1,0 +1,32 @@
+# OpenBLT Tools SConscript
+# Simple build configuration for OpenBLT tools integration
+
+Import('env', 'arch', 'messaging', 'common', 'cereal')
+
+# OpenBLT tools sources
+tools_sources = [
+    "srecparser.c",
+    "firmware.c",
+    "../simple_srec_handler.cc",
+    "../simple_openblt_tools.cc"
+]
+
+# Create OpenBLT tools library
+openblt_tools_lib = env.SharedLibrary('libopenblt_tools', tools_sources,
+    LIBS=[messaging, common],
+    CPPPATH=['#system/openblt/tools', '#system/openblt', '#common', '#cereal']
+)
+
+# Install the tools library
+env.Install("/usr/lib", openblt_tools_lib)
+
+# Install header files
+env.Install("/usr/include/openblt", [
+    "../simple_srec_handler.h",
+    "../simple_openblt_tools.h",
+    "srecparser.h",
+    "firmware.h"
+])
+
+# Export for use by main OpenBLT library
+env['OPENBLT_TOOLS_LIB'] = openblt_tools_lib

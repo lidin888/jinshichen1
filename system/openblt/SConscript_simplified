@@ -1,0 +1,30 @@
+# OpenBLT System SConscript - Ultra Simplified Version
+# Minimal build configuration for basic functionality
+
+Import('env', 'arch', 'messaging', 'common', 'cereal')
+
+# Ultra simple sources - just the core functionality
+openblt_sources = [
+    "openblt_service.cc",
+    "main.cc"
+]
+
+# Create minimal OpenBLT library
+openblt_lib = env.SharedLibrary('libopenblt_minimal', openblt_sources,
+    LIBS=[messaging, common, 'pthread'],
+    CPPPATH=['#system/openblt', '#common']
+)
+
+# Create minimal service executable
+openblt_service = env.Program("openblt_service_minimal", openblt_sources,
+    LIBS=[openblt_lib, messaging, common, 'pthread'],
+    CPPPATH=['#system/openblt', '#common']
+)
+
+# Install minimal targets
+env.Install("/usr/lib", openblt_lib)
+env.Install("/usr/bin", openblt_service)
+
+# Export for testing
+env['OPENBLT_LIB_MINIMAL'] = openblt_lib
+env['OPENBLT_SERVICE_MINIMAL'] = openblt_service

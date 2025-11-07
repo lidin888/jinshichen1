@@ -1,0 +1,45 @@
+# OpenBLT USB Device Rules
+# Generic rules for all OpenBLT-enabled devices
+
+# OpenBLT devices in bootloader mode (firmware update)
+SUBSYSTEM=="usb", ATTR{idVendor}=="1d6b", ATTR{idProduct}=="0104", MODE="0666", GROUP="plugdev", TAG+="uaccess"
+
+# OpenBLT devices in application mode (normal operation)
+SUBSYSTEM=="usb", ATTR{idVendor}=="1d6b", ATTR{idProduct}=="0105", MODE="0666", GROUP="plugdev", TAG+="uaccess"
+
+# OpenBLT devices in recovery mode
+SUBSYSTEM=="usb", ATTR{idVendor}=="1d6b", ATTR{idProduct}=="0106", MODE="0666", GROUP="plugdev", TAG+="uaccess"
+
+# Generic OpenBLT vendor ID (can be customized by manufacturers)
+SUBSYSTEM=="usb", ATTR{idVendor}=="16d0", ATTR{idProduct}==*", MODE="0666", GROUP="plugdev", TAG+="uaccess"
+
+# Disable autosuspend for OpenBLT devices to maintain stable connection
+SUBSYSTEM=="usb", ATTR{idVendor}=="1d6b", ATTR{idProduct}=="0104", ATTR{power/control}="on"
+SUBSYSTEM=="usb", ATTR{idVendor}=="1d6b", ATTR{idProduct}=="0105", ATTR{power/control}="on"
+SUBSYSTEM=="usb", ATTR{idVendor}=="1d6b", ATTR{idProduct}=="0106", ATTR{power/control}="on"
+SUBSYSTEM=="usb", ATTR{idVendor}=="16d0", ATTR{idProduct}==*", ATTR{power/control}="on"
+
+# OpenBLT serial devices (for RS232 fallback)
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1d6b", ATTRS{idProduct}=="0104", MODE="0666", GROUP="dialout", TAG+="uaccess"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1d6b", ATTRS{idProduct}=="0105", MODE="0666", GROUP="dialout", TAG+="uaccess"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="1d6b", ATTRS{idProduct}=="0106", MODE="0666", GROUP="dialout", TAG+="uaccess"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="16d0", MODE="0666", GROUP="dialout", TAG+="uaccess"
+
+# RK3588-specific OpenBLT devices (LubanCat compatible)
+SUBSYSTEM=="usb", ATTR{idVendor}=="2207", ATTR{idProduct}==*", MODE="0666", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="2207", MODE="0666", GROUP="dialout", TAG+="uaccess"
+
+# STM32 bootloader devices (common OpenBLT target)
+SUBSYSTEM=="usb", ATTR{idVendor}=="0483", ATTR{idProduct}==*", MODE="0666", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="0483", MODE="0666", GROUP="dialout", TAG+="uaccess"
+
+# NXP/Freescale bootloader devices (common OpenBLT target)
+SUBSYSTEM=="usb", ATTR{idVendor}=="15a2", ATTR{idProduct}==*", MODE="0666", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="15a2", MODE="0666", GROUP="dialout", TAG+="uaccess"
+
+# Atmel/Microchip bootloader devices (common OpenBLT target)
+SUBSYSTEM=="usb", ATTR{idVendor}=="03eb", ATTR{idProduct}==*", MODE="0666", GROUP="plugdev", TAG+="uaccess"
+SUBSYSTEM=="tty", ATTRS{idVendor}=="03eb", MODE="0666", GROUP="dialout", TAG+="uaccess"
+
+# Allow the openblt_service to access USB devices
+SUBSYSTEM=="usb", ENV{ID_USB_INTERFACES}=="*:ff:*:*", MODE="0666", GROUP="plugdev", TAG+="uaccess"

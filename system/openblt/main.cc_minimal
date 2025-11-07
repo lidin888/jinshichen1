@@ -1,0 +1,49 @@
+#include <iostream>
+#include <csignal>
+#include <memory>
+#include <chrono>
+#include <systemd/sd-daemon.h>
+
+#include "openblt_service_simple.h"
+
+std::unique_ptr<openblt::OpenBLTService> g_service;
+
+void signal_handler(int signal) {
+    if (g_service) {
+        std::cout << "Received signal " << signal << ", shutting down..." << std::endl;
+        // Simple shutdown
+    }
+}
+
+int main(int argc, char* argv[]) {
+    std::cout << "OpenBLT Service (Minimal) starting..." << std::endl;
+    
+    // Setup signal handlers
+    std::signal(SIGINT, signal_handler);
+    std::signal(SIGTERM, signal_handler);
+    
+    try {
+        // Create simple OpenBLT service
+        g_service = std::make_unique<openblt::OpenBLTService>();
+        
+        // Notify systemd we're ready
+        sd_notify(0, "READY=1");
+        
+        // Run service (simplified)
+        // In real implementation, this would run the full service loop
+        std::cout << "OpenBLT service (minimal) running..." << std::endl;
+        
+        // Simple test - just run for a bit then exit
+        std::this_thread::sleep_for(std::chrono::seconds(5));
+        
+        std::cout << "OpenBLT service (minimal) stopped" << std::endl;
+        sd_notify(0, "STOPPING=1");
+        
+    } catch (const std::exception& e) {
+        std::cerr << "OpenBLT Service (minimal) error: " << e.what() << std::endl;
+        sd_notify(0, "STATUS=Service failed");
+        return 1;
+    }
+    
+    return 0;
+}
