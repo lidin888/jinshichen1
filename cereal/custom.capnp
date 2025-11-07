@@ -33,12 +33,50 @@ struct ModelExt {
   roadCondition @4 :Text;
 }
 
+struct LiveMapDataSP {
+  speedLimitValid @0 :Bool;
+  speedLimit @1 :Float32;
+  speedLimitAheadValid @2 :Bool;
+  speedLimitAhead @3 :Float32;
+  speedLimitAheadDistance @4 :Float32;
+  roadName @5 :Text;
+}
+
 # Reserved structures for future expansion
 struct CustomReserved0 {}
 struct CustomReserved1 {}
 struct CustomReserved2 {}
 struct CustomReserved3 {}
 struct CustomReserved4 {}
+
+# OpenBLT Firmware Update System
+struct OpenbltState {
+  state @0 :OpenbltStateEnum;
+  updateInProgress @1 :Bool;
+  progress @2 :UInt8;          # 0-100 percentage
+  status @3 :Text;
+  error @4 :Text;
+  deviceType @5 :Text;
+  currentVersion @6 :Text;
+  updateVersion @7 :Text;
+  
+  enum OpenbltStateEnum {
+    idle @0;
+    connecting @1;
+    checkingUpdates @2;
+    downloading @3;
+    validating @4;
+    programming @5;
+    verifying @6;
+    completed @7;
+    error @8;
+    rollingBack @9;
+  }
+}
+
+struct OpenbltDevices {
+  devices @0 :List(Text);  # List of connected device types
+}
 struct CustomReserved5 {}
 struct CustomReserved6 {}
 struct CustomReserved7 {}

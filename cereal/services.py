@@ -120,6 +120,7 @@ _services: dict[str, tuple] = {
   "customReservedRawData2": (True, 0.),
   "eopControlsState": (False, 100., 10),
   "modelExt": (True, 20.),
+  "liveMapDataSP": (True, 1.),
 }
 SERVICE_LIST = {name: Service(*vals) for
                 idx, (name, vals) in enumerate(_services.items())}

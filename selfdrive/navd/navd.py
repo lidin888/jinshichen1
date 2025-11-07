@@ -43,6 +43,10 @@ class RouteEngine:
     self.pm = pm
 
     self.params = Params()
+    try:
+      self.mem_params = Params("/dev/shm/params")
+    except Exception:
+      self.mem_params = self.params
 
     # Get last gps position from params
     self.last_position = coordinate_from_param("LastGPSPosition", self.params)
@@ -62,6 +66,8 @@ class RouteEngine:
     self.ui_pid = None
 
     self.reroute_counter = 0
+    self._reroute_alerted = False
+    self._last_intent_hash = ""
 
     self.mapbox_token = None
     if "MAPBOX_TOKEN" in os.environ:
@@ -384,6 +390,7 @@ class RouteEngine:
     nav_data.speedLimit = self.nav_speed_limit
 
     self.pm.send('navigationData', nav_data_msg)
+    self._publish_nav_intent_hash(msg.navInstruction, maneuvers, total_distance, total_time)
 
   def send_route(self):
     coords = []
@@ -405,6 +412,7 @@ class RouteEngine:
   def reset_recompute_limits(self):
     self.recompute_backoff = 0
     self.recompute_countdown = 0
+    self._reroute_alerted = False
 
   def should_recompute(self):
     if self.step_idx is None or self.route is None:
@@ -430,7 +438,36 @@ class RouteEngine:
       self.reroute_counter += 1
     else:
       self.reroute_counter = 0
+      if self._reroute_alerted:
+        cloudlog.info("navd reroute recovered")
+        self._reroute_alerted = False
+    if self.reroute_counter > REROUTE_COUNTER_MIN and not self._reroute_alerted:
+      cloudlog.event("navd.reroute_trigger", counter=self.reroute_counter, min_distance=min_d, error=True)
+      self._reroute_alerted = True
     return self.reroute_counter > REROUTE_COUNTER_MIN
+
+  def _publish_nav_intent_hash(self, nav_instruction, maneuvers, total_distance, total_time):
+    try:
+      primary = getattr(nav_instruction, 'maneuverType', "") or ""
+      modifier = getattr(nav_instruction, 'maneuverModifier', "") or ""
+      distance = float(getattr(nav_instruction, 'maneuverDistance', 0.0) or 0.0)
+      preview = []
+      for maneuver in maneuvers[:3]:
+        preview.append(f"{maneuver.get('type','')}:{maneuver.get('modifier','')}")
+      signature = "|".join([
+        primary,
+        modifier,
+        f"{distance:.1f}",
+        f"{total_distance:.1f}",
+        f"{total_time:.1f}",
+        ";".join(preview),
+      ])
+      intent_hash = hashlib.sha1(signature.encode()).hexdigest()
+      if intent_hash != self._last_intent_hash:
+        self.mem_params.put("NavIntentHash", intent_hash)
+        self._last_intent_hash = intent_hash
+    except Exception:
+      pass
 
 
 def main():

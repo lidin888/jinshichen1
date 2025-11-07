@@ -162,4 +162,6 @@ void HudRenderer::drawNavInstruction(QPainter &p, const QRect &surface_rect) {
   p.setPen(color);
   p.setFont(InterFont(42, QFont::DemiBold));
   p.drawText(bubble, Qt::AlignCenter, text);
+
+  QStringList debug_lines;
 }

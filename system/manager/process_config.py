@@ -126,6 +126,8 @@ procs = [
   PythonProcess("leftd", "selfdrive.leftd", only_onroad, enabled=left_camera_enabled),
   PythonProcess("rightd", "selfdrive.rightd", only_onroad, enabled=right_camera_enabled),
   PythonProcess("gridd", "selfdrive.gridd.gridd", only_onroad, enabled=grid_enabled),
+  # Publish Sunnypilot-style live map data (speed limits, road name) once mapd is online
+  PythonProcess("mapd_manager", "selfdrive.mapd.mapd_manager", only_onroad),
   PythonProcess("mapd", "selfdrive.mapd.mapd", only_onroad),
   PythonProcess("webcamd", "selfdrive.webcamd.webcamd", only_onroad, enabled=WEBCAM),
   PythonProcess("monitoringd", "selfdrive.monitoring.monitoringd", driverview, enabled=WEBCAM),

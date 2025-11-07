@@ -332,6 +332,7 @@ SConscript(['rednose/SConscript'])
 SConscript([
   'system/ubloxd/SConscript',
   'system/loggerd/SConscript',
+  'system/openblt/SConscript',
 ])
 if arch != "Darwin":
   SConscript([

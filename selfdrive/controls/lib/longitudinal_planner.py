@@ -123,6 +123,8 @@ class LongitudinalPlanner:
     v_cruise_initialized = sm['carState'].vCruise != V_CRUISE_UNSET
 
     long_control_off = sm['controlsState'].longControlState == LongCtrlState.off
+    long_enabled = not long_control_off
+    long_override = bool(getattr(sm['carState'], 'gasPressed', False) or getattr(sm['carState'], 'brakePressed', False))
     force_slow_decel = sm['controlsState'].forceDecel
 
     # Reset current state when not engaged, or user is controlling the speed
@@ -228,7 +230,14 @@ class LongitudinalPlanner:
     try:
       import time
       t_since_boot = time.monotonic()
-      mtsc_speed_limit = self.mtsc.update(sm['carState'].vEgo, sm['carState'].aEgo, t_since_boot)
+      mtsc_speed_limit = self.mtsc.update(
+        sm['carState'].vEgo,
+        sm['carState'].aEgo,
+        v_cruise,
+        long_enabled,
+        long_override,
+        t_since_boot,
+      )
       if mtsc_speed_limit is not None:
         # Apply the more restrictive limit (VTSC vs MTSC vs cruise)
         v_cruise_adjusted = min(v_cruise_adjusted, mtsc_speed_limit)
