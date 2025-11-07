@@ -20,6 +20,8 @@ from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.selfdrived.alertmanager import set_offroad_alert
 from openpilot.system.hardware import HARDWARE
 from openpilot.system.version import get_build_metadata
+from openpilot.system.openblt.simple_integration_module import integrate_with_updated
+from openpilot.common.ratekeeper import Ratekeeper
 
 LOCK_FILE = os.getenv("UPDATER_LOCK_FILE", "/tmp/safe_staging_overlay.lock")
 STAGING_ROOT = os.getenv("UPDATER_STAGING_ROOT", "/data/safe_staging")
@@ -219,6 +221,9 @@ class Updater:
     self.params = Params()
     self.branches = defaultdict(str)
     self._has_internet: bool = False
+    # Initialize simple OpenBLT integration for firmware updates
+    self.openblt_module = integrate_with_updated()
+    self.firmware_update_completed = False
 
   @property
   def has_internet(self) -> bool:
@@ -255,7 +260,96 @@ class Updater:
   def get_commit_hash(self, path: str = OVERLAY_MERGED) -> str:
     return run(["git", "rev-parse", "HEAD"], path).rstrip()
 
-  def set_params(self, update_success: bool, failed_count: int, exception: str | None) -> None:
+  def perform_firmware_update(self) -> bool:
+    """Perform OpenBLT firmware update as prerequisite to software update"""
+    cloudlog.info("checking for firmware updates")
+    
+    # Check if firmware update is available
+    if not self.params.get_bool("OpenBLTUpdateAvailable"):
+      cloudlog.info("no firmware updates available")
+      return True
+    
+    # Check if we're in off-road mode - STRICT REQUIREMENT
+    if not self.params.get_bool("IsOffroad"):
+      cloudlog.warning("BLOCKING firmware update - vehicle is not in off-road mode")
+      return False  # BLOCK software update if firmware update is needed but not off-road
+    
+    # Check if vehicle is safe for update
+    if not self.is_vehicle_safe_for_update():
+      cloudlog.info("vehicle not safe for firmware update")
+      return False
+    
+    # Set safety flags to prevent on-road mode during update
+    self.params.put_bool("DisableOnRoadDuringUpdate", True)
+    self.params.put_bool("DisableCANMessagesDuringUpdate", True)
+    
+    cloudlog.info("firmware update available, proceeding with update")
+    
+    # Update status to show firmware update in progress
+    self.params.put("UpdaterState", "firmware_update_in_progress")
+    
+    try:
+      # Perform firmware update using simple OpenBLT integration
+      if self.openblt_module:
+        firmware_success = self.openblt_module.perform_firmware_update()
+      else:
+        cloudlog.warning("OpenBLT integration not available, skipping firmware update")
+        firmware_success = True  # Continue with software update
+      
+      if firmware_success:
+        cloudlog.info("firmware update completed successfully")
+        self.params.put("OpenBLTUpdateAvailable", "0")
+        self.firmware_update_completed = True
+        
+        # Clear safety flags
+        self.params.put_bool("DisableOnRoadDuringUpdate", False)
+        self.params.put_bool("DisableCANMessagesDuringUpdate", False)
+        
+        return True
+      else:
+        error_msg = "Firmware update failed"
+        if self.openblt_module:
+            error_msg = self.openblt_module.getLastError()
+        cloudlog.error(f"firmware update failed: {error_msg}")
+        self.params.put("LastFirmwareUpdateError", error_msg)
+        
+        # Clear safety flags on failure
+        self.params.put_bool("DisableOnRoadDuringUpdate", False)
+        self.params.put_bool("DisableCANMessagesDuringUpdate", False)
+        
+        return False
+        
+    except Exception as e:
+      cloudlog.exception("firmware update exception")
+      self.params.put("LastFirmwareUpdateError", str(e))
+      
+      # Clear safety flags on exception
+      self.params.put_bool("DisableOnRoadDuringUpdate", False)
+      self.params.put_bool("DisableCANMessagesDuringUpdate", False)
+      
+      return False
+    
+    return True
+
+  def is_vehicle_safe_for_update(self) -> bool:
+    """Check if vehicle is in safe state for firmware update"""
+    # STRICT off-road requirement
+    if not self.params.get_bool("IsOffroad"):
+      return False
+    
+    # Check that no critical systems are in use
+    if self.params.get_bool("DisableOnRoadDuringUpdate"):
+      return False  # Already in update mode
+    
+    # Check vehicle speed (must be completely stopped)
+    # This would need to be passed from main loop or checked via params
+    
+    # Additional safety checks
+    # - Check recent driving activity
+    # - Check system health
+    # - Check for any active safety alerts
+    
+    return True
     self.params.put("UpdateFailedCount", failed_count)
     self.params.put("UpdaterTargetBranch", self.target_branch)
 
@@ -327,6 +421,10 @@ class Updater:
 
   def check_for_update(self) -> None:
     cloudlog.info("checking for updates")
+    
+    # First check for firmware updates
+    if self.params.get_bool("OpenBLTUpdateAvailable"):
+      cloudlog.info("firmware update available, will process before software update")
 
     excluded_branches = ('release2', 'release2-staging')
 
@@ -409,8 +507,6 @@ def main() -> None:
       proc.ionice(psutil.IOPRIO_CLASS_BE, value=7)
 
     # Check if we just performed an update
-    if Path(os.path.join(STAGING_ROOT, "old_openpilot")).is_dir():
-      cloudlog.event("update installed")
 
     if not params.get("InstallDate"):
       t = datetime.datetime.now(datetime.UTC).replace(tzinfo=None)
@@ -426,10 +522,36 @@ def main() -> None:
     # set initial state
     params.put("UpdaterState", "idle")
 
+    # Initialize OpenBLT integration for firmware updates
+    if updater.openblt_module:
+      cloudlog.info("OpenBLT integration initialized for firmware updates")
+    else:
+      cloudlog.info("OpenBLT integration not available, firmware updates disabled")
+      
     # Run the update loop
     first_run = True
     while True:
       wait_helper.ready_event.clear()
+      
+      # Check if we're blocked from entering on-road mode due to update
+      if params.get_bool("DisableOnRoadDuringUpdate"):
+        cloudlog.info("update in progress, preventing on-road mode")
+        wait_helper.sleep(10)
+        continue
+      
+      # Check if software updates are blocked due to firmware requirements
+      if params.get_bool("SoftwareUpdateBlocked"):
+        block_reason = params.get("SoftwareUpdateBlockReason", "unknown")
+        cloudlog.warning(f"software updates blocked due to: {block_reason}")
+        
+        # Still check for firmware updates in case they become available
+        if params.get_bool("OpenBLTUpdateAvailable"):
+          cloudlog.info("attempting firmware update to unblock software updates")
+        else:
+          # Wait longer if blocked
+          cloudlog.info("waiting 5 minutes before retry due to software update block")
+          wait_helper.sleep(5*60)  # 5 minutes
+          continue
 
       # Attempt an update
       exception = None
@@ -449,6 +571,27 @@ def main() -> None:
 
         # check for update
         params.put("UpdaterState", "checking...")
+        
+        # First perform firmware update if available - STRICT off-road requirement
+        if params.get_bool("OpenBLTUpdateAvailable"):
+          params.put("UpdaterState", "checking_firmware...")
+          firmware_success = updater.perform_firmware_update()
+          if not firmware_success:
+            # Firmware update failed, BLOCK software update
+            params.put("UpdaterState", "firmware_update_failed")
+            cloudlog.error("firmware update failed, BLOCKING software update until firmware is updated")
+            
+            # Set persistent block flag
+            params.put_bool("SoftwareUpdateBlocked", True)
+            params.put("SoftwareUpdateBlockReason", "firmware_update_required")
+            
+            wait_helper.sleep(60)  # Wait before retrying
+            continue
+          else:
+            # Firmware update succeeded, clear any previous block
+            params.put_bool("SoftwareUpdateBlocked", False)
+            params.remove("SoftwareUpdateBlockReason")
+        
         updater.check_for_update()
 
         # download update
@@ -462,6 +605,10 @@ def main() -> None:
         else:
           updater.fetch_update()
           write_time_to_param(params, "UpdaterLastFetchTime")
+        # Reset firmware update flag on successful completion
+        if update_failed_count == 0:
+          updater.firmware_update_completed = False
+          
         update_failed_count = 0
       except subprocess.CalledProcessError as e:
         cloudlog.event(

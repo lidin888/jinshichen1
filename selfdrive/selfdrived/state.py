@@ -22,6 +22,12 @@ class StateMachine:
 
     self.current_alert_types = [ET.PERMANENT]
 
+    # Safety check: disable on-road mode during updates
+    if self.params.get_bool("DisableOnRoadDuringUpdate"):
+      self.state = State.disabled
+      self.current_alert_types.append(ET.PERMANENT)
+      return State.disabled
+
     # ENABLED, SOFT DISABLING, PRE ENABLING, OVERRIDING
     if self.state != State.disabled:
       # user and immediate disable always have priority in a non-disabled state
@@ -78,9 +84,11 @@ class StateMachine:
     # DISABLED
     elif self.state == State.disabled:
       if events.contains(ET.ENABLE):
-        if events.contains(ET.NO_ENTRY):
+        # Safety check: prevent enabling during updates
+        if self.params.get_bool("DisableOnRoadDuringUpdate"):
           self.current_alert_types.append(ET.NO_ENTRY)
-
+        elif events.contains(ET.NO_ENTRY):
+          self.current_alert_types.append(ET.NO_ENTRY)
         else:
           if events.contains(ET.PRE_ENABLE):
             self.state = State.preEnabled

@@ -15,9 +15,18 @@
 #include "selfdrive/ui/qt/widgets/input.h"
 #include "system/hardware/hw.h"
 
+// Forward declaration for OpenBLT firmware widget
+extern "C" {
+    QWidget* createOpenBLTUpdateWidget(QWidget* parent);
+}
+
 
 void SoftwarePanel::checkForUpdates() {
   std::system("pkill -SIGUSR1 -f system.updated.updated");
+}
+
+void SoftwarePanel::checkForFirmwareUpdates() {
+  std::system("pkill -SIGUSR1 -f system.openblt.openblt_service");
 }
 
 SoftwarePanel::SoftwarePanel(QWidget* parent) : ListWidget(parent) {
@@ -29,6 +38,13 @@ SoftwarePanel::SoftwarePanel(QWidget* parent) : ListWidget(parent) {
   versionLbl = new LabelControl(tr("Current Version"), "");
   addItem(versionLbl);
 
+
+  // OpenBLT firmware update integration
+  QWidget* firmwareWidget = createOpenBLTUpdateWidget(this);
+  if (firmwareWidget) {
+    addItem(firmwareWidget);
+  }
+
   // on/off road mode switch
   onOffRoadBtn = new ButtonControl(tr("Onroad/Offroad Mode"), tr("Offroad"));
   connect(onOffRoadBtn, &ButtonControl::clicked, [&]() {
@@ -39,8 +55,20 @@ SoftwarePanel::SoftwarePanel(QWidget* parent) : ListWidget(parent) {
   });
   addItem(onOffRoadBtn);
 
+  // firmware update btn
+  firmwareBtn = new ButtonControl(tr("Firmware Update"), tr("CHECK"));
+  connect(firmwareBtn, &ButtonControl::clicked, [=]() {
+    firmwareBtn->setEnabled(false);
+    if (firmwareBtn->text() == tr("CHECK")) {
+      checkForFirmwareUpdates();
+    } else {
+      std::system("pkill -SIGHUP -f system.openblt.openblt_service");
+    }
+  });
+  addItem(firmwareBtn);
+
   // download update btn
-  downloadBtn = new ButtonControl(tr("Download"), tr("CHECK"));
+  downloadBtn = new ButtonControl(tr("Software Download"), tr("CHECK"));
   connect(downloadBtn, &ButtonControl::clicked, [=]() {
     downloadBtn->setEnabled(false);
     if (downloadBtn->text() == tr("CHECK")) {
@@ -92,6 +120,11 @@ SoftwarePanel::SoftwarePanel(QWidget* parent) : ListWidget(parent) {
   QObject::connect(fs_watch, &ParamWatcher::paramChanged, [=](const QString &param_name, const QString &param_value) {
     updateLabels();
   });
+  
+  // Watch for firmware update parameters
+  fs_watch->addParam("OpenBLTUpdateAvailable");
+  fs_watch->addParam("OpenBLTState");
+  fs_watch->addParam("DisableOnRoadDuringUpdate");
 
   connect(uiState(), &UIState::offroadTransition, [=](bool offroad) {
     is_onroad = !offroad;
@@ -115,6 +148,9 @@ void SoftwarePanel::updateLabels() {
   fs_watch->addParam("UpdaterState");
   fs_watch->addParam("UpdateAvailable");
   fs_watch->addParam("EOPDeviceGoOffRoad");
+  fs_watch->addParam("OpenBLTUpdateAvailable");
+  fs_watch->addParam("OpenBLTState");
+  fs_watch->addParam("DisableOnRoadDuringUpdate");
 
   if (!isVisible()) {
     return;
@@ -123,12 +159,45 @@ void SoftwarePanel::updateLabels() {
   // updater only runs offroad
   onroadLbl->setVisible(is_onroad);
   downloadBtn->setVisible(!is_onroad);
+  firmwareBtn->setVisible(!is_onroad);
+  
+  // firmware update blocked during on-road mode
+  if (params.getBool("DisableOnRoadDuringUpdate")) {
+    firmwareLbl->setText(tr("Firmware Update In Progress - On-road Mode Disabled"));
+    firmwareLbl->setStyleSheet("color: red; font-weight: bold;");
+  } else if (params.getBool("OpenBLTUpdateAvailable")) {
+    firmwareLbl->setText(tr("Firmware Update Available"));
+    firmwareLbl->setStyleSheet("color: orange; font-weight: bold;");
+  } else {
+    firmwareLbl->setText(tr("Firmware Up To Date"));
+    firmwareLbl->setStyleSheet("");
+  }
 
   // on/off road text change
   if (params.getBool("EOPDeviceGoOffRoad")) {
     onOffRoadBtn->setText(tr("Onroad"));
   } else {
     onOffRoadBtn->setText(tr("Offroad"));
+  }
+
+  // firmware update status
+  QString firmware_state = QString::fromStdString(params.get("OpenBLTState"));
+  bool firmware_failed = !params.get("LastFirmwareUpdateError").empty();
+  if (firmware_state != "idle") {
+    firmwareBtn->setEnabled(false);
+    firmwareBtn->setValue(firmware_state);
+  } else {
+    if (firmware_failed) {
+      firmwareBtn->setText(tr("CHECK"));
+      firmwareBtn->setValue(tr("firmware update failed"));
+    } else if (params.getBool("OpenBLTUpdateAvailable")) {
+      firmwareBtn->setText(tr("UPDATE"));
+      firmwareBtn->setValue(tr("firmware update available"));
+    } else {
+      firmwareBtn->setText(tr("CHECK"));
+      firmwareBtn->setValue(tr("firmware up to date"));
+    }
+    firmwareBtn->setEnabled(true);
   }
 
   // download update
@@ -164,6 +233,12 @@ void SoftwarePanel::updateLabels() {
   installBtn->setVisible(!is_onroad && params.getBool("UpdateAvailable"));
   installBtn->setValue(QString::fromStdString(params.get("UpdaterNewDescription")));
   installBtn->setDescription(QString::fromStdString(params.get("UpdaterNewReleaseNotes")));
+  
+  // Block software installation if firmware update is required
+  if (params.getBool("SoftwareUpdateBlocked")) {
+    installBtn->setEnabled(false);
+    installBtn->setValue(tr("Firmware Update Required First"));
+  }
 
   update();
 }

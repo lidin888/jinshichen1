@@ -270,6 +270,11 @@ class Car:
       now_nanos = self.can_log_mono_time if REPLAY else int(time.monotonic() * 1e9)
       self.last_actuators_output, can_sends = self.CI.apply(CC, now_nanos)
 
+      # Safety check: disable CAN messages during updates
+      if self.params.get_bool("DisableCANMessagesDuringUpdate"):
+        can_sends = []  # Block all CAN messages
+        cloudlog.info("CAN messages disabled due to firmware update in progress")
+      
       if self.cansend is not None and can_sends:
         try:
           self.cansend.send_batch((msg.address, bytes(msg.dat), msg.src) for msg in can_sends)

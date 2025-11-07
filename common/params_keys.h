@@ -244,4 +244,11 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"EOPSmartOffsetEnabled", {PERSISTENT, BOOL, "0"}},
     {"EOPSOCControllerEnabled", {PERSISTENT, BOOL, "0"}},
     {"EOPSpeedBumpReductionEnabled", {PERSISTENT, BOOL, "0"}},
+    
+    // OpenBLT firmware update safety parameters
+    {"DisableOnRoadDuringUpdate", {PERSISTENT, BOOL}},
+    {"DisableCANMessagesDuringUpdate", {PERSISTENT, BOOL}},
+    {"SoftwareUpdateBlocked", {PERSISTENT, BOOL}},
+    {"SoftwareUpdateBlockReason", {PERSISTENT, STRING}},
+    {"LastFirmwareUpdateError", {PERSISTENT, STRING}},
 };

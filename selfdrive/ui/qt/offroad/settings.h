@@ -86,14 +86,17 @@ private:
   void showEvent(QShowEvent *event) override;
   void updateLabels();
   void checkForUpdates();
+  void checkForFirmwareUpdates();
 
   bool is_onroad = false;
 
   QLabel *onroadLbl;
   LabelControl *versionLbl;
+  LabelControl *firmwareLbl;
   ButtonControl *installBtn;
   ButtonControl *onOffRoadBtn;
   ButtonControl *downloadBtn;
+  ButtonControl *firmwareBtn;
   ButtonControl *targetBranchBtn;
 
   Params params;
