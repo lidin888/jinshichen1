@@ -53,8 +53,6 @@ class CarInterface(CarInterfaceBase):
       ret.vEgoStarting = 0.1
       ret.stoppingDecelRate = 0.3
 
-    ret.dashcamOnly = candidate in (CAR.TESLA_MODEL_X) # dashcam only, pending find invalidLkasSetting signal
-
     # BrownPanda-style Chinese variant detection and configuration
     cn_variant = detect_tesla_cn_variant(fingerprint)
     
