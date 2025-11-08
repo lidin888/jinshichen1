@@ -222,11 +222,12 @@ void EopPanel::add_longitudinal_toggles() {
       tr("Map Turn Speed Control (MTSC)"),
       tr("Slow down for upcoming curves using GPS + OSM map data.\nRequires GPS and mapd daemon.\nDisabled by default for upstream compatibility."),
     },
-    {
-      "EOPNOOEnabled",
-      tr("Navigation On Openpilot (NOO)"),
-      tr("Enable navigation-guided driving with enhanced path planning.\nIntegrates with navigation system for proactive route following.\nDisabled by default for upstream compatibility."),
-    },
+    // NOO (Navigation On Openpilot) disabled for testing - keeping source code
+    // {
+    //   "EOPNOOEnabled",
+    //   tr("Navigation On Openpilot (NOO)"),
+    //   tr("Enable navigation-guided driving with enhanced path planning.\nIntegrates with navigation system for proactive route following.\nDisabled by default for upstream compatibility."),
+    // },
     {
       "EOPObjectSpeedControlEnabled",
       tr("Object-Based Speed Control"),

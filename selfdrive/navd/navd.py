@@ -2,6 +2,33 @@
 """
 Navigation Daemon - Adapted from FrogPilot for EnhancedOpenpilot
 
+NOO (Navigation On Openpilot) DISABLEMENT NOTICE:
+=================================================
+This navigation daemon (navd) has been temporarily disabled for testing purposes.
+The source code is preserved here for future re-enablement.
+
+DISABLED IN:
+- system/manager/process_config.py (navd process commented out)
+- common/params_keys.h (EOPNOOEnabled parameter commented out)
+- selfdrive/ui/qt/offroad/eop_panel.cc (NOO UI toggle commented out)
+- selfdrive/pathd/pathd.py (navigation subscriptions and NOO logic disabled)
+
+PRESERVED SOURCE CODE:
+- All navigation calculation logic remains intact
+- Mapbox API integration preserved
+- Route planning and instruction generation preserved
+- Navigation data message publishing preserved
+- Stop sign and traffic light detection preserved
+
+TO RE-ENABLE:
+1. Uncomment navd process in system/manager/process_config.py
+2. Uncomment EOPNOOEnabled parameter in common/params_keys.h  
+3. Uncomment NOO UI toggle in selfdrive/ui/qt/offroad/eop_panel.cc
+4. Uncomment navigation logic in selfdrive/pathd/pathd.py
+
+The daemon will automatically start when the vehicle is started and navigation
+is available (NavDestination parameter set).
+
 MODULAR DESIGN:
 - Publishes navInstruction (SunnyPilot format) for UI
 - Publishes navigationData (our control format) for pathd.py

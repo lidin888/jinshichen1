@@ -2,6 +2,30 @@
 """
 Map data daemon (mapd) - Downloads and runs pfeiferj/openpilot-mapd binary.
 
+NOO (Navigation On Openpilot) DISABLEMENT NOTICE:
+=================================================
+This map data daemon (mapd) has been temporarily disabled for testing purposes.
+The source code is preserved here for future re-enablement.
+
+DISABLED IN:
+- system/manager/process_config.py (mapd process commented out)
+- system/manager/process_config.py (mapd_manager process commented out)
+
+PRESERVED SOURCE CODE:
+- OSM (OpenStreetMap) data download and management
+- mapd binary version tracking and auto-updates
+- External mapd binary execution and monitoring
+- Map data provision for MTSC (Map Turn Speed Control)
+
+RELATIONSHIP TO NAVIGATION:
+- mapd provides map data for MTSC (speed limit control)
+- navd uses mapd data for navigation route planning
+- Both are disabled together as part of NOO disablement
+
+TO RE-ENABLE:
+1. Uncomment mapd and mapd_manager processes in system/manager/process_config.py
+2. Ensure navd is also re-enabled for full navigation functionality
+
 This daemon manages the external mapd binary that provides OSM (OpenStreetMap)
 road geometry data for MTSC (Map Turn Speed Control).
 

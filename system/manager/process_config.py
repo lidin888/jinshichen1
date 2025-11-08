@@ -142,8 +142,9 @@ procs = [
   PythonProcess("rightd", "selfdrive.rightd", only_onroad, enabled=right_camera_enabled),
   PythonProcess("gridd", "selfdrive.gridd.gridd", only_onroad, enabled=grid_enabled),
   # Publish Sunnypilot-style live map data (speed limits, road name) once mapd is online
-  PythonProcess("mapd_manager", "selfdrive.mapd.mapd_manager", only_onroad),
-  PythonProcess("mapd", "selfdrive.mapd.mapd", only_onroad),
+  # NOO (Navigation On Openpilot) disabled for testing - keeping source code
+  # PythonProcess("mapd_manager", "selfdrive.mapd.mapd_manager", only_onroad),
+  # PythonProcess("mapd", "selfdrive.mapd.mapd", only_onroad),
   PythonProcess("webcamd", "selfdrive.webcamd.webcamd", only_onroad, enabled=WEBCAM),
   PythonProcess("monitoringd", "selfdrive.monitoring.monitoringd", driverview, enabled=WEBCAM),
   PythonProcess("trackd", "selfdrive.trackd.trackd", only_onroad, enabled=track_enabled),
@@ -152,7 +153,8 @@ procs = [
   PythonProcess("crashd", "selfdrive.crashd.crashd", recorders_allowed),
   PythonProcess("snapd", "selfdrive.snapd.snapd", recorders_allowed),
   PythonProcess("pathd", "selfdrive.pathd", only_onroad),
-  PythonProcess("navd", "selfdrive.navd.navd", only_onroad),
+  # NOO (Navigation On Openpilot) disabled for testing - keeping source code
+  # PythonProcess("navd", "selfdrive.navd.navd", only_onroad),
   PythonProcess("hardwared", "system.hardware.hardwared", always_run),
   PythonProcess("tombstoned", "system.tombstoned", always_run),
   PythonProcess("updated", "system.updated.updated", only_offroad),

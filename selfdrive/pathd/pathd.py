@@ -5,6 +5,38 @@ from __future__ import annotations
 Path Trajectory Adjustment Daemon (pathd)
 Lateral offset + longitudinal speed control using multi-camera fusion data.
 
+NOO (Navigation On Openpilot) DISABLEMENT NOTICE:
+=================================================
+Navigation functionality has been temporarily disabled for testing purposes.
+All NOO-related code has been commented out but preserved for future re-enablement.
+
+DISABLED COMPONENTS:
+- navd daemon (process_config.py)
+- EOPNOOEnabled parameter (params_keys.h)
+- NOO UI toggle (eop_panel.cc)
+- Navigation message subscriptions (navInstruction, navigationData)
+- NOO controller instantiation and usage
+- Navigation-aware speed reduction logic
+- NOO lane change assistance
+
+PRESERVED FUNCTIONALITY:
+- Core pathd functionality (lateral offset, collision avoidance)
+- Smart Offset Control (SOC) - independent of navigation
+- Object-based speed control
+- Convoy mode
+- Turn signal lane change safety
+- All camera-based perception features
+
+TO RE-ENABLE NOO:
+1. Uncomment navd process in system/manager/process_config.py
+2. Uncomment EOPNOOEnabled parameter in common/params_keys.h
+3. Uncomment NOO UI toggle in selfdrive/ui/qt/offroad/eop_panel.cc
+4. Uncomment navigation subscriptions in pathd.py
+5. Uncomment NOO controller usage in pathd.py
+6. Uncomment navigation-aware logic in pathd.py
+
+The system will continue to work standalone without navigation data.
+
 ARCHITECTURE:
   trackd.py → trackedObjects → pathd.py → enhancedTrajectory → controlsd.py
                                    ↓                              ↓
@@ -902,13 +934,14 @@ class StarD:
 
     # MODULAR DESIGN: Subscribe to navigation messages (optional)
     # If navInstruction/navigationData not available, system works standalone
+    # NOO (Navigation On Openpilot) disabled for testing - keeping source code
     self.sm = messaging.SubMaster([
       'trackedObjects',
       'predictedObjects',
       'modelV2',
       'carState',
-      'navInstruction',    # Optional: SunnyPilot UI navigation
-      'navigationData',    # Optional: Control data (future integration)
+      # 'navInstruction',    # Optional: SunnyPilot UI navigation - DISABLED
+      # 'navigationData',    # Optional: Control data (future integration) - DISABLED
       'occupancyGrid',     # Gridd fused occupancy/cost map
     ])
 
@@ -918,7 +951,8 @@ class StarD:
       from common.params import Params  # type: ignore
 
     self.params = Params()
-    self.noo_controller = EOPNOOController(self.params)
+    # NOO (Navigation On Openpilot) disabled for testing - keeping source code
+    # self.noo_controller = EOPNOOController(self.params)
     self.convoy_controller = EOPConvoyController(self.params)
     self._convoy_last_time = time.monotonic()
     self._last_tracked_objects: list[Any] = []
@@ -954,10 +988,10 @@ class StarD:
     convoy_dt = now_monotonic - self._convoy_last_time
     self._convoy_last_time = now_monotonic
 
-    # Refresh NOO controller state
-    self.noo_controller.refresh_params()
-    if self.sm.updated.get('navInstruction', False):
-      self.noo_controller.update_from_nav_instruction(self.sm['navInstruction'])
+    # Refresh NOO controller state - DISABLED for testing
+    # self.noo_controller.refresh_params()
+    # if self.sm.updated.get('navInstruction', False):
+    #   self.noo_controller.update_from_nav_instruction(self.sm['navInstruction'])
 
     # Keep SOC toggle responsive to UI changes
     self.soc_enabled = self.params.get_bool("EOPSOCEnabled")
@@ -1000,10 +1034,11 @@ class StarD:
     ego_acceleration = car_state.aEgo if self.sm.updated['carState'] else 0.0
 
     # MODULAR: Check if navigation is available (optional)
+    # NOO (Navigation On Openpilot) disabled for testing - keeping source code
     nav_data = None
-    if self.sm.updated.get('navigationData', False):
-      nav_data = self.sm['navigationData']
-      # Navigation available - can use for enhanced decision making
+    # if self.sm.updated.get('navigationData', False):
+    #   nav_data = self.sm['navigationData']
+    #   # Navigation available - can use for enhanced decision making
 
     path_t = []
     path_x = []
@@ -1059,9 +1094,11 @@ class StarD:
       path_y=path_y,
       dt=convoy_dt,
     )
-    self.noo_controller.set_suppressed(convoy_cmd.suppressed_noo)
-    self.noo_controller.tick()
-    noo_state = self.noo_controller.get_state()
+    # NOO (Navigation On Openpilot) disabled for testing - keeping source code
+    # self.noo_controller.set_suppressed(convoy_cmd.suppressed_noo)
+    # self.noo_controller.tick()
+    # noo_state = self.noo_controller.get_state()
+    noo_state = None  # Disable NOO state for testing
 
     # 1. Compute smart lateral offset (SOC) - embedded in pathd
     # FIXES Issue #6: Always call SOC to keep state updated
@@ -1101,39 +1138,40 @@ class StarD:
     planned_noo_offset = 0.0
     applied_noo_offset = 0.0
 
-    noo_intent = None
-    if noo_state is not None:
-      noo_intent = noo_state.get('nav_intent')
+    # NOO (Navigation On Openpilot) disabled for testing - keeping source code
+    # noo_intent = None
+    # if noo_state is not None:
+    #   noo_intent = noo_state.get('nav_intent')
 
-    if noo_state is not None and not noo_state.get('suppressed', False) and noo_intent:
-      maneuver_distance = float(noo_intent.get('distance', math.inf) or math.inf)
-      requires_lane_change = bool(noo_intent.get('lane_change_required', False))
-      direction = noo_intent.get('direction')
-      nav_available = bool(noo_state.get('navigation_available', False))
-      severity = noo_intent.get('severity', 'unknown')
+    # if noo_state is not None and not noo_state.get('suppressed', False) and noo_intent:
+    #   maneuver_distance = float(noo_intent.get('distance', math.inf) or math.inf)
+    #   requires_lane_change = bool(noo_intent.get('lane_change_required', False))
+    #   direction = noo_intent.get('direction')
+    #   nav_available = bool(noo_state.get('navigation_available', False))
+    #   severity = noo_intent.get('severity', 'unknown')
 
-      if requires_lane_change and direction in ('left', 'right') and nav_available and math.isfinite(maneuver_distance):
-        if maneuver_distance < 120.0:
-          noo_active = True
-          noo_hint = 'followLeft' if direction == 'left' else 'followRight'
-          planned_noo_offset = nav_lane_change_offset(noo_intent)
+    #   if requires_lane_change and direction in ('left', 'right') and nav_available and math.isfinite(maneuver_distance):
+    #     if maneuver_distance < 120.0:
+    #       noo_active = True
+    #       noo_hint = 'followLeft' if direction == 'left' else 'followRight'
+    #       planned_noo_offset = nav_lane_change_offset(noo_intent)
 
-          gate = evaluate_lane_change_gate(
-            direction=direction,
-            car_state=car_state,
-            tracked_objects=tracked_objects,
-            predicted_objects=predicted_objects,
-            ego_velocity=ego_velocity,
-          )
+    #       gate = evaluate_lane_change_gate(
+    #         direction=direction,
+    #         car_state=car_state,
+    #         tracked_objects=tracked_objects,
+    #         predicted_objects=predicted_objects,
+    #         ego_velocity=ego_velocity,
+    #       )
 
-          noo_requires_signal = gate.requires_signal
-          noo_requires_torque = gate.requires_torque
-          noo_torque_confirmed = gate.torque_confirmed
-          signal_confirmed = gate.signal_confirmed
+    #       noo_requires_signal = gate.requires_signal
+    #       noo_requires_torque = gate.requires_torque
+    #       noo_torque_confirmed = gate.torque_confirmed
+    #       signal_confirmed = gate.signal_confirmed
 
-          noo_blocked = not gate.safe
-          if gate.safe:
-            applied_noo_offset = planned_noo_offset
+    #       noo_blocked = not gate.safe
+    #       if gate.safe:
+    #         applied_noo_offset = planned_noo_offset
 
     convoy_offset = convoy_cmd.offset if convoy_cmd.active else 0.0
     convoy_blocked = convoy_cmd.blocked
@@ -1253,12 +1291,19 @@ class StarD:
     enhanced_traj.convoyRequiresTorque = convoy_cmd.requires_torque
     enhanced_traj.convoyTorqueConfirmed = convoy_cmd.torque_confirmed
     enhanced_traj.convoyBlocked = convoy_cmd.blocked
-    enhanced_traj.nooActive = noo_active
-    enhanced_traj.nooLaneChangeHint = noo_hint
-    enhanced_traj.nooRequiresSignal = noo_requires_signal
-    enhanced_traj.nooRequiresTorque = noo_requires_torque
-    enhanced_traj.nooTorqueConfirmed = noo_torque_confirmed
-    enhanced_traj.nooBlocked = noo_blocked
+    # NOO (Navigation On Openpilot) disabled for testing - keeping source code
+    # enhanced_traj.nooActive = noo_active
+    # enhanced_traj.nooLaneChangeHint = noo_hint
+    # enhanced_traj.nooRequiresSignal = noo_requires_signal
+    # enhanced_traj.nooRequiresTorque = noo_requires_torque
+    # enhanced_traj.nooTorqueConfirmed = noo_torque_confirmed
+    # enhanced_traj.nooBlocked = noo_blocked
+    enhanced_traj.nooActive = False
+    enhanced_traj.nooLaneChangeHint = 'none'
+    enhanced_traj.nooRequiresSignal = False
+    enhanced_traj.nooRequiresTorque = False
+    enhanced_traj.nooTorqueConfirmed = False
+    enhanced_traj.nooBlocked = False
 
     self.pm.send('enhancedTrajectory', msg)
 

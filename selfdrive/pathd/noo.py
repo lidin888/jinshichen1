@@ -1,5 +1,37 @@
 from __future__ import annotations
 
+"""
+NOO (Navigation On Openpilot) Controller
+
+DISABLEMENT NOTICE:
+==================
+This NOO controller has been temporarily disabled for testing purposes.
+The source code is fully preserved and will be re-enabled when navigation
+functionality is restored.
+
+DISABLED COMPONENTS:
+- EOPNOOEnabled parameter (common/params_keys.h)
+- NOO UI toggle (selfdrive/ui/qt/offroad/eop_panel.cc)
+- Navigation message subscriptions (selfdrive/pathd/pathd.py)
+- NOO controller usage in pathd.py
+- navd daemon (system/manager/process_config.py)
+
+PRESERVED FUNCTIONALITY:
+- All NOO state management logic
+- Navigation instruction parsing
+- Maneuver detection and interpretation
+- Lane change requirement detection
+- Navigation availability tracking
+- Suppression mechanism for other controllers
+
+TO RE-ENABLE:
+1. Uncomment EOPNOOEnabled parameter in common/params_keys.h
+2. Uncomment NOO UI toggle in selfdrive/ui/qt/offroad/eop_panel.cc
+3. Uncomment navigation subscriptions in selfdrive/pathd/pathd.py
+4. Uncomment NOO controller usage in selfdrive/pathd/pathd.py
+5. Uncomment navd process in system/manager/process_config.py
+"""
+
 import time
 from copy import deepcopy
 from typing import Any, Dict, Optional

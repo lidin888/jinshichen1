@@ -199,7 +199,8 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"EOPTripLifetimeEngagementRatio", {PERSISTENT, FLOAT, "0.0"}},
     {"EOPTripLifetimeInterventions", {PERSISTENT, INT, "0"}},
     {"EOPTripCurrentInterventions", {PERSISTENT, INT, "0"}},
-    {"EOPNOOEnabled", {PERSISTENT, BOOL, "0"}},
+    // NOO (Navigation On Openpilot) disabled for testing - keeping source code
+    // {"EOPNOOEnabled", {PERSISTENT, BOOL, "0"}},
     {"EOPAutoDownloadModels", {PERSISTENT, BOOL, "0"}},
     {"EOPSOCEnabled", {PERSISTENT, BOOL, "0"}},
     {"EOPConvoyEnabled", {PERSISTENT, BOOL, "0"}},
