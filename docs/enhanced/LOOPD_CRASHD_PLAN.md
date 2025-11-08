@@ -33,7 +33,7 @@
 - **Hardware compatibility:** verified on RK3588 dev boards using the LubanCat SD-Card reference path (`/media/<user>/eop_recorder`); any SD card recognized by Ubuntu 22.04 RK3588 (e.g., SanDisk Extreme PRO per LubanCat guidance) works with this flow.
 
 ## ⚙️ RK3588 Acceleration Interface
-- `common/rga_pool.py` / `common/rga_interface.py` remain the shared 2D pipeline, and we now mirror that pattern with `common/mpp_pool.py` + `common/mpp_interface.py` for hardware encoders.
+- `common/rga_pool.py` (wrapped by `common.hwaccel.rga`) remains the shared 2D pipeline, and we now mirror that pattern with `common/mpp_pool.py` + `common.hwaccel.mpp` for hardware encoders.
 - Both layers expose pool+interface constructs so crashd/loopd/snapd can request acceleration without poking encoderd internals directly. (✅ Added in Phase 1 groundwork.)
 - Future daemons reserve encoders via `MppEncoderInterface.configure` (backed by the shared pool) and pass the exported args into VideoWriter/encoderd, keeping RK3588-specific details in one place.
 

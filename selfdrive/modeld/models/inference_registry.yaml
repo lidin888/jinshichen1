@@ -1,0 +1,34 @@
+models:
+  - id: stereo_yolo
+    task: detection
+    backend: rknn
+    path: selfdrive/modeld/models/driving_vision.rknn
+    input_size: [640, 640]
+    priority: 1
+    cores: "0,1"
+    metadata:
+      yolo_format: yolov8
+      obj_threshold: 0.25
+      nms_threshold: 0.45
+
+  - id: stereo_seg
+    task: segmentation
+    backend: rknn
+    path: selfdrive/stereod/models/pp_liteseg_rk3588.rknn
+    input_size: [512, 512]
+    priority: 2
+    cores: "2"
+    metadata:
+      yolo_format: yolov8
+
+  - id: traffic_light
+    task: detection
+    backend: rknn
+    path: selfdrive/modeld/models/traffic_light_classifier_mobilenetv2.rknn
+    input_size: [160, 160]
+    priority: 3
+    cores: "2"
+    metadata:
+      yolo_format: yolov8
+      obj_threshold: 0.2
+      nms_threshold: 0.45

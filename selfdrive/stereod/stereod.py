@@ -29,7 +29,9 @@ from cereal import log
 from msgq.visionipc import VisionIpcServer, VisionStreamType
 from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
-from openpilot.common.rga_interface import rga_resize, rga_resize_for_yolo, get_rga_pool
+from openpilot.common.hwaccel import RGABackend, AccelerationTask, SessionHandle
+from openpilot.common.inference import get_inference_client, InferenceClient
+from openpilot.common.inference.types import Detection as ManagerDetection
 from openpilot.system.hardware import HARDWARE
 from selfdrive.camerad.camera import RK3588Camera
 from selfdrive.modeld.vision.yolo_rknn import YoloRKNNDetector, Detection
@@ -39,6 +41,7 @@ except ImportError:
   PPLiteSegRKNN = None  # Optional dependency; segmentation disabled if unavailable
 
 from .voxel import voxel_obstacles
+from .traffic_light_classifier import TrafficLightClassifier, TrafficLightClassifierConfig
 
 EOP_STEREO_ENABLED = "EOPStereoEnabled"
 EOP_STEREO_AVAILABLE = "EOPStereoAvailable"
@@ -62,6 +65,30 @@ STEREO_SEG_INPUT = tuple(int(v) for v in os.getenv("STEREO_SEG_INPUT", "512x512"
 STEREO_SEG_INTERVAL = max(1, int(os.getenv("STEREO_SEG_INTERVAL", "2")))
 STEREO_SEG_INCLUDE_SIDEWALK = os.getenv("STEREO_SEG_INCLUDE_SIDEWALK", "0").lower() in ("1", "true", "yes", "on")
 
+def _parse_size_tuple(raw: str, default: Tuple[int, int]) -> Tuple[int, int]:
+  try:
+    cleaned = raw.lower().replace(" ", "")
+    parts = cleaned.split("x")
+    if len(parts) != 2:
+      raise ValueError
+    w, h = int(parts[0]), int(parts[1])
+    return max(8, w), max(8, h)
+  except Exception:
+    return default
+
+
+_TL_DEFAULT_INPUT = (96, 96)
+STEREO_TL_INPUT = _parse_size_tuple(os.getenv("STEREO_TL_INPUT", "96x96"), _TL_DEFAULT_INPUT)
+STEREO_TL_MARGIN = max(0, int(os.getenv("STEREO_TL_MARGIN", "8")))
+STEREO_TL_MIN_RATIO = float(os.getenv("STEREO_TL_MIN_RATIO", "0.008"))
+STEREO_TL_MIN_PIXELS = max(1, int(os.getenv("STEREO_TL_MIN_PIXELS", "9")))
+STEREO_TL_CONF_NORM = float(os.getenv("STEREO_TL_CONF_NORM", "20.0"))
+STEREO_TL_CLASSIFIER_MODE = os.getenv("STEREO_TL_CLASSIFIER", "autoware").strip().lower()
+STEREO_TL_ENABLED = STEREO_TL_CLASSIFIER_MODE not in ("", "0", "off", "disable", "disabled", "none")
+
+STEREO_USE_INFERENCE_CLIENT = os.getenv("STEREO_USE_INFERENCE_CLIENT", "1").strip().lower() not in ("0", "false", "off", "no")
+STEREO_INFERENCE_MODEL_ID = os.getenv("STEREO_INFERENCE_MODEL_ID", "stereo_yolo").strip()
+
 
 def _parse_voxel_env() -> Tuple[float, float, float]:
   raw = os.getenv("STEREO_UNKNOWN_VOXEL", "0.4,0.4,0.4").replace("x", ",")
@@ -82,6 +109,14 @@ UNKNOWN_PROB = float(os.getenv("STEREO_UNKNOWN_PROB", "0.45"))
 CAMERA_RESTART_COOLDOWN_SEC = float(os.getenv("STEREO_RESTART_COOLDOWN_SEC", "1.0"))
 
 logger = logging.getLogger(__name__)
+
+TRAFFIC_LIGHT_LABEL = "traffic light"
+TRAFFIC_LIGHT_STATE_MAP = {
+  "unknown": log.CameraObject.TrafficLightState.unknown,
+  "red": log.CameraObject.TrafficLightState.red,
+  "yellow": log.CameraObject.TrafficLightState.yellow,
+  "green": log.CameraObject.TrafficLightState.green,
+}
 
 
 class StereoD:
@@ -194,10 +229,42 @@ class StereoD:
       else:
         logger.warning("PP-LiteSeg model path missing: %s, segmentation disabled", seg_path)
     elif STEREO_SEG_MODEL and PPLiteSegRKNN is None:
-      logger.warning("PP-LiteSeg requested but rknnlite is unavailable; install rknn-toolkit-lite2 to enable segmentation")
+        logger.warning("PP-LiteSeg requested but rknnlite is unavailable; install rknn-toolkit-lite2 to enable segmentation")
 
     self.ratekeeper = Ratekeeper(self.left_cam.sensor_specs['fps'], warning=False)
-    
+
+    self._rga_backend: RGABackend | None = None
+    self._rga_handle: SessionHandle | None = None  # need import SessionHandle? not yet.
+    self._rga_resize_task = AccelerationTask(name="stereo_rga_resize", priority=5)
+    self._rga_roi_task = AccelerationTask(name="stereo_rga_roi", priority=5)
+    self._traffic_light_classifier: TrafficLightClassifier | None = None
+    self._traffic_light_input_size = (int(STEREO_TL_INPUT[0]), int(STEREO_TL_INPUT[1]))
+    self._traffic_light_margin = int(STEREO_TL_MARGIN)
+    if STEREO_TL_ENABLED:
+      cfg = TrafficLightClassifierConfig()
+      cfg.min_activation_ratio = max(0.001, STEREO_TL_MIN_RATIO)
+      cfg.min_pixels = max(1, STEREO_TL_MIN_PIXELS)
+      cfg.confidence_norm = max(1.0, STEREO_TL_CONF_NORM)
+      self._traffic_light_classifier = TrafficLightClassifier(cfg)
+      logger.info("Stereo traffic light classifier enabled (%s): input=%dx%d margin=%d min_ratio=%.4f",
+                  STEREO_TL_CLASSIFIER_MODE or "autoware",
+                  self._traffic_light_input_size[0], self._traffic_light_input_size[1],
+                  self._traffic_light_margin, cfg.min_activation_ratio)
+      if self.detector is None:
+        logger.info("Traffic light classifier ready; waiting for stereo YOLO detector to become available")
+    else:
+      logger.info("Stereo traffic light classifier disabled (mode=%s)", STEREO_TL_CLASSIFIER_MODE or "off")
+
+    self._inference_client: InferenceClient | None = None
+    self._inference_model_id = STEREO_INFERENCE_MODEL_ID if STEREO_INFERENCE_MODEL_ID else None
+    if STEREO_USE_INFERENCE_CLIENT and self._inference_model_id:
+      try:
+        self._inference_client = get_inference_client()
+        logger.info("Stereo inference client enabled (model=%s)", self._inference_model_id)
+      except Exception as e:
+        logger.warning("Failed to initialize inference client, falling back to local RKNN: %s", e)
+        self._inference_client = None
+
     # Memory pressure detection
     self._memory_pressure_threshold = 0.85  # 85% memory usage threshold
     self._last_memory_check = 0.0
@@ -270,15 +337,27 @@ class StereoD:
       logger.warning("Memory pressure check failed: %s", e)
     
     return False
+  
+  def _ensure_rga_handle(self) -> None:
+    if self.left_cam is None:
+      return
+    if self._rga_backend is None:
+      self._rga_backend = RGABackend()
+    if self._rga_handle is None:
+      self._rga_handle = self._rga_backend.open(self.left_cam.W, self.left_cam.H, VisionStreamType.VISION_STREAM_STEREO_LEFT)
+
+  def _release_rga_handle(self) -> None:
+    if self._rga_backend is not None and self._rga_handle is not None:
+      try:
+        self._rga_backend.close(self._rga_handle)
+      except Exception as e:
+        logger.debug("RGA handle close failed: %s", e)
+      self._rga_handle = None
 
   def _cleanup_rga_resources(self):
     """Clean up RGA pool resources in error conditions."""
     try:
-      # Release any cached RGA buffers
-      rga_pool = get_rga_pool()
-      if hasattr(rga_pool, 'clear'):
-        rga_pool.clear()
-        logger.info("RGA pool cleared")
+      self._release_rga_handle()
     except Exception as e:
       logger.warning("RGA cleanup failed: %s", e)
 
@@ -397,10 +476,9 @@ class StereoD:
     self.stereo_matcher = self._build_matcher()
 
     try:
-      self._rga_pool = get_rga_pool(self.left_cam.W, self.left_cam.H, VisionStreamType.VISION_STREAM_STEREO_LEFT)
+      self._ensure_rga_handle()
     except Exception as e:
-      logger.warning("Failed to initialize stereo RGA pool: %s", e)
-      self._rga_pool = None
+      logger.warning("Failed to initialize stereo RGA backend: %s", e)
 
   def _get_frame(self, side: str) -> Optional[bytes]:
     attempts = 0
@@ -593,12 +671,13 @@ class StereoD:
     if self.depth_frame % 100 == 0:  # Every 100 depth frames
       self._save_persistent_frame_ids()
 
-  def _detections_to_camera_objects(self, detections: List[Detection], xyz_map: np.ndarray) -> List[log.CameraObject]:
+  def _detections_to_camera_objects(self, detections: List[Detection], xyz_map: np.ndarray) -> Tuple[List[log.CameraObject], List[Tuple[Detection, log.CameraObject]]]:
     """
     Convert YOLO detections to 3D camera objects.
     Uses mask-based depth when available (YOLOv8-seg), falls back to bbox-based depth otherwise.
     """
     objects: List[log.CameraObject] = []
+    detection_pairs: List[Tuple[Detection, log.CameraObject]] = []
 
     for det in detections:
       x1, y1, x2, y2 = det.bbox
@@ -680,8 +759,96 @@ class StereoD:
       obj.vStd = 1.0
       obj.depthSource = depth_source  # maskMedian (accurate) or bboxCenter (fallback)
       objects.append(obj)
+      detection_pairs.append((det, obj))
 
-    return objects
+    return objects, detection_pairs
+
+  def _run_yolo_inference(self, yolo_input: np.ndarray) -> List[Detection]:
+    if self._inference_client is not None and self._inference_model_id:
+      try:
+        result = self._inference_client.infer(self._inference_model_id, yolo_input)
+        return self._convert_manager_detections(result.detections)
+      except Exception as e:
+        logger.warning("Inference client failed (%s), falling back to local RKNN", e)
+    if self.detector is not None:
+      try:
+        return self.detector.infer(yolo_input)
+      except Exception as e:
+        logger.warning("Local RKNN inference failed: %s", e)
+        return []
+    return []
+
+  @staticmethod
+  def _convert_manager_detections(detections: List[ManagerDetection]) -> List[Detection]:
+    converted: List[Detection] = []
+    for det in detections:
+      x1, y1, x2, y2 = det.bbox
+      converted.append(Detection(
+        cls_id=int(det.class_id),
+        score=float(det.confidence),
+        bbox=(float(x1), float(y1), float(x2), float(y2)),
+        mask=det.mask,
+      ))
+    return converted
+
+  def _expand_bbox_with_margin(self, bbox: Tuple[float, float, float, float], frame_shape: Tuple[int, int, int]) -> Tuple[int, int, int, int]:
+    height, width = frame_shape[0], frame_shape[1]
+    margin = self._traffic_light_margin
+    x1 = int(math.floor(bbox[0])) - margin
+    y1 = int(math.floor(bbox[1])) - margin
+    x2 = int(math.ceil(bbox[2])) + margin
+    y2 = int(math.ceil(bbox[3])) + margin
+    x1 = max(0, min(width - 1, x1))
+    y1 = max(0, min(height - 1, y1))
+    x2 = max(x1 + 1, min(width, x2))
+    y2 = max(y1 + 1, min(height, y2))
+    return x1, y1, x2, y2
+
+  def _extract_light_roi(self, frame_bgr: np.ndarray, bbox: Tuple[int, int, int, int]) -> np.ndarray | None:
+    x1, y1, x2, y2 = bbox
+    if x2 - x1 <= 1 or y2 - y1 <= 1:
+      return None
+    try:
+      self._ensure_rga_handle()
+      if self._rga_backend is not None and self._rga_handle is not None:
+        return self._rga_backend.process(
+          self._rga_handle,
+          self._rga_roi_task,
+          frame=frame_bgr,
+          target_size=self._traffic_light_input_size,
+          bbox=bbox,
+        )
+    except Exception as e:
+      logger.debug("RGA traffic-light ROI resize failed, using CPU: %s", e)
+    crop = frame_bgr[y1:y2, x1:x2]
+    if crop.size == 0:
+      return None
+    return cv2.resize(crop, self._traffic_light_input_size, interpolation=cv2.INTER_LINEAR)
+
+  def _classify_traffic_lights(
+      self,
+      detection_pairs: List[Tuple[Detection, log.CameraObject]],
+      frame_bgr: np.ndarray | None) -> None:
+    if not detection_pairs or frame_bgr is None:
+      return
+    if self._traffic_light_classifier is None:
+      return
+
+    for det, obj in detection_pairs:
+      if det.label != TRAFFIC_LIGHT_LABEL:
+        continue
+
+      bbox = self._expand_bbox_with_margin(det.bbox, frame_bgr.shape)
+      roi = self._extract_light_roi(frame_bgr, bbox)
+      if roi is None:
+        continue
+
+      state_str, confidence, _ = self._traffic_light_classifier.classify(roi)
+      enum_state = TRAFFIC_LIGHT_STATE_MAP.get(state_str, log.CameraObject.TrafficLightState.unknown)
+      obj.trafficLightState = enum_state
+      obj.trafficLightConfidence = float(confidence)
+      if enum_state != log.CameraObject.TrafficLightState.unknown:
+        obj.obstacleType = log.CameraObject.ObstacleType.trafficLight
 
   def publish_objects(self, camera_objects: List[log.CameraObject]) -> None:
     msg = messaging.new_message('stereoObjects')
@@ -997,11 +1164,18 @@ class StereoD:
 
         yolo_detections: List[Detection] = []
         camera_objects: List[log.CameraObject] = []
-        if self.detector is not None and left_bgr_rect is not None:
+        detection_pairs: List[Tuple[Detection, log.CameraObject]] = []
+        if left_bgr_rect is not None and (self.detector is not None or self._inference_client is not None):
           try:
             # Use RGA hardware preprocessing for YOLO when available
-            if self._rga_pool is not None:
-              yolo_input = rga_resize_for_yolo(left_bgr_rect)
+            self._ensure_rga_handle()
+            if self._rga_backend is not None and self._rga_handle is not None:
+              yolo_input = self._rga_backend.process(
+                self._rga_handle,
+                self._rga_resize_task,
+                frame=left_bgr_rect,
+                target_size=(STEREO_YOLO_INPUT[0], STEREO_YOLO_INPUT[1]),
+              )
             else:
               yolo_input = cv2.resize(left_bgr_rect, (STEREO_YOLO_INPUT[0], STEREO_YOLO_INPUT[1]))
 
@@ -1010,8 +1184,9 @@ class StereoD:
               logger.warning("RGA preprocessing failed, skipping YOLO inference")
               camera_objects = []
             else:
-              yolo_detections = self.detector.infer(yolo_input)
-              camera_objects = self._detections_to_camera_objects(yolo_detections, xyz_map)
+              yolo_detections = self._run_yolo_inference(yolo_input)
+              camera_objects, detection_pairs = self._detections_to_camera_objects(yolo_detections, xyz_map)
+              self._classify_traffic_lights(detection_pairs, left_bgr_rect)
           except Exception as e:
             logger.warning("Stereo YOLO inference failed: %s", e)
             camera_objects = []

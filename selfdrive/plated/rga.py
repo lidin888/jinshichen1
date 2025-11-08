@@ -8,28 +8,47 @@ from typing import Tuple
 import cv2
 import numpy as np
 
-from openpilot.common.rga_interface import (
-  rga_resize,
-  rga_resize_region,
-  RGA_AVAILABLE as CORE_RGA_AVAILABLE,
-)
+from openpilot.common.hwaccel import RGABackend, AccelerationTask, SessionHandle
 
-__all__ = ["PlateRGAInterface", "RGA_ACCEL_AVAILABLE"]
-
-RGA_ACCEL_AVAILABLE = CORE_RGA_AVAILABLE
+__all__ = ["PlateRGAInterface"]
 
 
 class PlateRGAInterface:
   """Provides hardware-accelerated crop + resize patterned after lubancat samples."""
 
   def __init__(self) -> None:
-    self.hw_available = RGA_ACCEL_AVAILABLE
+    self.hw_available = True
+    self._backend = RGABackend()
+    self._handle_cache: dict[Tuple[int, int], SessionHandle] = {}
+    self._resize_task = AccelerationTask(name="plated_resize", priority=5)
+    self._roi_task = AccelerationTask(name="plated_roi", priority=5)
+
+  def close(self) -> None:
+    for handle in self._handle_cache.values():
+      try:
+        self._backend.close(handle)
+      except Exception:
+        pass
+    self._handle_cache.clear()
+
+  def _get_handle(self, width: int, height: int) -> SessionHandle:
+    key = (width, height)
+    if key not in self._handle_cache:
+      self._handle_cache[key] = self._backend.open(width, height)
+    return self._handle_cache[key]
 
   def crop_and_resize(self, frame: np.ndarray, bbox: Tuple[int, int, int, int],
                       dst_size: Tuple[int, int]) -> np.ndarray:
     if self.hw_available:
       try:
-        return rga_resize_region(frame, bbox, dst_size, input_format="BGR")
+        handle = self._get_handle(frame.shape[1], frame.shape[0])
+        return self._backend.process(
+          handle,
+          self._roi_task,
+          frame=frame,
+          target_size=dst_size,
+          bbox=bbox,
+        )
       except Exception:
         self.hw_available = False
 
@@ -46,7 +65,13 @@ class PlateRGAInterface:
   def resize_frame(self, frame: np.ndarray, dst_size: Tuple[int, int]) -> np.ndarray:
     if self.hw_available:
       try:
-        return rga_resize(frame, dst_size, input_format="BGR")
+        handle = self._get_handle(frame.shape[1], frame.shape[0])
+        return self._backend.process(
+          handle,
+          self._resize_task,
+          frame=frame,
+          target_size=dst_size,
+        )
       except Exception:
         self.hw_available = False
     return cv2.resize(frame, dst_size, interpolation=cv2.INTER_LINEAR)

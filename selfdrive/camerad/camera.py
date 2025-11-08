@@ -16,7 +16,7 @@ except ImportError:
     HAS_AV = False
     print("⚠️ PyAV not available, using manual YUV conversion")
 
-from openpilot.common.rga_interface import get_rga_pool, RgaSURF_FORMAT
+from openpilot.common.hwaccel import RGABackend, AccelerationTask, SessionHandle
 from msgq.visionipc import VisionStreamType
 
 class RK3588Camera:
@@ -51,9 +51,10 @@ class RK3588Camera:
         self.H = int(self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
         self.actual_fps = self.cap.get(cv2.CAP_PROP_FPS)
 
-        # Initialize RGA hardware acceleration pool (replaces old RGAResize)
-        # Use clean RGA interface following AXCL patterns
-        self._rga_pool = get_rga_pool(self.W, self.H, stream_type)
+        # Initialize RGA hardware acceleration (BGR → NV12)
+        self._rga_backend = RGABackend()
+        self._rga_handle: SessionHandle | None = self._rga_backend.open(self.W, self.H, stream_type)
+        self._rga_task = AccelerationTask(name=f"{cam_id}_nv12", priority=5)
 
         print(f"✅ {cam_id} configured: {self.W}x{self.H} @ {self.actual_fps}fps")
 
@@ -140,6 +141,22 @@ class RK3588Camera:
         except Exception as e:
             print(f"⚠️ {self.cam_id} configuration warning: {e}")
 
+    def close(self) -> None:
+        if hasattr(self, "_rga_backend") and self._rga_backend is not None and self._rga_handle is not None:
+            try:
+                self._rga_backend.close(self._rga_handle)
+            except Exception:
+                pass
+            self._rga_handle = None
+        if hasattr(self, "cap") and self.cap is not None:
+            self.cap.release()
+
+    def __del__(self):
+        try:
+            self.close()
+        except Exception:
+            pass
+
     def _bgr_to_nv12(self, bgr_frame: np.ndarray) -> bytes:
         """Convert BGR frame to NV12 format for openpilot vision pipeline."""
         try:
@@ -149,11 +166,16 @@ class RK3588Camera:
                 nv12_frame = frame.reformat(format='nv12')
                 return nv12_frame.to_ndarray().data.tobytes()
 
-            # Use RGA hardware for BGR → NV12 conversion
-            # Use clean RGA interface following AXCL patterns
-            self._rga_pool.set_input_array(contiguous)
-            nv12_output = self._rga_pool.get_output(self.W, self.H, RgaSURF_FORMAT.RK_FORMAT_YCbCr_420_SP)
-            return nv12_output.to_numpy().tobytes() if nv12_output.valid else self._bgr_to_nv12_manual(contiguous)
+            if self._rga_backend is not None and self._rga_handle is not None:
+                nv12 = self._rga_backend.process(
+                    self._rga_handle,
+                    self._rga_task,
+                    frame=contiguous,
+                    target_size=(self.W, self.H),
+                    operation="nv12",
+                )
+                return nv12.tobytes()
+            return self._bgr_to_nv12_manual(contiguous)
         except Exception as e:
             print(f"❌ Frame conversion error: {e}")
             raise

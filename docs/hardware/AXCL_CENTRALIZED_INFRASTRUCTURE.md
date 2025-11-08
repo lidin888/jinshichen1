@@ -10,6 +10,8 @@
 
 We have successfully implemented a **centralized AXCL (AXera Compute Library) infrastructure** for EnhancedOpenpilot that transforms the scattered, complex AI inference code into a simple, unified API. This infrastructure follows the proven `rga_pool.py` pattern and provides automatic backend selection, hardware-accelerated preprocessing, and intelligent error handling.
 
+> **Status Update (2025-02):** The legacy `common/axcl_pool.py` + `common/axcl_interface.py` implementation described below has been superseded by the new RK3588 inference manager (`common/inference/*`). The historical details remain for context, but new development should build on the modern manager described in `docs/design/rk3588_inference_resource_manager.md`.
+
 ### Key Achievements
 - ✅ **75% code reduction** in perception modules (leftd, rightd, stereod)
 - ✅ **1.5x performance improvement** (52ms → 35ms per camera)
@@ -52,8 +54,8 @@ RK3588 Host System
 
 ## Infrastructure Components
 
-### 1. Core Infrastructure (`common/axcl_pool.py`)
-**Purpose:** Centralized AXCL inference engine
+### 1. Core Infrastructure (`common/inference/*`)
+**Purpose:** Centralized inference engine shared by all accelerator backends, while keeping RK3588 (baseline) and AXCL (luxury) workloads logically separated via the model registry
 **Features:**
 - Automatic backend selection (AXCL → RKNN → CPU)
 - Shared model caching across all consumers
@@ -61,31 +63,21 @@ RK3588 Host System
 - Comprehensive performance monitoring
 - Unified error handling and fallback
 
-**Key Classes:**
-```python
-class AXCLPool:
-    """Main inference pool - single entry point for all AI acceleration."""
-    
-class ModelManager:
-    """Centralized model loading with intelligent caching."""
-    
-class AXCLPreprocessor:
-    """Hardware-accelerated preprocessing with RGA integration."""
-    
-class AXCLPostprocessor:
-    """Unified post-processing for all model types."""
-```
+**Key Modules & Classes:**
+- `common.inference.registry.ModelRegistry`
+- `common.inference.scheduler.InferenceManager`
+- `common.inference.rga_service.RGAService`
+- `common.inference.adapters.rknn.RKNNYoloAdapter`
+- `common.hwaccel.axmodel.adapter.AXModelAdapter`
 
-### 2. Simplified API (`common/axcl_interface.py`)
-**Purpose:** High-level convenience functions
-**Functions:**
+### 2. Simplified API (`common/inference/client.py`)
+**Purpose:** High-level convenience wrapper
 ```python
-def axcl_detect(frame, confidence_threshold=0.25) -> List[Detection]
-def axcl_depth(frame, min_depth=0.1, max_depth=80.0) -> np.ndarray  
-def axcl_segment(frame, num_classes=19) -> np.ndarray
-def axcl_infer(model_type, frame, **kwargs) -> InferenceResult
-def axcl_configure(backend="auto", enable_profiling=False) -> Dict
-def axcl_stats() -> Dict[str, Any]
+from openpilot.common.inference import get_inference_client
+
+client = get_inference_client()
+result = client.infer("stereo_yolo", frame_bgr)
+print(f"detections={len(result.detections)} backend={result.backend_used.value}")
 ```
 
 ### 3. Performance Monitoring
@@ -179,14 +171,16 @@ class LeftD:
 ### 1. LeftD Integration
 ```python
 # selfdrive/leftd/leftd.py
-from openpilot.common.axcl_interface import axcl_detect, axcl_depth
+from openpilot.common.inference import get_inference_client
+
+client = get_inference_client()
 
 def process_frame(self, frame):
     # Object detection with segmentation masks
-    detections = axcl_detect(frame, confidence_threshold=0.25)
+    detections = client.infer("stereo_yolo", frame).detections
     
     # Monocular depth estimation  
-    depth_map = axcl_depth(frame, min_depth=0.1, max_depth=80.0)
+    depth_map = client.infer("rear_depth", frame).metadata["depth_map"]
     
     # Fuse results for trackd consumption
     objects = self._fuse_detections_with_depth(detections, depth_map)
@@ -196,12 +190,14 @@ def process_frame(self, frame):
 ### 2. RightD Integration  
 ```python
 # selfdrive/rightd/rightd.py
-from openpilot.common.axcl_interface import axcl_detect, axcl_depth
+from openpilot.common.inference import get_inference_client
+
+client = get_inference_client()
 
 def process_frame(self, frame):
     # Same API as leftd - perfect symmetry
-    detections = axcl_detect(frame, confidence_threshold=0.25)
-    depth_map = axcl_depth(frame, min_depth=0.1, max_depth=80.0)
+    detections = client.infer("stereo_yolo", frame).detections
+    depth_map = client.infer("rear_depth", frame).metadata["depth_map"]
     objects = self._fuse_detections_with_depth(detections, depth_map)
     return objects
 ```
@@ -209,19 +205,23 @@ def process_frame(self, frame):
 ### 3. StereoD Integration
 ```python
 # selfdrive/stereod/stereod.py  
-from openpilot.common.axcl_interface import axcl_detect, axcl_segment
+from openpilot.common.inference import get_inference_client
+
+client = get_inference_client()
 
 def process_frame(self, stereo_frame):
     # YOLO detection on stereo rectified image
-    detections = axcl_detect(stereo_frame, model_type="segmentation")
+    detections = client.infer("stereo_yolo", stereo_frame).detections
     
     # Road segmentation for drivable area
-    road_mask = axcl_segment(stereo_frame, num_classes=19)
+    road_mask = client.infer("stereo_seg", stereo_frame).metadata["segmentation"]
     
     # Combine with stereo depth for 3D object positions
     objects = self._fuse_stereo_with_detections(detections, disparity_map)
     return objects
 ```
+
+> **Hardware separation:** The RK3588 (baseline) path must remain AXCL-independent, so `stereod`/`camerad` entries always use `backend: rknn`. AXCL workloads (leftd/rightd or future add-ons such as off-road pothole detection from wide/road cameras) keep `backend: axcl` entries so the manager only schedules them when the PCIe accelerator is available.
 
 ---
 
@@ -375,18 +375,14 @@ Backend usage:
 
 ### Unit Testing
 ```python
-def test_axcl_infrastructure():
-    # Test model loading
-    pool = get_axcl_pool()
-    assert pool is not None
-    
-    # Test inference
+from openpilot.common.inference import get_inference_client
+
+def test_inference_manager():
+    client = get_inference_client()
     test_frame = np.random.randint(0, 255, (640, 640, 3), dtype=np.uint8)
-    result = axcl_detect(test_frame)
-    
-    assert len(result.detections) >= 0
+    result = client.infer("stereo_yolo", test_frame)
     assert result.processing_time_ms > 0
-    assert result.backend_used in [Backend.AXCL, Backend.RKNN, Backend.CPU]
+    assert result.backend_used.value in {"rknn", "axcl", "cpu"}
 ```
 
 ### Integration Testing
@@ -459,9 +455,9 @@ systemctl restart leftd rightd stereod
 - **[AXCL Roadmap](axcl_roadmap.md)** - Future planning
 
 ### Code Documentation
-- **`common/axcl_pool.py`** - Core infrastructure (32,000 chars)
-- **`common/axcl_interface.py`** - Simplified API (14,000 chars)
-- **`selfdrive/leftd/leftd_refactored.py`** - Example implementation (17,000 chars)
+- **`common/inference/`** - Core inference manager modules
+- **`common/inference/client.py`** - Simplified API entrypoint
+- **`selfdrive/leftd/leftd.py`** - Example consumer awaiting migration
 
 ---
 

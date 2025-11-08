@@ -788,6 +788,8 @@ struct CameraObject @0xf3d1e4a9b2c5d6e7 {
   vStd @10 :Float32;
   depthSource @11 :DepthSource = unknown;  # How depth was computed
   obstacleType @12 :ObstacleType = unknown;   # Type of obstacle (for control strategy)
+  trafficLightState @13 :TrafficLightState = unknown;  # Classified signal color (if traffic light)
+  trafficLightConfidence @14 :Float32;  # Confidence for the classified traffic light state
 
   enum DepthSource {
     bboxCenter @0;          # Fallback: depth from bbox center (legacy, less accurate for overlapping objects)
@@ -807,6 +809,14 @@ struct CameraObject @0xf3d1e4a9b2c5d6e7 {
     debris @7;        # Small debris/object on road
     cone @8;          # Traffic cone, barrier, construction marker
     tollGate @9;      # Highway toll gate/barrier (vertical obstacle from voxel, height > 1.5m)
+    trafficLight @10; # Traffic signal head detected via stereo YOLO + classifier
+  }
+
+  enum TrafficLightState {
+    unknown @0;   # Not classified / not a traffic signal
+    red @1;       # Red light lit
+    yellow @2;    # Yellow/amber light lit
+    green @3;     # Green light lit
   }
 }
 

@@ -26,7 +26,7 @@ from cereal import log
 from msgq.visionipc import VisionIpcServer, VisionStreamType
 from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
-from openpilot.common.rga_interface import rga_resize, rga_resize_for_yolo, get_rga_pool
+from openpilot.common.hwaccel import RGABackend, AccelerationTask, SessionHandle
 
 EOP_LEFT_CAMERA_ENABLED = "EOPLeftCameraEnabled"
 EOP_LEFT_CAMERA_AVAILABLE = "EOPLeftCameraAvailable"
@@ -134,6 +134,11 @@ class LeftDFinal:
         self.yolo_input = os.getenv("LEFT_YOLO_INPUT", os.getenv("SIDE_YOLO_INPUT", "640x640"))
         self.depth_min = float(os.getenv("LEFT_DEPTH_MIN", "0.1"))
         self.depth_max = float(os.getenv("LEFT_DEPTH_MAX", "80.0"))
+
+        # Hardware acceleration handles
+        self._rga_backend: RGABackend | None = None
+        self._rga_handle: SessionHandle | None = None
+        self._rga_task = AccelerationTask(name="leftd_rga_resize", priority=5)
         
         # Performance tracking
         self._inference_count = 0
@@ -205,14 +210,24 @@ class LeftDFinal:
         
         return False
 
+    def _ensure_rga_handle(self) -> None:
+        if self._rga_backend is None:
+            self._rga_backend = RGABackend()
+        if self._rga_handle is None:
+            self._rga_handle = self._rga_backend.open(self.width, self.height, VisionStreamType.VISION_STREAM_REAR_LEFT)
+
+    def _release_rga_handle(self) -> None:
+        if self._rga_backend is not None and self._rga_handle is not None:
+            try:
+                self._rga_backend.close(self._rga_handle)
+            except Exception as e:
+                logger.debug("RGA handle close failed: %s", e)
+            self._rga_handle = None
+
     def _cleanup_rga_resources(self):
         """Clean up RGA pool resources in error conditions."""
         try:
-            # Release any cached RGA buffers
-            rga_pool = get_rga_pool()
-            if hasattr(rga_pool, 'clear'):
-                rga_pool.clear()
-                logger.info("RGA pool cleared")
+            self._release_rga_handle()
         except Exception as e:
             logger.warning("RGA cleanup failed: %s", e)
 
@@ -394,9 +409,16 @@ class LeftDFinal:
             else:
                 frame_rgb = frame
             
-            # Use hardware-accelerated resize via RGA (following AXCL patterns)
-            # Use clean RGA interface following AXCL patterns
-            resized = rga_resize(frame_rgb, target_size)
+            self._ensure_rga_handle()
+            if self._rga_backend is not None and self._rga_handle is not None:
+                resized = self._rga_backend.process(
+                    self._rga_handle,
+                    self._rga_task,
+                    frame=frame_rgb,
+                    target_size=target_size,
+                )
+            else:
+                resized = cv2.resize(frame_rgb, target_size, interpolation=cv2.INTER_LINEAR)
             
             # Normalize to [0, 1]
             normalized = resized.astype(np.float32) / 255.0
@@ -418,8 +440,18 @@ class LeftDFinal:
             else:
                 frame_rgb = frame
             
-            # Use clean RGA interface following AXCL patterns
-            resized = rga_resize(frame_rgb, target_size)
+            if self._rga_backend is not None and self._rga_handle is not None:
+                try:
+                    resized = self._rga_backend.process(
+                        self._rga_handle,
+                        self._rga_task,
+                        frame=frame_rgb,
+                        target_size=target_size,
+                    )
+                except Exception:
+                    resized = cv2.resize(frame_rgb, target_size, interpolation=cv2.INTER_LINEAR)
+            else:
+                resized = cv2.resize(frame_rgb, target_size, interpolation=cv2.INTER_LINEAR)
             normalized = resized.astype(np.float32) / 255.0
             
             if len(normalized.shape) == 3:
@@ -887,9 +919,11 @@ if __name__ == "__main__":
     logger.info("=== Test completed ===")
 
     try:
-        from openpilot.common.rga_interface import rga_resize
         test_frame = np.random.randint(0, 255, (720, 1280, 3), dtype=np.uint8)
-        resized = rga_resize(test_frame, (640, 640))
-        logger.info("RGA integration test: %s → %s", test_frame.shape, resized.shape)
+        backend = RGABackend()
+        handle = backend.open(1280, 720)
+        resized = backend.process(handle, AccelerationTask(name="leftd_test"), frame=test_frame, target_size=(640, 640))
+        backend.close(handle)
+        logger.info("RGA backend test: %s → %s", test_frame.shape, resized.shape)
     except Exception as e:
-        logger.warning("RGA integration test fallback: %s", e)
+        logger.warning("RGA backend test fallback: %s", e)
