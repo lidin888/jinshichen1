@@ -35,7 +35,7 @@
 ## ⚙️ RK3588 Acceleration Interface
 - `common/rga_pool.py` (wrapped by `common.hwaccel.rga`) remains the shared 2D pipeline, and we now mirror that pattern with `common/mpp_pool.py` + `common.hwaccel.mpp` for hardware encoders.
 - Both layers expose pool+interface constructs so crashd/loopd/snapd can request acceleration without poking encoderd internals directly. (✅ Added in Phase 1 groundwork.)
-- Future daemons reserve encoders via `MppEncoderInterface.configure` (backed by the shared pool) and pass the exported args into VideoWriter/encoderd, keeping RK3588-specific details in one place.
+- Future daemons reserve encoders through `common.hwaccel.mpp.MPPEncoderBackend` (using `reservation_only=True` when they only need capacity planning) and pass the exported args/metadata into VideoWriter/encoderd, keeping RK3588-specific details in one place.
 
 ## 🧠 Shared Packet Buffer Architecture (New)
 - Rather than decoding/encoding video in Python, we will subscribe to the existing HEVC streams (`roadEncodeData`, `wideRoadEncodeData`) that encoderd already produces. A new lightweight **packet ring buffer** process will:
@@ -63,7 +63,7 @@
    - Reuse `AnnotatedCameraWidget` drawing path by running a headless Qt/OpenGL renderer (QOffscreenSurface).
    - Feed frames via `VisionIpcClient("camerad", VISION_STREAM_ROAD)` and render overlays (speed, lanes, SOC, license plates).
 3. **Encoding / Evidence bundle**
-   - Use the shared `MppEncoderInterface` to keep a small encoder running continuously; maintain an in-memory ring buffer (configurable, default 60 s) of recent GOPs so the IMU trigger can rewind without re-encoding. Default accel threshold will be tuned around **4 g** (configurable via `CrashdAccelThresholdGs`) to avoid false positives while still capturing severe impacts.
+   - Use the shared `MPPEncoderBackend` to keep a small encoder reservation running continuously; maintain an in-memory ring buffer (configurable, default 60 s) of recent GOPs so the IMU trigger can rewind without re-encoding. Default accel threshold will be tuned around **4 g** (configurable via `CrashdAccelThresholdGs`) to avoid false positives while still capturing severe impacts.
    - After a trigger, continue buffering for another window (~60 s) before finalizing the clip. Concatenate `pre_buffer + post_buffer` into `${EXTERNAL_ROOT}/crashd/<route>/<timestamp>.mp4` so every event contains at least one minute of context before/after the impact.
    - When the clip is saved, capture the latest license-plate detection from the plated daemon, crop/zoom it via `PlateRGAInterface`, and store the zoomed image + metadata (speed, peak g, jerk, openpilot engagement state) alongside the video. Generate a small telemetry overlay strip (`telemetry_overlay.png`) summarizing speed/G/driver overrides so investigators have an “on-screen” view without re-encoding the main clip. (True in-stream overlays would require modifying encoderd’s EGL/RGA pipeline and are out-of-scope for the recorder daemons.)
    - Copy companion `rlog.zst`/`qlog.zst`/camera HEVC files by reading `Params["CurrentRoute"]` and mark segments with `user.preserve`.
@@ -79,7 +79,7 @@
 2. **Encoding**
    - Reuse the shared HEVC packet buffer (preferring `wideRoadEncodeData`, falling back to `roadEncodeData`) so loopd simply dumps the already-encoded stream to disk—no re-encode on the CPU.
    - Segment duration configurable via `LoopdSegmentSeconds` (min 60, max 300, default 120). Files go to `${EXTERNAL_ROOT}/loopd/loop_<timestamp>.h265` and are rotated while respecting `LoopdMaxSizeGB`.
-   - **NEW (2025-11-08):** Loopd now reserves an encoder handle via `MppEncoderInterface` the moment it detects stream width/height, so migrating to a hardware-encoded loop path later only requires swapping the interface implementation.
+   - **NEW (2025-11-08):** Loopd now reserves an encoder handle through `common.hwaccel.mpp.MPPEncoderBackend` the moment it detects stream width/height, so migrating to a hardware-encoded loop path later only requires swapping the backend mode from reservation-only to full encode.
 3. **Ring buffer**
    - Track total size and delete oldest segments when exceeding `LoopdMaxSizeGB`.
    - Support manual retention via `user.preserve` xattr if user marks a clip in the UI.

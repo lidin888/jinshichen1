@@ -18,6 +18,7 @@ from openpilot.common.realtime import Ratekeeper
 
 from .grid.grid_map import GridConfig, GridMap
 from .ground import GroundProjector
+from .object_filter import filter_dynamic_camera_objects
 
 
 SOURCE_STEREO = 1 << 0
@@ -84,9 +85,10 @@ class GridFusion:
     footprint: ObjectFootprint,
     source_flag: int,
   ) -> int:
-    if not objects:
+    dynamic_objects = filter_dynamic_camera_objects(objects)
+    if not dynamic_objects:
       return 0
-    for obj in objects:
+    for obj in dynamic_objects:
       prob = float(obj.prob)
       self.grid.mark_box(
         float(obj.dRel),

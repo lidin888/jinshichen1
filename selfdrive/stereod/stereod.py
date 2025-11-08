@@ -118,6 +118,46 @@ TRAFFIC_LIGHT_STATE_MAP = {
   "green": log.CameraObject.TrafficLightState.green,
 }
 
+# YOLO class label → ObstacleType mapping
+YOLO_LABEL_TO_OBSTACLE_TYPE = {
+  # Dynamic vehicles (gridd processes these)
+  "car": log.CameraObject.ObstacleType.vehicle,
+  "truck": log.CameraObject.ObstacleType.vehicle,
+  "bus": log.CameraObject.ObstacleType.vehicle,
+  "train": log.CameraObject.ObstacleType.vehicle,
+
+  # Motorcycles/bicycles (gridd processes)
+  "motorcycle": log.CameraObject.ObstacleType.motorcycle,
+  "bicycle": log.CameraObject.ObstacleType.motorcycle,
+  "motorbike": log.CameraObject.ObstacleType.motorcycle,
+
+  # People (gridd processes)
+  "person": log.CameraObject.ObstacleType.person,
+  "pedestrian": log.CameraObject.ObstacleType.person,
+
+  # Animals (gridd processes as dynamic)
+  "dog": log.CameraObject.ObstacleType.animal,
+  "cat": log.CameraObject.ObstacleType.animal,
+  "cow": log.CameraObject.ObstacleType.animal,
+  "horse": log.CameraObject.ObstacleType.animal,
+  "sheep": log.CameraObject.ObstacleType.animal,
+  "elephant": log.CameraObject.ObstacleType.animal,
+  "bird": log.CameraObject.ObstacleType.animal,
+  "bear": log.CameraObject.ObstacleType.animal,
+
+  # Static infrastructure (groundd processes these)
+  "traffic light": log.CameraObject.ObstacleType.trafficLight,
+  "stop sign": log.CameraObject.ObstacleType.trafficLight,  # Treat as static signage
+
+  # Static road markers (groundd processes)
+  "traffic cone": log.CameraObject.ObstacleType.cone,
+  "cone": log.CameraObject.ObstacleType.cone,
+  "barrier": log.CameraObject.ObstacleType.cone,
+
+  # Potholes (groundd processes) - custom model class
+  "pothole": log.CameraObject.ObstacleType.bump,  # Will be refined by geometry
+}
+
 
 class StereoD:
   def _param_enabled(self) -> bool:
@@ -758,6 +798,11 @@ class StereoD:
       obj.yStd = lateral_std
       obj.vStd = 1.0
       obj.depthSource = depth_source  # maskMedian (accurate) or bboxCenter (fallback)
+
+      # Classify obstacle type from YOLO label
+      label_lower = det.label.lower()
+      obj.obstacleType = YOLO_LABEL_TO_OBSTACLE_TYPE.get(label_lower, log.CameraObject.ObstacleType.unknown)
+
       objects.append(obj)
       detection_pairs.append((det, obj))
 
@@ -918,24 +963,31 @@ class StereoD:
       y_pos = cluster.centroid[1]  # Y position (height above ground)
 
       # Classification by position and geometry
+      # NOTE: Ground-based obstacles (bump, speedBump, debris) are STATIC and belong to groundd
+      # Overhead obstacles (tollGate) are DYNAMIC (might move, block path) and belong to gridd
       if y_pos > 1.5 and width > 2.0:
         # High overhead obstacle: toll gate, low bridge, overhead sign
+        # → gridd processes (dynamic path blocker)
         obj.obstacleType = log.CameraObject.ObstacleType.tollGate
         obj.prob = 0.7  # High confidence for overhead obstacles
       elif width > 2.0 and 0.3 < length < 1.5 and 0.05 < height < 0.25 and y_pos < 0.3:
         # Speed bump: wide (spans lane), short longitudinally, low height, on ground
+        # → groundd processes (static ground hazard)
         obj.obstacleType = log.CameraObject.ObstacleType.speedBump
         obj.prob = 0.75  # High confidence for clear geometry match
       elif height > 0.4 and y_pos > 0.1:
         # Obstacle on road surface: debris, tire, large pothole
+        # → groundd processes (static ground hazard)
         obj.obstacleType = log.CameraObject.ObstacleType.debris
         obj.prob = 0.6
       elif height < 0.2 and y_pos > 0.05:
         # Small bump (narrower or irregular shape compared to speed bump)
+        # → groundd processes (static ground hazard)
         obj.obstacleType = log.CameraObject.ObstacleType.bump
         obj.prob = 0.5
       else:
-        # Unknown obstacle (default)
+        # Unknown obstacle (default) - could be anything
+        # → gridd processes (assume dynamic for safety)
         obj.obstacleType = log.CameraObject.ObstacleType.unknown
         obj.prob = UNKNOWN_PROB
 
@@ -1196,8 +1248,8 @@ class StereoD:
         unknown_count = len(unknown_objects)
         camera_objects.extend(unknown_objects)
 
-        # Compute ground (drivable surface) - TODO: integrate PP-LiteSeg when available
-        ground_height, ground_plane_map = self._estimate_ground_plane(xyz_map, None)  # No seg_mask yet
+        # Compute ground (drivable surface) with PP-LiteSeg segmentation
+        ground_height, ground_plane_map = self._estimate_ground_plane(xyz_map, seg_mask)
         ground_mask, metadata = self._compute_ground(xyz_map, seg_mask, yolo_detections if self.detector else [], ground_plane_map)
 
         # Publish ground
@@ -1214,6 +1266,14 @@ class StereoD:
         # Note: confidenceMap omitted for now (adds overhead, implement when needed)
         ground_msg.stereoGround.confidenceMap = b''  # Empty for now
         ground_msg.stereoGround.confidenceMapShape = [0, 0]
+
+        # NEW: Publish segmentation mask (Phase 1 Road Segmentation Integration)
+        if seg_mask is not None:
+          ground_msg.stereoGround.segmentationMask = seg_mask.tobytes()
+          ground_msg.stereoGround.segmentationMaskShape = [seg_mask.shape[0], seg_mask.shape[1]]
+        else:
+          ground_msg.stereoGround.segmentationMask = b''
+          ground_msg.stereoGround.segmentationMaskShape = [0, 0]
 
         self.pm.send('stereoGround', ground_msg)
 

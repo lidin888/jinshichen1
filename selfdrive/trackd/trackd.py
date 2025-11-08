@@ -105,6 +105,7 @@ class TrackD:
       'stereoObjects',
       'rearLeftObjects',
       'rearRightObjects',
+      'groundObjects',  # Static ground hazards from groundd
     ])
 
     self.kp = KalmanParams(DT_MDL)
@@ -194,6 +195,22 @@ class TrackD:
           vision_obj.vRel = lead.v[0] if len(lead.v) > 0 else 0.0
           vision_obj.prob = lead.prob
           detections.append(('modelV2', vision_obj))
+
+    # Add ground objects (static hazards) from groundd
+    ground_msg = self.sm.get('groundObjects')
+    if ground_msg and hasattr(ground_msg, 'objects') and ground_msg.objects:
+      for ground_obj in ground_msg.objects:
+        # Convert GroundObject to CameraObject for tracking
+        cam_obj = log.CameraObject.new_message()
+        cam_obj.trackId = ground_obj.trackId
+        cam_obj.dRel = ground_obj.dRel
+        cam_obj.yRel = ground_obj.yRel
+        cam_obj.vRel = 0.0  # Ground objects are stationary
+        cam_obj.prob = ground_obj.prob
+        cam_obj.x = list(ground_obj.x) if ground_obj.x else [ground_obj.dRel]
+        cam_obj.y = list(ground_obj.y) if ground_obj.y else [ground_obj.yRel]
+        cam_obj.obstacleType = log.CameraObject.ObstacleType.bump  # Generic static marker
+        detections.append(('ground', cam_obj))
 
     priority = {name: idx for idx, name in enumerate(PRIORITY_ORDER)}
     detections.sort(key=lambda c: priority.get(c[0], len(PRIORITY_ORDER)))
@@ -456,8 +473,11 @@ class TrackD:
       obj.aRel = float(track.aLeadK)
       obj.measured = measured_flag
       obj.occluded = occluded_flag
-      obj.stationary = abs(track.vRel) < 1.0
-      obj.oncoming = track.vRel < -5.0
+
+      # Ground objects are always stationary (no motion)
+      is_ground_object = 'ground' in self.track_sources.get(track_id, [])
+      obj.stationary = is_ground_object or abs(track.vRel) < 1.0
+      obj.oncoming = not is_ground_object and track.vRel < -5.0
       obj.cameraSources = list(self.track_sources.get(track_id, []))
       
       # NEW: Add collision monitoring data for direct controlsd consumption

@@ -7,7 +7,6 @@ the official Rockchip toolkit. Derived from the LubanCat RKNN reference examples
 """
 from __future__ import annotations
 
-import math
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Iterable, List, Sequence, Tuple

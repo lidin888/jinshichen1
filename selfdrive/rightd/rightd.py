@@ -14,7 +14,6 @@ from __future__ import annotations
 import os
 import math
 import time
-from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 import cv2
@@ -26,6 +25,13 @@ from msgq.visionipc import VisionIpcServer, VisionStreamType
 from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
 from openpilot.common.hwaccel import RGABackend, AccelerationTask, SessionHandle
+from openpilot.common.inference import (
+    Backend,
+    InferenceClient,
+    ModelRegistry,
+    get_inference_client,
+)
+from selfdrive.modeld.vision.depth_anything_axcl import DepthAnythingAXCL
 
 EOP_RIGHT_CAMERA_ENABLED = "EOPRightCameraEnabled"
 EOP_RIGHT_CAMERA_AVAILABLE = "EOPRightCameraAvailable"

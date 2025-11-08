@@ -866,6 +866,10 @@ struct StereoGround @0xf7e8d9c1b2a3f4e5 {
   hasStereoDepth @8 :Bool;      # Stereo depth map available
   hasSegmentation @9 :Bool;     # PP-LiteSeg road segmentation available
   hasGroundPlane @10 :Bool;     # Ground plane estimation successful
+
+  # NEW: Segmentation mask (PP-LiteSeg output) - Phase 1 Road Segmentation Integration
+  segmentationMask @11 :Data;              # Flattened uint8 array (Cityscapes class IDs 0-18)
+  segmentationMaskShape @12 :List(UInt16); # [height, width] of segmentation mask
 }
 
 enum OccupancyGridEncoding @0x9e5a4c3d2b1a0f00 {
@@ -993,6 +997,79 @@ struct PredictedObjects @0xa1b2c3d4e5f67892 {
     aRel @16 :Float32;
     stationary @17 :Bool;
     oncoming @18 :Bool;
+  }
+}
+
+# Ground objects from groundd (static ground-level detections)
+struct GroundObjects @0xa1b2c3d4e5f67893 {
+  mdMonoTime @0 :UInt64;
+  carStateMonoTime @1 :UInt64;
+  objects @2 :List(GroundObject);
+  roadSurface @3 :RoadSurface;
+  roadGeometry @4 :RoadGeometry;
+
+  struct GroundObject {
+    trackId @0 :UInt64;
+    prob @1 :Float32;
+    dRel @2 :Float32;
+    yRel @3 :Float32;
+    vRel @4 :Float32;
+    
+    x @5 :List(Float32);
+    y @6 :List(Float32);
+    xStd @7 :Float32;
+    yStd @8 :Float32;
+    
+    groundType @9 :GroundType;
+    depth @10 :Float32;
+    width @11 :Float32;
+    length @12 :Float32;
+    
+    cameraSources @13 :List(Text);
+    measured @14 :Bool;
+    stationary @15 :Bool;
+  }
+  
+  struct RoadSurface {
+    drivableProb @0 :Float32;
+    condition @1 :GroundType;
+    roughness @2 :Float32;  # 0.0 = smooth, 1.0 = very rough
+  }
+
+  struct RoadGeometry {
+    # Road edges (analogous to modelV2.roadEdges)
+    roadEdges @0 :List(XYZTData);        # [left, right] boundaries
+    roadEdgeConfidence @1 :Float32;      # 0.0 - 1.0
+
+    # Lane lines (future - leave empty for now)
+    laneLines @2 :List(XYZTData);        # [left-left, left, right, right-right]
+    laneLineConfidence @3 :List(Float32);
+
+    # Metadata
+    detectionSource @4 :DetectionSource;
+    validRange @5 :Float32;              # Max reliable distance (meters)
+
+    # Vision cross-validation (future)
+    visionAgreement @6 :Float32;
+
+    enum DetectionSource {
+      unknown @0;
+      segmentation @1;    # PP-LiteSeg only
+      depth @2;           # Depth-based edge detection
+      hybrid @3;          # Segmentation + depth fusion
+    }
+  }
+
+  enum GroundType {
+    unknown @0;
+    smooth @1;      # Normal asphalt/concrete
+    rough @2;       # Rough surface, minor bumps
+    pothole @3;     # Pothole or major depression
+    crack @4;       # Surface crack
+    bump @5;        # Speed bump or raised area
+    wet @6;         # Wet surface
+    icy @7;         # Icy/slippery surface
+    debris @8;      # Debris on surface
   }
 }
 
@@ -1124,9 +1201,9 @@ struct ControlsState @0x97ff69c53601abf1 {
   curvature @37 :Float32;  # path curvature from vehicle model
   desiredCurvature @61 :Float32;  # lag adjusted curvatures used by lateral controllers
   forceDecel @51 :Bool;
-  tjaActive @120 :Bool;
-  tjaResumeRequired @121 :Bool;
-  tjaHoldTime @122 :Float32;
+  tjaActive @65 :Bool;
+  tjaResumeRequired @66 :Bool;
+  tjaHoldTime @67 :Float32;
 
   lateralControlState :union {
     pidState @53 :LateralPIDState;
@@ -1134,7 +1211,7 @@ struct ControlsState @0x97ff69c53601abf1 {
     debugState @59 :LateralDebugState;
     torqueState @60 :LateralTorqueState;
 
-    curvatureStateDEPRECATED @65 :LateralCurvatureState;
+    curvatureStateDEPRECATED @68 :LateralCurvatureState;
     lqrStateDEPRECATED @55 :LateralLQRState;
     indiStateDEPRECATED @52 :LateralINDIState;
   }
@@ -1274,7 +1351,7 @@ struct ControlsState @0x97ff69c53601abf1 {
   enabledDEPRECATED @19 :Bool;
   activeDEPRECATED @36 :Bool;
   experimentalModeDEPRECATED @64 :Bool;
-  personalityDEPRECATED @66 :LongitudinalPersonality;
+  personalityDEPRECATED @69 :LongitudinalPersonality;
   vCruiseDEPRECATED @22 :Float32;  # actual set speed
   vCruiseClusterDEPRECATED @63 :Float32;  # set speed to display in the UI
   startMonoTimeDEPRECATED @48 :UInt64;
@@ -2868,11 +2945,13 @@ struct Event {
     radarState @13 :RadarState;
     liveTracks @131 :Car.RadarData;
     stereoObjects @150 :StereoObjects;
+    stereoGround @206 :StereoGround;
     rearLeftObjects @151 :RearLeftObjects;
     rearRightObjects @152 :RearRightObjects;
     trackedObjects @153 :TrackedObjects;
     enhancedTrajectory @154 :EnhancedTrajectory;
     predictedObjects @155 :PredictedObjects;
+    groundObjects @205 :GroundObjects;
     sendcan @17 :List(CanData);
     liveCalibration @19 :LiveCalibrationData;
     carState @22 :Car.CarState;

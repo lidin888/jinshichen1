@@ -84,6 +84,9 @@ def predict_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
 def grid_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
   return started and _param_enabled(params, "EOPGridEnabled")
 
+def ground_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
+  return started and _param_enabled(params, "EOPGroundEnabled")
+
 def recorders_allowed(started: bool, params: Params, CP: car.CarParams) -> bool:
   storage_ok = True
   recorders_on = True
@@ -141,6 +144,7 @@ procs = [
   PythonProcess("leftd", "selfdrive.leftd", only_onroad, enabled=left_camera_enabled),
   PythonProcess("rightd", "selfdrive.rightd", only_onroad, enabled=right_camera_enabled),
   PythonProcess("gridd", "selfdrive.gridd.gridd", only_onroad, enabled=grid_enabled),
+  PythonProcess("groundd", "selfdrive.groundd.groundd", only_onroad, enabled=ground_enabled),
   # Publish Sunnypilot-style live map data (speed limits, road name) once mapd is online
   # NOO (Navigation On Openpilot) disabled for testing - keeping source code
   # PythonProcess("mapd_manager", "selfdrive.mapd.mapd_manager", only_onroad),

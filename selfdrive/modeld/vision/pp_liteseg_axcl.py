@@ -62,7 +62,7 @@ class PPLiteSegAXCL:
         input_shape = self.session.get_inputs()[0].shape
         output_shape = self.session.get_outputs()[0].shape
 
-        print(f"✅ PP-LiteSeg AXCL initialized")
+        print("✅ PP-LiteSeg AXCL initialized")
         print(f"   Input: {self.input_name} {input_shape}")
         print(f"   Output: {self.output_name} {output_shape}")
 

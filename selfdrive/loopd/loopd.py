@@ -8,15 +8,10 @@ from pathlib import Path
 from typing import List, Optional
 
 import cereal.messaging as messaging
-from msgq.visionipc import VisionStreamType
 from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
 from openpilot.common.realtime import configure_recorder_process
-from openpilot.common.mpp_interface import (
-  MppEncoderInterface,
-  MppEncoderConfig,
-  MppNotAvailable,
-)
+from openpilot.common.hwaccel import MPPEncoderBackend, MppNotAvailable, SessionHandle
 from openpilot.system.hardware.hw import Paths
 from openpilot.selfdrive.recording.encode_buffer import EncodePacketBuffer, EncodePacket
 from openpilot.selfdrive.recording.health import RecorderHeartbeat
@@ -152,8 +147,8 @@ class LoopDaemon:
     self.pm = messaging.PubMaster(['loopdState'])
     self.last_state_time = 0.0
     self.recorders_enabled = self.params.get_bool('RecordersEnabled')
-    self.encoder_if = MppEncoderInterface()
-    self.encoder_handle = None
+    self.encoder_backend = MPPEncoderBackend()
+    self.encoder_session: Optional[SessionHandle] = None
     self.encoder_fps = int(self._get_float_param('LoopdEncoderFps', 20.0))
     self.encoder_bitrate = int(self._get_float_param('LoopdEncoderBitrate', 8_000_000))
     self.encoder_gop = int(self._get_float_param('LoopdEncoderGopFrames', max(1, self.encoder_fps * 2)))
@@ -231,9 +226,9 @@ class LoopDaemon:
     )
 
   def _ensure_encoder_config(self, packet_msg) -> None:
-    if self.encoder_handle is not None:
+    if self.encoder_session is not None:
       return
-    if not self.encoder_if.available:
+    if not self.encoder_backend.available:
       if not self.mpp_warned:
         cloudlog.warning('loopd: MPP encoder pool unavailable, continuing without reservation')
         self.mpp_warned = True
@@ -242,27 +237,36 @@ class LoopDaemon:
     height = int(getattr(packet_msg, 'height', 0) or 0)
     if width <= 0 or height <= 0:
       return
-    cfg = MppEncoderConfig(
-      width=width,
-      height=height,
-      framerate=max(1, self.encoder_fps),
-      bitrate=max(1_000_000, self.encoder_bitrate),
-      codec="h264",
-      gop=max(1, self.encoder_gop),
-    )
+    framerate = max(1, self.encoder_fps)
+    bitrate = max(1_000_000, self.encoder_bitrate)
+    gop = max(1, self.encoder_gop)
     try:
-      self.encoder_handle = self.encoder_if.configure(cfg)
+      self.encoder_session = self.encoder_backend.open(
+        width=width,
+        height=height,
+        framerate=framerate,
+        bitrate=bitrate,
+        codec="h264",
+        gop=gop,
+        reservation_only=True,
+      )
+      reservation = self.encoder_session.metadata.get("reservation")
+      encoder_id = reservation.encoder_id if reservation is not None else -1
       cloudlog.info('loopd reserved MPP encoder handle %s (%dx%d@%dfps)',
-                    self.encoder_handle.encoder_id, width, height, cfg.framerate)
+                    encoder_id, width, height, framerate)
     except MppNotAvailable:
       if not self.mpp_warned:
         cloudlog.warning('loopd failed to reserve MPP encoder handle')
         self.mpp_warned = True
+    except Exception:
+      if not self.mpp_warned:
+        cloudlog.exception('loopd failed to reserve MPP encoder handle due to unexpected error')
+        self.mpp_warned = True
 
   def _release_encoder(self) -> None:
-    if self.encoder_handle is not None:
-      self.encoder_if.release(self.encoder_handle)
-      self.encoder_handle = None
+    if self.encoder_session is not None:
+      self.encoder_backend.close(self.encoder_session)
+      self.encoder_session = None
 
 
 def main() -> None:

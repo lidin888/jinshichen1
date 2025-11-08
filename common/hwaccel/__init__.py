@@ -7,7 +7,7 @@ from .base import BufferFormat, HardwareBackend, SessionHandle, AccelerationTask
 from .rga import RGABackend
 from .rknn import RKNNBackend
 from .axmodel import AXModelBackend
-from .mpp import MPPEncoderBackend
+from .mpp import MPPEncoderBackend, MppNotAvailable
 
 __all__ = [
   "BufferFormat",
@@ -18,4 +18,5 @@ __all__ = [
   "RKNNBackend",
   "AXModelBackend",
   "MPPEncoderBackend",
+  "MppNotAvailable",
 ]

@@ -267,3 +267,9 @@ This manifest decouples daemon code from model paths. Hot-swapping a model only 
 ### Runtime Toggle (current status)
 
 - `STEREO_USE_INFERENCE_CLIENT` (default `on`) enables the inference manager path inside `stereod`. If anything goes wrong the code falls back to the legacy `YoloRKNNDetector`, so we can flip the env var to `0` to force the old behavior during bring-up.
+
+## Camera Pipeline Audit (2025‑11‑09)
+
+- **camerad** – `selfdrive/camerad/camera.py:19-150` initializes an `RGABackend` and uses its `SessionHandle` for every BGR→NV12 conversion, so no code path touches `common.rga_interface` directly. The VisionIPC publisher only ever sees the normalized hardware output.
+- **stereod** – `selfdrive/stereod/stereod.py:236-369` lazily acquires an `RGABackend` handle per Vision stream and routes YOLO/segmentation requests through the inference manager when `STEREO_USE_INFERENCE_CLIENT=1`, falling back to RKNN detectors only if the client is unavailable.
+- **leftd/rightd** – both side-camera daemons now wrap their resizing via `RGABackend` (`selfdrive/leftd/leftd.py:213-447`, `selfdrive/rightd/rightd.py:307-375`), but they still instantiate `axengine.InferenceSession`/`DepthAnythingRKNN` inline (`leftd.py:319-378`, `rightd.py:223-275`). Next step is to replace those direct imports with `common.hwaccel.axmodel.AXModelBackend` (or the inference registry) so AXCL access lives exclusively under `common/hwaccel`.
