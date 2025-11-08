@@ -2,7 +2,7 @@
 import argparse
 import numpy as np
 from pathlib import Path
-from typing import Dict, Iterable, List, Optional
+from typing import Dict, Iterable, Optional
 
 try:
     from rknnlite.api import RKNNLite
@@ -11,9 +11,6 @@ except ImportError:
     print("⚠️ RKNNLite not available - install rknn-toolkit-lite2")
     RKNNLite = None
     RKNN_AVAILABLE = False
-
-from openpilot.selfdrive.modeld.models.commonmodel_pyx import CLMem, DrivingModelFrame
-
 
 class RKNNRunner:
     """RKNN NPU inference runner following sunnypilot-pc proven patterns"""
@@ -214,7 +211,7 @@ class RKNNRunner:
         for i in range(iterations):
             try:
                 start_time = time.time()
-                result = self.run_inference(inputs)
+                self.run_inference(inputs)
                 end_time = time.time()
 
                 times.append((end_time - start_time) * 1000)  # Convert to milliseconds

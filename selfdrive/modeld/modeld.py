@@ -14,15 +14,16 @@ from openpilot.common.swaglog import cloudlog
 from openpilot.common.params import Params
 from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.common.realtime import config_realtime_process, DT_MDL, BIG_CORES
-from openpilot.common.transformations.camera import DEVICE_CAMERAS
-from openpilot.common.transformations.model import get_warp_matrix
 from openpilot.selfdrive.controls.lib.desire_helper import DesireHelper
 from openpilot.selfdrive.controls.lib.drive_helpers import get_accel_from_plan, smooth_value, get_curvature_from_plan
 from openpilot.selfdrive.modeld.parse_model_outputs import Parser
 from openpilot.selfdrive.modeld.fill_model_msg import fill_model_msg, fill_pose_msg, PublishState
 from openpilot.selfdrive.modeld.constants import ModelConstants, Plan
-from openpilot.selfdrive.modeld.models.commonmodel_pyx import DrivingModelFrame, CLContext
 from openpilot.selfdrive.controls.lib.eop_red_controller import EopRedController
+from openpilot.common.hwaccel import RGABackend, AccelerationTask, SessionHandle
+from openpilot.common.inference import get_inference_client, InferenceClient
+from openpilot.selfdrive.modeld.vision.driving_vision_rknn import DrivingVisionRKNN
+from openpilot.selfdrive.modeld.vision.driving_policy_rknn import DrivingPolicyRKNN
 
 
 PROCESS_NAME = "selfdrive.modeld.modeld"
@@ -73,12 +74,11 @@ class FrameMeta:
       self.frame_id, self.timestamp_sof, self.timestamp_eof = vipc.frame_id, vipc.timestamp_sof, vipc.timestamp_eof
 
 class ModelState:
-  frames: dict[str, DrivingModelFrame]
   inputs: dict[str, np.ndarray]
   output: np.ndarray
   prev_desire: np.ndarray  # for tracking the rising edge of the pulse
 
-  def __init__(self, context: CLContext):
+  def __init__(self):
     if not RK3588:
       raise RuntimeError("modeld requires RK3588 hardware")
 
@@ -87,8 +87,6 @@ class ModelState:
     if not POLICY_RKNN_PATH.exists():
       raise FileNotFoundError(f"Missing RKNN model: {POLICY_RKNN_PATH}")
 
-    self.vision_rknn_runner = None
-    self.policy_rknn_runner = None
     with open(VISION_METADATA_PATH, 'rb') as f:
       vision_metadata = pickle.load(f)
       self.vision_input_shapes =  vision_metadata['input_shapes']
@@ -102,17 +100,35 @@ class ModelState:
       self.policy_output_slices = policy_metadata['output_slices']
       policy_output_size = policy_metadata['output_shapes']['outputs'][1]
 
-    from openpilot.selfdrive.modeld.runners.rknn_runner import RKNNRunner
+    # Initialize RKNN models (consistent with stereod/leftd/rightd pattern)
     try:
-      self.vision_rknn_runner = RKNNRunner(str(VISION_RKNN_PATH), use_npu_cores="all", input_keys=self.vision_input_names)
-      self.policy_rknn_runner = RKNNRunner(str(POLICY_RKNN_PATH), use_npu_cores="all", input_keys=list(self.policy_input_shapes.keys()))
-      print("✅ RK3588 NPU acceleration enabled (vision + policy)")
+      self.vision_model = DrivingVisionRKNN(model_path=str(VISION_RKNN_PATH), use_npu_cores="all")
+      self.policy_model = DrivingPolicyRKNN(model_path=str(POLICY_RKNN_PATH), use_npu_cores="all")
+      cloudlog.info("✅ RK3588 NPU acceleration enabled (vision + policy)")
     except Exception:
       cloudlog.exception("RKNN initialization failed")
       raise
 
-    self.frames = {name: DrivingModelFrame(context, ModelConstants.TEMPORAL_SKIP) for name in self.vision_input_names}
     self.prev_desire = np.zeros(ModelConstants.DESIRE_LEN, dtype=np.float32)
+
+    # RGA hardware acceleration
+    self._rga_backend: RGABackend | None = None
+    self._rga_handle: SessionHandle | None = None
+    self._rga_task = AccelerationTask(name="vision_rga_preprocess", priority=10)
+
+    # InferenceManager telemetry
+    self._inference_client: InferenceClient | None = None
+    try:
+      self._inference_client = get_inference_client()
+      cloudlog.info("Vision connected to InferenceManager for telemetry")
+    except Exception as e:
+      cloudlog.warning(f"InferenceManager unavailable: {e}")
+
+    # Temporal frame buffer for 4-frame stacking (replaces DrivingModelFrame)
+    # Model expects (1, 12, 128, 256) = 4 frames × 3 YUV planes × 128×256
+    self.yuv_frame_buffer = {}
+    for name in self.vision_input_names:
+      self.yuv_frame_buffer[name] = np.zeros((4, 3, 128, 256), dtype=np.uint8)
 
     self.full_features_buffer = np.zeros((1, ModelConstants.FULL_HISTORY_BUFFER_LEN,  ModelConstants.FEATURE_LEN), dtype=np.float32)
     self.full_desire = np.zeros((1, ModelConstants.FULL_HISTORY_BUFFER_LEN, ModelConstants.DESIRE_LEN), dtype=np.float32)
@@ -132,13 +148,30 @@ class ModelState:
     self.policy_output = np.zeros(policy_output_size, dtype=np.float32)
     self.parser = Parser()
 
+  def _ensure_rga_handle(self, width: int, height: int, stream_type) -> None:
+    """Ensure RGA handle is initialized (consistent with stereod pattern)."""
+    if self._rga_backend is None:
+      self._rga_backend = RGABackend()
+    if self._rga_handle is None:
+      self._rga_handle = self._rga_backend.open(width, height, stream_type)
+
+  def _release_rga_handle(self) -> None:
+    """Release RGA resources."""
+    if self._rga_backend is not None and self._rga_handle is not None:
+      try:
+        self._rga_backend.close(self._rga_handle)
+      except Exception:
+        pass
+      self._rga_handle = None
+
   def __del__(self):
-    """Cleanup RKNN resources to prevent leaks"""
+    """Cleanup RKNN and RGA resources to prevent leaks"""
     try:
-      if hasattr(self, 'vision_rknn_runner') and self.vision_rknn_runner:
-        self.vision_rknn_runner.release()
-      if hasattr(self, 'policy_rknn_runner') and self.policy_rknn_runner:
-        self.policy_rknn_runner.release()
+      if hasattr(self, 'vision_model'):
+        self.vision_model.close()
+      if hasattr(self, 'policy_model'):
+        self.policy_model.close()
+      self._release_rga_handle()
     except Exception:
       pass  # Best effort cleanup
 
@@ -146,7 +179,7 @@ class ModelState:
     parsed_model_outputs = {k: model_outputs[np.newaxis, v] for k,v in output_slices.items()}
     return parsed_model_outputs
 
-  def run(self, bufs: dict[str, VisionBuf], transforms: dict[str, np.ndarray],
+  def run(self, bufs: dict[str, VisionBuf], width: int, height: int, stream_type,
                 inputs: dict[str, np.ndarray], prepare_only: bool) -> dict[str, np.ndarray] | None:
     # Model decides when action is completed, so desire input is just a pulse triggered on rising edge
     inputs['desire'][0] = 0
@@ -159,25 +192,53 @@ class ModelState:
 
     self.numpy_inputs['traffic_convention'][:] = inputs['traffic_convention']
     self.numpy_inputs['lateral_control_params'][:] = inputs['lateral_control_params']
-    imgs_cl = {name: self.frames[name].prepare(bufs[name], transforms[name].flatten()) for name in self.vision_input_names}
 
     if prepare_only:
       return None
 
-    if self.vision_rknn_runner is None or self.policy_rknn_runner is None:
-      raise RuntimeError("RKNN runners not initialized; RK3588 modeld cannot continue")
+    # RGA hardware preprocessing + temporal stacking
+    self._ensure_rga_handle(width, height, stream_type)
+
+    vision_inputs_np = {}
+    for name in self.vision_input_names:
+      buf = bufs[name]
+      target_h, target_w = 128, 256
+
+      # RGA resize current frame
+      frame_yuv = np.frombuffer(buf.buf, dtype=np.uint8).reshape((buf.height * 3 // 2, buf.stride))[:buf.height, :buf.width]
+      resized_yuv = self._rga_backend.process(
+        self._rga_handle,
+        self._rga_task,
+        frame=frame_yuv,
+        target_size=(target_w, target_h),
+        operation="nv12"
+      )  # Shape: (3, 128, 256) - Y, U, V planes
+
+      # Temporal stacking: Shift buffer (FIFO) and add new frame
+      self.yuv_frame_buffer[name][:-1] = self.yuv_frame_buffer[name][1:]  # Shift left
+      self.yuv_frame_buffer[name][-1] = resized_yuv  # Add newest frame
+
+      # Stack all 4 frames: (4, 3, 128, 256) → (1, 12, 128, 256)
+      # 4 frames × 3 YUV planes = 12 channels
+      vision_inputs_np[name] = self.yuv_frame_buffer[name].reshape(1, 12, 128, 256)
+
+    # RKNN inference with telemetry
+    inference_start = time.monotonic()
 
     try:
-      vision_inputs_np = self.vision_rknn_runner.prepare_inputs(imgs_cl=imgs_cl,
-                                                                frames=self.frames,
-                                                                input_shapes=self.vision_input_shapes)
-      self.vision_output = self.vision_rknn_runner.run_inference(vision_inputs_np)
-
-      policy_inputs_np = self.policy_rknn_runner.prepare_inputs(numpy_inputs=self.numpy_inputs)
-      self.policy_output = self.policy_rknn_runner.run_inference(policy_inputs_np)
+      self.vision_output = self.vision_model.infer(vision_inputs_np)
+      self.policy_output = self.policy_model.infer(self.numpy_inputs)
     except Exception:
       cloudlog.exception("RKNN inference failure")
       raise
+
+    # Report telemetry to InferenceManager
+    if self._inference_client is not None:
+      try:
+        inference_time = time.monotonic() - inference_start
+        self._inference_client.report_stats("driving_vision_policy", inference_time)
+      except Exception:
+        pass  # Telemetry is non-critical
 
     vision_outputs_dict = self.parser.parse_vision_outputs(self.slice_outputs(self.vision_output, self.vision_output_slices))
 
@@ -205,10 +266,8 @@ def main(demo=False):
   config_realtime_process(BIG_CORES, 54)
 
   st = time.monotonic()
-  cloudlog.warning("setting up CL context")
-  cl_context = CLContext()
-  cloudlog.warning("CL context ready; loading model")
-  model = ModelState(cl_context)
+  cloudlog.warning("loading RK3588 models (RGA+RKNN)")
+  model = ModelState()
   cloudlog.warning(f"models loaded in {time.monotonic() - st:.1f}s, modeld starting")
 
   # visionipc clients
@@ -221,8 +280,8 @@ def main(demo=False):
     time.sleep(.1)
 
   vipc_client_main_stream = VisionStreamType.VISION_STREAM_WIDE_ROAD if main_wide_camera else VisionStreamType.VISION_STREAM_ROAD
-  vipc_client_main = VisionIpcClient("camerad", vipc_client_main_stream, True, cl_context)
-  vipc_client_extra = VisionIpcClient("camerad", VisionStreamType.VISION_STREAM_WIDE_ROAD, False, cl_context)
+  vipc_client_main = VisionIpcClient("camerad", vipc_client_main_stream, True)
+  vipc_client_extra = VisionIpcClient("camerad", VisionStreamType.VISION_STREAM_WIDE_ROAD, False)
   cloudlog.warning(f"vision stream set up, main_wide_camera: {main_wide_camera}, use_extra_client: {use_extra_client}")
 
   # Connect to VisionIPC with timeout
@@ -258,8 +317,6 @@ def main(demo=False):
   last_vipc_frame_id = 0
   run_count = 0
 
-  model_transform_main = np.zeros((3, 3), dtype=np.float32)
-  model_transform_extra = np.zeros((3, 3), dtype=np.float32)
   live_calib_seen = False
   buf_main, buf_extra = None, None
   meta_main = FrameMeta()
@@ -322,10 +379,6 @@ def main(demo=False):
     lat_delay = sm["liveDelay"].lateralDelay + LAT_SMOOTH_SECONDS
     lateral_control_params = np.array([v_ego, lat_delay], dtype=np.float32)
     if sm.updated["liveCalibration"] and sm.seen['roadCameraState'] and sm.seen['deviceState']:
-      device_from_calib_euler = np.array(sm["liveCalibration"].rpyCalib, dtype=np.float32)
-      dc = DEVICE_CAMERAS[(str(sm['deviceState'].deviceType), str(sm['roadCameraState'].sensor))]
-      model_transform_main = get_warp_matrix(device_from_calib_euler, dc.ecam.intrinsics if main_wide_camera else dc.fcam.intrinsics, False).astype(np.float32)
-      model_transform_extra = get_warp_matrix(device_from_calib_euler, dc.ecam.intrinsics, True).astype(np.float32)
       live_calib_seen = True
 
     traffic_convention = np.zeros(2)
@@ -349,15 +402,19 @@ def main(demo=False):
       cloudlog.error(f"skipping model eval. Dropped {vipc_dropped_frames} frames")
 
     bufs = {name: buf_extra if 'big' in name else buf_main for name in model.vision_input_names}
-    transforms = {name: model_transform_extra if 'big' in name else model_transform_main for name in model.vision_input_names}
     inputs:dict[str, np.ndarray] = {
       'desire': vec_desire,
       'traffic_convention': traffic_convention,
       'lateral_control_params': lateral_control_params,
     }
 
+    # Get camera dimensions for RGA initialization
+    width = vipc_client_main.width
+    height = vipc_client_main.height
+    stream_type = vipc_client_main_stream
+
     mt1 = time.perf_counter()
-    model_output = model.run(bufs, transforms, inputs, prepare_only)
+    model_output = model.run(bufs, width, height, stream_type, inputs, prepare_only)
     mt2 = time.perf_counter()
     model_execution_time = mt2 - mt1
 
