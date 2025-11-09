@@ -191,5 +191,5 @@ if self.sm.updated["voxelObjects"]:
 ## References
 
 - **SORT Paper**: https://arxiv.org/abs/1602.00763
-- **Voxel Clustering**: `selfdrive/stereod/voxel.py` (to be migrated here)
+- **Voxel Clustering**: `selfdrive/voxeld/voxel.py`
 - **YOLO Detection**: `selfdrive/modeld/vision/yolo_rknn.py`

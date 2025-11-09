@@ -413,7 +413,7 @@ Target: **15 Hz** processing rate
 ## References
 
 - **SORT Paper**: https://arxiv.org/abs/1602.00763
-- **Voxel Clustering**: `selfdrive/stereod/voxel.py`
+- **Voxel Clustering**: `selfdrive/voxeld/voxel.py`
 - **YOLO Detection**: `selfdrive/modeld/vision/yolo_rknn.py`
 - **SORT Implementation**: `selfdrive/voxeld/voxel_tracker.py`
 

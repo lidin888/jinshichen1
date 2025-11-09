@@ -19,7 +19,6 @@ from __future__ import annotations
 import os
 import time
 import logging
-from pathlib import Path
 from typing import List, Optional, Tuple
 
 import numpy as np
@@ -29,11 +28,7 @@ from msgq.visionipc import VisionIpcClient, VisionStreamType
 from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
 
-# Import voxel clustering from stereod (temporary until we move it here)
-import sys
-sys.path.insert(0, str(Path(__file__).parent.parent / "stereod"))
-from voxel import voxel_obstacles, VoxelBoundingBox
-
+from .voxel import voxel_obstacles, VoxelBoundingBox
 from .voxel_tracker import VoxelDetection, VoxelTrack, VoxelTracker
 
 
@@ -129,8 +124,8 @@ class VoxelD:
       "stereoObjects",  # YOLO detections for suppression
     ])
 
-    # Setup VisionIPC for stereo depth
-    self.depth_client: Optional[VisionIpcClient] = None
+    # Setup VisionIPC for stereo XYZ point cloud
+    self.xyz_client: Optional[VisionIpcClient] = None
     self._setup_vision_client()
 
     # Initialize tracker
@@ -164,34 +159,37 @@ class VoxelD:
       pass
 
   def _setup_vision_client(self) -> None:
-    """Initialize VisionIPC client for stereo depth."""
+    """Initialize VisionIPC client for stereo XYZ point cloud."""
     try:
-      client = VisionIpcClient("stereod", VisionStreamType.VISION_STREAM_STEREO_DEPTH, True, None)
+      client = VisionIpcClient("stereod", VisionStreamType.VISION_STREAM_STEREO_XYZ, True, None)
       if client.connect(False):
-        self.depth_client = client
-        logger.info("Connected to stereo depth stream")
+        self.xyz_client = client
+        logger.info("Connected to stereo XYZ stream")
       else:
-        logger.warning("Failed to connect to stereo depth stream")
+        logger.warning("Failed to connect to stereo XYZ stream")
     except Exception as e:
       logger.warning("VisionIPC setup failed: %s", e)
 
-  def _read_depth_map(self) -> Optional[np.ndarray]:
-    """Read depth map from VisionIPC client."""
-    if self.depth_client is None:
+  def _read_xyz_map(self) -> Optional[np.ndarray]:
+    """Read XYZ point cloud from VisionIPC client.
+
+    Returns:
+      (H, W, 3) float32 array with X, Y, Z coordinates in meters, or None if unavailable
+    """
+    if self.xyz_client is None:
       return None
 
-    buf = self.depth_client.recv()
+    buf = self.xyz_client.recv()
     if buf is None:
       return None
 
     try:
-      # Depth is stored as NV12 grayscale (Y channel = normalized depth)
-      # We need the original XYZ map, but stereod only publishes depth visualization
-      # TODO: Add XYZ stream to stereod VisionIPC or use stereoGround message
-      # For now, return None and wait for proper XYZ streaming
-      return None
+      # XYZ is stored as float32 with 3 channels (X, Y, Z)
+      xyz_data = np.frombuffer(buf.data, dtype=np.float32)
+      xyz_map = xyz_data.reshape((buf.height, buf.width, 3))
+      return xyz_map
     except Exception as e:
-      logger.warning("Failed to read depth map: %s", e)
+      logger.warning("Failed to read XYZ map: %s", e)
       return None
 
   def _get_yolo_boxes(self) -> List[Tuple[float, float, float, float]]:
@@ -372,9 +370,8 @@ class VoxelD:
           logger.info("VoxelD disabled, exiting")
           break
 
-        # TODO: Read XYZ map from VisionIPC or stereoGround message
-        # For now, skip processing until XYZ streaming is implemented
-        xyz_map = self._read_depth_map()
+        # Read XYZ point cloud from stereod (VISION_STREAM_STEREO_XYZ)
+        xyz_map = self._read_xyz_map()
 
         if xyz_map is not None:
           self.process_frame(xyz_map)

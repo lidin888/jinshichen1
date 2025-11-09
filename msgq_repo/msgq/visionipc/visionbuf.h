@@ -21,8 +21,9 @@ enum VisionStreamType {
   VISION_STREAM_REAR_LEFT = 5,     // Rear-left blindspot camera
   VISION_STREAM_REAR_RIGHT = 6,    // Rear-right blindspot camera
   VISION_STREAM_STEREO_DEPTH = 7,  // Stereo depth map
+  VISION_STREAM_STEREO_XYZ = 8,    // Stereo XYZ point cloud (float32, 3 channels)
 
-  VISION_STREAM_MAP = 8,
+  VISION_STREAM_MAP = 9,
   VISION_STREAM_MAX,
 };
 

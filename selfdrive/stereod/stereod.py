@@ -160,11 +160,14 @@ class StereoD:
     self.vipc.create_buffers(VisionStreamType.VISION_STREAM_STEREO_LEFT, 20, self.left_cam.W, self.left_cam.H)
     self.vipc.create_buffers(VisionStreamType.VISION_STREAM_STEREO_RIGHT, 20, self.right_cam.W, self.right_cam.H)
     self.vipc.create_buffers(VisionStreamType.VISION_STREAM_STEREO_DEPTH, 20, self.left_cam.W, self.left_cam.H)
+    # XYZ point cloud stream: 3 channels (X, Y, Z) of float32 = 12 bytes/pixel
+    self.vipc.create_buffers(VisionStreamType.VISION_STREAM_STEREO_XYZ, 20, self.left_cam.W, self.left_cam.H)
     self.vipc.start_listener()
 
     self.left_frame = 0
     self.right_frame = 0
     self.depth_frame = 0
+    self.xyz_frame = 0
     
     # Frame ID persistence across daemon restarts
     self._load_persistent_frame_ids()
@@ -640,10 +643,22 @@ class StereoD:
   def publish_depth(self, depth_nv12: bytes, timestamp_ns: int) -> None:
     self.vipc.send(VisionStreamType.VISION_STREAM_STEREO_DEPTH, depth_nv12, self.depth_frame, timestamp_ns, timestamp_ns)
     self.depth_frame += 1
-    
+
     # Save persistent frame IDs periodically
     if self.depth_frame % 100 == 0:  # Every 100 depth frames
       self._save_persistent_frame_ids()
+
+  def publish_xyz(self, xyz_map: np.ndarray, timestamp_ns: int) -> None:
+    """Publish XYZ point cloud for voxeld consumption.
+
+    Args:
+      xyz_map: (H, W, 3) float32 array with X, Y, Z coordinates in meters
+      timestamp_ns: Timestamp in nanoseconds
+    """
+    # Convert to bytes (already float32, just flatten)
+    xyz_bytes = xyz_map.astype(np.float32).tobytes()
+    self.vipc.send(VisionStreamType.VISION_STREAM_STEREO_XYZ, xyz_bytes, self.xyz_frame, timestamp_ns, timestamp_ns)
+    self.xyz_frame += 1
 
   def _detections_to_camera_objects(self, detections: List[Detection], xyz_map: np.ndarray) -> Tuple[List[log.CameraObject], List[Tuple[Detection, log.CameraObject]]]:
     """
@@ -991,6 +1006,7 @@ class StereoD:
         depth_nv12 = self._depth_to_nv12(xyz_map[:, :, 2])
         ts_depth = int(time.time() * 1e9)
         self.publish_depth(depth_nv12, ts_depth)
+        self.publish_xyz(xyz_map, ts_depth)  # Publish XYZ for voxeld
 
         left_bgr: np.ndarray | None = None
         left_bgr_rect: np.ndarray | None = None
