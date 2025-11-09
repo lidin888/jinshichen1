@@ -3,73 +3,67 @@ from __future__ import annotations
 
 """
 Path Trajectory Adjustment Daemon (pathd)
-Lateral offset + longitudinal speed control using multi-camera fusion data.
+Emergency collision avoidance + convoy mode using multi-camera fusion data.
 
-NOO (Navigation On Openpilot) REMOVAL (2025-11-09):
+ARCHITECTURE CHANGES (2025-11-09):
 =================================================
-Navigation On Openpilot (NOO) has been permanently removed from EnhancedOpenpilot.
-pathd now operates in standalone mode only.
+1. NOO (Navigation On Openpilot) - REMOVED
+   - navd daemon deleted
+   - Navigation messages removed from cereal
 
-REMOVED COMPONENTS:
-- navd daemon (deleted)
-- NOO controller (deleted)
-- Navigation intent helpers (deleted)
-- Navigation message types (navInstruction, navigationData - commented in cereal)
+2. SOC (Smart Offset Controller) - MOVED TO CONTROLSD
+   - Legacy pathd SOC code removed
+   - Now handled by ep_soc_controller in controlsd
+   - Provides MPC crosscheck + universal lateral offset
 
-ACTIVE FUNCTIONALITY:
-- Core pathd functionality (lateral offset, collision avoidance)
-- Smart Offset Control (SOC) - camera-based only
-- Object-based speed control
-- Convoy mode
-- Turn signal lane change safety
-- All camera-based perception features
+CURRENT PATHD RESPONSIBILITIES:
+=================================
+1. Emergency Collision Avoidance (Longitudinal Only)
+   - Detects NEW objects missed by stock openpilot
+   - Multi-camera fusion (stereo + side cameras)
+   - Trajectory-based collision prediction
+   - Distance-based emergency braking
+   - Handles ALL obstacles: people, animals, vehicles, unknown
 
-ARCHITECTURE (No Navigation):
-Camera streams → pathd → enhancedTrajectory → controlsd
+2. Convoy Mode (Lateral Offset for Lead Follow)
+   - Button-activated lead vehicle following
+   - Lane change safety gating (blind spot check)
+   - Passes convoy offset to desire_helper
+
+3. Occupancy Grid Fusion
+   - Consumes gridd occupancyGrid
+   - Grid-based threat detection
+   - Adds speed reduction for grid obstacles
 
 ARCHITECTURE:
-  trackd.py → trackedObjects → pathd.py → enhancedTrajectory → controlsd.py
-                                   ↓                              ↓
-                        (uses ep_soc_controller)      longitudinal_planner.py
+  Multi-camera (stereod/leftd/rightd) → trackd → trackedObjects
+                                                       ↓
+  gridd → occupancyGrid ────────────────────────► pathd
+                                                       ↓
+  modelV2 (stock trajectory) ──────────────► enhancedTrajectory
+                                              (speed adjustments +
+                                               convoy offset only)
+                                                       ↓
+                                               controlsd
+                                               ├─ ep_soc_controller (lateral offset)
+                                               ├─ longitudinal_planner (braking)
+                                               └─ desire_helper (lane changes)
 
-DESIGN RATIONALE:
-  WHY LONGITUDINAL CONTROL?
-  - Multi-camera fusion detects NEW objects stock OpenPilot misses
-  - Side cameras catch objects in adjacent lanes moving into our path
-  - Only slow down for NEWLY DISCOVERED obstacles (not duplicate radar work)
+WHAT PATHD DOES:
+- Emergency braking for obstacles in path (all types: people, animals, vehicles)
+- Convoy follow mode (lateral offset for lead tracking)
+- Grid-based obstacle detection
+- Lane change safety gating (turn signal + blind spot)
 
-  WHAT WE DO:
-  - LATERAL: Smart offset from large vehicles with road geometry constraints
-  - LONGITUDINAL: Speed reduction ONLY for new objects not in modelV2.leadsV3
-  - TURN SIGNALS: Lane change safety check using side cameras (360° awareness)
-  - NAVIGATION: Optional integration (works standalone without navigation)
-  - Additive safety layer - doesn't interfere with stock radar
-
-MODULAR DESIGN:
-  STANDALONE MODE (always works):
-  - Smart offset (SOC)
-  - Speed reduction for NEW objects
-  - Turn signal lane change safety
-
-  NAVIGATION MODE (optional enhancement):
-  - Subscribes to navInstruction (SunnyPilot UI) - OPTIONAL
-  - Subscribes to navigationData (control data) - OPTIONAL
-  - Graceful fallback: If navigation unavailable, works standalone
-  - Future: Stop sign approach, traffic light fusion, speed limit transitions
+WHAT PATHD DOES NOT DO:
+- Smart lateral offset from large vehicles (ep_soc_controller handles this)
+- Navigation-based lane changes (NOO removed)
+- Direct lateral control (only provides convoy offset to desire_helper)
 
 ENABLE/DISABLE:
-  - Smart offset (SOC): Controlled by params:
-      * EPSOCEnabled = 1/0 (enable/disable lateral offset)
-  - Longitudinal: Always active (safety - uses our superior object data)
-  - Turn signals: Always active (safety feature)
-  - Navigation: Auto-detected (if navInstruction/navigationData available)
-
-CRITICAL FIXES:
-- Issue #5: modelV2 timeout/staleness check
-- Issue #6: SOC state corruption (always call SOC to keep state updated)
-- Road geometry constraints passed to SOC upfront
-- NaN safety checks throughout
-- Modular navigation integration (works with or without)
+  - Convoy mode: EPConvoyEnabled parameter
+  - Emergency braking: Always active (safety critical)
+  - SOC lateral offset: EPSOCEnabled (handled by controlsd, not pathd)
 """
 import time
 import math
@@ -81,11 +75,6 @@ import cereal.messaging as messaging
 from cereal import log
 from selfdrive.pathd.convoy import ConvoyController
 from selfdrive.pathd.lane_change import evaluate_lane_change_gate
-# SOC (Smart Offset Controller) logic embedded directly in pathd
-
-# Smart offsetting parameters (from SOC)
-MAX_SMART_OFFSET = 0.4  # max smart offset (m)
-
 # Longitudinal control parameters
 MAX_SPEED_REDUCTION = 5.0  # m/s (~18 km/h max braking for city emergencies)
 COLLISION_BUFFER = 0.5  # meters (safety margin around our trajectory)
@@ -100,7 +89,6 @@ SAFE_TTC_THRESHOLD = 3.0  # seconds (comfortable time-to-collision)
 
 # Occupancy grid fusion parameters
 GRID_SCORE_THRESHOLD = 0.6
-GRID_OFFSET_STEP = 0.12
 GRID_LOOKAHEAD_M = 45.0
 GRID_STALE_TIMEOUT = 0.5
 
@@ -215,55 +203,6 @@ class OccupancyGridView:
     return None
 
 
-def _nearest_lateral(path_x, path_y, target_distance: float) -> float | None:
-  if not path_x or not path_y:
-    return None
-  best_idx = None
-  best_delta = float('inf')
-  for idx, dist in enumerate(path_x):
-    if idx >= len(path_y):
-      break
-    if not math.isfinite(dist):
-      continue
-    if dist < 0.0:
-      continue
-    delta = abs(dist - target_distance)
-    if delta < best_delta:
-      best_delta = delta
-      best_idx = idx
-  if best_idx is None or best_idx >= len(path_y):
-    return None
-  return float(path_y[best_idx])
-
-
-def compute_grid_lateral_adjustment(path_x, path_y, grid_view: OccupancyGridView | None, max_offset: float) -> float:
-  if grid_view is None or not path_x or not path_y:
-    return 0.0
-
-  bias = 0.0
-  for target in (5.0, 10.0, 15.0):
-    lateral = _nearest_lateral(path_x, path_y, target)
-    if lateral is None:
-      continue
-    center_score = grid_view.score_at(target, lateral)
-    if center_score is None or center_score < GRID_SCORE_THRESHOLD:
-      continue
-
-    left_score = grid_view.score_at(target, lateral + 0.8)
-    right_score = grid_view.score_at(target, lateral - 0.8)
-
-    if left_score is None:
-      left_score = 1.0
-    if right_score is None:
-      right_score = 1.0
-
-    if left_score + 0.05 < right_score:
-      bias += GRID_OFFSET_STEP
-    elif right_score + 0.05 < left_score:
-      bias -= GRID_OFFSET_STEP
-
-  bias = max(-max_offset * 0.75, min(max_offset * 0.75, bias))
-  return bias
 
 def compute_speed_reduction(tracked_objects, predicted_objects, model_v2, ego_velocity,
                             grid_view: OccupancyGridView | None = None):
@@ -582,245 +521,8 @@ def is_high_confidence_detection(tracked_obj):
   return tracked_obj.prob > 0.7
 
 
-def compute_smart_offset(tracked_objects, predicted_objects, soc_state, ego_velocity, ego_acceleration,
-                         model_v2, steering_angle_deg: float | None = None):
-  """
-  Smart offsetting (SOC): smooth lateral offset from large vehicles AND road edges.
-
-  CAMERA ROLE SEPARATION:
-  - SIDE CAMERAS: Primary source for lateral offset
-    * Better lateral coverage for adjacent lanes
-    * Track trucks beside us for smart offset
-  - STEREO: Secondary (used if available)
-    * Can detect large vehicles in adjacent lanes within FOV
-
-  Uses ep_soc_controller for smart offset calculation with:
-  - Relative speed analysis (only offset when overtaking)
-  - Lane width constraints (from vision model)
-  - Road edge position constraints (from vision model)
-  - Smart return-to-center delays
-
-  Road geometry constraints are extracted BEFORE calculation and passed to SOC
-  via driving_context['lateral_limits'] to ensure safe offsets within lane boundaries.
-
-  Returns constant lateral offset (applied to all trajectory points).
-  """
-  STEERING_SUSPEND_DEG = 12.5
-
-  if steering_angle_deg is not None and math.isfinite(steering_angle_deg):
-    if abs(steering_angle_deg) > STEERING_SUSPEND_DEG:
-      # During tight turns/intersections, avoid additional lateral offsets.
-      soc_state['current_offset'] = 0.0
-      soc_state['last_update_time'] = time.time()
-      return 0.0
-
-  # Convert trackedObjects to SOC detection format
-  # Prefer side cameras for lateral tracking (better coverage)
-  predictions_by_id = {obj.trackId: obj for obj in predicted_objects} if predicted_objects else {}
-
-  soc_detections = []
-
-  for tracked_obj in tracked_objects:
-    # Enhanced confidence evaluation
-    if not is_high_confidence_detection(tracked_obj):
-      continue  # Skip low-confidence detections
-
-    # CAMERA SOURCE PREFERENCE: Prefer side cameras for lateral offset
-    # They have better coverage of adjacent lanes
-    has_side_camera = False
-    has_stereo = False
-    if hasattr(tracked_obj, 'cameraSources') and tracked_obj.cameraSources:
-      side_cameras = ['leftFront', 'leftRear', 'rightFront', 'rightRear']
-      has_side_camera = any(cam in tracked_obj.cameraSources for cam in side_cameras)
-      has_stereo = 'stereo' in tracked_obj.cameraSources
-
-    future_lateral = tracked_obj.yRel
-    pred_obj = predictions_by_id.get(tracked_obj.trackId)
-    if pred_obj and getattr(pred_obj, 'y', None):
-      for t_val, y_val in zip(pred_obj.t, pred_obj.y):
-        if not math.isfinite(y_val):
-          continue
-        if t_val > 2.0:
-          break
-        future_lateral = y_val
-        break
-
-    in_adjacent_lane = (2.0 < abs(tracked_obj.yRel) < 4.5) or (2.0 < abs(future_lateral) < 4.5)
-
-    # Only use for smart offset if:
-    # 1. In adjacent lane (not our path) AND
-    # 2. Has side camera detection (better for lateral) OR no camera info available
-    if not in_adjacent_lane:
-      continue  # Too close to our path or too far
-
-    # Enhanced camera source evaluation
-    # Prefer side cameras for lateral offset, but include stereo for front-facing objects
-    if hasattr(tracked_obj, 'cameraSources') and tracked_obj.cameraSources:
-      # Allow stereo detections for front-facing objects (better depth accuracy)
-      if has_stereo and tracked_obj.dRel > 5.0:  # Front-facing stereo at reasonable distance
-        pass  # Accept stereo for forward objects
-      elif not has_side_camera:
-        continue  # Require side cameras for lateral offset decisions
-
-    # Simple heuristic: classify as truck if in adjacent lane
-    vehicle_class = 'truck'  # Assume large vehicle if triggering offset
-
-    # Create SOC-format detection
-    soc_detection = {
-      'className': vehicle_class,
-      'confidence': tracked_obj.prob,
-      'position3D': {
-        'x': tracked_obj.dRel,     # Distance ahead
-        'y': tracked_obj.yRel,     # Current lateral position
-        'z': 0.0                   # Height (not used)
-      },
-      'futureLateral': future_lateral
-    }
-    soc_detections.append(soc_detection)
-
-  # ═══════════════════════════════════════════════════════════════════════
-  # STEP 1: Extract road geometry constraints FIRST
-  # ═══════════════════════════════════════════════════════════════════════
-
-  # Default: assume we have full lane width available
-  max_offset_left = 3.0  # Conservative default (meters)
-  max_offset_right = -3.0  # Conservative default (meters)
-
-  # ROAD EDGE CONSTRAINTS (Hard limits - cannot cross)
-  if model_v2 and hasattr(model_v2, 'roadEdges'):
-    ROAD_SAFETY_MARGIN = 0.5  # Stay 0.5m away from road edge
-
-    try:
-      for edge in model_v2.roadEdges:
-        if not edge or not hasattr(edge, 'y') or len(edge.y) == 0:
-          continue
-
-        # Use edge position at ~2s ahead (index 4 of 5s horizon)
-        edge_y = edge.y[min(4, len(edge.y) - 1)] if len(edge.y) > 0 else 0.0
-
-        if not math.isfinite(edge_y):
-          continue
-
-        # Identify left vs right edge (left is positive y, right is negative y)
-        if edge_y > 0.5:  # Left edge
-          # Tighten left limit (take minimum of current and road edge)
-          max_offset_left = min(max_offset_left, edge_y - ROAD_SAFETY_MARGIN)
-        elif edge_y < -0.5:  # Right edge
-          # Tighten right limit (take maximum since negative)
-          max_offset_right = max(max_offset_right, edge_y + ROAD_SAFETY_MARGIN)
-
-    except (AttributeError, IndexError, TypeError):
-      pass  # Keep default limits
-
-  # LANE LINE CONSTRAINTS (Soft preference - prefer staying in lane)
-  if model_v2 and hasattr(model_v2, 'laneLines'):
-    LANE_PREFERENCE_MARGIN = 0.3  # Prefer staying 0.3m inside lane
-
-    try:
-      # modelV2.laneLines: [0=left-left, 1=left, 2=right, 3=right-right]
-      if len(model_v2.laneLines) >= 3:
-        left_line = model_v2.laneLines[1]  # Left boundary of current lane
-        right_line = model_v2.laneLines[2]  # Right boundary of current lane
-
-        # Get lane positions at ~2s ahead
-        if left_line and hasattr(left_line, 'y') and len(left_line.y) > 0:
-          left_lane_y = left_line.y[min(4, len(left_line.y) - 1)]
-          if math.isfinite(left_lane_y):
-            # Prefer staying inside lane (softer than road edge)
-            preferred_left = left_lane_y - LANE_PREFERENCE_MARGIN
-            max_offset_left = min(max_offset_left, preferred_left)
-
-        if right_line and hasattr(right_line, 'y') and len(right_line.y) > 0:
-          right_lane_y = right_line.y[min(4, len(right_line.y) - 1)]
-          if math.isfinite(right_lane_y):
-            # Prefer staying inside lane (softer than road edge)
-            preferred_right = right_lane_y + LANE_PREFERENCE_MARGIN
-            max_offset_right = max(max_offset_right, preferred_right)
-
-    except (AttributeError, IndexError, TypeError):
-      pass  # Keep current limits
-
-  # ═══════════════════════════════════════════════════════════════════════
-  # STEP 2: Create driving context with KNOWN constraints
-  # ═══════════════════════════════════════════════════════════════════════
-
-  driving_context = {
-    'v_ego': ego_velocity,
-    'a_ego': ego_acceleration,
-    'sm': {'modelV2': model_v2} if model_v2 else {},
-    # CRITICAL: Pass available space to SOC so it knows constraints
-    'lateral_limits': {
-      'max_left': max_offset_left,   # Maximum offset to left (positive, meters)
-      'max_right': max_offset_right,  # Maximum offset to right (negative, meters)
-      'source': 'road_geometry'       # Where limits came from
-    }
-  }
-
-  # ═══════════════════════════════════════════════════════════════════════
-  # STEP 3: Calculate SOC offset (embedded logic)
-  # ═══════════════════════════════════════════════════════════════════════
-
-  # Check if SOC is enabled
-  if not soc_state['enabled']:
-    return 0.0
-
-  # Calculate target offset from detections
-  target_offset = 0.0
-  if soc_detections:
-    for det in soc_detections:
-      pos = det['position3D']
-      distance = pos['x']
-      lateral = pos['y']
-
-      # Only offset for vehicles within 30m
-      if distance > 30.0:
-        continue
-
-      # Calculate offset based on vehicle position
-      # Vehicle to our left (positive y) -> move right (negative offset)
-      # Vehicle to our right (negative y) -> move left (positive offset)
-      if abs(lateral) > 2.0:  # In adjacent lane
-        base_offset = 0.20  # 20cm base offset from large vehicles
-
-        # Distance scaling
-        distance_factor = 1.0 if distance < 10.0 else 0.5
-
-        # Calculate desired offset
-        desired = base_offset * distance_factor
-
-        # Apply direction and respect limits
-        if lateral > 0:  # Left vehicle -> move right
-          target_offset = max(target_offset, -min(desired, abs(max_offset_right)))
-        else:  # Right vehicle -> move left
-          target_offset = min(target_offset, min(desired, max_offset_left))
-
-  # Smooth transition with rate limiting
-  dt = time.time() - soc_state['last_update_time']
-  max_change = soc_state['offset_rate'] * dt
-  offset_error = target_offset - soc_state['current_offset']
-
-  if abs(offset_error) <= max_change:
-    smart_offset = target_offset
-  else:
-    smart_offset = soc_state['current_offset'] + (max_change if offset_error > 0 else -max_change)
-
-  # Update state
-  soc_state['current_offset'] = smart_offset
-  soc_state['last_update_time'] = time.time()
-
-  # NaN safety
-  if not math.isfinite(smart_offset):
-    smart_offset = 0.0
-
-  # ═══════════════════════════════════════════════════════════════════════
-  # STEP 4: FINAL SAFETY CLAMP (last resort if SOC didn't respect limits)
-  # ═══════════════════════════════════════════════════════════════════════
-
-  # Final sanity check: Clamp to the same limits we passed to SOC
-  # (This should rarely trigger if SOC respects lateral_limits)
-  smart_offset = max(max_offset_right, min(smart_offset, max_offset_left))
-
-  return smart_offset
+# Legacy SOC code removed - now handled by ep_soc_controller in controlsd
+# pathd only handles convoy offset and emergency braking (no smart offset)
 
 def compute_speed_reduction_with_nav(tracked_objects, predicted_objects, model_v2, ego_velocity,
                                      nav_data, grid_view: OccupancyGridView | None = None, noo_state=None):
@@ -940,16 +642,10 @@ class StarD:
 
     self.params = Params()
     # NOO (Navigation On Openpilot) removed 2025-11-09
+    # SOC (Smart Offset Controller) removed - now handled by ep_soc_controller in controlsd
     self.convoy_controller = ConvoyController(self.params)
     self._convoy_last_time = time.monotonic()
     self._last_tracked_objects: list[Any] = []
-
-    # SOC (Smart Offset Controller) state - embedded directly in pathd
-    self.soc_enabled = self.params.get_bool("EPSOCEnabled")
-    self.soc_current_offset = 0.0
-    self.soc_max_offset = 0.25  # meters
-    self.soc_offset_rate = 0.1  # m/s
-    self.soc_last_update_time = time.time()
 
     # Model freshness tracking
     self.last_model_v2 = None
@@ -979,9 +675,6 @@ class StarD:
     # self.noo_controller.refresh_params()
     # if self.sm.updated.get('navInstruction', False):
     #   self.noo_controller.update_from_nav_instruction(self.sm['navInstruction'])
-
-    # Keep SOC toggle responsive to UI changes
-    self.soc_enabled = self.params.get_bool("EPSOCEnabled")
 
     if self.sm.updated.get('occupancyGrid', False):
       try:
@@ -1087,34 +780,8 @@ class StarD:
     # noo_state = self.noo_controller.get_state()
     noo_state = None  # Disable NOO state for testing
 
-    # 1. Compute smart lateral offset (SOC) - embedded in pathd
-    # FIXES Issue #6: Always call SOC to keep state updated
-    soc_state = {
-      'enabled': self.soc_enabled,
-      'current_offset': self.soc_current_offset,
-      'offset_rate': self.soc_offset_rate,
-      'last_update_time': self.soc_last_update_time
-    }
-    steering_angle_deg = getattr(car_state, 'steeringAngleDeg', 0.0)
-    smart_offset = compute_smart_offset(
-      tracked_objects,
-      predicted_objects,
-      soc_state,
-      ego_velocity,
-      ego_acceleration,
-      model_v2,
-      steering_angle_deg,
-    )
-
-    # Update SOC state
-    self.soc_current_offset = soc_state['current_offset']
-    self.soc_last_update_time = soc_state['last_update_time']
-    smart_offset += compute_grid_lateral_adjustment(path_x, path_y, grid_view, MAX_SMART_OFFSET)
-    smart_offset = max(-MAX_SMART_OFFSET, min(MAX_SMART_OFFSET, smart_offset))
-
-    # NaN safety after clamp (in case clamp inputs were NaN)
-    if not math.isfinite(smart_offset):
-      smart_offset = 0.0
+    # SOC (Smart Offset Controller) removed - now handled by ep_soc_controller in controlsd
+    # pathd only provides convoy offset and emergency braking
 
     noo_active = False
     noo_hint = 'none'
@@ -1226,9 +893,9 @@ class StarD:
     enhanced_traj.t = list(path_t)
     enhanced_traj.x = list(path_x)
 
-    # Apply constant smart offset to all trajectory points
+    # Apply lateral offset from convoy and NOO only (SOC handled by controlsd)
     num_points = len(path_y)
-    total_offset = smart_offset + convoy_offset + applied_noo_offset
+    total_offset = convoy_offset + applied_noo_offset
     lateral_adjustments = [total_offset] * num_points
 
     # FIX Gap #10: Distance-dependent speed reduction (stronger near, weaker far)

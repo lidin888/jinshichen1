@@ -40,9 +40,6 @@ try:
 except ImportError:
   PPLiteSegRKNN = None  # Optional dependency; segmentation disabled if unavailable
 
-from .voxel import voxel_obstacles
-from .traffic_light_classifier import TrafficLightClassifier, TrafficLightClassifierConfig
-
 EP_STEREO_ENABLED = "EPStereoEnabled"
 EP_STEREO_AVAILABLE = "EPStereoAvailable"
 
@@ -65,58 +62,13 @@ STEREO_SEG_INPUT = tuple(int(v) for v in os.getenv("STEREO_SEG_INPUT", "512x512"
 STEREO_SEG_INTERVAL = max(1, int(os.getenv("STEREO_SEG_INTERVAL", "2")))
 STEREO_SEG_INCLUDE_SIDEWALK = os.getenv("STEREO_SEG_INCLUDE_SIDEWALK", "0").lower() in ("1", "true", "yes", "on")
 
-def _parse_size_tuple(raw: str, default: Tuple[int, int]) -> Tuple[int, int]:
-  try:
-    cleaned = raw.lower().replace(" ", "")
-    parts = cleaned.split("x")
-    if len(parts) != 2:
-      raise ValueError
-    w, h = int(parts[0]), int(parts[1])
-    return max(8, w), max(8, h)
-  except Exception:
-    return default
-
-
-_TL_DEFAULT_INPUT = (96, 96)
-STEREO_TL_INPUT = _parse_size_tuple(os.getenv("STEREO_TL_INPUT", "96x96"), _TL_DEFAULT_INPUT)
-STEREO_TL_MARGIN = max(0, int(os.getenv("STEREO_TL_MARGIN", "8")))
-STEREO_TL_MIN_RATIO = float(os.getenv("STEREO_TL_MIN_RATIO", "0.008"))
-STEREO_TL_MIN_PIXELS = max(1, int(os.getenv("STEREO_TL_MIN_PIXELS", "9")))
-STEREO_TL_CONF_NORM = float(os.getenv("STEREO_TL_CONF_NORM", "20.0"))
-STEREO_TL_CLASSIFIER_MODE = os.getenv("STEREO_TL_CLASSIFIER", "autoware").strip().lower()
-STEREO_TL_ENABLED = STEREO_TL_CLASSIFIER_MODE not in ("", "0", "off", "disable", "disabled", "none")
-
 STEREO_USE_INFERENCE_CLIENT = os.getenv("STEREO_USE_INFERENCE_CLIENT", "1").strip().lower() not in ("0", "false", "off", "no")
 STEREO_INFERENCE_MODEL_ID = os.getenv("STEREO_INFERENCE_MODEL_ID", "stereo_yolo").strip()
 
 
-def _parse_voxel_env() -> Tuple[float, float, float]:
-  raw = os.getenv("STEREO_UNKNOWN_VOXEL", "0.4,0.4,0.4").replace("x", ",")
-  parts = [p.strip() for p in raw.split(",") if p.strip()]
-  if len(parts) != 3:
-    return 0.4, 0.4, 0.4
-  return float(parts[0]), float(parts[1]), float(parts[2])
-
-
-UNKNOWN_VOXEL = _parse_voxel_env()
-UNKNOWN_MAX_DISTANCE = float(os.getenv("STEREO_UNKNOWN_MAX_DISTANCE", "30.0"))
-UNKNOWN_MIN_POINTS = int(os.getenv("STEREO_UNKNOWN_MIN_POINTS", "80"))
-UNKNOWN_GROUND_Y_MAX = float(os.getenv("STEREO_UNKNOWN_GROUND_Y", "2.0"))  # Detect up to 2m above ground (includes overhead obstacles)
-UNKNOWN_SKY_Y_MIN = float(os.getenv("STEREO_UNKNOWN_SKY_Y", "-0.2"))  # Start from slightly below ground (catches potholes)
-UNKNOWN_LATERAL_LIMIT = float(os.getenv("STEREO_UNKNOWN_LATERAL_LIMIT", "12.0"))
-UNKNOWN_IOU_SUPPRESS = float(os.getenv("STEREO_UNKNOWN_IOU", "0.2"))
-UNKNOWN_PROB = float(os.getenv("STEREO_UNKNOWN_PROB", "0.45"))
 CAMERA_RESTART_COOLDOWN_SEC = float(os.getenv("STEREO_RESTART_COOLDOWN_SEC", "1.0"))
 
 logger = logging.getLogger(__name__)
-
-TRAFFIC_LIGHT_LABEL = "traffic light"
-TRAFFIC_LIGHT_STATE_MAP = {
-  "unknown": log.CameraObject.TrafficLightState.unknown,
-  "red": log.CameraObject.TrafficLightState.red,
-  "yellow": log.CameraObject.TrafficLightState.yellow,
-  "green": log.CameraObject.TrafficLightState.green,
-}
 
 # YOLO class label → ObstacleType mapping
 YOLO_LABEL_TO_OBSTACLE_TYPE = {
@@ -276,24 +228,6 @@ class StereoD:
     self._rga_backend: RGABackend | None = None
     self._rga_handle: SessionHandle | None = None  # need import SessionHandle? not yet.
     self._rga_resize_task = AccelerationTask(name="stereo_rga_resize", priority=5)
-    self._rga_roi_task = AccelerationTask(name="stereo_rga_roi", priority=5)
-    self._traffic_light_classifier: TrafficLightClassifier | None = None
-    self._traffic_light_input_size = (int(STEREO_TL_INPUT[0]), int(STEREO_TL_INPUT[1]))
-    self._traffic_light_margin = int(STEREO_TL_MARGIN)
-    if STEREO_TL_ENABLED:
-      cfg = TrafficLightClassifierConfig()
-      cfg.min_activation_ratio = max(0.001, STEREO_TL_MIN_RATIO)
-      cfg.min_pixels = max(1, STEREO_TL_MIN_PIXELS)
-      cfg.confidence_norm = max(1.0, STEREO_TL_CONF_NORM)
-      self._traffic_light_classifier = TrafficLightClassifier(cfg)
-      logger.info("Stereo traffic light classifier enabled (%s): input=%dx%d margin=%d min_ratio=%.4f",
-                  STEREO_TL_CLASSIFIER_MODE or "autoware",
-                  self._traffic_light_input_size[0], self._traffic_light_input_size[1],
-                  self._traffic_light_margin, cfg.min_activation_ratio)
-      if self.detector is None:
-        logger.info("Traffic light classifier ready; waiting for stereo YOLO detector to become available")
-    else:
-      logger.info("Stereo traffic light classifier disabled (mode=%s)", STEREO_TL_CLASSIFIER_MODE or "off")
 
     self._inference_client: InferenceClient | None = None
     self._inference_model_id = STEREO_INFERENCE_MODEL_ID if STEREO_INFERENCE_MODEL_ID else None
@@ -836,65 +770,6 @@ class StereoD:
       ))
     return converted
 
-  def _expand_bbox_with_margin(self, bbox: Tuple[float, float, float, float], frame_shape: Tuple[int, int, int]) -> Tuple[int, int, int, int]:
-    height, width = frame_shape[0], frame_shape[1]
-    margin = self._traffic_light_margin
-    x1 = int(math.floor(bbox[0])) - margin
-    y1 = int(math.floor(bbox[1])) - margin
-    x2 = int(math.ceil(bbox[2])) + margin
-    y2 = int(math.ceil(bbox[3])) + margin
-    x1 = max(0, min(width - 1, x1))
-    y1 = max(0, min(height - 1, y1))
-    x2 = max(x1 + 1, min(width, x2))
-    y2 = max(y1 + 1, min(height, y2))
-    return x1, y1, x2, y2
-
-  def _extract_light_roi(self, frame_bgr: np.ndarray, bbox: Tuple[int, int, int, int]) -> np.ndarray | None:
-    x1, y1, x2, y2 = bbox
-    if x2 - x1 <= 1 or y2 - y1 <= 1:
-      return None
-    try:
-      self._ensure_rga_handle()
-      if self._rga_backend is not None and self._rga_handle is not None:
-        return self._rga_backend.process(
-          self._rga_handle,
-          self._rga_roi_task,
-          frame=frame_bgr,
-          target_size=self._traffic_light_input_size,
-          bbox=bbox,
-        )
-    except Exception as e:
-      logger.debug("RGA traffic-light ROI resize failed, using CPU: %s", e)
-    crop = frame_bgr[y1:y2, x1:x2]
-    if crop.size == 0:
-      return None
-    return cv2.resize(crop, self._traffic_light_input_size, interpolation=cv2.INTER_LINEAR)
-
-  def _classify_traffic_lights(
-      self,
-      detection_pairs: List[Tuple[Detection, log.CameraObject]],
-      frame_bgr: np.ndarray | None) -> None:
-    if not detection_pairs or frame_bgr is None:
-      return
-    if self._traffic_light_classifier is None:
-      return
-
-    for det, obj in detection_pairs:
-      if det.label != TRAFFIC_LIGHT_LABEL:
-        continue
-
-      bbox = self._expand_bbox_with_margin(det.bbox, frame_bgr.shape)
-      roi = self._extract_light_roi(frame_bgr, bbox)
-      if roi is None:
-        continue
-
-      state_str, confidence, _ = self._traffic_light_classifier.classify(roi)
-      enum_state = TRAFFIC_LIGHT_STATE_MAP.get(state_str, log.CameraObject.TrafficLightState.unknown)
-      obj.trafficLightState = enum_state
-      obj.trafficLightConfidence = float(confidence)
-      if enum_state != log.CameraObject.TrafficLightState.unknown:
-        obj.obstacleType = log.CameraObject.ObstacleType.trafficLight
-
   def publish_objects(self, camera_objects: List[log.CameraObject]) -> None:
     msg = messaging.new_message('stereoObjects')
     msg.stereoObjects.objects = camera_objects
@@ -916,84 +791,8 @@ class StereoD:
     denom = area_a + area_b - inter_area
     return inter_area / denom if denom > 1e-6 else 0.0
 
-  def _unknown_obstacles_from_depth(self, xyz_map: np.ndarray, existing_boxes: List[Tuple[float, float, float, float]]) -> List[log.CameraObject]:
-    clusters = voxel_obstacles(
-      xyz_map,
-      voxel_size=UNKNOWN_VOXEL,
-      max_distance=UNKNOWN_MAX_DISTANCE,
-      min_points=UNKNOWN_MIN_POINTS,
-      ground_y_max=UNKNOWN_GROUND_Y_MAX,
-      sky_y_min=UNKNOWN_SKY_Y_MIN,
-      lateral_limit=UNKNOWN_LATERAL_LIMIT,
-    )
-
-    objects: List[log.CameraObject] = []
-    for cluster in clusters:
-      depth = float(cluster.centroid[2])
-      lateral = float(-cluster.centroid[0])
-      if not np.isfinite(depth) or depth <= 0.5 or depth > MAX_DEPTH_METERS:
-        continue
-
-      box = cluster.pixel_bounds
-      if any(self._box_iou((float(box[0]), float(box[1]), float(box[2]), float(box[3])), existing) > UNKNOWN_IOU_SUPPRESS for existing in existing_boxes):
-        continue
-
-      obj = log.CameraObject.new_message()
-      obj.trackId = -1
-      obj.dRel = depth
-      obj.yRel = lateral
-      obj.vRel = 0.0
-      obj.prob = UNKNOWN_PROB
-      x_min = max(0.0, min(float(self.left_cam.W - 1), float(box[0])))
-      y_min = max(0.0, min(float(self.left_cam.H - 1), float(box[1])))
-      x_max = max(x_min + 1.0, min(float(self.left_cam.W), float(box[2])))
-      y_max = max(y_min + 1.0, min(float(self.left_cam.H), float(box[3])))
-      obj.x = [x_min, x_max]
-      obj.y = [y_min, y_max]
-      obj.v = []
-      obj.xStd = max(cluster.extent[2] * 0.3, 0.5)
-      obj.yStd = max(np.hypot(cluster.extent[0], cluster.extent[1]) * 0.3, 0.5)
-      obj.vStd = 1.0
-      obj.depthSource = log.CameraObject.DepthSource.bboxCenter  # Voxel-based (no mask available)
-
-      # Classify by geometry (height, width, position)
-      height = cluster.extent[1]  # Y extent (vertical)
-      width = cluster.extent[0]   # X extent (lateral)
-      length = cluster.extent[2]  # Z extent (longitudinal)
-      y_pos = cluster.centroid[1]  # Y position (height above ground)
-
-      # Classification by position and geometry
-      # NOTE: Ground-based obstacles (bump, speedBump, debris) are STATIC and belong to groundd
-      # Overhead obstacles (tollGate) are DYNAMIC (might move, block path) and belong to gridd
-      if y_pos > 1.5 and width > 2.0:
-        # High overhead obstacle: toll gate, low bridge, overhead sign
-        # → gridd processes (dynamic path blocker)
-        obj.obstacleType = log.CameraObject.ObstacleType.tollGate
-        obj.prob = 0.7  # High confidence for overhead obstacles
-      elif width > 2.0 and 0.3 < length < 1.5 and 0.05 < height < 0.25 and y_pos < 0.3:
-        # Speed bump: wide (spans lane), short longitudinally, low height, on ground
-        # → groundd processes (static ground hazard)
-        obj.obstacleType = log.CameraObject.ObstacleType.speedBump
-        obj.prob = 0.75  # High confidence for clear geometry match
-      elif height > 0.4 and y_pos > 0.1:
-        # Obstacle on road surface: debris, tire, large pothole
-        # → groundd processes (static ground hazard)
-        obj.obstacleType = log.CameraObject.ObstacleType.debris
-        obj.prob = 0.6
-      elif height < 0.2 and y_pos > 0.05:
-        # Small bump (narrower or irregular shape compared to speed bump)
-        # → groundd processes (static ground hazard)
-        obj.obstacleType = log.CameraObject.ObstacleType.bump
-        obj.prob = 0.5
-      else:
-        # Unknown obstacle (default) - could be anything
-        # → gridd processes (assume dynamic for safety)
-        obj.obstacleType = log.CameraObject.ObstacleType.unknown
-        obj.prob = UNKNOWN_PROB
-
-      objects.append(obj)
-
-    return objects
+  # REMOVED: Voxel clustering moved to voxeld daemon
+  # See: selfdrive/voxeld/voxeld.py for voxel-based unknown obstacle detection
 
   def _estimate_ground_plane(self, xyz_map: np.ndarray, road_mask: np.ndarray | None) -> Tuple[float, np.ndarray]:
     """
@@ -1238,15 +1037,12 @@ class StereoD:
             else:
               yolo_detections = self._run_yolo_inference(yolo_input)
               camera_objects, detection_pairs = self._detections_to_camera_objects(yolo_detections, xyz_map)
-              self._classify_traffic_lights(detection_pairs, left_bgr_rect)
           except Exception as e:
             logger.warning("Stereo YOLO inference failed: %s", e)
             camera_objects = []
 
-        existing_boxes = [(obj.x[0], obj.y[0], obj.x[1], obj.y[1]) for obj in camera_objects]
-        unknown_objects = self._unknown_obstacles_from_depth(xyz_map, existing_boxes)
-        unknown_count = len(unknown_objects)
-        camera_objects.extend(unknown_objects)
+        # REMOVED: Voxel clustering now handled by voxeld daemon
+        # stereoObjects now only contains YOLO detections
 
         # Compute ground (drivable surface) with PP-LiteSeg segmentation
         ground_height, ground_plane_map = self._estimate_ground_plane(xyz_map, seg_mask)
@@ -1280,10 +1076,9 @@ class StereoD:
         self.publish_objects(camera_objects)
 
         if self.log_counter % 60 == 0:
-          yolo_count = len(camera_objects) - unknown_count
           logger.info(
-            "Stereo depth stats: min=%.2fm max=%.2fm mean=%.2fm detections=%d (YOLO %d / unknown %d)",
-            stats['min_depth'], stats['max_depth'], stats['mean_depth'], len(camera_objects), yolo_count, unknown_count,
+            "Stereo depth stats: min=%.2fm max=%.2fm mean=%.2fm YOLO_detections=%d",
+            stats['min_depth'], stats['max_depth'], stats['mean_depth'], len(camera_objects),
           )
           if metadata['ground_width'] > 0:
             logger.info(
@@ -1300,6 +1095,10 @@ class StereoD:
 
 
 def main() -> None:
+  # ASIL-B perception - stereo depth computation needs big cores
+  from openpilot.common.realtime import config_realtime_process, BIG_CORES, Priority
+  config_realtime_process(BIG_CORES[2:], Priority.CTRL_HIGH)  # Cores 6-7
+
   StereoD().run()
 
 

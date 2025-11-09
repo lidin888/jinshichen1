@@ -78,7 +78,11 @@
       "Bash(git --git-dir=/home/vcar/FrogPilot/.git show 2d115c78:selfdrive/controls/lib/latcontrol_lqr.py)",
       "Bash(git --git-dir=/home/vcar/FrogPilot/.git show:*)",
       "Bash(git --git-dir=/home/vcar/FrogPilot/.git ls-tree:*)",
-      "Bash(git --git-dir=/home/vcar/openpilot/.git show v0.8.15:selfdrive/controls/lib/latcontrol_lqr.py)"
+      "Bash(git --git-dir=/home/vcar/openpilot/.git show v0.8.15:selfdrive/controls/lib/latcontrol_lqr.py)",
+      "Bash(env)",
+      "Bash(mkdir:*)",
+      "Bash(chmod:*)",
+      "Bash(git grep:*)"
     ],
     "deny": [],
     "ask": []

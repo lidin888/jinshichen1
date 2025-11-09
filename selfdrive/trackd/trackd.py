@@ -527,6 +527,10 @@ class TrackD:
 
 
 def main() -> None:
+  # ASIL-B multi-object tracking - needs big cores for fusion algorithms
+  from openpilot.common.realtime import config_realtime_process, BIG_CORES, Priority
+  config_realtime_process([BIG_CORES[0]], Priority.CTRL_LOW)  # Core 4 (shared with voxeld)
+
   TrackD().run()
 
 

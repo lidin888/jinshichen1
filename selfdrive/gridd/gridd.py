@@ -37,11 +37,31 @@ class ObjectFootprint:
 
 DEFAULT_FOOTPRINT = ObjectFootprint()
 STATIONARY_FOOTPRINT = ObjectFootprint(length=2.0, width=1.5)
+ANIMAL_FOOTPRINT = ObjectFootprint(length=1.5, width=1.0)  # Smaller footprint for animals (cow, dog, cat)
 
 EP_GRID_ENABLED = "EPGridEnabled"
 EP_GRID_AVAILABLE = "EPGridAvailable"
 
 logger = logging.getLogger(__name__)
+
+
+def get_footprint_for_obstacle(obj: log.CameraObject) -> ObjectFootprint:
+  """
+  Determine appropriate footprint based on obstacle type.
+
+  Animals (cow, dog, cat, etc.) use smaller footprints for accuracy.
+  Vehicles use default footprint.
+  Static objects use stationary footprint (handled separately).
+  """
+  if obj.obstacleType == log.CameraObject.ObstacleType.animal:
+    return ANIMAL_FOOTPRINT
+  elif obj.obstacleType in {log.CameraObject.ObstacleType.vehicle,
+                            log.CameraObject.ObstacleType.motorcycle,
+                            log.CameraObject.ObstacleType.person}:
+    return DEFAULT_FOOTPRINT
+  else:
+    # Unknown/other obstacles use default footprint
+    return DEFAULT_FOOTPRINT
 
 class GridFusion:
   def __init__(self) -> None:
@@ -62,6 +82,7 @@ class GridFusion:
       "predictedObjects",
       "stereoGround",
       "navigationData",
+      "voxelObjects",  # Unknown obstacles from voxeld
     ])
     self.frame_id = 0
     self.last_update = time.monotonic()
@@ -90,11 +111,13 @@ class GridFusion:
       return 0
     for obj in dynamic_objects:
       prob = float(obj.prob)
+      # Use obstacle-type-specific footprint (animals get smaller footprint)
+      obj_footprint = get_footprint_for_obstacle(obj)
       self.grid.mark_box(
         float(obj.dRel),
         float(obj.yRel),
-        footprint.length,
-        footprint.width,
+        obj_footprint.length,
+        obj_footprint.width,
         prob=np.clip(prob, 0.0, 1.0),
         cost=self.config.obstacle_cost,
       )
@@ -132,6 +155,43 @@ class GridFusion:
       self.grid.raise_path_cost(points, max_cost=max_cost, decay=0.2)
     return SOURCE_PREDICTED
 
+  def _fuse_voxel(self, voxel_objs: Sequence[log.VoxelObject]) -> int:
+    """Fuse voxel-based unknown obstacles (dynamic only)."""
+    if not voxel_objs:
+      return 0
+
+    # Dynamic voxel types (gridd processes)
+    DYNAMIC_VOXEL_TYPES = {
+      log.CameraObject.ObstacleType.unknown,
+      log.CameraObject.ObstacleType.tollGate,
+    }
+
+    count = 0
+    for obj in voxel_objs:
+      # Skip static ground obstacles (groundd processes those)
+      if obj.obstacleType not in DYNAMIC_VOXEL_TYPES:
+        continue
+
+      # Use extent for footprint (voxel clusters have 3D size)
+      if len(obj.extent) >= 3:
+        length = float(obj.extent[2])  # Z = longitudinal
+        width = float(obj.extent[0])   # X = lateral
+      else:
+        length = 2.0
+        width = 1.5
+
+      self.grid.mark_box(
+        float(obj.dRel),
+        float(obj.yRel),
+        length,
+        width,
+        prob=np.clip(obj.prob, 0.0, 1.0),
+        cost=self.config.obstacle_cost,
+      )
+      count += 1
+
+    return SOURCE_STEREO if count > 0 else 0  # Reuse stereo flag for now
+
   def run(self) -> None:
     rk = Ratekeeper(20, warning=False)
     self._set_available(True)
@@ -157,6 +217,8 @@ class GridFusion:
           source_flags |= self._fuse_tracked(self.sm["trackedObjects"].objects)
         if self.sm.updated.get("predictedObjects", False):
           source_flags |= self._fuse_predicted(self.sm["predictedObjects"].objects)
+        if self.sm.updated.get("voxelObjects", False):
+          source_flags |= self._fuse_voxel(self.sm["voxelObjects"].objects)
         if self.sm.updated["stereoGround"]:
           self.ground.apply(self.grid, self.sm["stereoGround"])
         if self.sm.updated.get("navigationData", False):
@@ -174,6 +236,10 @@ class GridFusion:
 
 
 def main() -> None:
+  # Grid fusion is lightweight (QM level) - use LITTLE cores to save BIG cores for safety
+  from openpilot.common.realtime import config_realtime_process, LITTLE_CORES
+  config_realtime_process(LITTLE_CORES, 5)  # Cores 0-3
+
   GridFusion().run()
 
 

@@ -33,6 +33,20 @@ try:
 except ImportError:
     RKNNRunner = None
 
+try:
+    from openpilot.selfdrive.groundd.traffic_light_classifier import TrafficLightClassifier, TrafficLightClassifierConfig
+except ImportError:
+    TrafficLightClassifier = None
+    TrafficLightClassifierConfig = None
+
+try:
+    from openpilot.selfdrive.groundd.line_detector import UnifiedLineDetector
+    from openpilot.selfdrive.groundd.line_controller import LineController, LaneLineData
+except ImportError:
+    UnifiedLineDetector = None
+    LineController = None
+    LaneLineData = None
+
 logger = logging.getLogger(__name__)
 
 # Model paths - following the pattern from plated and modeld
@@ -109,6 +123,9 @@ class GroundObject:
     camera_sources: List[str]
     measured: bool
     stationary: bool
+    # Traffic light specific fields
+    traffic_light_state: Optional[str] = None  # "red", "yellow", "green", "unknown"
+    traffic_light_confidence: float = 0.0
 
 
 @dataclass
@@ -120,20 +137,22 @@ class GroundObjectPayload:
 
 class GroundController:
     """Controller for surface evaluation and pothole detection."""
-    
+
     def __init__(self) -> None:
         self.params = Params()
         self.processing_fps = DEFAULT_PROCESSING_FPS
-        
+
         # Initialize models
         self.pothole_runner = None
         self.pothole_metadata = None
         self.pp_liteseg_runner = None
-        
+        self.traffic_light_classifier = None
+        self.line_controller = None
+
         # Surface analysis state
         self.frame_id = 0
         self.track_id_counter = 0
-        
+
         self._initialize_models()
     
     def _initialize_models(self) -> None:
@@ -162,7 +181,22 @@ class GroundController:
                 logger.info("✅ PP-LiteSeg RKNN model initialized")
             else:
                 logger.info("PP-LiteSeg model not available, using fallback surface analysis")
-                
+
+            # Initialize traffic light classifier
+            if TrafficLightClassifier is not None:
+                cfg = TrafficLightClassifierConfig()
+                self.traffic_light_classifier = TrafficLightClassifier(cfg)
+                logger.info("✅ Traffic light classifier initialized")
+            else:
+                logger.info("Traffic light classifier not available")
+
+            # Initialize line detection (stop lines + lane lines)
+            if LineController is not None:
+                self.line_controller = LineController()
+                logger.info("✅ Line detection (stop + lane lines) initialized")
+            else:
+                logger.info("Line detection not available")
+
         except Exception as e:
             logger.error(f"Model initialization failed: {e}")
             cloudlog.exception("Surface controller model initialization error")
@@ -462,38 +496,122 @@ class GroundController:
         
         return objects
     
+    def classify_traffic_lights(self, frame: np.ndarray, static_objects: List[log.CameraObject]) -> None:
+        """
+        Classify traffic light states from camera objects.
+
+        Args:
+            frame: RGB camera frame
+            static_objects: List of static camera objects from stereoObjects (filtered for trafficLight type)
+
+        This method modifies static_objects in-place by adding traffic light classification results.
+        """
+        if self.traffic_light_classifier is None:
+            return
+
+        for obj in static_objects:
+            # Only process traffic lights
+            if obj.obstacleType != log.CameraObject.ObstacleType.trafficLight:
+                continue
+
+            # Extract bounding box with margin
+            try:
+                x1, x2 = int(obj.x[0]), int(obj.x[1])
+                y1, y2 = int(obj.y[0]), int(obj.y[1])
+
+                # Add 8px margin (matching stereod's STEREO_TL_MARGIN default)
+                margin = 8
+                h, w = frame.shape[:2]
+                x1 = max(0, x1 - margin)
+                y1 = max(0, y1 - margin)
+                x2 = min(w, x2 + margin)
+                y2 = min(h, y2 + margin)
+
+                # Extract ROI
+                roi_bgr = frame[y1:y2, x1:x2]
+                if roi_bgr.size == 0:
+                    continue
+
+                # Resize to classifier input size (96x96 default)
+                roi_resized = cv2.resize(roi_bgr, (96, 96), interpolation=cv2.INTER_LINEAR)
+
+                # Classify traffic light state
+                state_str, confidence, _ = self.traffic_light_classifier.classify(roi_resized)
+
+                # Store results in object (groundd will convert to GroundObject)
+                if not hasattr(obj, 'trafficLightState'):
+                    # Add attributes dynamically if cereal schema doesn't have them yet
+                    obj.trafficLightState = state_str
+                    obj.trafficLightConfidence = confidence
+                else:
+                    obj.trafficLightState = state_str
+                    obj.trafficLightConfidence = confidence
+
+            except Exception as e:
+                logger.debug(f"Traffic light classification failed for object {obj.trackId}: {e}")
+
+    def detect_lines(self, frame: np.ndarray, depth_map: Optional[np.ndarray] = None):
+        """
+        Detect stop lines and lane lines from camera frame.
+
+        Returns:
+            Tuple of (stop_lines, lane_line_left, lane_line_right)
+        """
+        if self.line_controller is None:
+            return [], None, None
+
+        try:
+            # Run line detection (Hough + polynomial)
+            result = self.line_controller.detect_lines(frame, depth_map)
+
+            # Get stop lines (horizontal, 0-10°)
+            stop_lines = self.line_controller.detector.filter_stop_lines(
+                result.horizontal_lines,
+                frame.shape[1]
+            )
+
+            # Get lane lines (polynomial fits)
+            left_lane = self.line_controller.left_lane
+            right_lane = self.line_controller.right_lane
+
+            return stop_lines, left_lane, right_lane
+
+        except Exception as e:
+            logger.error(f"Line detection failed: {e}")
+            return [], None, None
+
     def process_frame(self, frame: np.ndarray, depth_map: Optional[np.ndarray] = None,
-                     timestamp: Optional[int] = None, 
+                     timestamp: Optional[int] = None,
                      calibration: Optional[log.LiveCalibrationData] = None) -> Optional[GroundObjectPayload]:
         """Process a frame for ground evaluation."""
         self.frame_id += 1
-        
+
         try:
             # Run road surface segmentation if available
             segmentation = None
             if self.pp_liteseg_runner is not None:
                 segmentation = self.pp_liteseg_runner.segment(frame)
-            
+
             # Analyze road surface
             road_surface = self._analyze_road_surface(frame, segmentation)
-            
+
             # Detect potholes
-            pothole_detections = self._detect_potholes(frame, depth_map)
-            
+            pothole_detections = self._detect_ground_objects(frame, depth_map)
+
             # Convert to ground objects
             ground_objects = self._convert_to_ground_objects(pothole_detections, road_surface)
-            
+
             # Log processing stats
             if self.frame_id % 100 == 0:
                 logger.info(f"Frame {self.frame_id}: {len(ground_objects)} ground objects, "
                           f"ground condition: {road_surface.condition}, "
                           f"roughness: {road_surface.roughness:.2f}")
-            
+
             return GroundObjectPayload(
                 objects=ground_objects,
                 road_surface=road_surface
             )
-            
+
         except Exception as e:
             logger.error(f"Frame processing failed: {e}")
             cloudlog.exception("Surface controller frame processing error")

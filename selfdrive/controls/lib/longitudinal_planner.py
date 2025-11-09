@@ -16,6 +16,7 @@ from openpilot.selfdrive.controls.lib.drive_helpers import CONTROL_N, get_accel_
 from openpilot.selfdrive.car.cruise import V_CRUISE_MAX, V_CRUISE_UNSET
 from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.controls.lib.ep_tsc_controller import EpTscController
+from openpilot.selfdrive.controls.lib.ep_tlsc_controller import EpTlscController
 
 LON_MPC_STEP = 0.2  # first step is 0.2s
 A_CRUISE_MAX_VALS = [1.6, 1.2, 0.8, 0.6]
@@ -72,6 +73,9 @@ class LongitudinalPlanner:
 
     # EnhancedOpenpilot: Unified Turn Speed Controller (map + vision + self-calibration)
     self.tsc = EpTscController()
+
+    # EnhancedOpenpilot: Traffic Light Speed Controller (red/yellow light braking)
+    self.tlsc = EpTlscController()
 
 
   @staticmethod
@@ -242,6 +246,25 @@ class LongitudinalPlanner:
     except Exception as e:
       # Safety: never crash on TSC error, just log and continue
       cloudlog.warning(f"TSC error: {e}")
+
+    # EnhancedOpenpilot: Traffic Light Speed Controller (TLSC) - red/yellow light braking
+    # SAFETY: Only engages when NO lead vehicle present (avoids rear-ending)
+    try:
+      tlsc_speed_limit = self.tlsc.update(
+        sm['carState'].vEgo,
+        sm['carState'].aEgo,
+        v_cruise,
+        sm['radarState'].leadOne.status if 'radarState' in sm else False,  # has_lead
+        sm['groundObjects'] if 'groundObjects' in sm else None,
+        t_since_boot,
+      )
+
+      if tlsc_speed_limit is not None:
+        # Apply the more restrictive limit
+        v_cruise_adjusted = min(v_cruise_adjusted, tlsc_speed_limit)
+    except Exception as e:
+      # Safety: never crash on TLSC error, just log and continue
+      cloudlog.warning(f"TLSC error: {e}")
 
     # EnhancedOpenpilot: Apply object-based speed adjustment using trackedObjects
     # Follows dragonpilot pattern: enhances existing control with vision data

@@ -835,6 +835,56 @@ struct RearRightObjects @0xc3d4e5f678901234 {
   objects @0 :List(CameraObject);
 }
 
+# ******* voxel objects @ 15hz *******
+
+struct VoxelObject @0xd5e6f7a8b9c01234 {
+  # Tracked voxel cluster (unknown obstacle from depth point cloud)
+  # Combines: spatial voxel clustering + temporal SORT tracking
+
+  trackId @0 :Int32;           # Stable ID across frames (-1 = untracked)
+  dRel @1 :Float32;            # Longitudinal distance (meters, forward is positive)
+  yRel @2 :Float32;            # Lateral distance (meters, left is positive)
+  vRel @3 :Float32;            # Relative velocity (m/s, approaching is negative)
+
+  prob @4 :Float32;            # Detection confidence (0.0-1.0)
+
+  # 3D extent in camera frame
+  extent @5 :List(Float32);    # [width_x, height_y, length_z] in meters
+
+  # 2D pixel bounds (for visualization)
+  x @6 :List(Float32);         # [x_min, x_max] in pixels
+  y @7 :List(Float32);         # [y_min, y_max] in pixels
+
+  # Tracking metadata
+  age @8 :UInt32;              # Frames since first detection
+  hits @9 :UInt32;             # Total detections (not missed)
+  timeSinceUpdate @10 :Float32; # Seconds since last matched detection
+
+  # Uncertainty
+  xStd @11 :Float32;           # Longitudinal uncertainty (meters)
+  yStd @12 :Float32;           # Lateral uncertainty (meters)
+  vStd @13 :Float32;           # Velocity uncertainty (m/s)
+
+  # Classification (geometry-based heuristics)
+  obstacleType @14 :CameraObject.ObstacleType = unknown;
+
+  # Fusion metadata
+  suppressedByYolo @15 :Bool;  # True if overlaps YOLO detection (not published)
+}
+
+struct VoxelObjects @0xe7f8a9b0c1d2e3f4 {
+  # Tracked unknown obstacles from voxel clustering
+  # Published by voxeld daemon at 15Hz
+
+  timestamp @0 :UInt64;        # Monotonic time (nanoseconds)
+  objects @1 :List(VoxelObject);
+
+  # Statistics
+  totalClusters @2 :UInt32;    # Raw voxel clusters detected
+  yoloSuppressed @3 :UInt32;   # Clusters suppressed by YOLO overlap
+  tracked @4 :UInt32;          # Clusters with stable trackIds
+}
+
 # ******* stereo ground @ 15hz *******
 
 struct Point2D @0xa1b2c3d4e5f6a7b8 {
@@ -1014,20 +1064,31 @@ struct GroundObjects @0xa1b2c3d4e5f67893 {
     dRel @2 :Float32;
     yRel @3 :Float32;
     vRel @4 :Float32;
-    
+
     x @5 :List(Float32);
     y @6 :List(Float32);
     xStd @7 :Float32;
     yStd @8 :Float32;
-    
+
     groundType @9 :GroundType;
     depth @10 :Float32;
     width @11 :Float32;
     length @12 :Float32;
-    
+
     cameraSources @13 :List(Text);
     measured @14 :Bool;
     stationary @15 :Bool;
+
+    # Traffic light classification (for trafficLight groundType)
+    trafficLightState @16 :TrafficLightState;
+    trafficLightConfidence @17 :Float32;
+
+    enum TrafficLightState {
+      unknown @0;
+      red @1;
+      yellow @2;
+      green @3;
+    }
   }
   
   struct RoadSurface {
@@ -1041,22 +1102,41 @@ struct GroundObjects @0xa1b2c3d4e5f67893 {
     roadEdges @0 :List(XYZTData);        # [left, right] boundaries
     roadEdgeConfidence @1 :Float32;      # 0.0 - 1.0
 
-    # Lane lines (future - leave empty for now)
-    laneLines @2 :List(XYZTData);        # [left-left, left, right, right-right]
+    # Lane lines (polynomial curves compatible with modelV2.laneLines)
+    laneLines @2 :List(XYZTData);        # [left, right] polynomial curves
     laneLineConfidence @3 :List(Float32);
 
     # Metadata
     detectionSource @4 :DetectionSource;
     validRange @5 :Float32;              # Max reliable distance (meters)
 
-    # Vision cross-validation (future)
+    # Vision cross-validation
     visionAgreement @6 :Float32;
+
+    # Stop lines (straight Hough lines for TLSC)
+    stopLines @7 :List(StopLine);
 
     enum DetectionSource {
       unknown @0;
       segmentation @1;    # PP-LiteSeg only
       depth @2;           # Depth-based edge detection
-      hybrid @3;          # Segmentation + depth fusion
+      hybrid @3;          # Segmentation + depth fusion + Hough
+    }
+
+    struct StopLine {
+      # Straight line geometry (pixel coordinates)
+      x1 @0 :Int32;
+      y1 @1 :Int32;
+      x2 @2 :Int32;
+      y2 @3 :Int32;
+      length @4 :Float32;
+      prob @5 :Float32;      # Detection confidence
+
+      # 3D position estimate (meters in device frame)
+      distance @6 :Float32;   # Distance to stop line (forward, meters)
+      lateralOffset @7 :Float32;  # Lateral offset from center (meters)
+
+      trackId @8 :UInt64;     # Persistent tracking ID
     }
   }
 
@@ -1070,6 +1150,39 @@ struct GroundObjects @0xa1b2c3d4e5f67893 {
     wet @6;         # Wet surface
     icy @7;         # Icy/slippery surface
     debris @8;      # Debris on surface
+  }
+}
+
+# Line detection results from lined daemon
+# Hybrid approach: Hough lines for stop lines + Polynomial curves for lane lines
+struct LineObjects @0xc3d4e5f67890ab12 {
+  mdMonoTime @0 :UInt64;
+  carStateMonoTime @1 :UInt64;
+  frameCount @2 :UInt32;
+  processingTimeMs @3 :Float32;
+
+  # Stop lines (straight Hough lines for TLSC)
+  stopLines @4 :List(StopLine);
+
+  # Lane lines (polynomial curves compatible with modelV2.laneLines)
+  # Format: [left, right] polynomial paths (33 points each)
+  laneLines @5 :List(XYZTData);        # Compatible with modelV2 format
+  laneLinesProb @6 :List(Float32);     # Confidence per lane line [left, right]
+
+  struct StopLine {
+    # Straight line geometry (pixel coordinates)
+    x1 @0 :Int32;
+    y1 @1 :Int32;
+    x2 @2 :Int32;
+    y2 @3 :Int32;
+    length @4 :Float32;
+    prob @5 :Float32;      # Detection confidence
+
+    # 3D position estimate (meters in device frame)
+    distance @6 :Float32;   # Distance to stop line (forward, meters)
+    lateralOffset @7 :Float32;  # Lateral offset from center (meters)
+
+    trackId @8 :UInt64;     # Persistent tracking ID
   }
 }
 
@@ -2967,6 +3080,7 @@ struct Event {
     enhancedTrajectory @154 :EnhancedTrajectory;
     predictedObjects @155 :PredictedObjects;
     groundObjects @205 :GroundObjects;
+    voxelObjects @207 :VoxelObjects;
     sendcan @17 :List(CanData);
     liveCalibration @19 :LiveCalibrationData;
     carState @22 :Car.CarState;

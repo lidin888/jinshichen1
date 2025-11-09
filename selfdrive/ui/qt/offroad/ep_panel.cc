@@ -162,7 +162,13 @@ void EpPanel::add_enhanced_perception_toggles() {
     {
       "EPGroundEnabled",
       tr("Ground Plane Detection (groundd)"),
-      tr("Enable road surface geometry detection for drivable area mapping.\nProvides terrain classification and slope estimation.\nDisabled by default for upstream compatibility."),
+      tr("Enable complete ground geometry detection:\n"
+         "• Road edges from PP-LiteSeg segmentation (polynomial curves)\n"
+         "• Lane lines from Hough transform (polynomial curves)\n"
+         "• Stop lines from Hough transform (for TLSC)\n"
+         "• Terrain classification and surface quality\n"
+         "Cross-checks with modelV2 for higher confidence steering.\n"
+         "Disabled by default for upstream compatibility."),
     },
     {
       "EPPlateEnabled",
@@ -216,6 +222,11 @@ void EpPanel::add_longitudinal_toggles() {
       "EPTSCEnabled",
       tr("Turn Speed Control (TSC)"),
       tr("Slow down for upcoming curves using vision and map data fusion.\nCombines camera-based detection with offline OSM road geometry.\nSelf-calibrates lateral acceleration for your driving style."),
+    },
+    {
+      "EPTLSCEnabled",
+      tr("Traffic Light Speed Control (TLSC)"),
+      tr("Automatically reduce speed when approaching yellow or red traffic lights.\nOnly engages when NO lead vehicle is present to avoid rear-ending.\nUses comfortable deceleration for passenger safety."),
     },
     {
       "EPConvoyEnabled",

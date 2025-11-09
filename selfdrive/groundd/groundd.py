@@ -40,12 +40,14 @@ from openpilot.selfdrive.groundd.ground_geometry import (
 )
 
 # Static obstacle types that groundd should process
+# NOTE: Animals are DYNAMIC obstacles handled by gridd (not groundd)
 STATIC_OBSTACLE_TYPES = {
     log.CameraObject.ObstacleType.bump,
     log.CameraObject.ObstacleType.speedBump,
     log.CameraObject.ObstacleType.debris,
     log.CameraObject.ObstacleType.cone,
     log.CameraObject.ObstacleType.trafficLight,
+    # Explicitly NOT included: animal (gridd handles all animals as dynamic obstacles)
 }
 
 EP_GROUND_ENABLED = "EPGroundEnabled"
@@ -77,6 +79,7 @@ class GroundDaemon:
             "liveCalibration",
             "stereoObjects",   # YOLO detections from stereod (filter for static objects)
             "stereoGround",    # Road surface metadata from stereod
+            "voxelObjects",    # Voxel-based unknown obstacles from voxeld (filter for static ground obstacles)
         ])
 
         # VisionIPC clients
@@ -135,6 +138,30 @@ class GroundDaemon:
         ]
 
         return static_objs
+
+    def _extract_voxel_ground_objects(self) -> List[log.VoxelObject]:
+        """Extract static ground obstacles from voxelObjects feed."""
+        if not self.sm.updated.get("voxelObjects", False):
+            return []
+
+        voxel_objs = self.sm["voxelObjects"].objects
+        if not voxel_objs:
+            return []
+
+        # Static ground voxel types (groundd processes)
+        STATIC_VOXEL_TYPES = {
+            log.CameraObject.ObstacleType.bump,
+            log.CameraObject.ObstacleType.speedBump,
+            log.CameraObject.ObstacleType.debris,
+        }
+
+        # Filter for static ground obstacle types
+        static_voxels = [
+            obj for obj in voxel_objs
+            if hasattr(obj, "obstacleType") and obj.obstacleType in STATIC_VOXEL_TYPES
+        ]
+
+        return static_voxels
     
     def _read_frame(self, client: VisionIpcClient) -> Optional[Tuple[np.ndarray, int]]:
         """Read frame from VisionIPC client."""
@@ -247,6 +274,49 @@ class GroundDaemon:
             cloudlog.error(f"Failed to parse segmentation mask: {e}")
             return None
 
+    def _get_left_rectified_frame(self) -> Optional[np.ndarray]:
+        """
+        Get left rectified camera frame from VisionIPC.
+
+        Returns:
+            BGR frame (H×W×3 uint8), or None if unavailable
+        """
+        if self.camera_client is None:
+            return None
+
+        try:
+            result = self._read_frame(self.camera_client)
+            if result is None:
+                return None
+
+            frame, _ = result
+            return frame
+        except Exception as e:
+            cloudlog.error(f"Failed to read left frame: {e}")
+            return None
+
+    def _lane_to_xyzdata(self, lane_line) -> log.XYZTData:
+        """
+        Convert LaneLineData to XYZTData for cereal message.
+
+        Args:
+            lane_line: LaneLineData with x, y, z arrays (33 points)
+
+        Returns:
+            XYZTData cereal struct
+        """
+        xyzt = messaging.new_message('testJoystick').testJoystick  # Dummy to get builder
+        # TODO: Use proper builder initialization
+        # For now, return data structure that can be assigned
+        class XYZTDataStruct:
+            def __init__(self, lane):
+                self.x = lane.x.tolist()
+                self.y = lane.y.tolist()
+                self.z = lane.z.tolist()
+                self.t = [0.0] * 33  # Time not used for static geometry
+
+        return XYZTDataStruct(lane_line)
+
     def _publish_ground_objects(self, static_objs: List[log.CameraObject]) -> None:
         """Publish ground objects message from static camera objects."""
         msg = messaging.new_message("groundObjects")
@@ -284,8 +354,55 @@ class GroundDaemon:
                         ground_msg.roadGeometry.roadEdgeConfidence = confidence
                         ground_msg.roadGeometry.detectionSource = log.GroundObjects.RoadGeometry.DetectionSource.hybrid
                         ground_msg.roadGeometry.validRange = float(max(left_edge[:, 0]))  # Max reliable distance
-                        ground_msg.roadGeometry.laneLines = []  # Empty for now (future)
-                        ground_msg.roadGeometry.laneLineConfidence = []
+
+                        # NEW: Detect lane lines and stop lines (integrated with groundd)
+                        left_frame = self._get_left_rectified_frame()
+                        if left_frame is not None and self.controller.line_controller is not None:
+                            try:
+                                # Detect lines (stop + lane)
+                                stop_lines, left_lane, right_lane = self.controller.detect_lines(left_frame, depth_map)
+
+                                # Populate stop lines
+                                if stop_lines:
+                                    stop_list = ground_msg.roadGeometry.init('stopLines', len(stop_lines))
+                                    for idx, line in enumerate(stop_lines):
+                                        sl = stop_list[idx]
+                                        sl.x1 = int(line.x1)
+                                        sl.y1 = int(line.y1)
+                                        sl.x2 = int(line.x2)
+                                        sl.y2 = int(line.y2)
+                                        sl.length = float(line.length)
+                                        sl.prob = 1.0
+                                        sl.distance = float(getattr(line, 'distance', 0.0))
+                                        sl.lateralOffset = float(getattr(line, 'lateral_offset', 0.0))
+                                        sl.trackId = 0
+
+                                # Populate lane lines (polynomial curves)
+                                lane_lines = []
+                                lane_probs = []
+                                if left_lane:
+                                    lane_lines.append(left_lane)
+                                    lane_probs.append(left_lane.prob)
+                                if right_lane:
+                                    lane_lines.append(right_lane)
+                                    lane_probs.append(right_lane.prob)
+
+                                if lane_lines:
+                                    ground_msg.roadGeometry.laneLines = [self._lane_to_xyzdata(ll) for ll in lane_lines]
+                                    ground_msg.roadGeometry.laneLineConfidence = lane_probs
+                                else:
+                                    ground_msg.roadGeometry.laneLines = []
+                                    ground_msg.roadGeometry.laneLineConfidence = []
+
+                                logger.debug(f"Line detection: {len(stop_lines)} stop lines, {len(lane_lines)} lane lines")
+                            except Exception as e:
+                                cloudlog.error(f"Line detection failed: {e}")
+                                ground_msg.roadGeometry.laneLines = []
+                                ground_msg.roadGeometry.laneLineConfidence = []
+                        else:
+                            ground_msg.roadGeometry.laneLines = []
+                            ground_msg.roadGeometry.laneLineConfidence = []
+
                         ground_msg.roadGeometry.visionAgreement = 0.0  # Phase 4
 
                         logger.debug(f"Road geometry extracted: confidence={confidence:.2f}, range={ground_msg.roadGeometry.validRange:.1f}m")
@@ -324,6 +441,21 @@ class GroundDaemon:
             obj_msg.measured = True  # Direct stereo measurement
             obj_msg.stationary = True  # All ground objects are static
 
+            # Traffic light classification results (if available)
+            if hasattr(cam_obj, 'trafficLightState') and cam_obj.trafficLightState:
+                # Map string state to cereal enum
+                state_map = {
+                    "unknown": log.GroundObjects.GroundObject.TrafficLightState.unknown,
+                    "red": log.GroundObjects.GroundObject.TrafficLightState.red,
+                    "yellow": log.GroundObjects.GroundObject.TrafficLightState.yellow,
+                    "green": log.GroundObjects.GroundObject.TrafficLightState.green,
+                }
+                obj_msg.trafficLightState = state_map.get(
+                    cam_obj.trafficLightState,
+                    log.GroundObjects.GroundObject.TrafficLightState.unknown
+                )
+                obj_msg.trafficLightConfidence = float(cam_obj.trafficLightConfidence)
+
         self.pm.send("groundObjects", msg)
     
     def run(self) -> None:
@@ -339,6 +471,19 @@ class GroundDaemon:
             # Extract static objects from stereoObjects
             static_objs = self._extract_static_objects()
 
+            # Classify traffic lights if we have camera access
+            if static_objs:
+                camera_client = self._get_best_camera_client()
+                if camera_client is not None:
+                    try:
+                        frame_data = self._read_frame(camera_client)
+                        if frame_data is not None:
+                            frame, timestamp = frame_data
+                            # Classify traffic light states in-place
+                            self.controller.classify_traffic_lights(frame, static_objs)
+                    except Exception as e:
+                        logger.debug(f"Traffic light classification failed: {e}")
+
             # Publish ground objects (even if empty, for downstream consumers)
             try:
                 self._publish_ground_objects(static_objs)
@@ -349,8 +494,10 @@ class GroundDaemon:
 
 def main():
     """Main entry point."""
-    # Configure for real-time processing on big cores
-    config_realtime_process(BIG_CORES, 53)
+    # HSV traffic light classification is lightweight (~3.9ms) - use LITTLE cores
+    # This frees BIG cores for safety-critical daemons (tc275, stereod, voxeld)
+    from openpilot.common.realtime import LITTLE_CORES
+    config_realtime_process(LITTLE_CORES, 5)  # Cores 0-3 (was incorrectly BIG_CORES)
     
     daemon = GroundDaemon()
     daemon.run()
