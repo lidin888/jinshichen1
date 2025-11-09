@@ -339,6 +339,9 @@ class GroundDaemon:
             if seg_mask is not None:
                 logger.debug(f"Received segmentation mask: {seg_mask.shape}, unique classes: {np.unique(seg_mask)}")
 
+                # Extract road mask (class 0 = road in Cityscapes)
+                road_mask = (seg_mask == 0) if seg_mask is not None else None
+
                 # Phase 3: Extract road geometry from segmentation + depth
                 depth_map = self._get_depth_map()
                 if depth_map is not None:
@@ -355,12 +358,14 @@ class GroundDaemon:
                         ground_msg.roadGeometry.detectionSource = log.GroundObjects.RoadGeometry.DetectionSource.hybrid
                         ground_msg.roadGeometry.validRange = float(max(left_edge[:, 0]))  # Max reliable distance
 
-                        # NEW: Detect lane lines and stop lines (integrated with groundd)
+                        # NEW: Detect lane lines and stop lines (integrated with groundd, constrained to road area)
                         left_frame = self._get_left_rectified_frame()
                         if left_frame is not None and self.controller.line_controller is not None:
                             try:
-                                # Detect lines (stop + lane)
-                                stop_lines, left_lane, right_lane = self.controller.detect_lines(left_frame, depth_map)
+                                # Detect lines (stop + ALL lanes, constrained to road segmentation)
+                                stop_lines, all_lanes = self.controller.detect_lines(
+                                    left_frame, depth_map, road_mask=road_mask
+                                )
 
                                 # Populate stop lines
                                 if stop_lines:
@@ -377,24 +382,15 @@ class GroundDaemon:
                                         sl.lateralOffset = float(getattr(line, 'lateral_offset', 0.0))
                                         sl.trackId = 0
 
-                                # Populate lane lines (polynomial curves)
-                                lane_lines = []
-                                lane_probs = []
-                                if left_lane:
-                                    lane_lines.append(left_lane)
-                                    lane_probs.append(left_lane.prob)
-                                if right_lane:
-                                    lane_lines.append(right_lane)
-                                    lane_probs.append(right_lane.prob)
-
-                                if lane_lines:
-                                    ground_msg.roadGeometry.laneLines = [self._lane_to_xyzdata(ll) for ll in lane_lines]
-                                    ground_msg.roadGeometry.laneLineConfidence = lane_probs
+                                # Populate ALL lane lines (sorted left-to-right, like modelV2)
+                                if all_lanes:
+                                    ground_msg.roadGeometry.laneLines = [self._lane_to_xyzdata(ll) for ll in all_lanes]
+                                    ground_msg.roadGeometry.laneLineConfidence = [ll.prob for ll in all_lanes]
+                                    logger.debug(f"Line detection: {len(stop_lines)} stop lines, {len(all_lanes)} lane lines (sorted L→R)")
                                 else:
                                     ground_msg.roadGeometry.laneLines = []
                                     ground_msg.roadGeometry.laneLineConfidence = []
 
-                                logger.debug(f"Line detection: {len(stop_lines)} stop lines, {len(lane_lines)} lane lines")
                             except Exception as e:
                                 cloudlog.error(f"Line detection failed: {e}")
                                 ground_msg.roadGeometry.laneLines = []

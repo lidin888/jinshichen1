@@ -36,11 +36,16 @@ class LaneLineData:
 
 class LinedController:
   """
-  Line detection controller for lined daemon.
+  Line detection controller for groundd daemon.
 
   Provides:
   - Stop lines: Hough straight lines (for TLSC)
-  - Lane lines: Polynomial curves (compatible with modelV2.laneLines)
+  - Lane lines: ALL lanes detected (polynomial curves compatible with modelV2.laneLines)
+
+  Multi-lane detection (like modelV2):
+  - Detects ALL lanes visible in road area (not just 2)
+  - Sorted left-to-right: [far_left, ego_left, ego_right, far_right, ...]
+  - Compatible with modelV2 format for cross-checking
   """
 
   # Polynomial fitting parameters
@@ -48,12 +53,16 @@ class LinedController:
   NUM_POINTS = 33              # Same as modelV2.laneLines
   MAX_FORWARD_DISTANCE = 50.0  # Meters (same as vision model)
 
+  # Lane clustering parameters
+  LANE_CLUSTER_THRESHOLD = 150  # Pixels - max lateral distance to cluster lines as same lane
+  MIN_LANE_POINTS = 10          # Minimum points needed for stable polynomial fit
+
   def __init__(self):
     self.detector = UnifiedLineDetector()
-    self.left_lane: Optional[LaneLineData] = None
-    self.right_lane: Optional[LaneLineData] = None
+    self.all_lanes: List[LaneLineData] = []  # ALL detected lanes, sorted left-to-right
 
-  def detect_lines(self, frame: np.ndarray, depth_map: Optional[np.ndarray] = None) -> LineDetectionResult:
+  def detect_lines(self, frame: np.ndarray, depth_map: Optional[np.ndarray] = None,
+                   road_mask: Optional[np.ndarray] = None) -> LineDetectionResult:
     """
     Detect all lines in frame and optionally project to 3D.
 
@@ -64,12 +73,13 @@ class LinedController:
     Args:
       frame: Camera frame (H×W×3 BGR)
       depth_map: Optional depth map (H×W float32, meters)
+      road_mask: Optional road segmentation mask (H×W bool) - constrain detection to road area
 
     Returns:
       LineDetectionResult with classified lines (+ 3D data if depth provided)
     """
-    # Run 2D line detection (Hough transform)
-    result = self.detector.detect_lines(frame)
+    # Run 2D line detection (Hough transform, constrained to road mask if provided)
+    result = self.detector.detect_lines(frame, road_mask=road_mask)
 
     if depth_map is None:
       return result
@@ -79,7 +89,7 @@ class LinedController:
       if result.horizontal_lines:
         self._project_stop_lines_to_3d(result.horizontal_lines, depth_map, frame.shape[1])
 
-      # Fit polynomial lane lines (compatible with modelV2.laneLines)
+      # Fit polynomial lane lines for ALL detected lanes (compatible with modelV2.laneLines)
       if result.vertical_lines or result.diagonal_lines:
         self._fit_polynomial_lane_lines(
           result.vertical_lines,
@@ -133,9 +143,13 @@ class LinedController:
   def _fit_polynomial_lane_lines(self, vertical_lines: List[DetectedLine], diagonal_lines: List[DetectedLine],
                                   frame: np.ndarray, depth_map: np.ndarray) -> None:
     """
-    Fit polynomial curves to detected lane lines for modelV2 compatibility.
+    Fit polynomial curves to ALL detected lane lines for modelV2 compatibility.
 
-    Uses edge detection + polynomial fitting instead of straight Hough lines.
+    Instead of only detecting left/right (2 lanes), detect ALL lanes in road area:
+    - Cluster vertical/diagonal lines by lateral position
+    - Fit polynomial to each cluster
+    - Sort left-to-right: [far_left, ego_left, ego_right, far_right, ...]
+
     Output format matches modelV2.laneLines (XYZTData with 33 points).
 
     Args:
@@ -145,46 +159,101 @@ class LinedController:
       depth_map: Depth map for 3D projection
     """
     h, w = frame.shape[:2]
-    h_depth, w_depth = depth_map.shape
 
-    # Extract left and right lane candidates using detector's filter
-    left_candidates, right_candidates = self.detector.filter_lane_lines(
-      vertical_lines, diagonal_lines, w
-    )
+    # Combine all lane line candidates
+    all_lane_candidates = vertical_lines + diagonal_lines
 
-    # Fit polynomial to left lane
-    if left_candidates:
-      self.left_lane = self._fit_single_lane_polynomial(
-        left_candidates, frame, depth_map, side='left'
-      )
+    if not all_lane_candidates:
+      self.all_lanes = []
+      return
 
-    # Fit polynomial to right lane
-    if right_candidates:
-      self.right_lane = self._fit_single_lane_polynomial(
-        right_candidates, frame, depth_map, side='right'
-      )
+    # Step 1: Filter by minimum length (at least 50 pixels)
+    filtered_candidates = [line for line in all_lane_candidates if line.length >= 50]
+
+    if not filtered_candidates:
+      self.all_lanes = []
+      return
+
+    # Step 2: Cluster lines by lateral position (center_x)
+    lane_clusters = self._cluster_lines_by_position(filtered_candidates, w)
+
+    # Step 3: Fit polynomial to each cluster
+    fitted_lanes = []
+    for cluster_idx, cluster in enumerate(lane_clusters):
+      lane = self._fit_single_lane_polynomial(cluster, frame, depth_map, cluster_idx)
+      if lane is not None:
+        fitted_lanes.append(lane)
+
+    # Step 4: Sort lanes left-to-right (for modelV2 compatibility)
+    # Use the lateral position at the bottom of frame (closest point)
+    fitted_lanes.sort(key=lambda lane: lane.x[0])
+
+    self.all_lanes = fitted_lanes
+
+  def _cluster_lines_by_position(self, lines: List[DetectedLine], frame_width: int) -> List[List[DetectedLine]]:
+    """
+    Cluster lane line segments by lateral position.
+
+    Lines that are close together laterally belong to same lane marking.
+
+    Args:
+      lines: All detected lane line candidates
+      frame_width: Frame width in pixels
+
+    Returns:
+      List of clusters, each containing line segments for one lane
+    """
+    if not lines:
+      return []
+
+    # Sort lines by center_x (lateral position)
+    sorted_lines = sorted(lines, key=lambda l: l.center_x)
+
+    # Greedy clustering: start new cluster when gap exceeds threshold
+    clusters: List[List[DetectedLine]] = []
+    current_cluster = [sorted_lines[0]]
+
+    for line in sorted_lines[1:]:
+      # Check if this line belongs to current cluster
+      current_center = np.mean([l.center_x for l in current_cluster])
+      gap = abs(line.center_x - current_center)
+
+      if gap < self.LANE_CLUSTER_THRESHOLD:
+        # Same lane - add to current cluster
+        current_cluster.append(line)
+      else:
+        # New lane - start new cluster
+        clusters.append(current_cluster)
+        current_cluster = [line]
+
+    # Add last cluster
+    if current_cluster:
+      clusters.append(current_cluster)
+
+    return clusters
 
   def _fit_single_lane_polynomial(self, line_segments: List[DetectedLine], frame: np.ndarray,
-                                   depth_map: np.ndarray, side: str) -> Optional[LaneLineData]:
+                                   depth_map: np.ndarray, cluster_idx: int) -> Optional[LaneLineData]:
     """
     Fit a 2nd-order polynomial to lane line segments and project to 3D.
 
     Uses same approach as modelV2.laneLines for compatibility:
-    - x: Fixed lateral positions (ModelConstants.X_IDXS)
+    - x: Lateral offset from camera center (negative = left, positive = right)
     - y: Forward distance calculated from camera geometry
     - z: Ground plane (0)
 
     Args:
-      line_segments: Detected line segments on one side
+      line_segments: Detected line segments for one lane cluster
       frame: Camera frame
       depth_map: Depth map for stop line distance only (not used for lane lines)
-      side: 'left' or 'right' for logging
+      cluster_idx: Cluster index for logging
 
     Returns:
       LaneLineData with 33 points or None if fit fails
     """
     try:
       h, w = frame.shape[:2]
+      frame_center_x = w / 2.0
 
       # Collect all points from line segments
       pixel_points = []
@@ -197,7 +266,7 @@ class LinedController:
           y = int(line.y1 + t * (line.y2 - line.y1))
           pixel_points.append((x, y))
 
-      if len(pixel_points) < 10:  # Need minimum points for stable fit
+      if len(pixel_points) < self.MIN_LANE_POINTS:
         return None
 
       # Convert to numpy arrays
@@ -219,48 +288,24 @@ class LinedController:
       # Import ModelConstants for X_IDXS (same as modelV2)
       from openpilot.selfdrive.modeld.constants import ModelConstants
 
-      # Use fixed lateral positions (same as modelV2.laneLines)
-      x_3d = np.array(ModelConstants.X_IDXS, dtype=np.float32)  # 33 points: [0, 1.5, ..., 192m]
+      # Calculate lateral offsets and forward distances
+      # Sample the polynomial at regular forward distances
+      y_forward_samples = np.linspace(5.0, 50.0, self.NUM_POINTS)  # 5m to 50m
 
-      # Calculate forward distances from camera geometry
-      # Simple pinhole projection: y_forward = (y_pixel - cy) * focal_length_y / pixel_height
-      # For now, use approximate linear mapping from pixel row to meters
-      # TODO: Use proper camera calibration matrix
+      # Map forward distances to pixel rows (linear approximation)
+      y_pixel_samples = h - ((y_forward_samples - 5.0) / (50.0 - 5.0)) * h
 
-      # Map pixel rows to forward distance (0-50m range)
-      # Bottom of frame (y=h) = 0m (closest), top (y=0) = 50m (farthest)
-      y_forward_min = 5.0   # Nearest visible lane point (~5m ahead)
-      y_forward_max = 50.0  # Farthest visible lane point (~50m ahead)
+      # Evaluate polynomial at these pixel rows to get lateral positions
+      x_pixel_samples = poly(y_pixel_samples)
 
-      # Calculate y positions for each of the 33 lateral positions (X_IDXS)
-      y_3d = np.zeros(self.NUM_POINTS, dtype=np.float32)
+      # Convert pixel lateral positions to meters (lateral offset from center)
+      # Rough approximation: assume 3.7m lane width = w/2 pixels
+      LANE_WIDTH_M = 3.7
+      pixels_per_meter = (w / 2.0) / LANE_WIDTH_M
+
+      x_3d = (x_pixel_samples - frame_center_x) / pixels_per_meter  # Lateral offset in meters
+      y_3d = y_forward_samples.astype(np.float32)  # Forward distance in meters
       z_3d = np.zeros(self.NUM_POINTS, dtype=np.float32)  # Ground plane
-
-      for i in range(self.NUM_POINTS):
-        # For each lateral position x_3d[i], calculate corresponding y pixel from polynomial
-        # We need to invert: x_pixel = poly(y_pixel), find y_pixel for given x_pixel
-        # Approximate by finding nearest fitted point
-
-        # Target lateral position in meters
-        lateral_target_m = x_3d[i]
-
-        # Convert to pixel space (assume symmetric, centered at w/2)
-        # Rough approximation: lateral_m / max_lateral_m * w/2
-        lateral_pixel = (lateral_target_m / 192.0) * (w / 2.0)
-        if side == 'left':
-          lateral_pixel = (w / 2.0) - lateral_pixel  # Left side
-        else:
-          lateral_pixel = (w / 2.0) + lateral_pixel  # Right side
-
-        # Find closest detected point to this lateral position
-        closest_idx = np.argmin(np.abs(xs - lateral_pixel))
-        y_pixel = ys[closest_idx]
-
-        # Map pixel y to forward distance (linear approximation)
-        # y_pixel: h (bottom) → 0 (top)
-        # y_forward: 0m (close) → 50m (far)
-        forward_dist = y_forward_max - ((y_pixel / h) * (y_forward_max - y_forward_min))
-        y_3d[i] = forward_dist
 
       return LaneLineData(
         x=x_3d,
@@ -270,5 +315,5 @@ class LinedController:
       )
 
     except Exception as e:
-      logger.debug(f"Polynomial fit failed for {side} lane: {e}")
+      logger.debug(f"Polynomial fit failed for lane cluster {cluster_idx}: {e}")
       return None

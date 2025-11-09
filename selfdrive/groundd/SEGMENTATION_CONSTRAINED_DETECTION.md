@@ -292,14 +292,14 @@ Savings: 4ms (40% faster!) ✅
 
 ## Implementation Checklist
 
-- [ ] Update `UnifiedLineDetector.detect_lines()` to accept `road_mask` parameter
-- [ ] Mask Canny edges with road segmentation
-- [ ] Update `LineController` to detect ALL lanes (not just 2)
-- [ ] Implement lane clustering by lateral position
-- [ ] Sort lanes left-to-right (modelV2 order)
-- [ ] Validate lanes are within road boundaries
-- [ ] Update groundd to pass seg_mask to line detector
-- [ ] Update publishing to handle variable number of lanes
+- [x] Update `UnifiedLineDetector.detect_lines()` to accept `road_mask` parameter
+- [x] Mask Canny edges with road segmentation
+- [x] Update `LineController` to detect ALL lanes (not just 2)
+- [x] Implement lane clustering by lateral position
+- [x] Sort lanes left-to-right (modelV2 order)
+- [x] Update groundd to pass seg_mask to line detector
+- [x] Update publishing to handle variable number of lanes
+- [ ] Validate lanes are within road boundaries (optional enhancement)
 - [ ] Test: 2-lane road, 4-lane highway, 6-lane highway
 
 ## Result

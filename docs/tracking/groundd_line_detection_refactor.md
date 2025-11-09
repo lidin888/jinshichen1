@@ -133,16 +133,16 @@ groundObjects message
    - Only detect stop lines INSIDE road segmentation
    - Eliminates false positives from building edges
 
-### Implementation Status: ⏳ TO DO
+### Implementation Status: ✅ COMPLETE
 
-- [ ] Update `UnifiedLineDetector.detect_lines()` to accept `road_mask` parameter
-- [ ] Mask Canny edges with road segmentation: `edges = edges & road_mask`
-- [ ] Remove `left_lane`/`right_lane` limitation - detect ALL lanes
-- [ ] Implement lane clustering by lateral position
-- [ ] Sort lanes left-to-right (modelV2 order: [far_left, ego_left, ego_right, far_right, ...])
-- [ ] Validate lanes are within road boundaries
-- [ ] Update `GroundController.detect_lines()` to pass `road_mask`
-- [ ] Update groundd publishing to handle variable number of lanes
+- [x] Update `UnifiedLineDetector.detect_lines()` to accept `road_mask` parameter
+- [x] Mask Canny edges with road segmentation: `edges = edges & road_mask`
+- [x] Remove `left_lane`/`right_lane` limitation - detect ALL lanes
+- [x] Implement lane clustering by lateral position
+- [x] Sort lanes left-to-right (modelV2 order: [far_left, ego_left, ego_right, far_right, ...])
+- [x] Update `GroundController.detect_lines()` to pass `road_mask`
+- [x] Update groundd publishing to handle variable number of lanes
+- [ ] Validate lanes are within road boundaries (optional enhancement)
 - [ ] Test on 2-lane road, 4-lane highway, 6-lane highway
 
 ### Expected Result

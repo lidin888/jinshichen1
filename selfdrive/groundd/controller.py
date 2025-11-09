@@ -550,19 +550,27 @@ class GroundController:
             except Exception as e:
                 logger.debug(f"Traffic light classification failed for object {obj.trackId}: {e}")
 
-    def detect_lines(self, frame: np.ndarray, depth_map: Optional[np.ndarray] = None):
+    def detect_lines(self, frame: np.ndarray, depth_map: Optional[np.ndarray] = None,
+                    road_mask: Optional[np.ndarray] = None):
         """
         Detect stop lines and lane lines from camera frame.
 
+        Args:
+            frame: Camera frame (H×W×3 BGR)
+            depth_map: Optional depth map for 3D projection
+            road_mask: Optional road segmentation mask (H×W bool) - constrain to road area
+
         Returns:
-            Tuple of (stop_lines, lane_line_left, lane_line_right)
+            Tuple of (stop_lines, all_lane_lines)
+            - stop_lines: List of horizontal stop lines
+            - all_lane_lines: List of ALL detected lane lines (sorted left-to-right)
         """
         if self.line_controller is None:
-            return [], None, None
+            return [], []
 
         try:
-            # Run line detection (Hough + polynomial)
-            result = self.line_controller.detect_lines(frame, depth_map)
+            # Run line detection (Hough + polynomial, constrained to road mask)
+            result = self.line_controller.detect_lines(frame, depth_map, road_mask=road_mask)
 
             # Get stop lines (horizontal, 0-10°)
             stop_lines = self.line_controller.detector.filter_stop_lines(
@@ -570,15 +578,14 @@ class GroundController:
                 frame.shape[1]
             )
 
-            # Get lane lines (polynomial fits)
-            left_lane = self.line_controller.left_lane
-            right_lane = self.line_controller.right_lane
+            # Get ALL lane lines (sorted left-to-right)
+            all_lanes = self.line_controller.all_lanes
 
-            return stop_lines, left_lane, right_lane
+            return stop_lines, all_lanes
 
         except Exception as e:
             logger.error(f"Line detection failed: {e}")
-            return [], None, None
+            return [], []
 
     def process_frame(self, frame: np.ndarray, depth_map: Optional[np.ndarray] = None,
                      timestamp: Optional[int] = None,
