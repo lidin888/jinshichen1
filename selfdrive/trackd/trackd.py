@@ -22,6 +22,7 @@ from cereal import log
 from openpilot.common.params import Params
 from openpilot.common.realtime import DT_MDL
 from openpilot.selfdrive.controls.radard import Track, KalmanParams, laplacian_pdf
+from openpilot.selfdrive.stereod.calibration import StereoVisionCalibrator
 
 EP_TRACK_ENABLED = "EPTrackEnabled"
 EP_TRACK_AVAILABLE = "EPTrackAvailable"
@@ -129,6 +130,14 @@ class TrackD:
     self._active_bias_keys: Dict[str, str] = {}
     self._load_camera_bias()
     self.last_bias_save = time.time()
+
+    # Stereo vision calibration (sample collection for lead vehicles)
+    self.vision_calibrator = StereoVisionCalibrator()
+    self.vision_calibrator.load_from_params(self.params)
+    self._last_calib_time = 0.0
+    self._calib_interval = 10.0
+    logger.info("Stereo calibration: trackd will collect lead vehicle samples")
+
     self._set_available(False)
 
   def _param_enabled(self) -> bool:
@@ -172,6 +181,79 @@ class TrackD:
       payload = json.dumps(self.camera_bias[source]).encode('utf-8')
       self.params.put(key, payload)
     self.last_bias_save = now
+
+  # ---------------------------------------------------------------------
+  # Stereo calibration sample collection
+  # ---------------------------------------------------------------------
+  def _collect_lead_calibration_samples(self) -> None:
+    """Collect calibration samples by matching stereo vehicles with modelV2 leads."""
+    model_v2 = self.sm.get('modelV2')
+    stereo_msg = self.sm.get('stereoObjects')
+
+    if not model_v2 or not hasattr(model_v2, 'leadsV3') or not model_v2.leadsV3:
+      return
+    if not stereo_msg or not hasattr(stereo_msg, 'objects') or not stereo_msg.objects:
+      return
+
+    # Match each modelV2 lead with closest stereo vehicle
+    for model_lead in model_v2.leadsV3:
+      if model_lead.prob < 0.7:  # High confidence leads only
+        continue
+
+      model_x = -model_lead.y[0] if len(model_lead.y) > 0 else 0.0  # modelV2 uses y for lateral
+      model_y = model_lead.x[0] if len(model_lead.x) > 0 else 0.0   # modelV2 uses x for forward
+
+      # Find closest stereo vehicle
+      best_match = None
+      best_distance = float('inf')
+
+      for stereo_obj in stereo_msg.objects:
+        # Only use mask-based detections for calibration (most accurate)
+        if not hasattr(stereo_obj, 'depthSource') or \
+           stereo_obj.depthSource != log.CameraObject.DepthSource.maskMedian:
+          continue
+
+        stereo_x = stereo_obj.yRel  # Device frame: y is lateral
+        stereo_y = stereo_obj.dRel  # Device frame: d is forward
+
+        # Compute match distance
+        lateral_error = abs(model_x - stereo_x)
+        forward_error = abs(model_y - stereo_y)
+        match_distance = math.sqrt(lateral_error**2 + forward_error**2)
+
+        if match_distance < best_distance:
+          best_distance = match_distance
+          best_match = stereo_obj
+
+      # Add sample if match is good enough
+      if best_match and best_distance < 5.0:  # 5m tolerance for initial matching
+        stereo_x = best_match.yRel
+        stereo_y = best_match.dRel
+
+        # Compute vehicle dimensions from bounding box (if available)
+        stereo_width_m = 1.8   # Default car width
+        stereo_height_m = 1.5  # Default car height
+
+        # TODO: Extract actual bbox from YOLO detections in stereod
+        # For now, use defaults - will be enhanced when bbox data is available
+
+        self.vision_calibrator.add_lead_sample(
+          model_lead_x=model_x,
+          model_lead_y=model_y,
+          stereo_lead_x=stereo_x,
+          stereo_lead_y=stereo_y,
+          stereo_width_m=stereo_width_m,
+          stereo_height_m=stereo_height_m,
+          confidence=model_lead.prob
+        )
+
+    # Periodically run calibration and save
+    current_time = time.monotonic()
+    if current_time - self._last_calib_time > self._calib_interval:
+      if self.vision_calibrator.calibrate():
+        logger.info("Stereo calibration: %s", self.vision_calibrator.get_calibration_status())
+        self.vision_calibrator.save_to_params(self.params)
+      self._last_calib_time = current_time
 
   # ---------------------------------------------------------------------
   # Data association
@@ -440,6 +522,10 @@ class TrackD:
       self.last_v_ego_frame = self.sm.recv_frame['carState']
 
     self._update_tracks()
+
+    # Collect stereo calibration samples from lead vehicles
+    if self.sm.updated['modelV2'] and self.sm.updated['stereoObjects']:
+      self._collect_lead_calibration_samples()
 
     msg = messaging.new_message('trackedObjects')
     msg.trackedObjects.mdMonoTime = self.sm.logMonoTime.get('carState', 0)

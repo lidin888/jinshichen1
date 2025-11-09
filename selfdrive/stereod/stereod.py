@@ -35,6 +35,11 @@ from openpilot.common.inference.types import Detection as ManagerDetection
 from openpilot.system.hardware import HARDWARE
 from selfdrive.camerad.camera import RK3588Camera
 from selfdrive.modeld.vision.yolo_rknn import YoloRKNNDetector, Detection
+from openpilot.selfdrive.stereod.calibration import (
+  StereoDepthCorrector,
+  StereoVisionCalibrator,
+  CalibratedDepthMap,
+)
 try:
   from selfdrive.modeld.vision.pp_liteseg_rknn import PPLiteSegRKNN
 except ImportError:
@@ -156,6 +161,7 @@ class StereoD:
     self.focal_px = lens_focal_mm / PIXEL_SIZE_MM
 
     self.pm = messaging.PubMaster(['stereoObjects', 'stereoGround'])
+    self.sm = messaging.SubMaster(['liveCalibration'])  # Subscribe for pitch correction
     self.vipc = VisionIpcServer("stereod")
     self.vipc.create_buffers(VisionStreamType.VISION_STREAM_STEREO_LEFT, 20, self.left_cam.W, self.left_cam.H)
     self.vipc.create_buffers(VisionStreamType.VISION_STREAM_STEREO_RIGHT, 20, self.right_cam.W, self.right_cam.H)
@@ -246,6 +252,20 @@ class StereoD:
     self._memory_pressure_threshold = 0.85  # 85% memory usage threshold
     self._last_memory_check = 0.0
     self._memory_check_interval = 5.0  # Check memory every 5 seconds
+
+    # Stereo calibration (Layer 1: Geometric Calibration)
+    self.depth_corrector = StereoDepthCorrector()
+    self.vision_calibrator = StereoVisionCalibrator()
+    self.calibrated_depth = CalibratedDepthMap(self.depth_corrector, self.vision_calibrator)
+
+    # Load saved calibration from Params (like calibrationd does)
+    if self.vision_calibrator.load_from_params(self.params):
+      logger.info("Stereo calibration loaded from Params: %s", self.vision_calibrator.get_calibration_status())
+    else:
+      logger.info("Stereo calibration: starting from scratch (no saved calibration)")
+
+    self._last_calib_save_time = 0.0
+    self._calib_save_interval = 10.0  # Save every 10 seconds when calibrated
 
   def _set_camera_health(self, side: str, healthy: bool) -> None:
     if self._camera_health.get(side) == healthy:
@@ -978,10 +998,15 @@ class StereoD:
     logger.info("StereoD main loop starting...")
     try:
       while True:
+        # Update calibration from liveCalibration
+        self.sm.update(0)  # Non-blocking
+        if self.sm.updated['liveCalibration']:
+          self.depth_corrector.update_from_live_calibration(self.sm['liveCalibration'])
+
         # Check for memory pressure periodically
         if self._check_memory_pressure():
           self._handle_memory_pressure()
-        
+
         left_nv12 = self._get_frame('left')
         right_nv12 = self._get_frame('right')
 
@@ -1002,11 +1027,17 @@ class StereoD:
         left_gray_rect = cv2.remap(left_gray, self.left_map1, self.left_map2, cv2.INTER_LINEAR)
         right_gray_rect = cv2.remap(right_gray, self.right_map1, self.right_map2, cv2.INTER_LINEAR)
         disparity = self._compute_disparity(left_gray_rect, right_gray_rect)
-        xyz_map, stats = self._disparity_to_depth(disparity)
-        depth_nv12 = self._depth_to_nv12(xyz_map[:, :, 2])
+        xyz_map_raw, stats = self._disparity_to_depth(disparity)
+
+        # Apply stereo calibration (pitch correction + vision calibration)
+        # Extract raw depth for calibration
+        depth_raw = xyz_map_raw[:, :, 1]  # Y is forward distance in device frame
+        xyz_map = self.calibrated_depth.depth_to_point_cloud(depth_raw, apply_calibration=True)
+
+        depth_nv12 = self._depth_to_nv12(xyz_map[:, :, 1])  # Y is forward distance
         ts_depth = int(time.time() * 1e9)
         self.publish_depth(depth_nv12, ts_depth)
-        self.publish_xyz(xyz_map, ts_depth)  # Publish XYZ for voxeld
+        self.publish_xyz(xyz_map, ts_depth)  # Publish calibrated XYZ for voxeld
 
         left_bgr: np.ndarray | None = None
         left_bgr_rect: np.ndarray | None = None
@@ -1101,7 +1132,18 @@ class StereoD:
               "Ground: width=%.1fm min=%.1fm max=%.1fm",
               metadata['ground_width'], metadata['min_distance'], metadata['max_distance'],
             )
+
+          # Log calibration status
+          if self.vision_calibrator.params.is_calibrated:
+            logger.info("Stereo calibration: %s", self.vision_calibrator.get_calibration_status())
+
         self.log_counter += 1
+
+        # Save calibration periodically (like calibrationd does)
+        current_time = time.monotonic()
+        if self.vision_calibrator.params.is_calibrated and (current_time - self._last_calib_save_time > self._calib_save_interval):
+          self.vision_calibrator.save_to_params(self.params)
+          self._last_calib_save_time = current_time
 
         self.ratekeeper.keep_time()
     except KeyboardInterrupt:
