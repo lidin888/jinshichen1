@@ -1,10 +1,10 @@
-# EnhancedOpenpilot (EOP) Hardware Architecture Guide
+# EnhancedPilot (EP) Hardware Architecture Guide
 
 **Born from dragonpilot** | **RK3588 with direct socketd CAN** | **External TC275 safety module** | **sunnypilot/FrogPilot feature porting**
 
-EnhancedOpenpilot represents a fundamental architectural evolution from traditional comma openpilot, specifically designed around RK3588 hardware with direct CAN communication and external safety isolation. This guide covers the unique hardware architecture and optimization strategies for EOP development.
+EnhancedPilot represents a fundamental architectural evolution from traditional comma openpilot, specifically designed around RK3588 hardware with direct CAN communication and external safety isolation. This guide covers the unique hardware architecture and optimization strategies for EP development.
 
-## EOP Hardware Architecture Overview
+## EP Hardware Architecture Overview
 
 **Core Architectural Innovations:**
 - **Direct socketd CAN communication** - No panda intermediary, 15-20ms latency reduction
@@ -71,8 +71,8 @@ EnhancedOpenpilot/
 
 #### Perception Pipeline
 - **modeld**: Forward-facing camera neural network processing (RK3588 NPU)
-- **stereod**: Stereo depth perception (EOP2+, NPU core 1)
-- **leftd/rightd**: Side camera perception (EOP2 Pro+, NPU core 2)
+- **stereod**: Stereo depth perception (EP2+, NPU core 1)
+- **leftd/rightd**: Side camera perception (EP2 Pro+, NPU core 2)
 - **trackd**: Multi-object tracking and fusion (360° awareness)
 
 #### Control Systems
@@ -109,7 +109,7 @@ scons -u --clazy         # Static analysis
 - **x86_64**: Development builds (with simulated CAN)
 - **RK3588 variants**: LubanCat, generic RK3588/RK3588S boards
 
-### EOP Hardware Architecture
+### EP Hardware Architecture
 - **Direct CAN**: socketd replaces pandad for <1ms latency
 - **External safety**: TC275 module at ~/tc275_freertos
 - **NPU utilization**: 3-core RK3588 acceleration
@@ -186,7 +186,7 @@ scons -u -j$(nproc)
 
 ## Safety Considerations
 
-### EOP Safety Architecture
+### EP Safety Architecture
 1. **External safety module**: TC275-based isolation at ~/tc275_freertos
 2. **Direct CAN monitoring**: Hardware-level message validation
 3. **Independent watchdog**: Separate from main system
@@ -214,7 +214,7 @@ scons -u -j$(nproc)
 
 ## Product Tiers
 
-| Feature | EOP2 SE | EOP2 | EOP2 Pro | EOP2 ProMax |
+| Feature | EP2 SE | EP2 | EP2 Pro | EP2 ProMax |
 |---------|:-------:|:----:|:--------:|:-----------:|
 | RK3588 NPU | ✅ | ✅ | ✅ | ✅ |
 | DEC/RED Controllers | ✅ | ✅ | ✅ | ✅ |
@@ -223,7 +223,7 @@ scons -u -j$(nproc)
 | PCIe Expansion | ❌ | ❌ | ✅ | ✅ |
 | Hailo8 Accelerator | ❌ | ❌ | ❌ | ✅ |
 
-## EOP Hardware-Specific Enhancements
+## EP Hardware-Specific Enhancements
 
 ### Direct CAN Architecture (socketd)
 - **Latency reduction**: 15-20ms improvement vs panda
@@ -246,7 +246,7 @@ scons -u -j$(nproc)
 
 ### Multi-Camera Fusion (RK3588-Optimized)
 - **Stereo depth estimation**: IMX415 dual camera setup
-- **Side camera integration**: 360° situational awareness (EOP2 Pro+)
+- **Side camera integration**: 360° situational awareness (EP2 Pro+)
 - **NPU distribution**: YOLOv8 + PP-LiteSeg across cores
 - **Zero-copy pipeline**: DMA-BUF camera data sharing
 
@@ -287,7 +287,7 @@ scons -u -j$(nproc)
 
 ## Deployment
 
-### EOP Hardware Requirements
+### EP Hardware Requirements
 - **RK3588-based device**: LubanCat or generic RK3588 board
 - **External safety module**: TC275 at ~/tc275_freertos
 - **Direct CAN interface**: Native SocketCAN support
@@ -295,7 +295,7 @@ scons -u -j$(nproc)
 
 ### Installation
 ```bash
-# EOP installation with RK3588 optimizations
+# EP installation with RK3588 optimizations
 bash <(curl -fsSL <enhanced-openpilot-url>)
 
 # Verify hardware detection

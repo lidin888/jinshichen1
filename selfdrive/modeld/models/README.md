@@ -72,4 +72,4 @@ Refer to **slice_outputs** and **parse_vision_outputs/parse_policy_outputs** in 
 * **Target**: Rockchip RK3588 NPU (run via `rknnlite`)
 * **Usage**: Consumed by `selfdrive/plated/controller.py` for real-time overlays
 * **Performance**: ~0.3 TOPS @ 30 Hz (<0.5 TOPS budget)
-* **Redeploy**: Copy to `/data/params/d/eop_plate_rk3588.rknn` or rerun `selfdrive/setup_eop_plate_rknn.sh install`
+* **Redeploy**: Copy to `/data/params/d/ep_plate_rk3588.rknn` or rerun `selfdrive/setup_ep_plate_rknn.sh install`

@@ -5,7 +5,7 @@
 
 ## How do I use it?
 
-openpilot is designed to be used on the comma 3X.
+openpilot is designed to be used on the EnhancedPilot device.
 
 ## How does it work?
 

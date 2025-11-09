@@ -1,13 +1,13 @@
 # EnhancedOpenpilot Development Guide
 
-EnhancedOpenpilot is a community build of comma's openpilot tuned for comma 3/3X devices. It adds RK3588 acceleration, multi-camera fusion, and a refreshed EOP controller stack while staying install-compatible with upstream openpilot.
+EnhancedOpenpilot is a community build of comma's openpilot tuned for EnhancedPilot devices. It adds RK3588 acceleration, multi-camera fusion, and a refreshed EP controller stack while staying install-compatible with upstream openpilot.
 
 ## Project Overview
 
 EnhancedOpenpilot (EOP) is an open-source driver assistance system that extends comma's openpilot with:
 - **RK3588 NPU acceleration** (6 TOPS) for enhanced perception
 - **Multi-camera fusion** combining stereo depth with side-camera fusion for 360° context
-- **EnhancedOpenpilot (EOP) controllers** for improved longitudinal and lateral control
+- **EnhancedPilot (EP) controllers** for improved longitudinal and lateral control
 - **Drop-in compatibility** with upstream openpilot installation process
 
 ## Technology Stack
@@ -36,10 +36,14 @@ EnhancedOpenpilot/
 ├── common/           # Shared utilities and libraries
 ├── selfdrive/        # Core driving functionality
 │   ├── modeld/      # Neural network perception
+│   ├── stereod/     # Stereo depth perception (EP2+)
+│   ├── leftd/       # Left camera perception (EP2 Pro+)
+│   ├── rightd/      # Right camera perception (EP2 Pro+)
 │   ├── pathd/       # Path planning and lateral control
 │   ├── controls/    # Longitudinal and lateral control
 │   ├── locationd/   # Localization and mapping
 │   ├── sensord/     # Sensor data processing
+│   ├── trackd/      # Multi-object tracking and fusion
 │   └── ui/          # User interface
 ├── system/          # System services and hardware abstraction
 │   ├── manager/     # Process orchestration
@@ -48,6 +52,9 @@ EnhancedOpenpilot/
 │   └── hardware/    # Hardware-specific code
 ├── opendbc/         # CAN database and car interfaces
 ├── tools/           # Development and debugging tools
+│   ├── cabana/      # CAN message analysis
+│   ├── replay/      # Route replay and debugging
+│   └── plotjuggler/ # Log visualization
 └── third_party/     # External dependencies
 ```
 
@@ -55,9 +62,10 @@ EnhancedOpenpilot/
 
 #### Perception Pipeline
 - **modeld**: Forward-facing camera neural network processing
-- **stereod**: Stereo depth perception (EOP2+)
-- **leftd/rightd**: Side camera perception (EOP2 Pro+)
+- **stereod**: Stereo depth perception (EP2+)
+- **leftd/rightd**: Side camera perception (EP2 Pro+)
 - **trackd**: Multi-object tracking and fusion
+- **plated**: License plate detection (RKNN optimized)
 
 #### Control Systems
 - **pathd**: Path planning with Smart Offset Control (SOC)
@@ -89,7 +97,7 @@ scons -u --clazy         # Static analysis
 ```
 
 ### Platform Support
-- **aarch64**: Native builds for comma 3/3X devices (RK3588)
+- **aarch64**: Native builds for EnhancedPilot devices (RK3588)
 - **x86_64**: Development builds for Linux hosts
 - **Darwin**: macOS development support
 
@@ -100,6 +108,13 @@ scons -u --clazy         # Static analysis
 - **RGA library**: 2D graphics acceleration
 
 ## Testing Strategy
+
+### Test Configuration
+The project uses pytest with a comprehensive configuration in `pyproject.toml`:
+- **Parallel testing**: `pytest -n auto` for distributed execution
+- **Test markers**: `slow`, `tici`, `skip_tici_setup` for selective testing
+- **Coverage reporting**: Integrated with build system
+- **Mock environments**: Clean test isolation with `conftest.py`
 
 ### Test Categories
 ```bash
@@ -114,20 +129,31 @@ pytest -m tici
 
 # Parallel testing
 pytest -n auto
+
+# Run specific test categories
+pytest common/          # Common utilities
+pytest selfdrive/       # Core driving functionality
+pytest system/          # System services
+pytest tools/           # Development tools
 ```
 
 ### Test Types
-- **Unit tests**: Component-level testing
+- **Unit tests**: Component-level testing with mocked dependencies
 - **Integration tests**: Service interaction testing
-- **Process replay**: Route-based regression testing
-- **Hardware-in-the-loop**: Real hardware validation
+- **Process replay**: Route-based regression testing using recorded data
+- **Hardware-in-the-loop**: Real hardware validation on target devices
 - **Performance tests**: Latency and throughput validation
 
-### Continuous Integration
-- Automated testing on every commit
-- Multi-platform build verification
-- Safety-critical code analysis
-- Route replay validation
+### Test Structure
+```
+Test files follow naming convention: test_*.py
+Key test directories:
+- common/tests/         # Shared utility tests
+- selfdrive/*/tests/    # Component-specific tests
+- system/*/tests/       # System service tests
+- opendbc/*/tests/      # CAN and car interface tests
+- tools/*/tests/        # Development tool tests
+```
 
 ## Development Workflow
 
@@ -149,16 +175,50 @@ scons -u -j$(nproc)
 
 ### Development Tools
 - **cabana**: CAN message analysis and plotting
+  ```bash
+  # Analyze CAN messages from a route
+  tools/cabana/cabana <route-name>
+  
+  # Demo mode with sample data
+  tools/cabana/cabana --demo
+  ```
+
 - **replay**: Route replay and debugging
+  ```bash
+  # Replay a driving session
+  tools/replay/replay <route-name>
+  
+  # Use demo route
+  tools/replay/replay --demo
+  ```
+
 - **plotjuggler**: Log visualization
-- **joystick**: Manual vehicle control
-- **sim**: Simulation environment
+  ```bash
+  # Stream data from replay
+  tools/plotjuggler/juggle.py --stream
+  ```
 
 ### Code Quality
-- **ruff**: Python linting and formatting
-- **mypy**: Type checking
-- **codespell**: Spell checking
+- **ruff**: Python linting and formatting (configured in pyproject.toml)
+- **mypy**: Type checking with strict configuration
+- **codespell**: Spell checking with custom word lists
 - **pre-commit**: Git hooks for quality gates
+- **clang-tidy**: C++ static analysis
+
+### Code Style Guidelines
+- **Python**: Follow ruff configuration in pyproject.toml
+- **C++**: C++17 standard with clang-format enforcement
+- **Line length**: 160 characters for Python, varies for C++
+- **Import organization**: Enforced by ruff with module-specific restrictions
+- **Type hints**: Required for all Python code, checked by mypy
+
+### Import Conventions
+```python
+# Use full module paths as enforced by ruff
+from openpilot.common.params import Params
+from openpilot.system.hardware import HARDWARE
+from openpilot.selfdrive.controls.lib.lateral_mpc_lib import LateralMpc
+```
 
 ## Safety Considerations
 
@@ -169,14 +229,21 @@ scons -u -j$(nproc)
 4. **MISRA C:2012**: Strict coding guidelines for safety-critical code
 
 ### Validation Process
-- Software-in-the-loop testing
-- Hardware-in-the-loop validation
+- Software-in-the-loop testing with simulated environments
+- Hardware-in-the-loop validation on real hardware
 - In-vehicle testing before releases
 - Continuous monitoring and data collection
+- Process replay validation against recorded scenarios
+
+### Safety-Critical Components
+- **safety**: Safety monitoring and enforcement
+- **controls**: Control algorithms with safety bounds
+- **pathd**: Path planning with safety constraints
+- **locationd**: Localization with fault detection
 
 ## Product Tiers
 
-| Feature | EOP2 SE | EOP2 | EOP2 Pro | EOP2 ProMax |
+| Feature | EP2 SE | EP2 | EP2 Pro | EP2 ProMax |
 |---------|:-------:|:----:|:--------:|:-----------:|
 | RK3588 NPU | ✅ | ✅ | ✅ | ✅ |
 | DEC/RED Controllers | ✅ | ✅ | ✅ | ✅ |
@@ -230,14 +297,15 @@ scons -u -j$(nproc)
 
 ### Installation
 ```bash
-# During comma device setup, use:
-bash <(curl -fsSL <enhanced-openpilot-url>)
+# During EnhancedPilot device setup, use:
+bash <(curl -fsSL <enhanced-pilot-url>)
 ```
 
 ### Branches
-- **release3**: Stable release (openpilot.comma.ai)
+- **release3**: Stable release (enhancedpilot.ai)
 - **release3-staging**: Pre-release testing
-- **nightly**: Development builds
+- **nightly**: Development builds (nightly.enhancedpilot.ai)
+- **nightly-dev**: Experimental features (dev.enhancedpilot.ai)
 - **master**: Main development branch
 
 ## Security Notes
@@ -249,3 +317,50 @@ This is **alpha quality software for research purposes only**. Users are respons
 - No warranty is expressed or implied
 
 For detailed safety information, see [docs/SAFETY.md](docs/SAFETY.md).
+
+## Development Environment Variables
+
+```bash
+# Core environment variables
+export OPENPILOT_PREFIX=""          # Test isolation prefix
+export LOG_ROOT="/data/media/0/realdata"  # Log storage location
+export PARAMS_ROOT="/data/params"   # Parameter storage
+export COMMA_CACHE="/tmp/comma_download_cache"  # Download cache
+
+# Development flags
+export ZMQ=1                          # Use ZMQ instead of MSGQ
+export SCONS_PROGRESS=1               # Show build progress
+export SCONS_CACHE_DIR=".scons_cache"  # Build cache location
+```
+
+## Common Development Tasks
+
+### Adding a New Car Model
+1. Add platform definition to `opendbc/car/<brand>/`
+2. Implement car interface in `selfdrive/car/<brand>/`
+3. Add tests in `opendbc/car/<brand>/tests/`
+4. Update documentation in `docs/CARS.md`
+
+### Debugging CAN Messages
+```bash
+# Use cabana for visual analysis
+tools/cabana/cabana <route-name>
+
+# Live CAN monitoring from device
+cabana --zmq <device-ip>
+
+# Replay CAN messages
+tools/replay/can_replay.py <route-name>
+```
+
+### Performance Profiling
+```bash
+# Build with profiling
+scons -u --coverage
+
+# Run performance tests
+pytest -m "not slow" --durations=10
+
+# Profile specific components
+python -m cProfile -o profile.stats <script.py>
+```

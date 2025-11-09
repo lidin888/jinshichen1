@@ -1,20 +1,20 @@
-# EnhancedOpenpilot (EOP) Hardware Architecture Analysis
+# EnhancedPilot (EP) Hardware Architecture Analysis
 
 ## Executive Summary
 
-EnhancedOpenpilot represents a significant architectural evolution from the traditional comma openpilot stack, specifically designed around the RK3588 SoC with direct CAN communication and external safety isolation. This analysis provides comprehensive technical guidance for optimizing the EOP platform based on its unique hardware characteristics and dragonpilot heritage.
+EnhancedPilot represents a significant architectural evolution from the traditional comma openpilot stack, specifically designed around the RK3588 SoC with direct CAN communication and external safety isolation. This analysis provides comprehensive technical guidance for optimizing the EP platform based on its unique hardware characteristics and dragonpilot heritage.
 
 ## Project Genesis and Evolution
 
 ### Dragonpilot Heritage
-EOP emerged from the dragonpilot community project, inheriting several key architectural decisions:
+EP emerged from the dragonpilot community project, inheriting several key architectural decisions:
 - **Direct CAN Integration**: Elimination of panda intermediary for reduced latency
 - **External Safety Architecture**: Safety-critical functions isolated to dedicated hardware
 - **RK3588-Centric Design**: Hardware acceleration as primary design principle
 - **Community-Driven Feature Porting**: Focus on sunnypilot and FrogPilot feature integration
 
 ### Architectural Differentiators
-Unlike traditional comma openpilot implementations, EOP implements:
+Unlike traditional comma openpilot implementations, EP implements:
 1. **Native RK3588 NPU utilization** (6 TOPS available)
 2. **Direct socketd CAN communication** (no panda firmware layer)
 3. **External TC275 safety module** (~/tc275_freertos isolation)
@@ -133,7 +133,7 @@ Isolation Strategy:
 - Memory allocator threads → A55 cores
 ```
 
-## Dragonpilot-to-EOP Feature Porting Analysis
+## Dragonpilot-to-EP Feature Porting Analysis
 
 ### sunnypilot Feature Integration
 **Target Features for Porting**:
@@ -215,8 +215,8 @@ Isolation Strategy:
 ### Multi-Camera Pipeline Optimization
 **Current Implementation**:
 - modeld: Forward-facing camera processing
-- stereod: Stereo depth estimation (EOP2+)
-- leftd/rightd: Side camera fusion (EOP2 Pro+)
+- stereod: Stereo depth estimation (EP2+)
+- leftd/rightd: Side camera fusion (EP2 Pro+)
 
 **RK3588-Specific Enhancements**:
 1. **RGA Accelerator**: Zero-copy format conversion
@@ -289,7 +289,7 @@ export RK3588_MEMORY_OPTIMIZATION=conservative
 
 ## Conclusion
 
-EnhancedOpenpilot represents a fundamental architectural shift in open-source driver assistance systems, leveraging the RK3588 platform's unique capabilities while maintaining the safety-critical separation required for automotive applications. The direct CAN architecture, external safety module, and RK3588-specific optimizations create a robust foundation for advanced driver assistance features.
+EnhancedPilot represents a fundamental architectural shift in open-source driver assistance systems, leveraging the RK3588 platform's unique capabilities while maintaining the safety-critical separation required for automotive applications. The direct CAN architecture, external safety module, and RK3588-specific optimizations create a robust foundation for advanced driver assistance features.
 
 The successful implementation of this architecture requires careful attention to RK3588-specific optimizations, particularly in NPU utilization, memory management, and real-time performance. The dragonpilot heritage provides valuable insights into feature porting, while the external safety module ensures compliance with automotive safety standards.
 
@@ -299,4 +299,4 @@ Key success factors include:
 3. **External safety isolation** maintaining automotive safety standards
 4. **Community-driven feature development** building on dragonpilot foundation
 
-This architecture positions EOP as a leading platform for community-driven autonomous vehicle development, with the performance and safety characteristics necessary for real-world deployment.
+This architecture positions EP as a leading platform for community-driven autonomous vehicle development, with the performance and safety characteristics necessary for real-world deployment.

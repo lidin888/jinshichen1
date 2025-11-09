@@ -53,7 +53,7 @@ const QColor bg_colors [] = {
   [STATUS_ALCC] = QColor(0x22, 0xa0, 0xdc, 0xf1),
 };
 
-struct EopPlateDetectionUI {
+struct EpPlateDetectionUI {
   float x1 = 0.0f;
   float y1 = 0.0f;
   float x2 = 0.0f;
@@ -112,7 +112,7 @@ typedef struct UIScene {
   bool rear_right_available = false;
   bool eopPlateFeatureEnabled = false;
   bool eopPlateOverlayActive = false;
-  std::vector<EopPlateDetectionUI> eopPlateDetections;
+  std::vector<EpPlateDetectionUI> epPlateDetections;
   float eopPlateRoofRatio = 8.0f;
   float eopPlateWindshieldBias = 0.02f;
   float eopPlateFontScale = 1.0f;

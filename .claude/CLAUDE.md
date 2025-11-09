@@ -8,7 +8,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **EnhancedOpenpilot** is a fork of [openpilot](https://github.com/commaai/openpilot) - an open-source driver assistance system that upgrades 275+ supported cars with adaptive cruise control, lane keeping, and autonomous driving features. This fork focuses on **RK3588 hardware bring-up** with NPU acceleration for neural network inference.
 
-- **Main branch for PRs**: `C3L`
+- **Main branch for PRs**: `dev/main`
 - **Current development**: Multi-camera tracking, prediction, and STARD control integration
 - **Stereod enhancement**: YOLOv8n-seg + PP-LiteSeg for vehicle/hazard detection + road segmentation
 - **Safety-critical**: Follows ISO26262 automotive functional safety standards
@@ -177,6 +177,13 @@ Using the test-runner agent ensures:
 - Hardware-specific code in `system/hardware/`
 - Tests collocated with source
 
+### EP Controller Pattern
+- **Naming**: All EnhancedPilot controllers use `ep_` prefix (e.g., `ep_dec_controller.py`, `ep_lqr_controller.py`)
+- **Parameters**: Controller toggles follow pattern `EP<Feature>Enabled` (e.g., `EPDECEnabled`, `EPLQREnabled`)
+- **Integration**: Controllers are instantiated in `controlsd.py` and accessed via params
+- **UI**: Toggle controls in `selfdrive/ui/qt/offroad/ep_panel.cc` using `ParamControl` pattern
+- **Active controllers**: DEC, LQR, TJA, SOC, RED, ALCC, DLP, DTSA, LCA, TSC (VTSC/MTSC unified), Buzzer, Trip
+
 ### Message Schemas (cereal)
 - Regenerate bindings after schema changes: `scons -u -j$(nproc)`
 - Schema files: `log.capnp`, `car.capnp`, `custom.capnp`
@@ -206,11 +213,10 @@ Using the test-runner agent ensures:
 ### Safety-Critical Development
 - openpilot is ALPHA QUALITY research software
 - Safety model lives in `panda` (written in C)
-- Continuous testing in "testing closet" with 10 real devices
 - Route replay system in `tools/replay/`
 - Follow ISO26262 automotive functional safety guidelines
 
-## Stereod Enhancement (Confirmed Design - 2025-10-24)
+## Stereod Enhancement (Confirmed Design - 2024-10-24)
 
 ### Overview
 Enhanced `stereod` for multi-object tracking with road surface segmentation. Uses stereo depth maps for accurate 3D positioning of vehicles, potholes, and drivable areas.

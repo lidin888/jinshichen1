@@ -73,7 +73,7 @@ DriveStats::DriveStats(QWidget* parent) : QFrame(parent) {
     grid_layout->addWidget(newLabel(tr("Drives"), "unit"), row + 1, 0, Qt::AlignLeft);
     grid_layout->addWidget(labels.distance_unit = newLabel(getDistanceUnit(), "unit"), row + 1, 1, Qt::AlignLeft);
     grid_layout->addWidget(newLabel(tr("Hours"), "unit"), row + 1, 2, Qt::AlignLeft);
-    grid_layout->addWidget(newLabel(tr("% EnhancedOpenpilot"), "unit"), row + 1, 3, Qt::AlignLeft);
+    grid_layout->addWidget(newLabel(tr("% EnhancedPilot"), "unit"), row + 1, 3, Qt::AlignLeft);
 
     main_layout->addLayout(grid_layout);
   };
@@ -84,8 +84,8 @@ DriveStats::DriveStats(QWidget* parent) : QFrame(parent) {
   add_stats_layouts(current_trip_mode_ == TRIP_A ? tr("TRIP A") : tr("TRIP B"), current_, &trip_mode_label_);
 
   // Initialize session tracking for recent activity tracking
-  std::string distance_str = params_.get("EOPTripTotalDistance");
-  std::string time_str = params_.get("EOPTripUptimeOnroad");
+  std::string distance_str = params_.get("EPTripTotalDistance");
+  std::string time_str = params_.get("EPTripUptimeOnroad");
   session_start_distance_ = distance_str.empty() ? 0.0f : std::stof(distance_str);
   session_start_time_ = time_str.empty() ? 0.0f : std::stof(time_str);
   session_date_ = QDateTime::currentDateTime().toString("yyyy-MM-dd");
@@ -127,8 +127,8 @@ void DriveStats::updateStats() {
   };
 
   // Get current stats and convert to sunnypilot's format (with safe parsing)
-  std::string distance_str = params_.get("EOPTripTotalDistance");
-  std::string time_str = params_.get("EOPTripUptimeOnroad");
+  std::string distance_str = params_.get("EPTripTotalDistance");
+  std::string time_str = params_.get("EPTripUptimeOnroad");
   std::string drives_str = params_.get("EOPTripTotalDrives");
   
   // Read engagement ratio parameters
@@ -327,8 +327,8 @@ void DriveStats::loadDailyStats() {
   }
   
   // Load trip data - initialize from current totals if no saved data
-  std::string total_distance_str = params_.get("EOPTripTotalDistance");
-  std::string total_time_str = params_.get("EOPTripUptimeOnroad");
+  std::string total_distance_str = params_.get("EPTripTotalDistance");
+  std::string total_time_str = params_.get("EPTripUptimeOnroad");
   float current_total_distance = 0.0f;
   float current_total_time = 0.0f;
   
@@ -373,9 +373,9 @@ void DriveStats::saveDailyStats() {
   QString today = QDateTime::currentDateTime().toString("yyyy-MM-dd");
   
   // Get current totals
-  std::string distance_str = params_.get("EOPTripTotalDistance");
-  std::string time_str = params_.get("EOPTripUptimeOnroad");
-  std::string drives_str = params_.get("EOPTripTotalDrives");
+  std::string distance_str = params_.get("EPTripTotalDistance");
+  std::string time_str = params_.get("EPTripUptimeOnroad");
+  std::string drives_str = params_.get("EPTripTotalDrives");
   
   float total_distance = distance_str.empty() ? 0.0f : std::stof(distance_str);
   float total_engaged_time = time_str.empty() ? 0.0f : std::stof(time_str);
@@ -446,7 +446,7 @@ SetupWidget::SetupWidget(QWidget* parent) : QFrame(parent) {
   content_layout->setSpacing(20);
 
   // Information panel header - bigger like left panel
-  QLabel *info_title = new QLabel(tr("EnhancedOpenpilot"));
+  QLabel *info_title = new QLabel(tr("EnhancedPilot"));
   info_title->setStyleSheet("font-size: 60px; font-weight: 600; color: #86FF4E;");
   content_layout->addWidget(info_title);
 
@@ -551,18 +551,18 @@ void SetupWidget::leaveEvent(QEvent *event) {
 }
 
 void SetupWidget::showInfoDialog() {
-  EopInfoDialog *dialog = new EopInfoDialog(this);
+  EpInfoDialog *dialog = new EpInfoDialog(this);
   dialog->exec();
   dialog->deleteLater();
 }
 
 // EopInfoDialog implementation - whole screen touch to close
-EopInfoDialog::EopInfoDialog(QWidget *parent) : DialogBase(parent) {
+EpInfoDialog::EpInfoDialog(QWidget *parent) : DialogBase(parent) {
   QHBoxLayout *hlayout = new QHBoxLayout(this);
   hlayout->setContentsMargins(0, 0, 0, 0);
   hlayout->setSpacing(0);
 
-  setStyleSheet("EopInfoDialog { background-color: #333333; }");
+  setStyleSheet("EpInfoDialog { background-color: #333333; }");
 
   // text (left side - no close button, just content)
   QVBoxLayout *vlayout = new QVBoxLayout();
@@ -570,7 +570,7 @@ EopInfoDialog::EopInfoDialog(QWidget *parent) : DialogBase(parent) {
   vlayout->setSpacing(50);
   hlayout->addLayout(vlayout, 1);
 
-  QLabel *title = new QLabel(tr("EnhancedOpenpilot Information"), this);
+  QLabel *title = new QLabel(tr("EnhancedPilot Information"), this);
   title->setStyleSheet("font-size: 75px; color: #86FF4E; font-weight: bold;");
   title->setWordWrap(true);
   vlayout->addWidget(title);

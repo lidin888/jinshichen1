@@ -23,8 +23,8 @@ from openpilot.common.params import Params
 from openpilot.common.realtime import DT_MDL
 from openpilot.selfdrive.controls.radard import Track, KalmanParams, laplacian_pdf
 
-EOP_TRACK_ENABLED = "EOPTrackEnabled"
-EOP_TRACK_AVAILABLE = "EOPTrackAvailable"
+EP_TRACK_ENABLED = "EPTrackEnabled"
+EP_TRACK_AVAILABLE = "EPTrackAvailable"
 
 logger = logging.getLogger(__name__)
 
@@ -133,13 +133,13 @@ class TrackD:
 
   def _param_enabled(self) -> bool:
     try:
-      return self.params.get_bool(EOP_TRACK_ENABLED)
+      return self.params.get_bool(EP_TRACK_ENABLED)
     except Exception:
       return True
 
   def _set_available(self, available: bool) -> None:
     try:
-      self.params.put_bool(EOP_TRACK_AVAILABLE, available)
+      self.params.put_bool(EP_TRACK_AVAILABLE, available)
     except Exception:
       pass
 

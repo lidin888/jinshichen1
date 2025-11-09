@@ -191,7 +191,7 @@ To get a license plate detection model, you have several options:
 
 def main():
     """Main function."""
-    print("EOP Plate Model Converter - RK3588 NPU")
+    print("EP Plate Model Converter - RK3588 NPU")
     print("=" * 60)
     
     if len(sys.argv) < 2:

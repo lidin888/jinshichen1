@@ -38,8 +38,8 @@ class ObjectFootprint:
 DEFAULT_FOOTPRINT = ObjectFootprint()
 STATIONARY_FOOTPRINT = ObjectFootprint(length=2.0, width=1.5)
 
-EOP_GRID_ENABLED = "EOPGridEnabled"
-EOP_GRID_AVAILABLE = "EOPGridAvailable"
+EP_GRID_ENABLED = "EPGridEnabled"
+EP_GRID_AVAILABLE = "EPGridAvailable"
 
 logger = logging.getLogger(__name__)
 
@@ -69,13 +69,13 @@ class GridFusion:
 
   def _param_enabled(self) -> bool:
     try:
-      return self.params.get_bool(EOP_GRID_ENABLED)
+      return self.params.get_bool(EP_GRID_ENABLED)
     except Exception:
       return True
 
   def _set_available(self, available: bool) -> None:
     try:
-      self.params.put_bool(EOP_GRID_AVAILABLE, available)
+      self.params.put_bool(EP_GRID_AVAILABLE, available)
     except Exception:
       pass
 

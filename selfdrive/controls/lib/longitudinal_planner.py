@@ -15,8 +15,7 @@ from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import T_IDX
 from openpilot.selfdrive.controls.lib.drive_helpers import CONTROL_N, get_accel_from_plan
 from openpilot.selfdrive.car.cruise import V_CRUISE_MAX, V_CRUISE_UNSET
 from openpilot.common.swaglog import cloudlog
-from openpilot.selfdrive.controls.lib.eop_vtsc_controller import EopVtscController
-from openpilot.selfdrive.controls.lib.eop_mtsc_controller import EopMtscController
+from openpilot.selfdrive.controls.lib.ep_tsc_controller import EpTscController
 
 LON_MPC_STEP = 0.2  # first step is 0.2s
 A_CRUISE_MAX_VALS = [1.6, 1.2, 0.8, 0.6]
@@ -71,11 +70,8 @@ class LongitudinalPlanner:
     self.j_desired_trajectory = np.zeros(CONTROL_N)
     self.solverExecutionTime = 0.0
 
-    # EnhancedOpenpilot: Vision Turn Speed Controller
-    self.vtsc = EopVtscController()
-
-    # EnhancedOpenpilot: Map Turn Speed Controller
-    self.mtsc = EopMtscController()
+    # EnhancedOpenpilot: Unified Turn Speed Controller (map + vision + self-calibration)
+    self.tsc = EpTscController()
 
 
   @staticmethod
@@ -209,41 +205,43 @@ class LongitudinalPlanner:
         if speed_reduction < 0:
           v_cruise_adjusted = max(v_cruise_adjusted + float(speed_reduction), 0.0)
 
-    # EnhancedOpenpilot: Apply VTSC curve speed limiting
-    # Uses vision-based curvature to reduce speed before curves
-    # Works on all products (EOP2 SE, EOP2, EOP Pro) - only needs modelV2
+    # EnhancedOpenpilot: Apply TSC (Turn Speed Controller) curve speed limiting
+    # Unified controller combining:
+    # - Vision-based curve detection (modelV2)
+    # - Map-based curve detection (GPS + OSM, optional)
+    # - Self-calibrating lateral acceleration (learns from driving)
+    # Uses intelligent fusion to provide safest limit from all sources
     try:
       import time
       t_since_boot = time.monotonic()
-      vtsc_speed_limit = self.vtsc.update(sm['modelV2'], sm['carState'].vEgo, t_since_boot)
-      if vtsc_speed_limit is not None:
-        # Apply the more restrictive limit
-        v_cruise_adjusted = min(v_cruise_adjusted, vtsc_speed_limit)
-    except Exception as e:
-      # Safety: never crash on VTSC error, just log and continue
-      cloudlog.warning(f"VTSC error: {e}")
 
-    # EnhancedOpenpilot: Apply MTSC map-based curve speed limiting
-    # Uses GPS + OSM map data to reduce speed before mapped curves
-    # Requires GPS fix and mapd binary running
-    # Complements VTSC with longer lookahead (~500m vs ~2-3s)
-    try:
-      import time
-      t_since_boot = time.monotonic()
-      mtsc_speed_limit = self.mtsc.update(
+      # Get GPS location if available
+      gps_location = None
+      if 'gpsLocationExternal' in sm and sm['gpsLocationExternal'].flags:
+        gps_ext = sm['gpsLocationExternal']
+        gps_location = {
+          'latitude': gps_ext.latitude,
+          'longitude': gps_ext.longitude,
+        }
+
+      # TSC intelligently fuses map + vision + calibration
+      tsc_speed_limit = self.tsc.update(
         sm['carState'].vEgo,
         sm['carState'].aEgo,
         v_cruise,
         long_enabled,
         long_override,
         t_since_boot,
+        sm['modelV2'],
+        gps_location,
       )
-      if mtsc_speed_limit is not None:
-        # Apply the more restrictive limit (VTSC vs MTSC vs cruise)
-        v_cruise_adjusted = min(v_cruise_adjusted, mtsc_speed_limit)
+
+      if tsc_speed_limit is not None:
+        # Apply the more restrictive limit
+        v_cruise_adjusted = min(v_cruise_adjusted, tsc_speed_limit)
     except Exception as e:
-      # Safety: never crash on MTSC error, just log and continue
-      cloudlog.warning(f"MTSC error: {e}")
+      # Safety: never crash on TSC error, just log and continue
+      cloudlog.warning(f"TSC error: {e}")
 
     # EnhancedOpenpilot: Apply object-based speed adjustment using trackedObjects
     # Follows dragonpilot pattern: enhances existing control with vision data

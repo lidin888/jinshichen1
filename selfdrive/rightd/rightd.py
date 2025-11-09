@@ -33,8 +33,8 @@ from openpilot.common.inference import (
 )
 from selfdrive.modeld.vision.depth_anything_axcl import DepthAnythingAXCL
 
-EOP_RIGHT_CAMERA_ENABLED = "EOPRightCameraEnabled"
-EOP_RIGHT_CAMERA_AVAILABLE = "EOPRightCameraAvailable"
+EP_RIGHT_CAMERA_ENABLED = "EPRightCameraEnabled"
+EP_RIGHT_CAMERA_AVAILABLE = "EPRightCameraAvailable"
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -81,13 +81,13 @@ class RightDFinal:
     
     def _param_enabled(self) -> bool:
         try:
-            return self.params.get_bool(EOP_RIGHT_CAMERA_ENABLED)
+            return self.params.get_bool(EP_RIGHT_CAMERA_ENABLED)
         except Exception:
             return True
 
     def _set_available(self, available: bool) -> None:
         try:
-            self.params.put_bool(EOP_RIGHT_CAMERA_AVAILABLE, available)
+            self.params.put_bool(EP_RIGHT_CAMERA_AVAILABLE, available)
         except Exception:
             pass
     
@@ -95,7 +95,7 @@ class RightDFinal:
         """Initialize RightD with practical AXCL integration."""
         self.params = Params()
         if not self._param_enabled():
-            logger.info("RightD: disabled via EOPRightCameraEnabled parameter")
+            logger.info("RightD: disabled via EPRightCameraEnabled parameter")
             self._set_available(False)
             raise SystemExit(0)
         self.device_path = RIGHT_CAMERA_PATH

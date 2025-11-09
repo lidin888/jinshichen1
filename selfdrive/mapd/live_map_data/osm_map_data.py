@@ -4,7 +4,7 @@ import json
 import math
 
 from cereal import log
-from openpilot.selfdrive.navd.helpers import Coordinate
+from openpilot.selfdrive.mapd.helpers import Coordinate
 from openpilot.common.params import Params
 
 from .base_map_data import BaseMapData

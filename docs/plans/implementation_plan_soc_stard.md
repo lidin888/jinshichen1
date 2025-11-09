@@ -6,9 +6,9 @@
 
 ## Executive Summary
 
-**Smart Offset Controller (SOC)** should be integrated into **STARD** (Stereo-Assisted Radar Detection), not maintained as a separate `eop_*_controller.py`.
+**Smart Offset Controller (SOC)** should be integrated into **STARD** (Stereo-Assisted Radar Detection), not maintained as a separate `ep_*_controller.py`.
 
-**Reason:** SOC is a **premium feature for EOP2/Pro models** with stereod, not a universal feature for all products.
+**Reason:** SOC is a **premium feature for EP2/Pro models** with stereod, not a universal feature for all products.
 
 ---
 
@@ -19,12 +19,12 @@
 **Rules:**
 - ✅ MUST work on **ALL product variants** (SE → Pro)
 - ✅ Camera-independent OR graceful stereo enhancement with radar fallback
-- ✅ Examples: eop_dec, eop_red, eop_trip, eop_buzzer
+- ✅ Examples: ep_dec, ep_red, ep_trip, ep_buzzer
 
 ### STARD Integration Pattern (Premium Stereo Features)
 
 **Rules:**
-- ✅ Stereo-specific features for **EOP2/Pro only**
+- ✅ Stereo-specific features for **EP2/Pro only**
 - ✅ Consumes stereod outputs (YOLOv8, depth, segmentation)
 - ✅ Product differentiation: premium features for premium products
 - ✅ Examples: Stereo lead fusion, **SOC lateral offset**
@@ -35,18 +35,18 @@
 
 | Product | Cameras | SOC Availability | Justification |
 |---------|---------|------------------|---------------|
-| **EOP2 SE** | modeld only | ❌ NOT AVAILABLE | No stereod → no YOLOv8 detections |
-| **EOP2** | modeld + stereod | ✅ AVAILABLE | **Has stereod YOLOv8 detections** ✅ |
-| **EOP2 Pro** | modeld + stereod + leftd + rightd | ✅ AVAILABLE | stereod + full surround |
-| **EOP2 ProMax** | TBD | ✅ AVAILABLE (future) | Premium tier with stereod |
+| **EP2 SE** | modeld only | ❌ NOT AVAILABLE | No stereod → no YOLOv8 detections |
+| **EP2** | modeld + stereod | ✅ AVAILABLE | **Has stereod YOLOv8 detections** ✅ |
+| **EP2 Pro** | modeld + stereod + leftd + rightd | ✅ AVAILABLE | stereod + full surround |
+| **EP2 ProMax** | TBD | ✅ AVAILABLE (future) | Premium tier with stereod |
 
 **Product Differentiation Strategy:**
-- **EOP2 SE:** Entry-level (DEC, RED, trip tracking, buzzer) - excellent value, NO stereod
-- **EOP2:** **First tier with stereod** → Gets stereo depth + **SOC lateral avoidance** ✅
-- **EOP2 Pro:** stereod + surround cameras (leftd + rightd) → Full feature set
-- **EOP2 ProMax:** Future flagship with all features
+- **EP2 SE:** Entry-level (DEC, RED, trip tracking, buzzer) - excellent value, NO stereod
+- **EP2:** **First tier with stereod** → Gets stereo depth + **SOC lateral avoidance** ✅
+- **EP2 Pro:** stereod + surround cameras (leftd + rightd) → Full feature set
+- **EP2 ProMax:** Future flagship with all features
 
-**SOC = Mid-tier+ Feature** available on **EOP2, EOP2 Pro, and EOP2 ProMax** (all models with stereod).
+**SOC = Mid-tier+ Feature** available on **EP2, EP2 Pro, and EP2 ProMax** (all models with stereod).
 
 ---
 
@@ -79,7 +79,7 @@
 ```python
 """
 STARD SOC Enhancement - Smart Offset Controller for Stereo Models
-EOP2/Pro exclusive feature using stereod YOLOv8 vehicle detections
+EP2/Pro exclusive feature using stereod YOLOv8 vehicle detections
 """
 
 from typing import Dict, List
@@ -91,7 +91,7 @@ class STARDSOCEnhancement:
     Smart Offset Controller - Stereo model exclusive feature
     
     Provides intelligent lateral vehicle avoidance using stereod YOLOv8 
-    detections for EOP2/Pro products with stereo cameras.
+    detections for EP2/Pro products with stereo cameras.
     """
     
     def __init__(self, CP):
@@ -174,13 +174,13 @@ class STARDSOCEnhancement:
 
 ```python
 class STARD:
-    """Stereo-Assisted Radar Detection - EOP2/Pro exclusive features"""
+    """Stereo-Assisted Radar Detection - EP2/Pro exclusive features"""
     
     def __init__(self, CP):
         # Existing STARD features
         self.stereo_lead_fusion = StereoLeadFusion()
         
-        # Add SOC enhancement (EOP2/Pro only)
+        # Add SOC enhancement (EP2/Pro only)
         self.soc = STARDSOCEnhancement(CP)
     
     def update(self, sm):
@@ -205,7 +205,7 @@ class STARD:
 ```python
 class Controls:
     def __init__(self, CI=None):
-        # Initialize STARD (EOP2/Pro models only)
+        # Initialize STARD (EP2/Pro models only)
         if self.CP.has_stereo_cameras:  # Product detection
             self.stard = STARD(self.CP)
         else:
@@ -244,7 +244,7 @@ class Controls:
    - Add product detection (has_stereo_cameras)
 
 4. **Update documentation**
-   - Mark SOC as EOP2/Pro exclusive feature
+   - Mark SOC as EP2/Pro exclusive feature
    - Remove from universal controller list
    - Update product feature matrix
 
@@ -271,7 +271,7 @@ class Controls:
 
 ### Product Differentiation
 - ✅ SE model: Excellent base features at lower price
-- ✅ EOP2/Pro: Premium features justify higher price
+- ✅ EP2/Pro: Premium features justify higher price
 - ✅ SOC = Tangible benefit of stereo cameras
 
 ### Technical Benefits
@@ -281,21 +281,21 @@ class Controls:
 
 ### User Experience
 - ✅ SE users get honest feature set (no broken features)
-- ✅ EOP2/Pro users get premium lateral avoidance
-- ✅ Clear upgrade path (SE → EOP2 adds SOC + stereo depth)
+- ✅ EP2/Pro users get premium lateral avoidance
+- ✅ Clear upgrade path (SE → EP2 adds SOC + stereo depth)
 
 ---
 
 ## Controller Status After Reorganization
 
-### Universal Controllers (eop_*) - Work on ALL Products
+### Universal Controllers (ep_*) - Work on ALL Products
 
 | Controller | SE Compatible | Status |
 |------------|---------------|--------|
-| eop_buzzer | ✅ YES | ✅ READY |
-| eop_dec | ✅ YES (stereo optional) | ✅ READY |
-| eop_red | ✅ YES | ✅ READY |
-| eop_trip | ✅ YES | ✅ READY |
+| ep_buzzer | ✅ YES | ✅ READY |
+| ep_dec | ✅ YES (stereo optional) | ✅ READY |
+| ep_red | ✅ YES | ✅ READY |
+| ep_trip | ✅ YES | ✅ READY |
 
 ### Disabled Controllers
 
@@ -303,13 +303,13 @@ class Controls:
 |------------|--------|--------|
 | eop_dtsa | System has angle control only (not torque) | ⚠️ DISABLED |
 
-### STARD Features - EOP2/Pro Exclusive
+### STARD Features - EP2/Pro Exclusive
 
 | Feature | Products | Status |
 |---------|----------|--------|
-| Stereo Lead Fusion | EOP2, Pro | ✅ READY |
-| **SOC Lateral Offset** | **EOP2, Pro** | **🔄 MOVE FROM eop_soc** |
-| Depth-based Tracking | EOP2, Pro | ✅ READY |
+| Stereo Lead Fusion | EP2, Pro | ✅ READY |
+| **SOC Lateral Offset** | **EP2, Pro** | **🔄 MOVE FROM ep_soc** |
+| Depth-based Tracking | EP2, Pro | ✅ READY |
 
 ---
 
@@ -317,7 +317,7 @@ class Controls:
 
 **Decision:** Move Smart Offset Controller (SOC) to pathd ✅ **COMPLETED**
 
-**Reason:** SOC is a **premium feature for stereod models** (EOP2/Pro), not a universal feature for all products.
+**Reason:** SOC is a **premium feature for stereod models** (EP2/Pro), not a universal feature for all products.
 
 **What We Discovered:**
 - ✅ pathd ALREADY uses SOC (line 844: `self.soc = NpSOCController()`)
@@ -339,7 +339,7 @@ stereod (YOLOv8) → trackd (trackedObjects) → pathd (SOC lateral offset) → 
 **Next Steps:**
 1. ✅ COMPLETE: SOC moved to pathd module
 2. 📝 Update controller audit documentation
-3. 🔜 Port ACM as next universal eop_ controller
+3. 🔜 Port ACM as next universal ep_ controller
 
 ---
 

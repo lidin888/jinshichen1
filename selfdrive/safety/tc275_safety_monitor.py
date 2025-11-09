@@ -240,16 +240,16 @@ class Tc275SafetyMonitor:
                 custom_msg = msg.custom
                 
                 # Check for TC275-specific data
-                if hasattr(custom_msg, 'eopControlsState'):
-                    eop_state = custom_msg.eopControlsState
+                if hasattr(custom_msg, 'epControlsState'):
+                    ep_state = custom_msg.epControlsState
                     
                     # Update TC275 safety status
-                    if hasattr(eop_state, 'tc275SafetyStatus'):
-                        self.current_safety_status = Tc275SafetyStatus(eop_state.tc275SafetyStatus)
+                    if hasattr(ep_state, 'tc275SafetyStatus'):
+                        self.current_safety_status = Tc275SafetyStatus(ep_state.tc275SafetyStatus)
                     
                     # Update ASIL level
-                    if hasattr(eop_state, 'asilLevel'):
-                        self.current_asil_level = AsilSafetyLevel(eop_state.asilLevel)
+                    if hasattr(ep_state, 'asilLevel'):
+                        self.current_asil_level = AsilSafetyLevel(ep_state.asilLevel)
                         
                 elif hasattr(custom_msg, 'weatherData'):
                     # Weather data can affect safety decisions

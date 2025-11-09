@@ -149,7 +149,7 @@ def hardware_thread(end_event, hw_queue) -> None:
   HARDWARE.initialize_hardware()
   thermal_config = HARDWARE.get_thermal_config()
 
-  EOPDeviceGoOffRoad = False
+  EPDeviceGoOffRoad = False
 
   while not end_event.is_set():
     sm.update(int(DT_HW * 1000))
@@ -268,8 +268,8 @@ def hardware_thread(end_event, hw_queue) -> None:
 
     # Handle offroad/onroad transition
     if count % 6 == 0:
-      EOPDeviceGoOffRoad = params.get_bool("EOPDeviceGoOffRoad")
-    should_start = not EOPDeviceGoOffRoad and all(onroad_conditions.values())
+      EPDeviceGoOffRoad = params.get_bool("EPDeviceGoOffRoad")
+    should_start = not EPDeviceGoOffRoad and all(onroad_conditions.values())
     if started_ts is None:
       should_start = should_start and all(startup_conditions.values())
 

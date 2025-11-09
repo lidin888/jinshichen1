@@ -127,7 +127,7 @@ def _run_detection_test() -> None:
   controller = PlateController()
   test_frame = np.zeros((720, 1280, 3), dtype=np.uint8)
   cv2.rectangle(test_frame, (400, 320), (900, 420), (255, 255, 255), -1)
-  cv2.putText(test_frame, "EOP", (520, 380), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (0, 0, 0), 2)
+  cv2.putText(test_frame, "EP", (520, 380), cv2.FONT_HERSHEY_SIMPLEX, 1.2, (0, 0, 0), 2)
   detections = controller.detect_plates(test_frame, "road")
   print(f"Detected {len(detections)} plates")
   for det in detections:

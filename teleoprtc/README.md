@@ -1,4 +1,4 @@
-# TeleopRTC (EnhancedOpenpilot fork)
+# TeleopRTC (EnhancedOpenpilot)
 
 This bundled copy of `teleoprtc` powers EnhancedOpenpilot’s remote driving stack. It handles
 WebRTC offer/answer negotiation, camera streaming, bidirectional cereal messaging and
@@ -69,10 +69,10 @@ remote joystick commands into `selfdrive/controls`:
   relays.
 * Remote driving is gated by the persistent param `RemoteDriveEnabled`. Set it to
   `"1"` only when it is safe for a remote operator to assume control. With the flag
-  set, any recent non-zero `remoteDriveStick` input overrides openpilot steering and
+  set, any recent non-zero `remoteDriveStick` input overrides EnhancedOpenpilot steering and
   longitudinal commands until the joystick returns to neutral (≈0.05 dead-zone) or
   no packets are received for ~0.3s. The first button in the payload (`buttons[0]`)
-  triggers an emergency stop: openpilot reverts to local control and
+  triggers an emergency stop: EnhancedOpenpilot reverts to local control and
   `RemoteDriveEnabled` is cleared, requiring a local operator to re-arm remote
   drive.
 
@@ -95,7 +95,7 @@ No additional configuration is required once `webrtcd` is running via the manage
 
 ## Notes
 
-* This fork tracks upstream `commaai/teleoprtc` but carries EnhancedOpenpilot-specific
+* This implementation tracks upstream `commaai/teleoprtc` but carries EnhancedOpenpilot-specific
   defaults (camera list, audio autodetection). Pull upstream changes cautiously.
 * Additional cameras must be added to:
   1. `cereal/services.py` (new `livestream…` sockets)

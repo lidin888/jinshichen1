@@ -113,10 +113,10 @@ private:
 };
 
 // EnhancedOpenpilot Information Dialog
-class EopInfoDialog : public DialogBase {
+class EpInfoDialog : public DialogBase {
   Q_OBJECT
 public:
-  explicit EopInfoDialog(QWidget* parent = nullptr);
+  explicit EpInfoDialog(QWidget* parent = nullptr);
 
 protected:
   void mousePressEvent(QMouseEvent *event) override;

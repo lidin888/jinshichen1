@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Simple test for EOP LQR Controller without full cereal loading"""
+"""Simple test for EP LQR Controller without full cereal loading"""
 
 import sys
 import os
@@ -21,10 +21,10 @@ def test_controller_basics():
     
     try:
         # Import the controller module directly
-        from selfdrive.controls.lib.eop_lqr_controller import EOPLQRController
+        from selfdrive.controls.lib.ep_lqr_controller import EPLQRController
         
         # Create controller
-        controller = EOPLQRController(MockCP(), MockCI())
+        controller = EPLQRController(MockCP(), MockCI())
         
         print("✅ Controller created successfully")
         print(f"Vehicle gains: {controller.gains}")

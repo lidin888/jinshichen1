@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 TC275 Safety Monitoring System - Main Integration
-Comprehensive safety monitoring and integration for EnhancedOpenpilot
+Comprehensive safety monitoring and integration for EnhancedPilot
 Provides unified interface for safety monitoring, visualization, and analysis
 """
 

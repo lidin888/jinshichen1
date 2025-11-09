@@ -2,20 +2,20 @@
 
 ## 🚀 **IMMEDIATE HIGH-IMPACT IMPROVEMENTS (14-Day Implementation)**
 
-This guide provides **implementable code** for the highest-impact improvements that can be added to EnhancedOpenpilot immediately, based on the comprehensive fork comparison analysis.
+This guide provides **implementable code** for the highest-impact improvements that can be added to EnhancedPilot immediately, based on the comprehensive fork comparison analysis.
 
 ## 📋 **PRIORITY 1: ADVANCED ALCC CONTROLLER (Days 1-3)**
 
 ### **🎯 Enhanced Brake Modes Implementation**
 
-**Add to `/home/vcar/EnhancedOpenpilot/selfdrive/controls/lib/longitudinal_planner.py`:**
+**Add to `/home/vcar/EnhancedPilot/selfdrive/controls/lib/longitudinal_planner.py`:**
 
 ```python
 # Enhanced ALCC Brake Modes - Add after existing imports
 from openpilot.common.params import Params
 
 class EnhancedALCCController:
-    """Advanced ALCC with FrogPilot-inspired brake modes and RK3588 optimization"""
+    """Advanced ALCC with FrogPilot-inspired brake modes and EnhancedPilot optimization"""
     
     def __init__(self):
         self.params = Params()
@@ -31,9 +31,9 @@ class EnhancedALCCController:
             4: {"name": "Custom", "aggressiveness": 1.0, "smooth_factor": 0.5, "description": "User-configurable braking"}
         }
     
-    def get_rk3588_optimization(self):
-        """Apply RK3588-specific performance optimizations"""
-        # RK3588 hardware optimization factors
+    def get_enhanced_pilot_optimization(self):
+        """Apply EnhancedPilot-specific performance optimizations"""
+        # EnhancedPilot hardware optimization factors
         return {
             'npu_acceleration': True,      # Enable NPU acceleration
             'cpu_affinity': True,          # CPU core affinity optimization
@@ -64,9 +64,9 @@ class EnhancedALCCController:
         personality_adj = self.get_personality_adjustment(self.personality_profile)
         adjusted_force *= personality_adj
         
-        # Apply RK3588 hardware optimization
-        rk3588_opt = self.get_rk3588_optimization()
-        if rk3588_opt['npu_acceleration']:
+        # Apply EnhancedPilot hardware optimization
+        ep_opt = self.get_enhanced_pilot_optimization()
+        if ep_opt['npu_acceleration']:
             # NPU-optimized processing for faster response
             adjusted_force *= 1.05  # Slight performance boost
         
@@ -120,7 +120,7 @@ class LongitudinalPlanner:
 
 ### **🎯 Add Enhanced Parameters**
 
-**Add to `/home/vcar/EnhancedOpenpilot/common/params_keys.h`:**
+**Add to `/home/vcar/EnhancedPilot/common/params_keys.h`:**
 
 ```cpp
 // Enhanced ALCC Controller Parameters
@@ -132,7 +132,7 @@ class LongitudinalPlanner:
 
 ### **🎨 Add UI Controls**
 
-**Add to `/home/vcar/EnhancedOpenpilot/selfdrive/ui/qt/offroad/eop_panel.cc`:**
+**Add to `/home/vcar/EnhancedPilot/selfdrive/ui/qt/offroad/ep_panel.cc`:**
 
 ```cpp
 // Enhanced ALCC Section
@@ -180,11 +180,11 @@ void EopPanel::add_enhanced_alcc_toggles() {
 
 ### **🔧 RK3588 Multi-Core NPU Scheduler**
 
-**Create `/home/vcar/EnhancedOpenpilot/system/hardware/rk3588/npu_scheduler.py`:**
+**Create `/home/vcar/EnhancedPilot/system/hardware/enhanced_pilot/npu_scheduler.py`:**
 
 ```python
 """
-RK3588 Multi-Core NPU Scheduler
+EnhancedPilot Multi-Core NPU Scheduler
 Optimized for the 3-core NPU architecture following lubancat patterns
 """
 
@@ -301,7 +301,7 @@ class NPUCoreBalancer:
         
         return score
 
-class RK3588NPUScheduler:
+class EnhancedPilotNPUScheduler:
     """Main NPU scheduler with multi-core support"""
     
     def __init__(self):
@@ -323,7 +323,7 @@ class RK3588NPUScheduler:
             'thermal_events': 0
         }
         
-        print("🧠 RK3588 Multi-Core NPU Scheduler initialized")
+        print("🧠 EnhancedPilot Multi-Core NPU Scheduler initialized")
     
     def schedule_task(self, task: ComputeTask) -> bool:
         """Schedule a task for NPU execution"""
@@ -346,8 +346,8 @@ class RK3588NPUScheduler:
             return False
 
 # Integration with performance monitoring
-class RK3588PerformanceOptimizer:
-    """RK3588-specific performance optimization"""
+class EnhancedPilotPerformanceOptimizer:
+    """EnhancedPilot-specific performance optimization"""
     
     def __init__(self):
         self.npu_scheduler = RK3588NPUScheduler()
@@ -369,14 +369,14 @@ class RK3588PerformanceOptimizer:
         # Setup thermal management
         self.thermal_manager.setup_thermal_monitoring()
         
-        print("🚀 RK3588 performance optimization complete")
+        print("🚀 EnhancedPilot performance optimization complete")
 ```
 
 ## 📋 **PRIORITY 3: BASIC THEME SYSTEM (Days 6-7)**
 
 ### **🎨 Theme Management System**
 
-**Create `/home/vcar/EnhancedOpenpilot/selfdrive/ui/qt/themes/theme_manager.h`:**
+**Create `/home/vcar/EnhancedPilot/selfdrive/ui/qt/themes/theme_manager.h`:**
 
 ```cpp
 #ifndef THEME_MANAGER_H
@@ -463,7 +463,7 @@ private:
 
 ### **🎨 Implementation in EOP Panel**
 
-**Add to `/home/vcar/EnhancedOpenpilot/selfdrive/ui/qt/offroad/eop_panel.cc`:**
+**Add to `/home/vcar/EnhancedPilot/selfdrive/ui/qt/offroad/ep_panel.cc`:**
 
 ```cpp
 // Add to add_ui_toggles() function:
@@ -524,7 +524,7 @@ void EopPanel::add_ui_toggles() {
 
 ### **📊 Advanced Performance Monitor**
 
-**Create `/home/vcar/EnhancedOpenpilot/selfdrive/ui/qt/widgets/performance_monitor.cc`:**
+**Create `/home/vcar/EnhancedPilot/selfdrive/ui/qt/widgets/performance_monitor.cc`:**
 
 ```cpp
 #include "selfdrive/ui/qt/widgets/performance_monitor.h"
@@ -793,12 +793,12 @@ void PerformanceMonitor::updateUI() {
 
 ### **🔒 Parameter Validation System**
 
-**Create `/home/vcar/EnhancedOpenpilot/common/parameter_validator.py`:**
+**Create `/home/vcar/EnhancedPilot/common/parameter_validator.py`:**
 
 ```python
 #!/usr/bin/env python3
 """
-Advanced parameter validation system for EnhancedOpenpilot
+Advanced parameter validation system for EnhancedPilot
 Provides comprehensive validation, bounds checking, and user guidance
 """
 
@@ -837,7 +837,7 @@ class ValidationRule:
     frogpilot_equivalent: Optional[str] = None
 
 class AdvancedParameterValidator:
-    """FrogPilot-inspired parameter validation with comprehensive checks"""
+    """EnhancedPilot-inspired parameter validation with comprehensive checks"""
     
     def __init__(self, params):
         self.params = params
@@ -850,8 +850,8 @@ class AdvancedParameterValidator:
         rules = {}
         
         # Enhanced ALCC parameters
-        rules["EOPALCCBrakeMode"] = ValidationRule(
-            param_name="EOPALCCBrakeMode",
+        rules["EPALCCBrakeMode"] = ValidationRule(
+            param_name="EPALCCBrakeMode",
             param_type=ParameterType.INT,
             min_value=0,
             max_value=4,
@@ -861,8 +861,8 @@ class AdvancedParameterValidator:
             frogpilot_equivalent="FPBrakeMode"
         )
         
-        rules["EOPALCCCustomAggressiveness"] = ValidationRule(
-            param_name="EOPALCCCustomAggressiveness",
+        rules["EPALCCCustomAggressiveness"] = ValidationRule(
+            param_name="EPALCCCustomAggressiveness",
             param_type=ParameterType.FLOAT,
             min_value=0.5,
             max_value=2.0,
@@ -873,8 +873,8 @@ class AdvancedParameterValidator:
         )
         
         # Weather adaptation parameters
-        rules["EOPRainSensitivity"] = ValidationRule(
-            param_name="EOPRainSensitivity",
+        rules["EPRainSensitivity"] = ValidationRule(
+            param_name="EPRainSensitivity",
             param_type=ParameterType.FLOAT,
             min_value=0.1,
             max_value=1.0,
@@ -884,8 +884,8 @@ class AdvancedParameterValidator:
         )
         
         # Enhanced perception parameters
-        rules["EOPStereoEnabled"] = ValidationRule(
-            param_name="EOPStereoEnabled",
+        rules["EPStereoEnabled"] = ValidationRule(
+            param_name="EPStereoEnabled",
             param_type=ParameterType.BOOL,
             depends_on="BlindSpotMonitoringAvailable",  # Hardware dependency
             validation_level=ValidationLevel.STRICT,
@@ -893,16 +893,16 @@ class AdvancedParameterValidator:
         )
         
         # UI theme parameters
-        rules["EOPUITheme"] = ValidationRule(
-            param_name="EOPUITheme",
+        rules["EPUITheme"] = ValidationRule(
+            param_name="EPUITheme",
             param_type=ParameterType.COMBO,
             allowed_values=["Stock", "Dark", "Light", "Custom"],
             validation_level=ValidationLevel.STRICT,
             user_message="UI theme must be one of: Stock, Dark, Light, Custom"
         )
         
-        rules["EOPUIAccentColor"] = ValidationRule(
-            param_name="EOPUIAccentColor",
+        rules["EPUIAccentColor"] = ValidationRule(
+            param_name="EPUIAccentColor",
             param_type=ParameterType.COLOR,
             regex_pattern=r"^#[0-9A-Fa-f]{6}$",
             validation_level=ValidationLevel.STRICT,
@@ -916,27 +916,27 @@ class AdvancedParameterValidator:
         
         return {
             0: {  # Eco/Conservative (FrogPilot Level 0)
-                "EOPALCCCustomAggressiveness": {"min": 0.5, "max": 0.8, "default": 0.7},
-                "EOPALCCCustomSmoothFactor": {"min": 0.7, "max": 0.9, "default": 0.8},
-                "EOPRainSensitivity": {"min": 0.6, "max": 1.0, "default": 0.8},
+                "EPALCCCustomAggressiveness": {"min": 0.5, "max": 0.8, "default": 0.7},
+                "EPALCCCustomSmoothFactor": {"min": 0.7, "max": 0.9, "default": 0.8},
+                "EPRainSensitivity": {"min": 0.6, "max": 1.0, "default": 0.8},
                 "description": "Maximum comfort and efficiency"
             },
             1: {  # Comfort (FrogPilot Level 1)
-                "EOPALCCCustomAggressiveness": {"min": 0.7, "max": 1.0, "default": 0.85},
-                "EOPALCCCustomSmoothFactor": {"min": 0.5, "max": 0.8, "default": 0.65},
-                "EOPRainSensitivity": {"min": 0.4, "max": 0.8, "default": 0.6},
+                "EPALCCCustomAggressiveness": {"min": 0.7, "max": 1.0, "default": 0.85},
+                "EPALCCCustomSmoothFactor": {"min": 0.5, "max": 0.8, "default": 0.65},
+                "EPRainSensitivity": {"min": 0.4, "max": 0.8, "default": 0.6},
                 "description": "Balanced comfort and performance"
             },
             2: {  # Normal (FrogPilot Level 2)
-                "EOPALCCCustomAggressiveness": {"min": 0.9, "max": 1.2, "default": 1.0},
-                "EOPALCCCustomSmoothFactor": {"min": 0.3, "max": 0.7, "default": 0.5},
-                "EOPRainSensitivity": {"min": 0.2, "max": 0.6, "default": 0.4},
+                "EPALCCCustomAggressiveness": {"min": 0.9, "max": 1.2, "default": 1.0},
+                "EPALCCCustomSmoothFactor": {"min": 0.3, "max": 0.7, "default": 0.5},
+                "EPRainSensitivity": {"min": 0.2, "max": 0.6, "default": 0.4},
                 "description": "Balanced performance and efficiency"
             },
             3: {  # Sport/Aggressive (FrogPilot Level 3)
-                "EOPALCCCustomAggressiveness": {"min": 1.1, "max": 1.5, "default": 1.3},
-                "EOPALCCCustomSmoothFactor": {"min": 0.1, "max": 0.5, "default": 0.3},
-                "EOPRainSensitivity": {"min": 0.1, "max": 0.4, "default": 0.2},
+                "EPALCCCustomAggressiveness": {"min": 1.1, "max": 1.5, "default": 1.3},
+                "EPALCCCustomSmoothFactor": {"min": 0.1, "max": 0.5, "default": 0.3},
+                "EPRainSensitivity": {"min": 0.1, "max": 0.4, "default": 0.2},
                 "description": "Maximum performance and responsiveness"
             }
         }

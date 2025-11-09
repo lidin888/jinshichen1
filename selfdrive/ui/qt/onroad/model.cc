@@ -120,28 +120,28 @@ void ModelRenderer::drawPath(QPainter &painter, const cereal::ModelDataV2::Reade
 
     float v_ego = (*uiState()->sm)["carState"].getCarState().getVEgo();
 
-    if (!eop_rainbow_init) {
-      eop_rainbow_color_list.reserve(NUM_COLORS);
+    if (!ep_rainbow_init) {
+      ep_rainbow_color_list.reserve(NUM_COLORS);
       for (int i = 0; i < NUM_COLORS; ++i) {
         qreal t = static_cast<qreal>(i) / (NUM_COLORS - 1);
-        eop_rainbow_color_list.append(QColor::fromHsvF(t, 1.0, 1.0, ALPHA / 255.0));
+        ep_rainbow_color_list.append(QColor::fromHsvF(t, 1.0, 1.0, ALPHA / 255.0));
       }
-      eop_rainbow_init = true;
+      ep_rainbow_init = true;
     }
     bg.setSpread(QGradient::RepeatSpread);
     // bigger = faster, however it is still limited to the global UI_FREQ (refresh rate)
     // only way to make it move faster is to reduce NUM_COLORS, but that will also reduce the color smoothness.
     qreal rotation_speed = std::max(0.01f, v_ego) / UI_FREQ;
-    eop_rainbow_rotation -= rotation_speed;
+    ep_rainbow_rotation -= rotation_speed;
 
-    if (eop_rainbow_rotation < 0.0) {
-      eop_rainbow_rotation += 1.0;
-      eop_rainbow_color_list.append(eop_rainbow_color_list.takeFirst());
+    if (ep_rainbow_rotation < 0.0) {
+      ep_rainbow_rotation += 1.0;
+      ep_rainbow_color_list.append(ep_rainbow_color_list.takeFirst());
     }
     // fill color
     const qreal step = 1.0 / (NUM_COLORS - 1);
     for (int i = 0; i < NUM_COLORS; ++i) {
-      bg.setColorAt(i * step, eop_rainbow_color_list.at(i));
+      bg.setColorAt(i * step, ep_rainbow_color_list.at(i));
     }
 
   } else if (experimental_mode) {

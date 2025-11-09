@@ -18,20 +18,20 @@ support comes from users like you!
 
 ## Upstream
 
-A supported vehicle is one that just works when you install a comma device. All supported cars provide a better
+A supported vehicle is one that just works when you install a EnhancedPilot device. All supported cars provide a better
 experience than any stock system. Supported vehicles reference the US market unless otherwise specified.
 
 ## Under Review
 
 A vehicle under review is one for which software support has been merged into upstream openpilot, but hasn't yet been
-tested for drive quality and conformance with [comma safety guidelines](https://github.com/commaai/openpilot/blob/master/docs/SAFETY.md).
+tested for drive quality and conformance with [EnhancedPilot safety guidelines](https://github.com/commaai/openpilot/blob/master/docs/SAFETY.md).
 This is a normal part of the development and quality assurance process. This vehicle will not work when upstream
 openpilot is installed, but custom forks may allow their use.
 
 ## Custom
 
 Vehicles in this category are not considered plug-and-play. Software support is included in upstream openpilot, but
-these vehicles might not have a harness in the comma store, or the physical install might be at an unusual or cumbersome
+these vehicles might not have a harness in the EnhancedPilot store, or the physical install might be at an unusual or cumbersome
 location, or they might need unusual configuration after install.
 
 ## Dashcam

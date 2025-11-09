@@ -1,8 +1,8 @@
-# EnhancedOpenpilot Implementation Guide
+# EnhancedPilot Implementation Guide
 
 ## 🎯 **Implementation Overview**
 
-This guide documents the comprehensive EnhancedOpenpilot implementation with 20+ enhanced function toggle buttons, following openpilot patterns perfectly while maintaining upstream compatibility.
+This guide documents the comprehensive EnhancedPilot implementation with 20+ enhanced function toggle buttons, following openpilot patterns perfectly while maintaining upstream compatibility.
 
 ## 📋 **Complete Implementation Summary**
 
@@ -17,7 +17,7 @@ This guide documents the comprehensive EnhancedOpenpilot implementation with 20+
 ### **UI Integration (ParamControl Pattern)**
 ```cpp
 // Clean ParamControl pattern implementation
-auto toggle = new ParamControl("EOPVTSCEnabled", title, desc, "", this);
+auto toggle = new ParamControl("EPVTSCEnabled", title, desc, "", this);
 bool locked = params.getBool((param + "Lock").toStdString());
 toggle->setEnabled(!locked);
 addItem(toggle);
@@ -27,7 +27,7 @@ toggles[param.toStdString()] = toggle;
 ### **Parameter Access (get_bool() Pattern)**
 ```python
 # Clean get_bool() pattern implementation
-self.enabled = self.params.get_bool("EOPVTSCEnabled")
+self.enabled = self.params.get_bool("EPVTSCEnabled")
 if self.enabled:
     # Enhanced functionality here
 ```
@@ -35,7 +35,7 @@ if self.enabled:
 ### **State Management (ParamWatcher Pattern)**
 ```cpp
 // Clean ParamWatcher pattern implementation
-fs_watch->addParam("EOPVTSCEnabled");
+fs_watch->addParam("EPVTSCEnabled");
 fs_watch->addParam("EOPObjectSpeedControlEnabled");
 ```
 
@@ -58,4 +58,4 @@ Based on our analysis, potential improvements could include:
 - Common patterns standardization
 
 ## 🎉 **Success**
-The EnhancedOpenpilot implementation is complete, clean, and working perfectly! 🚀
+The EnhancedPilot implementation is complete, clean, and working perfectly! 🚀

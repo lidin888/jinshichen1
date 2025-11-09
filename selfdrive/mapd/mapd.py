@@ -2,33 +2,34 @@
 """
 Map data daemon (mapd) - Downloads and runs pfeiferj/openpilot-mapd binary.
 
-NOO (Navigation On Openpilot) DISABLEMENT NOTICE:
+ARCHITECTURE UPDATE (2025-11-09):
 =================================================
-This map data daemon (mapd) has been temporarily disabled for testing purposes.
-The source code is preserved here for future re-enablement.
+This daemon provides OFFLINE map data for MTSC (Map Turn Speed Controller).
+Navigation On Openpilot (NOO) has been permanently removed.
 
-DISABLED IN:
-- system/manager/process_config.py (mapd process commented out)
-- system/manager/process_config.py (mapd_manager process commented out)
+WHAT MAPD PROVIDES:
+- OSM (OpenStreetMap) road geometry data (curves, speed limits)
+- Offline operation (no internet required after initial download)
+- MapTargetVelocities param for MTSC curve speed control
 
-PRESERVED SOURCE CODE:
-- OSM (OpenStreetMap) data download and management
-- mapd binary version tracking and auto-updates
-- External mapd binary execution and monitoring
-- Map data provision for MTSC (Map Turn Speed Control)
+WHAT MAPD DOES NOT PROVIDE:
+- Turn-by-turn navigation (removed with navd)
+- Route planning (removed with navd)
+- Navigation instructions (removed with navd)
 
-RELATIONSHIP TO NAVIGATION:
-- mapd provides map data for MTSC (speed limit control)
-- navd uses mapd data for navigation route planning
-- Both are disabled together as part of NOO disablement
+RELATIONSHIP TO MTSC:
+- mapd provides offline curve data via external binary
+- MTSC consumes MapTargetVelocities to slow before curves
+- No dependency on navigation/routing features
 
-TO RE-ENABLE:
+ARCHITECTURE:
+GPS → mapd_manager → LastGPSPosition → mapd binary → MapTargetVelocities → MTSC
+
+TO ENABLE:
 1. Uncomment mapd and mapd_manager processes in system/manager/process_config.py
-2. Ensure navd is also re-enabled for full navigation functionality
+2. MTSC will automatically use map data when available
 
-This daemon manages the external mapd binary that provides OSM (OpenStreetMap)
-road geometry data for MTSC (Map Turn Speed Control).
-
+This daemon manages the external mapd binary that provides OSM road geometry.
 Based on FrogPilot's mapd wrapper, adapted for EnhancedOpenpilot.
 Original: https://github.com/FrogAi/FrogPilot
 mapd binary: https://github.com/pfeiferj/openpilot-mapd
@@ -47,6 +48,7 @@ from pathlib import Path
 
 from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
+import socket
 
 # Version tracking for auto-updates
 VERSION = "v2"
@@ -70,6 +72,27 @@ try:
     MAPD_MANIFEST = json.load(f)
 except Exception:
   MAPD_MANIFEST = {}
+
+def is_ethernet_connected() -> bool:
+  """Check if ethernet (eth0) is connected."""
+  try:
+    # Check if eth0 has an IP address
+    with open("/sys/class/net/eth0/operstate", "r") as f:
+      state = f.read().strip()
+      return state == "up"
+  except Exception:
+    return False
+
+
+def has_internet_connection() -> bool:
+  """Check if we have working internet connection."""
+  try:
+    # Try to connect to Google DNS
+    socket.create_connection(("8.8.8.8", 53), timeout=3)
+    return True
+  except Exception:
+    return False
+
 
 def is_url_pingable(url: str, timeout: int = 5) -> bool:
   """Check if URL is reachable."""
@@ -277,6 +300,10 @@ def mapd_thread():
   cloudlog.info("mapd: Starting daemon")
 
   run_failures = 0
+  last_ethernet_check = 0.0
+  ethernet_check_interval = 30.0  # Check every 30 seconds
+  was_ethernet_connected = False
+
   while True:
     # Clean up old temp files
     try:
@@ -285,6 +312,32 @@ def mapd_thread():
       cloudlog.warning(f"mapd: Cleanup error: {e}")
       time.sleep(5)
       continue
+
+    # Check for ethernet connection periodically
+    current_time = time.monotonic()
+    if current_time - last_ethernet_check > ethernet_check_interval:
+      is_eth_connected = is_ethernet_connected()
+      has_internet = has_internet_connection() if is_eth_connected else False
+
+      # Ethernet just connected - trigger update check
+      if is_eth_connected and has_internet and not was_ethernet_connected:
+        cloudlog.info("mapd: Ethernet connected with internet, checking for updates")
+        params_memory.put("MapdEthernetConnected", "1")
+
+        # Force version check when ethernet connects
+        try:
+          ready, reason, version = update_mapd()
+          if ready:
+            cloudlog.info(f"mapd: Version {version} ready after ethernet connect")
+          elif reason != "hash_mismatch":
+            cloudlog.warning(f"mapd: Update check failed: {reason}")
+        except Exception as e:
+          cloudlog.warning(f"mapd: Ethernet update check error: {e}")
+      elif not (is_eth_connected and has_internet):
+        params_memory.put("MapdEthernetConnected", "0")
+
+      was_ethernet_connected = is_eth_connected and has_internet
+      last_ethernet_check = current_time
 
     # Ensure binary is up to date
     update_failures = 0

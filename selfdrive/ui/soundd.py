@@ -26,7 +26,7 @@ from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
 from openpilot.common.retry import retry
 from openpilot.common.swaglog import cloudlog
-from openpilot.selfdrive.controls.lib.eop_buzzer_controller import EopBuzzerController
+from openpilot.selfdrive.controls.lib.ep_buzzer_controller import EpBuzzerController
 
 
 SAMPLE_RATE = 48_000
@@ -35,7 +35,7 @@ MAX_VOLUME = 1.0
 DEFAULT_VOLUME_PERCENT = 70
 SELFDRIVE_STATE_TIMEOUT = 5.0  # seconds
 
-PARAM_AUDIBLE_MODE = "EOPDeviceAudibleAlertMode"
+PARAM_AUDIBLE_MODE = "EPDeviceAudibleAlertMode"
 PARAM_POLL_S = 1.0
 
 AudibleAlert = car.CarControl.HUDControl.AudibleAlert
@@ -104,21 +104,21 @@ class Soundd:
       self._device_audible_alert_mode = 0
 
     try:
-      self.buzzer.set_enabled(self.params.get_bool("EOPDeviceBeep"))
+      self.buzzer.set_enabled(self.params.get_bool("EPDeviceBeep"))
     except Exception:
       self.buzzer.set_enabled(False)
 
     try:
-      raw_volume = self.params.get("EOPAlertVolumePercent")
+      raw_volume = self.params.get("EPAlertVolumePercent")
       if raw_volume:
         percent = int(raw_volume.decode() if isinstance(raw_volume, (bytes, bytearray)) else raw_volume)
         percent = max(0, min(percent, 100))
         self.base_volume = (percent / 100.0) * MAX_VOLUME
       else:
         self.base_volume = DEFAULT_VOLUME_PERCENT / 100.0
-        self.params.put("EOPAlertVolumePercent", str(DEFAULT_VOLUME_PERCENT))
+        self.params.put("EPAlertVolumePercent", str(DEFAULT_VOLUME_PERCENT))
     except Exception as e:
-      cloudlog.warning(f"Failed to read EOPAlertVolumePercent: {e}")
+      cloudlog.warning(f"Failed to read EPAlertVolumePercent: {e}")
       self.base_volume = DEFAULT_VOLUME_PERCENT / 100.0
 
   def load_sounds(self) -> None:

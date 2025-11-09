@@ -272,7 +272,7 @@ class RKNNModelConverter:
                 quantized_algorithm='kl_divergence' if do_quantization else None,
                 target_platform='rk3588',
                 optimization_level=optimization_level,
-                custom_string='eop_v1.0'
+                custom_string='ep_v1.0'
             )
             if ret != 0:
                 print("❌ RKNN config failed")

@@ -5,7 +5,7 @@ import json
 
 import cereal.messaging as messaging
 from openpilot.common.params import Params
-from openpilot.selfdrive.navd.helpers import Coordinate
+from openpilot.selfdrive.mapd.helpers import Coordinate
 
 # Reuses the legacy map limit cap from Sunnypilot's implementation
 MAX_SPEED_LIMIT = 55.0  # m/s (~200 km/h)

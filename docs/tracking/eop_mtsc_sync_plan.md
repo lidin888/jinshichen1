@@ -1,12 +1,12 @@
-# EOP MTSC Alignment Plan
+# EP MTSC Alignment Plan
 
-Our `selfdrive/controls/lib/eop_mtsc_controller.py` started as a lightweight Map Turn Speed Controller, but Sunnypilot’s `selfdrive/controls/lib/smart_cruise_control/map_controller.py` has matured with jerk-aware ramps, live OSM feeds, and safety fallbacks. This plan lays out the concrete steps to keep EOP’s MTSC parity with that proven implementation.
+Our `selfdrive/controls/lib/ep_mtsc_controller.py` started as a lightweight Map Turn Speed Controller, but Sunnypilot’s `selfdrive/controls/lib/smart_cruise_control/map_controller.py` has matured with jerk-aware ramps, live OSM feeds, and safety fallbacks. This plan lays out the concrete steps to keep EOP’s MTSC parity with that proven implementation.
 
 ## References
 
 | Target | File(s) |
 |--------|---------|
-| EnhancedOpenpilot controller | `selfdrive/controls/lib/eop_mtsc_controller.py`, `selfdrive/controls/lib/longitudinal_planner.py:224-244` |
+| EnhancedPilot controller | `selfdrive/controls/lib/ep_mtsc_controller.py`, `selfdrive/controls/lib/longitudinal_planner.py:224-244` |
 | Sunnypilot controller | `~/sunnypilot/selfdrive/controls/lib/smart_cruise_control/map_controller.py` |
 | Sunnypilot live map data feed | `~/sunnypilot/sunnypilot/mapd/live_map_data/{base_map_data.py, osm_map_data.py}` |
 | MapD manager/installers | `~/sunnypilot/sunnypilot/mapd/mapd_manager.py`, `mapd_installer.py` |
@@ -18,7 +18,7 @@ Our `selfdrive/controls/lib/eop_mtsc_controller.py` started as a lightweight Map
    - [ ] Ensure `Params("/dev/shm/params")` entries (`MapTargetVelocities`, `LastGPSPosition`) are populated the same way mapd manager does (`mapd_manager.py:102-144`).
 
 2. **Parameter audit**
-   - [ ] Verify `EOPMTSCEnabled`, `EOPMTSCTargetLatAccel`, and any tunables match Sunnypilot defaults (jerk, accel, offsets). Compare `eop_mtsc_controller.py:270-310` with `map_controller.py:15-120`.
+   - [ ] Verify `EPMTSCEnabled`, `EPMTSCTargetLatAccel`, and any tunables match Sunnypilot defaults (jerk, accel, offsets). Compare `ep_mtsc_controller.py:270-310` with `map_controller.py:15-120`.
    - [ ] Expose advanced knobs (jerk, target offset) under developer settings if they exist upstream.
 
 3. **Controller logic diff**

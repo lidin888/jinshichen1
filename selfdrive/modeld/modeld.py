@@ -19,7 +19,7 @@ from openpilot.selfdrive.controls.lib.drive_helpers import get_accel_from_plan, 
 from openpilot.selfdrive.modeld.parse_model_outputs import Parser
 from openpilot.selfdrive.modeld.fill_model_msg import fill_model_msg, fill_pose_msg, PublishState
 from openpilot.selfdrive.modeld.constants import ModelConstants, Plan
-from openpilot.selfdrive.controls.lib.eop_red_controller import EopRedController
+from openpilot.selfdrive.controls.lib.ep_red_controller import EpRedController
 from openpilot.common.hwaccel import RGABackend, AccelerationTask, SessionHandle
 from openpilot.common.inference import get_inference_client, InferenceClient
 from openpilot.selfdrive.modeld.vision.driving_vision_rknn import DrivingVisionRKNN
@@ -334,9 +334,9 @@ def main(demo=False):
   long_delay = CP.longitudinalActuatorDelay + LONG_SMOOTH_SECONDS
   prev_action = log.ModelDataV2.Action()
 
-  EOPLatLCASpeed = int(params.get("EOPLatLCASpeed"))
-  DH = DesireHelper(EOPLatLCASpeed=EOPLatLCASpeed)
-  RED = EopRedController(params.get_bool("EOPLatRoadEdgeDetection"))
+  EPLatLCASpeed = int(params.get("EPLatLCASpeed"))
+  DH = DesireHelper(EPLatLCASpeed=EPLatLCASpeed)
+  RED = EpRedController(params.get_bool("EPLatRoadEdgeDetection"))
 
   while True:
     # Keep receiving frames until we are at least 1 frame ahead of previous extra frame

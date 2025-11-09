@@ -35,7 +35,7 @@ class ModelRegistry:
   """Loads model specifications from a manifest file."""
 
   def __init__(self, manifest_path: Optional[str | Path] = None) -> None:
-    fallback = os.getenv("EOP_INFERENCE_REGISTRY")
+    fallback = os.getenv("EP_INFERENCE_REGISTRY")
     self.manifest_path = Path(manifest_path or fallback or DEFAULT_REGISTRY_PATH)
     self._specs: Dict[str, ModelSpec] = {}
     if self.manifest_path.exists():

@@ -89,7 +89,7 @@ class SafetyMonitoringSimulator:
                 # Publish safety status
                 self._publish_safety_status()
                 
-                # Publish custom messages (EOP controls state)
+                # Publish custom messages (EP controls state)
                 if decision_count % 10 == 0:  # Every 10 decisions
                     self._publish_custom_status()
                     
@@ -227,7 +227,7 @@ class SafetyMonitoringSimulator:
             print(f"Error publishing safety status: {e}")
             
     def _publish_custom_status(self):
-        """Publish custom EOP controls state"""
+        """Publish custom EP controls state"""
         if not self.custom_sock:
             return
             
@@ -236,15 +236,15 @@ class SafetyMonitoringSimulator:
             msg.valid = True
             msg.logMonoTime = messaging.log_now()
             
-            # Create EOP controls state
-            eop_state = msg.custom.init('eopControlsState')
-            eop_state.tc275SafetyStatus = self.current_status
-            eop_state.asilLevel = self.current_asil
-            eop_state.externalSafetyEnabled = True
-            eop_state.weatherAdaptiveEnabled = True
-            eop_state.rk3588OptimizationEnabled = True
-            eop_state.npuUtilization = self.health_metrics['cpu_utilization'] * 0.8  # Simulated NPU usage
-            eop_state.processingLatencyMs = random.uniform(1, 5)
+            # Create EP controls state
+            ep_state = msg.custom.init('epControlsState')
+            ep_state.tc275SafetyStatus = self.current_status
+            ep_state.asilLevel = self.current_asil
+            ep_state.externalSafetyEnabled = True
+            ep_state.weatherAdaptiveEnabled = True
+            ep_state.rk3588OptimizationEnabled = True
+            ep_state.npuUtilization = self.health_metrics['cpu_utilization'] * 0.8  # Simulated NPU usage
+            ep_state.processingLatencyMs = random.uniform(1, 5)
             
             self.custom_sock.send(msg.to_bytes())
         except Exception as e:

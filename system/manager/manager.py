@@ -47,7 +47,7 @@ def manager_init() -> None:
   if params.get("RecordersEnabled") is None:
     params.put_bool("RecordersEnabled", True)
   params.put_bool("DisableLogging", False)
-  params.put("EOPDeviceModelList", VehicleModelCollector().get())
+  params.put("EPDeviceModelList", VehicleModelCollector().get())
 
   # Create folders needed for msgq
   try:
@@ -128,12 +128,12 @@ def manager_thread() -> None:
   started_prev = False
 
   eop_dev_delay_time_started: float = 0.
-  EOPDevDelayLoggerd = int(params.get('EOPDevDelayLoggerd') or 0)
+  EPDevDelayLoggerd = int(params.get('EPDevDelayLoggerd') or 0)
 
   # Dictionary of processes to be delayed [process_name: delay_seconds]
   eop_dev_delay_start_times: dict[str, float] = {
-    'loggerd': EOPDevDelayLoggerd,
-    'encoderd': EOPDevDelayLoggerd
+    'loggerd': EPDevDelayLoggerd,
+    'encoderd': EPDevDelayLoggerd
   }
   ignition_prev = False
 
@@ -210,9 +210,9 @@ def manager_thread() -> None:
 
     # Exit main loop when uninstall/shutdown/reboot is needed
     shutdown = False
-    for param in ("DoUninstall", "DoShutdown", "DoReboot", "EOPDeviceResetConf"):
+    for param in ("DoUninstall", "DoShutdown", "DoReboot", "EPDeviceResetConf"):
       if params.get_bool(param):
-        if param == "EOPDeviceResetConf":
+        if param == "EPDeviceResetConf":
           os.system("rm -fr /data/params/d/eop_*")
         shutdown = True
         params.put("LastManagerExitReason", f"{param} {datetime.datetime.now()}")

@@ -17,7 +17,7 @@ This log tracks the migration toward the policy-friendly navigation/convoy archi
 ## Architecture Alignment Check
 
 - ✅ **Policy-first constraint**: `modelV2` remains untouched; overlays live in `pathd` (`selfdrive/pathd/pathd.py`).
-- ✅ **Convoy suppression**: `EOPConvoyController` asserts `suppressed_noo`, and pathd honors it (`selfdrive/pathd/pathd.py:1174`).
+- ✅ **Convoy suppression**: `EPConvoyController` asserts `suppressed_noo`, and pathd honors it (`selfdrive/pathd/pathd.py:1174`).
 - 🟡 **Navigation intent synthesis**: Shared helper exists (`selfdrive/pathd/intent.py`), severity-based nudges apply; still need richer path shaping.
 - 🟡 **UI alignment**: HUD shows nav text prompts but rear camera previews + alerts still pending.
 - ✅ **Docs**: NOO implementation doc reflects rule-based overlays (no navmodel).

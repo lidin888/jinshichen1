@@ -48,9 +48,9 @@ STATIC_OBSTACLE_TYPES = {
     log.CameraObject.ObstacleType.trafficLight,
 }
 
-EOP_GROUND_ENABLED = "EOPGroundEnabled"
-EOP_GROUND_AVAILABLE = "EOPGroundAvailable"
-EOP_POTHOLE_MODEL_PATH = "EOPPotholeModelPath"
+EP_GROUND_ENABLED = "EPGroundEnabled"
+EP_GROUND_AVAILABLE = "EPGroundAvailable"
+EP_POTHOLE_MODEL_PATH = "EPPotholeModelPath"
 
 logger = logging.getLogger(__name__)
 
@@ -60,9 +60,16 @@ class GroundDaemon:
     
     def __init__(self) -> None:
         self.params = Params()
+
+        # Check if enabled - exit early if disabled to save resources
+        if not self.params.get_bool(EP_GROUND_ENABLED):
+            logger.info("GroundD: disabled via EPGroundEnabled parameter")
+            self.params.put_bool(EP_GROUND_AVAILABLE, False)
+            raise SystemExit(0)
+
         self.controller = GroundController()
         self.rk = Ratekeeper(self.controller.processing_fps, print_delay_threshold=0.05)
-        
+
         # Setup messaging
         self.pm = messaging.PubMaster(["groundObjects"])
         self.sm = messaging.SubMaster([
@@ -71,11 +78,11 @@ class GroundDaemon:
             "stereoObjects",   # YOLO detections from stereod (filter for static objects)
             "stereoGround",    # Road surface metadata from stereod
         ])
-        
+
         # VisionIPC clients
         self.camera_clients: Dict[str, VisionIpcClient] = {}
         self.depth_client: Optional[VisionIpcClient] = None
-        
+
         self._setup_vision_clients()
         self._check_availability()
         
@@ -109,7 +116,7 @@ class GroundDaemon:
             self.controller.is_available() and
             len(self.camera_clients) > 0
         )
-        self.params.put_bool(EOP_GROUND_AVAILABLE, available)
+        self.params.put_bool(EP_GROUND_AVAILABLE, available)
         logger.info(f"Ground daemon availability: {available}")
 
     def _extract_static_objects(self) -> List[log.CameraObject]:
@@ -154,7 +161,7 @@ class GroundDaemon:
     
     def _should_process(self) -> bool:
         """Check if ground processing should run."""
-        if not self.params.get_bool(EOP_GROUND_ENABLED):
+        if not self.params.get_bool(EP_GROUND_ENABLED):
             return False
         
         self.sm.update(0)

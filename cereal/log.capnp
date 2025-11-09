@@ -1099,11 +1099,24 @@ struct EnhancedTrajectory @0xb2c3d4e5f6789013 {
   nooRequiresTorque @20 :Bool;
   nooTorqueConfirmed @21 :Bool;
 
+  # NEW: Multi-source corridor boundaries (Phase 4 Road Segmentation Integration)
+  leftBoundary @22 :List(Float32);      # 33 points, lateral offset (m)
+  rightBoundary @23 :List(Float32);     # 33 points, lateral offset (m)
+  boundarySource @24 :BoundarySource;
+  corridorConfidence @25 :Float32;
+
   enum ConvoyLaneChangeHint {
     none @0;
     followLeft @1;
     followRight @2;
     abort @3;
+  }
+
+  enum BoundarySource {
+    vision @0;          # modelV2.roadEdges only
+    stereoDepth @1;     # stereoGround boundaries
+    segmentation @2;    # groundObjects.roadGeometry
+    hybrid @3;          # Multi-source fusion
   }
 }
 
@@ -2786,51 +2799,52 @@ struct UploaderState {
   lastFilename @6 :Text;
 }
 
-struct NavInstruction {
-  maneuverPrimaryText @0 :Text;
-  maneuverSecondaryText @1 :Text;
-  maneuverDistance @2 :Float32;  # m
-  maneuverType @3 :Text; # TODO: Make Enum
-  maneuverModifier @4 :Text; # TODO: Make Enum
-
-  distanceRemaining @5 :Float32; # m
-  timeRemaining @6 :Float32; # s
-  timeRemainingTypical @7 :Float32; # s
-
-  lanes @8 :List(Lane);
-  showFull @9 :Bool;
-
-  speedLimit @10 :Float32; # m/s
-  speedLimitSign @11 :SpeedLimitSign;
-
-  allManeuvers @12 :List(Maneuver);
-
-  struct Lane {
-    directions @0 :List(Direction);
-    active @1 :Bool;
-    activeDirection @2 :Direction;
-  }
-
-  enum Direction {
-    none @0;
-    left @1;
-    right @2;
-    straight @3;
-    slightLeft @4;
-    slightRight @5;
-  }
-
-  enum SpeedLimitSign {
-    mutcd @0; # US Style
-    vienna @1; # EU Style
-  }
-
-  struct Maneuver {
-    distance @0 :Float32;
-    type @1 :Text;
-    modifier @2 :Text;
-  }
-}
+# NOO removed 2025-11-09 - NavInstruction no longer used
+# struct NavInstruction {
+#   maneuverPrimaryText @0 :Text;
+#   maneuverSecondaryText @1 :Text;
+#   maneuverDistance @2 :Float32;  # m
+#   maneuverType @3 :Text; # TODO: Make Enum
+#   maneuverModifier @4 :Text; # TODO: Make Enum
+#
+#   distanceRemaining @5 :Float32; # m
+#   timeRemaining @6 :Float32; # s
+#   timeRemainingTypical @7 :Float32; # s
+#
+#   lanes @8 :List(Lane);
+#   showFull @9 :Bool;
+#
+#   speedLimit @10 :Float32; # m/s
+#   speedLimitSign @11 :SpeedLimitSign;
+#
+#   allManeuvers @12 :List(Maneuver);
+#
+#   struct Lane {
+#     directions @0 :List(Direction);
+#     active @1 :Bool;
+#     activeDirection @2 :Direction;
+#   }
+#
+#   enum Direction {
+#     none @0;
+#     left @1;
+#     right @2;
+#     straight @3;
+#     slightLeft @4;
+#     slightRight @5;
+#   }
+#
+#   enum SpeedLimitSign {
+#     mutcd @0; # US Style
+#     vienna @1; # EU Style
+#   }
+#
+#   struct Maneuver {
+#     distance @0 :Float32;
+#     type @1 :Text;
+#     modifier @2 :Text;
+#   }
+# }
 
 struct NavRoute {
   coordinates @0 :List(Coordinate);
@@ -2841,13 +2855,14 @@ struct NavRoute {
   }
 }
 
-struct NavigationData {
-  # Proven fields from FrogPilot navigation (generic naming for EOP)
-  # Core navigation control data for STARD and other consumers
-  approachingIntersection @0 :Bool;    # Approaching stop sign/traffic light
-  approachingTurn @1 :Bool;            # Approaching curve/turn
-  speedLimit @2 :Float32;              # Navigation speed limit (m/s), 0 if unavailable
-}
+# NOO removed 2025-11-09 - NavigationData no longer used
+# struct NavigationData {
+#   # Proven fields from FrogPilot navigation (generic naming for EOP)
+#   # Core navigation control data for STARD and other consumers
+#   approachingIntersection @0 :Bool;    # Approaching stop sign/traffic light
+#   approachingTurn @1 :Bool;            # Approaching curve/turn
+#   speedLimit @2 :Float32;              # Navigation speed limit (m/s), 0 if unavailable
+# }
 
 struct MapRenderState {
   locationMonoTime @0 :UInt64;
@@ -3021,12 +3036,12 @@ struct Event {
     # touch frame
     touch @135 :List(Touch);
 
-    # navigation
-    navInstruction @82 :NavInstruction;
+    # navigation - NOO removed 2025-11-09 (slots preserved to avoid ordinal holes)
+    navInstructionDEPRECATED @82 :Void;  # was NavInstruction
     navRoute @83 :NavRoute;
     navThumbnail @84: Thumbnail;
     mapRenderState @103: MapRenderState;
-    navigationData @149 :NavigationData;
+    navigationDataDEPRECATED @149 :Void;  # was NavigationData
 
     # UI services
     uiDebug @101 :UIDebug;
@@ -3075,9 +3090,9 @@ struct Event {
     # DO change the name of the field and struct
     # DON'T change the ID (e.g. @107)
     # DON'T change which struct it points to
-    eopPlateOverlay @105 :Custom.EopPlateOverlay;
-    eopPlateDebug @106 :Custom.EopPlateDebug;
-    eopControlsState @107 :Custom.EopControlsState;
+    epPlateOverlay @105 :Custom.EpPlateOverlay;
+    epPlateDebug @106 :Custom.EpPlateDebug;
+    epControlsState @107 :Custom.EpControlsState;
     modelExt @108 :Custom.ModelExt;
     customReserved2 @109 :Custom.CustomReserved2;
     customReserved3 @110 :Custom.CustomReserved3;

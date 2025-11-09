@@ -56,7 +56,7 @@ class ConvoyCommand:
   confidence: float
 
 
-class EOPConvoyController:
+class ConvoyController:
   """
   Manages convoy activation, lead tracking, and lateral offset generation directly within pathd.
 
@@ -85,7 +85,7 @@ class EOPConvoyController:
 
   def _read_param(self) -> bool:
     try:
-      return bool(self._params.get_bool("EOPConvoyEnabled")) if self._params is not None else True
+      return bool(self._params.get_bool("EPConvoyEnabled")) if self._params is not None else True
     except Exception:
       return True
 

@@ -20,10 +20,11 @@ from openpilot.selfdrive.controls.lib.latcontrol_pid import LatControlPID
 from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle, STEER_ANGLE_SATURATION_THRESHOLD
 from openpilot.selfdrive.controls.lib.latcontrol_torque import LatControlTorque
 from openpilot.selfdrive.controls.lib.longcontrol import LongControl
-from openpilot.selfdrive.controls.lib.eop_alcc_controller import AlccStatus, EopAlccController
-from openpilot.selfdrive.controls.lib.eop_dlp_controller import DlpStatus, EopDlpController
-from openpilot.selfdrive.controls.lib.eop_lca_controller import LcaStatus, EopLcaController
-from openpilot.selfdrive.controls.lib.eop_tja_controller import EopTjaController
+from openpilot.selfdrive.controls.lib.ep_lqr_adjuster import EpLqrAdjuster
+from openpilot.selfdrive.controls.lib.ep_alcc_controller import AlccStatus, EpAlccController
+from openpilot.selfdrive.controls.lib.ep_dlp_controller import DlpStatus, EpDlpController
+from openpilot.selfdrive.controls.lib.ep_lca_controller import LcaStatus, EpLcaController
+from openpilot.selfdrive.controls.lib.ep_tja_controller import EpTjaController
 from openpilot.selfdrive.locationd.helpers import PoseCalibrator, Pose
 
 State = log.SelfdriveState.OpenpilotState
@@ -191,15 +192,18 @@ class Controls:
     elif self.CP.lateralTuning.which() == 'torque':
       self.LaC = LatControlTorque(self.CP, self.CI)
 
-    self.alcc = EopAlccController(self.CP, self.params)
+    # EP LQR Adjuster - lateral control enhancement
+    self.LQR_adj = EpLqrAdjuster(self.CP)
+
+    self.alcc = EpAlccController(self.CP, self.params)
     self.alcc_status = AlccStatus(lat_active=False, assist_active=False, paused=False, available=False)
-    self.lca = EopLcaController(self.CP, self.params)
+    self.lca = EpLcaController(self.CP, self.params)
     self.lca_status = LcaStatus(auto_lane_change_enabled=False, lane_available=False, blindspot_clear=True, lane_width=0.0, wait_time=0.0, state="Manual")
-    self.dlp = EopDlpController(self.params)
+    self.dlp = EpDlpController(self.params)
     self.dlp_status = DlpStatus(mode=self.dlp.mode, desired_laneless=self.params.get_bool("ExperimentalMode"),
                                 active_laneless=self.params.get_bool("ExperimentalMode"), reason="init")
     self.remote_override = RemoteDriveOverride(self.params, self.CP)
-    self.tja = EopTjaController(self.CP, self.params)
+    self.tja = EpTjaController(self.CP, self.params)
     self.tja_status = self.tja.status
 
   def update(self):
@@ -324,6 +328,17 @@ class Controls:
     steer, steeringAngleDeg, lac_log = self.LaC.update(CC.latActive, CS, self.VM, lp,
                                                        self.steer_limited_by_controls, self.desired_curvature,
                                                        curvature_limited)  # TODO what if not available
+
+    # Apply EP LQR adjustment to lateral output
+    actual_curvature = -self.VM.calc_curvature(math.radians(CS.steeringAngleDeg - lp.angleOffsetDeg), CS.vEgo, lp.roll)
+    steer, lqr_state = self.LQR_adj.adjust(
+      active=CC.latActive,
+      v_ego=CS.vEgo,
+      desired_curvature=self.desired_curvature,
+      actual_curvature=actual_curvature,
+      base_output=steer
+    )
+
     actuators.torque = float(steer)
     actuators.steeringAngleDeg = float(steeringAngleDeg)
     # Ensure no NaNs/Infs

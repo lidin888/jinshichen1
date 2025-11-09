@@ -7,7 +7,7 @@ an RKNN model when available, falls back to a light-weight CPU heuristic, and
 uses the shared RGA tooling (following the ~/lubancat examples) for hardware
 crop/resize so overlays stay real-time.
 
-When the `EOPPlateEnabled` param is true the daemon publishes an
+When the `EPPlateEnabled` param is true the daemon publishes an
 `eopPlateOverlay` message that the UI can consume to replace the standard road
 stream with a composited overlay of each detected plate.
 """
@@ -75,10 +75,10 @@ class PlateController:
 
   def __init__(self) -> None:
     self.params = Params()
-    self.enabled = self.params.get_bool("EOPPlateEnabled")
-    self.show_zoom_overlay = self.params.get_bool("EOPPlateShowZoom")
-    self.confidence_threshold = self._get_param_float("EOPPlateConfidenceThreshold", 0.5)
-    self.zoom_factor = self._get_param_float("EOPPlateZoomFactor", 2.0)
+    self.enabled = self.params.get_bool("EPPlateEnabled")
+    self.show_zoom_overlay = self.params.get_bool("EPPlateShowZoom")
+    self.confidence_threshold = self._get_param_float("EPPlateConfidenceThreshold", 0.5)
+    self.zoom_factor = self._get_param_float("EPPlateZoomFactor", 2.0)
     self.max_detections_per_frame = 5
     self.processing_fps = 20
     self.camera_configs = {
@@ -92,7 +92,7 @@ class PlateController:
         "stream_type": VisionStreamType.VISION_STREAM_WIDE_ROAD,
         "width": 1928,
         "height": 1208,
-        "enabled": self.params.get_bool("EOPPlateUseWideCamera"),
+        "enabled": self.params.get_bool("EPPlateUseWideCamera"),
       },
     }
     self.current_camera = "road"
@@ -122,9 +122,9 @@ class PlateController:
     candidates = [
       selfdrive_root / "modeld" / "models" / "tiny_yolov4_license_plate.rknn",
       Path("/data/openpilot/selfdrive/modeld/models/tiny_yolov4_license_plate.rknn"),
-      Path("/data/openpilot/models/eop_plate_rk3588.rknn"),
-      Path("/data/params/d/eop_plate_rk3588.rknn"),
-      Path("/system/comma/usr/share/eop_plate_rk3588.rknn"),
+      Path("/data/openpilot/models/ep_plate_rk3588.rknn"),
+      Path("/data/params/d/ep_plate_rk3588.rknn"),
+      Path("/system/comma/usr/share/ep_plate_rk3588.rknn"),
       Path.home() / "lubancat/lubancat_ai_manual_code/example/license_plate/model/yolov8n_plate.rknn",
     ]
     for path in candidates:
@@ -148,11 +148,11 @@ class PlateController:
     self.performance_stats["rknn_available"] = True
 
   def refresh_runtime_params(self) -> None:
-    self.enabled = self.params.get_bool("EOPPlateEnabled")
-    self.show_zoom_overlay = self.params.get_bool("EOPPlateShowZoom")
-    self.confidence_threshold = self._get_param_float("EOPPlateConfidenceThreshold", self.confidence_threshold)
-    self.zoom_factor = self._get_param_float("EOPPlateZoomFactor", self.zoom_factor)
-    self.camera_configs["wide_road"]["enabled"] = self.params.get_bool("EOPPlateUseWideCamera")
+    self.enabled = self.params.get_bool("EPPlateEnabled")
+    self.show_zoom_overlay = self.params.get_bool("EPPlateShowZoom")
+    self.confidence_threshold = self._get_param_float("EPPlateConfidenceThreshold", self.confidence_threshold)
+    self.zoom_factor = self._get_param_float("EPPlateZoomFactor", self.zoom_factor)
+    self.camera_configs["wide_road"]["enabled"] = self.params.get_bool("EPPlateUseWideCamera")
 
   def preprocess_frame(self, frame: np.ndarray) -> np.ndarray:
     resized = cv2.resize(frame, self.input_size, interpolation=cv2.INTER_LINEAR)

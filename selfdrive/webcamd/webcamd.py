@@ -29,30 +29,30 @@ PROCESS_NAME = "selfdrive.webcamd.webcamd"
 LITTLE_CORES = [0, 1, 2, 3]  # RK3588 little cores
 BIG_CORES = [4, 5, 6, 7]     # RK3588 big cores
 
-# Enhanced parameter system - FrogPilot EOP_* convention
-EOP_WEBCAM_ENABLED = "EOPWebcamEnabled"
-EOP_WEBCAM_DEVICE = "EOPWebcamDevice"
-EOP_WEBCAM_RESOLUTION = "EOPWebcamResolution"
-EOP_WEBCAM_FPS = "EOPWebcamFPS"
-EOP_WEBCAM_QUALITY = "EOPWebcamQuality"
-EOP_WEBCAM_THERMAL_PROTECTION = "EOPWebcamThermalProtection"
-EOP_WEBCAM_STEERING_INTEGRATION = "EOPWebcamSteeringIntegration"
+# Enhanced parameter system - FrogPilot EP_* convention
+EP_WEBCAM_ENABLED = "EPWebcamEnabled"
+EP_WEBCAM_DEVICE = "EPWebcamDevice"
+EP_WEBCAM_RESOLUTION = "EPWebcamResolution"
+EP_WEBCAM_FPS = "EPWebcamFPS"
+EP_WEBCAM_QUALITY = "EPWebcamQuality"
+EP_WEBCAM_THERMAL_PROTECTION = "EPWebcamThermalProtection"
+EP_WEBCAM_STEERING_INTEGRATION = "EPWebcamSteeringIntegration"
 
 # LubanCat-specific parameters
-EOP_LUBANCAT_VARIANT = "EOPLubanCatVariant"
-EOP_LUBANCAT_CAMERA_NODE = "EOPLubanCatCameraNode"
-EOP_LUBANCAT_RGA_ENABLED = "EOPLubanCatRGAEnabled"
+EP_LUBANCAT_VARIANT = "EPLubanCatVariant"
+EP_LUBANCAT_CAMERA_NODE = "EPLubanCatCameraNode"
+EP_LUBANCAT_RGA_ENABLED = "EPLubanCatRGAEnabled"
 
 # Health reporting
-EOP_WEBCAM_HEALTH_REPORT = "EOPWebcamHealthReport"
-EOP_WEBCAM_ERROR_COUNT = "EOPWebcamErrorCount"
-EOP_WEBCAM_FRAME_COUNT = "EOPWebcamFrameCount"
-EOP_WEBCAM_AVAILABLE = "EOPWebcamAvailable"
+EP_WEBCAM_HEALTH_REPORT = "EPWebcamHealthReport"
+EP_WEBCAM_ERROR_COUNT = "EPWebcamErrorCount"
+EP_WEBCAM_FRAME_COUNT = "EPWebcamFrameCount"
+EP_WEBCAM_AVAILABLE = "EPWebcamAvailable"
 
 # Steering integration
-EOP_STEERING_SHAKE_ENABLED = "EOPSteeringShakeEnabled"
-EOP_STEERING_SHAKE_SENSITIVITY = "EOPSteeringShakeSensitivity"
-EOP_STEERING_SHAKE_DECAY = "EOPSteeringShakeDecay"
+EP_STEERING_SHAKE_ENABLED = "EPSteeringShakeEnabled"
+EP_STEERING_SHAKE_SENSITIVITY = "EPSteeringShakeSensitivity"
+EP_STEERING_SHAKE_DECAY = "EPSteeringShakeDecay"
 
 
 class WebcamManager:
@@ -62,23 +62,23 @@ class WebcamManager:
         self.params = Params()
         
         # Configuration
-        self.enabled = self._read_bool_param(EOP_WEBCAM_ENABLED, True)
-        self.device_path = self._read_str_param(EOP_WEBCAM_DEVICE, "/dev/video0")
-        self.resolution = self._read_str_param(EOP_WEBCAM_RESOLUTION, "640x480")
-        self.fps = self._read_int_param(EOP_WEBCAM_FPS, 20)
-        self.quality = self._read_int_param(EOP_WEBCAM_QUALITY, 80)
-        self.thermal_protection = self._read_bool_param(EOP_WEBCAM_THERMAL_PROTECTION, True)
-        self.steering_integration = self._read_bool_param(EOP_WEBCAM_STEERING_INTEGRATION, True)
+        self.enabled = self._read_bool_param(EP_WEBCAM_ENABLED, True)
+        self.device_path = self._read_str_param(EP_WEBCAM_DEVICE, "/dev/video0")
+        self.resolution = self._read_str_param(EP_WEBCAM_RESOLUTION, "640x480")
+        self.fps = self._read_int_param(EP_WEBCAM_FPS, 20)
+        self.quality = self._read_int_param(EP_WEBCAM_QUALITY, 80)
+        self.thermal_protection = self._read_bool_param(EP_WEBCAM_THERMAL_PROTECTION, True)
+        self.steering_integration = self._read_bool_param(EP_WEBCAM_STEERING_INTEGRATION, True)
         
         # LubanCat detection
         self.lubancat_variant = self._detect_lubancat_variant()
-        self.camera_node = self._read_str_param(EOP_LUBANCAT_CAMERA_NODE, "0")
-        self.rga_enabled = self._read_bool_param(EOP_LUBANCAT_RGA_ENABLED, True)
+        self.camera_node = self._read_str_param(EP_LUBANCAT_CAMERA_NODE, "0")
+        self.rga_enabled = self._read_bool_param(EP_LUBANCAT_RGA_ENABLED, True)
         
         # Steering integration
-        self.steering_shake_enabled = self._read_bool_param(EOP_STEERING_SHAKE_ENABLED, True)
-        self.steering_shake_sensitivity = self._read_float_param(EOP_STEERING_SHAKE_SENSITIVITY, 0.5)
-        self.steering_shake_decay = self._read_float_param(EOP_STEERING_SHAKE_DECAY, 0.95)
+        self.steering_shake_enabled = self._read_bool_param(EP_STEERING_SHAKE_ENABLED, True)
+        self.steering_shake_sensitivity = self._read_float_param(EP_STEERING_SHAKE_SENSITIVITY, 0.5)
+        self.steering_shake_decay = self._read_float_param(EP_STEERING_SHAKE_DECAY, 0.95)
 
         # Frame configuration
         self.frame_width, self.frame_height = self._parse_resolution(self.resolution)
@@ -170,7 +170,7 @@ class WebcamManager:
         if self.camera_available_flag == available:
             return
         try:
-            self.params.put_bool(EOP_WEBCAM_AVAILABLE, available)
+            self.params.put_bool(EP_WEBCAM_AVAILABLE, available)
         except Exception:
             pass
         if available:
@@ -647,10 +647,10 @@ class WebcamManager:
                 health = self.get_health_status()
                 
                 # Update params
-                self.params.put(EOP_WEBCAM_HEALTH_REPORT, str(health))
-                self.params.put(EOP_WEBCAM_ERROR_COUNT, str(self.error_count))
-                self.params.put(EOP_WEBCAM_FRAME_COUNT, str(self.frame_count))
-                self.params.put_bool(EOP_WEBCAM_AVAILABLE, self.enabled and self.camera is not None)
+                self.params.put(EP_WEBCAM_HEALTH_REPORT, str(health))
+                self.params.put(EP_WEBCAM_ERROR_COUNT, str(self.error_count))
+                self.params.put(EP_WEBCAM_FRAME_COUNT, str(self.frame_count))
+                self.params.put_bool(EP_WEBCAM_AVAILABLE, self.enabled and self.camera is not None)
                 
                 # Log health
                 cloudlog.info(f"WebcamManager: Health - frame_count={health['frame_count']}, "

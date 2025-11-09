@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
-EOP_LQR Migration Helper
-Migrates from legacy EOPLQR to new EOPLQREnabled parameter
+EP_LQR Migration Helper
+Migrates from legacy EOPLQR to new EPLQREnabled parameter
 """
 
 import sys
@@ -14,30 +14,30 @@ from common.swaglog import cloudlog
 
 
 def migrate_lqr_parameters():
-    """Migrate from legacy EOPLQR to new EOPLQREnabled parameter"""
+    """Migrate from legacy EOPLQR to new EPLQREnabled parameter"""
     
     params = Params()
     
     try:
         # Check for old parameter
-        old_value = params.get("EOPLQR")
+        old_value = params.get("EPLQR")
         
         if old_value is not None:
             # Convert to boolean
             old_enabled = old_value.lower() == "true" or old_value == "1"
             
             # Set new parameter
-            params.put_bool("EOPLQREnabled", old_enabled)
+            params.put_bool("EPLQREnabled", old_enabled)
             
             # Remove old parameter
-            params.remove("EOPLQR")
+            params.remove("EPLQR")
             
-            cloudlog.info(f"Migrated EOPLQR parameter to EOPLQREnabled: {old_enabled}")
-            print(f"✅ Successfully migrated EOPLQR to EOPLQREnabled: {old_enabled}")
+            cloudlog.info(f"Migrated EPLQR parameter to EPLQREnabled: {old_enabled}")
+            print(f"✅ Successfully migrated EPLQR to EPLQREnabled: {old_enabled}")
             return True
         else:
-            cloudlog.info("No legacy EOPLQR parameter found, nothing to migrate")
-            print("ℹ️ No legacy EOPLQR parameter found, nothing to migrate")
+            cloudlog.info("No legacy EPLQR parameter found, nothing to migrate")
+            print("ℹ️ No legacy EPLQR parameter found, nothing to migrate")
             return False
             
     except Exception as e:
@@ -51,12 +51,12 @@ def check_migration_status():
     
     params = Params()
     
-    old_value = params.get("EOPLQR")
-    new_value = params.get("EOPLQREnabled")
+    old_value = params.get("EPLQR")
+    new_value = params.get("EPLQREnabled")
     
     print("\n📊 LQR Parameter Migration Status:")
-    print(f"Legacy EOPLQR parameter: {'Found' if old_value is not None else 'Not found'}")
-    print(f"New EOPLQREnabled parameter: {'Found' if new_value is not None else 'Not found'}")
+    print(f"Legacy EPLQR parameter: {'Found' if old_value is not None else 'Not found'}")
+    print(f"New EPLQREnabled parameter: {'Found' if new_value is not None else 'Not found'}")
     
     if old_value is not None:
         old_enabled = old_value.lower() == "true" or old_value == "1"
@@ -72,7 +72,7 @@ def check_migration_status():
 def main():
     """Main migration function"""
     
-    print("🔄 EOP_LQR Parameter Migration Tool")
+    print("🔄 EP_LQR Parameter Migration Tool")
     print("=" * 50)
     
     # Check current status
@@ -86,8 +86,8 @@ def main():
             success = migrate_lqr_parameters()
             if success:
                 print("\n🎉 Migration completed successfully!")
-                print("The new EOP_LQR_Controller is ready to use.")
-                print("Enable it with: EOPLQREnabled = true")
+                print("The new EP_LQR_Controller is ready to use.")
+                print("Enable it with: EPLQREnabled = true")
             else:
                 print("\n❌ Migration failed - please check logs")
                 sys.exit(1)
@@ -95,7 +95,7 @@ def main():
             print("\n⏸️ Migration cancelled")
     else:
         print("\n✅ No migration needed - system is ready")
-        print("You can enable the new EOP_LQR_Controller with: EOPLQREnabled = true")
+        print("You can enable the new EP_LQR_Controller with: EPLQREnabled = true")
 
 
 if __name__ == '__main__':

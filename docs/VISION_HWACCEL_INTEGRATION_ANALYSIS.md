@@ -176,7 +176,7 @@ if self._inference_client:
 From `docs/design/rk3588_inference_resource_manager.md`:
 
 > **Current State (Baseline)**
-> Each daemon loads its own RKNN/AXCL model, initializes runtime, and keeps the handle private. This matches the **LubanCat quick-start style** (single script owns both cameras and RKNN). It works for one pipeline, but not for **six** concurrent pipelines on the comma 3/3X.
+> Each daemon loads its own RKNN/AXCL model, initializes runtime, and keeps the handle private. This matches the **LubanCat quick-start style** (single script owns both cameras and RKNN). It works for one pipeline, but not for **six** concurrent pipelines on the EnhancedPilot devices.
 
 **Vision model predates the centralized system:**
 - Vision model (`driving_vision.rknn`) is the original perception pipeline

@@ -21,7 +21,7 @@
    - Remove unused params like `RecordFront`/`RecordFrontLock` if no longer relevant after loggerd cleanup.
 
 ## 💾 External Storage Detection
-- Add helper: `Paths.external_record_root()` returning `/media/<user>/eop_recorder` (override via `RecordingStoragePath` param).
+- Add helper: `Paths.external_record_root()` returning `/media/<user>/ep_recorder` (override via `RecordingStoragePath` param).
 - Implement centralized helpers in `system/hardware/storage.py` so every subsystem uses the same logic to discover usable SD roots. Hardwared now consumes this helper to publish:
   - `deviceState.externalStoragePresent` (bool)
   - `deviceState.externalStorageFreePercent`

@@ -67,25 +67,25 @@ def _param_enabled(params: Params, key: str, default: bool = True) -> bool:
     return default
 
 def stereo_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
-  return started and _param_enabled(params, "EOPStereoEnabled")
+  return started and _param_enabled(params, "EPStereoEnabled")
 
 def left_camera_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
-  return started and _param_enabled(params, "EOPLeftCameraEnabled")
+  return started and _param_enabled(params, "EPLeftCameraEnabled")
 
 def right_camera_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
-  return started and _param_enabled(params, "EOPRightCameraEnabled")
+  return started and _param_enabled(params, "EPRightCameraEnabled")
 
 def track_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
-  return started and _param_enabled(params, "EOPTrackEnabled")
+  return started and _param_enabled(params, "EPTrackEnabled")
 
 def predict_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
-  return started and _param_enabled(params, "EOPPredictEnabled")
+  return started and _param_enabled(params, "EPPredictEnabled")
 
 def grid_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
-  return started and _param_enabled(params, "EOPGridEnabled")
+  return started and _param_enabled(params, "EPGridEnabled")
 
 def ground_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
-  return started and _param_enabled(params, "EOPGroundEnabled")
+  return started and _param_enabled(params, "EPGroundEnabled")
 
 def recorders_allowed(started: bool, params: Params, CP: car.CarParams) -> bool:
   storage_ok = True
@@ -145,10 +145,10 @@ procs = [
   PythonProcess("rightd", "selfdrive.rightd", only_onroad, enabled=right_camera_enabled),
   PythonProcess("gridd", "selfdrive.gridd.gridd", only_onroad, enabled=grid_enabled),
   PythonProcess("groundd", "selfdrive.groundd.groundd", only_onroad, enabled=ground_enabled),
-  # Publish Sunnypilot-style live map data (speed limits, road name) once mapd is online
-  # NOO (Navigation On Openpilot) disabled for testing - keeping source code
-  # PythonProcess("mapd_manager", "selfdrive.mapd.mapd_manager", only_onroad),
-  # PythonProcess("mapd", "selfdrive.mapd.mapd", only_onroad),
+  # Map data daemon - provides OSM road geometry for TSC curve speed control
+  # Auto-downloads/updates mapd binary when ethernet connected
+  PythonProcess("mapd_manager", "selfdrive.mapd.mapd_manager", only_onroad),
+  PythonProcess("mapd", "selfdrive.mapd.mapd", only_onroad),
   PythonProcess("webcamd", "selfdrive.webcamd.webcamd", only_onroad, enabled=WEBCAM),
   PythonProcess("monitoringd", "selfdrive.monitoring.monitoringd", driverview, enabled=WEBCAM),
   PythonProcess("trackd", "selfdrive.trackd.trackd", only_onroad, enabled=track_enabled),
@@ -169,7 +169,7 @@ procs = [
   PythonProcess("webrtcd", "system.webrtc.webrtcd", notcar),
   PythonProcess("webjoystick", "tools.bodyteleop.web", notcar),
   PythonProcess("joystick", "tools.joystick.joystick_control", and_(joystick, iscar)),
-  PythonProcess("eop_trip_controller", "openpilot.selfdrive.controls.lib.eop_trip_controller", always_run),
+  PythonProcess("ep_trip_controller", "openpilot.selfdrive.controls.lib.ep_trip_controller", always_run),
 ]
 
 managed_processes = {p.name: p for p in procs}

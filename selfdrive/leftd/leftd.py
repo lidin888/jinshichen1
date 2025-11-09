@@ -34,8 +34,8 @@ from openpilot.common.inference import (
 )
 from selfdrive.modeld.vision.depth_anything_axcl import DepthAnythingAXCL
 
-EOP_LEFT_CAMERA_ENABLED = "EOPLeftCameraEnabled"
-EOP_LEFT_CAMERA_AVAILABLE = "EOPLeftCameraAvailable"
+EP_LEFT_CAMERA_ENABLED = "EPLeftCameraEnabled"
+EP_LEFT_CAMERA_AVAILABLE = "EPLeftCameraAvailable"
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
@@ -80,13 +80,13 @@ class LeftDFinal:
     
     def _param_enabled(self) -> bool:
         try:
-            return self.params.get_bool(EOP_LEFT_CAMERA_ENABLED)
+            return self.params.get_bool(EP_LEFT_CAMERA_ENABLED)
         except Exception:
             return True
 
     def _set_available(self, available: bool) -> None:
         try:
-            self.params.put_bool(EOP_LEFT_CAMERA_AVAILABLE, available)
+            self.params.put_bool(EP_LEFT_CAMERA_AVAILABLE, available)
         except Exception:
             pass
 
@@ -94,7 +94,7 @@ class LeftDFinal:
         """Initialize LeftD with practical AXCL integration."""
         self.params = Params()
         if not self._param_enabled():
-            logger.info("LeftD: disabled via EOPLeftCameraEnabled parameter")
+            logger.info("LeftD: disabled via EPLeftCameraEnabled parameter")
             self._set_available(False)
             raise SystemExit(0)
         self.device_path = LEFT_CAMERA_PATH

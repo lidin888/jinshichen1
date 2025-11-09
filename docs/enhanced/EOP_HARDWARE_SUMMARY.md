@@ -1,4 +1,4 @@
-# EnhancedOpenpilot (EOP) Hardware Architecture Summary
+# EnhancedPilot (EP) Hardware Architecture Summary
 
 ## Quick Reference Card
 
@@ -208,4 +208,4 @@ candump can0 | grep 0x7XX
 
 ---
 
-**EnhancedOpenpilot represents the future of community-driven autonomous vehicle development, combining cutting-edge hardware acceleration with proven safety architecture. The RK3588 platform provides unprecedented performance for open-source driver assistance systems.**
+**EnhancedPilot represents the future of community-driven autonomous vehicle development, combining cutting-edge hardware acceleration with proven safety architecture. The RK3588 platform provides unprecedented performance for open-source driver assistance systems.**

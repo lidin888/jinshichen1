@@ -1,21 +1,21 @@
 #!/usr/bin/env python3
-"""Test for balanced EOP LQR Controller enhancements"""
+"""Test for balanced EP LQR Controller enhancements"""
 
 import numpy as np
 from cereal import car
-from selfdrive.controls.lib.eop_lqr_controller import EOPLQRController
+from selfdrive.controls.lib.ep_lqr_controller import EPLQRController
 
 
 def test_balanced_enhancements():
     """Test the balanced enhancements to EOP LQR Controller"""
     
-    print("🧪 Testing EOP LQR Controller Balanced Enhancements")
+    print("🧪 Testing EP LQR Controller Balanced Enhancements")
     print("=" * 60)
     
     # Create test controller
     CP = car.CarParams()
     CP.carFingerprint = "toyota_rav4"
-    controller = EOPLQRController(CP, None)
+    controller = EPLQRController(CP, None)
     controller.enabled = True
     
     # Test 1: Enhanced Vehicle Detection
@@ -65,7 +65,7 @@ def test_balanced_enhancements():
     print("  ✅ Health monitoring working")
     
     print("\n🎉 All balanced enhancement tests passed!")
-    print("The EOP LQR Controller balanced enhancements are working correctly.")
+    print("The EP LQR Controller balanced enhancements are working correctly.")
 
 if __name__ == '__main__':
     test_balanced_enhancements()

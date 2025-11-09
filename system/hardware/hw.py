@@ -48,11 +48,11 @@ class Paths:
   def external_record_root() -> str:
     """
     Preferred base directory for persistent recorder outputs (loopd/crashd).
-    Allows overriding via RECORD_ROOT or EOP_RECORD_ROOT env vars, otherwise
-    defaults to /media/<user>/eop_recorder so it lands on external SD cards.
+    Allows overriding via RECORD_ROOT or EP_RECORD_ROOT env vars, otherwise
+    defaults to /media/<user>/ep_recorder so it lands on external SD cards.
     """
-    for env_var in ("RECORD_ROOT", "EOP_RECORD_ROOT"):
+    for env_var in ("RECORD_ROOT", "EP_RECORD_ROOT"):
       if env_var in os.environ:
         return os.environ[env_var]
     username = Path.home().name or "comma"
-    return str(Path("/media") / username / "eop_recorder")
+    return str(Path("/media") / username / "ep_recorder")

@@ -15,7 +15,7 @@ This page replaces the separate backlog, implementation status, and audit docume
 
 - DMA-BUF migration across VisionIPC and camera capture.
 - CPU affinity and scheduler policy tuned for RK3588 big.LITTLE topology.
-- DEC/RED controller integration (`docs/eop/` package) with full documentation.
+- DEC/RED controller integration (`docs/ep/` package) with full documentation.
 - AXCL runtime wrapper and model conversion scripts published under `tools/axcl/`.
 - AXCL detector hardened to reject unsupported YOLOv5 configs.
 - Stereod now publishes PP-LiteSeg segmentation flags when the model is provisioned.

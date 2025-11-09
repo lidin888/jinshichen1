@@ -5,42 +5,32 @@ from __future__ import annotations
 Path Trajectory Adjustment Daemon (pathd)
 Lateral offset + longitudinal speed control using multi-camera fusion data.
 
-NOO (Navigation On Openpilot) DISABLEMENT NOTICE:
+NOO (Navigation On Openpilot) REMOVAL (2025-11-09):
 =================================================
-Navigation functionality has been temporarily disabled for testing purposes.
-All NOO-related code has been commented out but preserved for future re-enablement.
+Navigation On Openpilot (NOO) has been permanently removed from EnhancedOpenpilot.
+pathd now operates in standalone mode only.
 
-DISABLED COMPONENTS:
-- navd daemon (process_config.py)
-- EOPNOOEnabled parameter (params_keys.h)
-- NOO UI toggle (eop_panel.cc)
-- Navigation message subscriptions (navInstruction, navigationData)
-- NOO controller instantiation and usage
-- Navigation-aware speed reduction logic
-- NOO lane change assistance
+REMOVED COMPONENTS:
+- navd daemon (deleted)
+- NOO controller (deleted)
+- Navigation intent helpers (deleted)
+- Navigation message types (navInstruction, navigationData - commented in cereal)
 
-PRESERVED FUNCTIONALITY:
+ACTIVE FUNCTIONALITY:
 - Core pathd functionality (lateral offset, collision avoidance)
-- Smart Offset Control (SOC) - independent of navigation
+- Smart Offset Control (SOC) - camera-based only
 - Object-based speed control
 - Convoy mode
 - Turn signal lane change safety
 - All camera-based perception features
 
-TO RE-ENABLE NOO:
-1. Uncomment navd process in system/manager/process_config.py
-2. Uncomment EOPNOOEnabled parameter in common/params_keys.h
-3. Uncomment NOO UI toggle in selfdrive/ui/qt/offroad/eop_panel.cc
-4. Uncomment navigation subscriptions in pathd.py
-5. Uncomment NOO controller usage in pathd.py
-6. Uncomment navigation-aware logic in pathd.py
-
-The system will continue to work standalone without navigation data.
+ARCHITECTURE (No Navigation):
+Camera streams → pathd → enhancedTrajectory → controlsd
 
 ARCHITECTURE:
   trackd.py → trackedObjects → pathd.py → enhancedTrajectory → controlsd.py
                                    ↓                              ↓
-                        (uses eop_soc_controller)      longitudinal_planner.py
+                        (uses ep_soc_controller)      longitudinal_planner.py
 
 DESIGN RATIONALE:
   WHY LONGITUDINAL CONTROL?
@@ -69,7 +59,7 @@ MODULAR DESIGN:
 
 ENABLE/DISABLE:
   - Smart offset (SOC): Controlled by params:
-      * EOPSOCEnabled = 1/0 (enable/disable lateral offset)
+      * EPSOCEnabled = 1/0 (enable/disable lateral offset)
   - Longitudinal: Always active (safety - uses our superior object data)
   - Turn signals: Always active (safety feature)
   - Navigation: Auto-detected (if navInstruction/navigationData available)
@@ -89,9 +79,7 @@ from typing import Any
 import numpy as np
 import cereal.messaging as messaging
 from cereal import log
-from selfdrive.pathd.noo import EOPNOOController
-from selfdrive.pathd.convoy import EOPConvoyController
-from selfdrive.pathd.intent import nav_lane_change_offset
+from selfdrive.pathd.convoy import ConvoyController
 from selfdrive.pathd.lane_change import evaluate_lane_change_gate
 # SOC (Smart Offset Controller) logic embedded directly in pathd
 
@@ -606,7 +594,7 @@ def compute_smart_offset(tracked_objects, predicted_objects, soc_state, ego_velo
   - STEREO: Secondary (used if available)
     * Can detect large vehicles in adjacent lanes within FOV
 
-  Uses eop_soc_controller for smart offset calculation with:
+  Uses ep_soc_controller for smart offset calculation with:
   - Relative speed analysis (only offset when overtaking)
   - Lane width constraints (from vision model)
   - Road edge position constraints (from vision model)
@@ -951,14 +939,13 @@ class StarD:
       from common.params import Params  # type: ignore
 
     self.params = Params()
-    # NOO (Navigation On Openpilot) disabled for testing - keeping source code
-    # self.noo_controller = EOPNOOController(self.params)
-    self.convoy_controller = EOPConvoyController(self.params)
+    # NOO (Navigation On Openpilot) removed 2025-11-09
+    self.convoy_controller = ConvoyController(self.params)
     self._convoy_last_time = time.monotonic()
     self._last_tracked_objects: list[Any] = []
 
     # SOC (Smart Offset Controller) state - embedded directly in pathd
-    self.soc_enabled = self.params.get_bool("EOPSOCEnabled")
+    self.soc_enabled = self.params.get_bool("EPSOCEnabled")
     self.soc_current_offset = 0.0
     self.soc_max_offset = 0.25  # meters
     self.soc_offset_rate = 0.1  # m/s
@@ -994,7 +981,7 @@ class StarD:
     #   self.noo_controller.update_from_nav_instruction(self.sm['navInstruction'])
 
     # Keep SOC toggle responsive to UI changes
-    self.soc_enabled = self.params.get_bool("EOPSOCEnabled")
+    self.soc_enabled = self.params.get_bool("EPSOCEnabled")
 
     if self.sm.updated.get('occupancyGrid', False):
       try:

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-EnhancedOpenpilot Driver Monitoring Daemon - Final Implementation
+EnhancedPilot Driver Monitoring Daemon - Final Implementation
 
 Complete monitoring daemon following proven FrogPilot/DragonPilot patterns.
 Software layer for AI processing & monitoring - hardware interaction handled by webcamd.
@@ -18,7 +18,7 @@ from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
 from openpilot.common.realtime import Ratekeeper
 
-from openpilot.selfdrive.monitoring.eop_driver_monitor import EOPDriverMonitor
+from openpilot.selfdrive.monitoring.ep_driver_monitor import EPDriverMonitor
 
 
 # Constants - FrogPilot patterns
@@ -31,62 +31,62 @@ PROCESS_NAME = "selfdrive.monitoring.monitoringd"
 LITTLE_CORES = [0, 1, 2, 3]  # RK3588 little cores - following FrogPilot pattern
 BIG_CORES = [4, 5, 6, 7]     # RK3588 big cores
 
-# Enhanced parameter system - FrogPilot EOP_* convention
-EOP_DM_ENABLED = "EOPDriverMonitoringEnabled"
-EOP_DM_MODEL_SIZE = "EOPDMModelSize"
-EOP_DM_WARNING_INTERVAL = "EOPDMWarningInterval"
-EOP_DM_CRITICAL_TIMEOUT = "EOPDMCriticalTimeout"
-EOP_DM_THERMAL_PROTECTION = "EOPDMThermalProtection"
-EOP_DM_STEERING_FALLBACK = "EOPDMSteeringFallback"
+# Enhanced parameter system - FrogPilot EP_* convention
+EP_DM_ENABLED = "EPDriverMonitoringEnabled"
+EP_DM_MODEL_SIZE = "EPDMModelSize"
+EP_DM_WARNING_INTERVAL = "EPDMWarningInterval"
+EP_DM_CRITICAL_TIMEOUT = "EPDMCriticalTimeout"
+EP_DM_THERMAL_PROTECTION = "EPDMThermalProtection"
+EP_DM_STEERING_FALLBACK = "EPDMSteeringFallback"
 
 # Webcam integration parameters
-EOP_WEBCAM_AVAILABLE = "EOPWebcamAvailable"
-EOP_STEERING_SHAKE_DECAY = "EOPSteeringShakeDecay"
+EP_WEBCAM_AVAILABLE = "EPWebcamAvailable"
+EP_STEERING_SHAKE_DECAY = "EPSteeringShakeDecay"
 
 # Alert system parameters
-EOP_ALERT_SOUND_ENABLED = "EOPAlertSoundEnabled"
-EOP_ALERT_UI_ENABLED = "EOPAlertUIEnabled"
-EOP_ALERT_HAPTIC_ENABLED = "EOPAlertHapticEnabled"
+EP_ALERT_SOUND_ENABLED = "EPAlertSoundEnabled"
+EP_ALERT_UI_ENABLED = "EPAlertUIEnabled"
+EP_ALERT_HAPTIC_ENABLED = "EPAlertHapticEnabled"
 
 # Steeringshake integration
-EOP_STEERING_SHAKE_ENABLED = "EOPSteeringShakeEnabled"
-EOP_STEERING_SHAKE_SENSITIVITY = "EOPSteeringShakeSensitivity"
+EP_STEERING_SHAKE_ENABLED = "EPSteeringShakeEnabled"
+EP_STEERING_SHAKE_SENSITIVITY = "EPSteeringShakeSensitivity"
 
 # Health reporting
-EOP_DM_HEALTH_REPORT = "EOPDMHealthReport"
-EOP_DM_ERROR_COUNT = "EOPDMErrorCount"
-EOP_DM_FRAME_COUNT = "EOPDMFrameCount"
+EP_DM_HEALTH_REPORT = "EPDMHealthReport"
+EP_DM_ERROR_COUNT = "EPDMErrorCount"
+EP_DM_FRAME_COUNT = "EPDMFrameCount"
 
 
 class MonitoringDaemon:
-    """EnhancedOpenpilot Monitoring Daemon - Complete Implementation"""
+    """EnhancedPilot Monitoring Daemon - Complete Implementation"""
     
     def __init__(self):
         self.params = Params()
         
         # Configuration
-        self.enabled = self._read_bool_param(EOP_DM_ENABLED, True)
-        self.model_size = self._read_str_param(EOP_DM_MODEL_SIZE, "ultralight")
-        self.warning_interval = self._read_int_param(EOP_DM_WARNING_INTERVAL, 90)
-        self.critical_timeout = self._read_int_param(EOP_DM_CRITICAL_TIMEOUT, 120)
-        self.thermal_protection = self._read_bool_param(EOP_DM_THERMAL_PROTECTION, True)
-        self.steering_fallback_enabled = self._read_bool_param(EOP_DM_STEERING_FALLBACK, True)
+        self.enabled = self._read_bool_param(EP_DM_ENABLED, True)
+        self.model_size = self._read_str_param(EP_DM_MODEL_SIZE, "ultralight")
+        self.warning_interval = self._read_int_param(EP_DM_WARNING_INTERVAL, 90)
+        self.critical_timeout = self._read_int_param(EP_DM_CRITICAL_TIMEOUT, 120)
+        self.thermal_protection = self._read_bool_param(EP_DM_THERMAL_PROTECTION, True)
+        self.steering_fallback_enabled = self._read_bool_param(EP_DM_STEERING_FALLBACK, True)
         
         # Enhanced webcam integration
-        self.webcam_available = self._read_bool_param(EOP_WEBCAM_AVAILABLE, False)
-        self.steering_shake_decay = self._read_float_param(EOP_STEERING_SHAKE_DECAY, 0.95)
+        self.webcam_available = self._read_bool_param(EP_WEBCAM_AVAILABLE, False)
+        self.steering_shake_decay = self._read_float_param(EP_STEERING_SHAKE_DECAY, 0.95)
         
         # Alert system
-        self.alert_sound_enabled = self._read_bool_param(EOP_ALERT_SOUND_ENABLED, True)
-        self.alert_ui_enabled = self._read_bool_param(EOP_ALERT_UI_ENABLED, True)
-        self.alert_haptic_enabled = self._read_bool_param(EOP_ALERT_HAPTIC_ENABLED, True)
+        self.alert_sound_enabled = self._read_bool_param(EP_ALERT_SOUND_ENABLED, True)
+        self.alert_ui_enabled = self._read_bool_param(EP_ALERT_UI_ENABLED, True)
+        self.alert_haptic_enabled = self._read_bool_param(EP_ALERT_HAPTIC_ENABLED, True)
         
         # Steeringshake integration
-        self.steering_shake_enabled = self._read_bool_param(EOP_STEERING_SHAKE_ENABLED, True)
-        self.steering_shake_sensitivity = self._read_float_param(EOP_STEERING_SHAKE_SENSITIVITY, 0.5)
+        self.steering_shake_enabled = self._read_bool_param(EP_STEERING_SHAKE_ENABLED, True)
+        self.steering_shake_sensitivity = self._read_float_param(EP_STEERING_SHAKE_SENSITIVITY, 0.5)
         
         # Core components
-        self.monitor = EOPDriverMonitor(self.params)
+        self.monitor = EPDriverMonitor(self.params)
         self.rk = Ratekeeper(PUBLISH_RATE, print_delay_threshold=None)
         
         # Messaging
@@ -165,7 +165,7 @@ class MonitoringDaemon:
                 return False
             
             # Verify webcam availability
-            self.webcam_available = self._read_bool_param(EOP_WEBCAM_AVAILABLE, False)
+            self.webcam_available = self._read_bool_param(EP_WEBCAM_AVAILABLE, False)
             if not self.webcam_available:
                 cloudlog.warning("MonitoringDaemon: Webcam not available, using steering fallback")
             
@@ -339,9 +339,9 @@ class MonitoringDaemon:
                 health = self.monitor.get_health_status()
                 
                 # Update params
-                self.params.put(EOP_DM_HEALTH_REPORT, json.dumps(health))
-                self.params.put(EOP_DM_ERROR_COUNT, str(self.error_count))
-                self.params.put(EOP_DM_FRAME_COUNT, str(self.frame_count))
+                self.params.put(EP_DM_HEALTH_REPORT, json.dumps(health))
+                self.params.put(EP_DM_ERROR_COUNT, str(self.error_count))
+                self.params.put(EP_DM_FRAME_COUNT, str(self.frame_count))
                 
                 # Log health
                 cloudlog.info(f"MonitoringDaemon: Health - frame_count={health['frame_count']}, "
