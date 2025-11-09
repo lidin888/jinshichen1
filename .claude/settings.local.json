@@ -82,7 +82,9 @@
       "Bash(env)",
       "Bash(mkdir:*)",
       "Bash(chmod:*)",
-      "Bash(git grep:*)"
+      "Bash(git grep:*)",
+      "Bash(pgrep:*)",
+      "Bash(git -C /home/vcar/EnhancedOpenpilot status selfdrive/stereod/calibration.py)"
     ],
     "deny": [],
     "ask": []

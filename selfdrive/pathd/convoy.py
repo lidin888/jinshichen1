@@ -4,9 +4,10 @@ import math
 import time
 from dataclasses import dataclass
 from enum import Enum
-from typing import Iterable, Optional, Sequence
+from typing import Iterable, Optional, Sequence, Literal
 
-from cereal import car
+from cereal import car, log
+from openpilot.common.swaglog import cloudlog
 from selfdrive.pathd.lane_change import evaluate_lane_change_gate
 
 
@@ -15,7 +16,6 @@ class ConvoyState(Enum):
   ARMING = "arming"
   TRACKING = "tracking"
   HOLD = "hold"
-  FALLBACK = "fallback"
 
 
 CONVOY_BUTTON_TYPES = {
@@ -44,7 +44,6 @@ class ConvoyCommand:
   active: bool
   offset: float
   lane_change_hint: str
-  suppressed_noo: bool
   requires_signal: bool
   signal_confirmed: bool
   requires_torque: bool
@@ -54,6 +53,243 @@ class ConvoyCommand:
   lead_track_id: Optional[int]
   status: str
   confidence: float
+  # Note: suppressed_noo removed (NOO feature removed 2025-11-09)
+
+
+@dataclass
+class SafetyBoundary:
+  """
+  Lateral safety boundaries for convoy offset constraint.
+
+  Constrains convoy following to stay within safe lateral limits based on:
+  - Lane lines (when available, higher precision)
+  - Drivable area edges (fallback for roads without lane markings)
+  - Conservative defaults (when no data available)
+
+  Attributes:
+    left_limit: Maximum safe left offset in meters (positive)
+    right_limit: Maximum safe right offset in meters (negative)
+    source: Data source used for boundary detection
+    confidence: Confidence in boundary detection (0.0 - 1.0)
+  """
+  left_limit: float   # meters, positive
+  right_limit: float  # meters, negative
+  source: Literal['lane_lines', 'drivable_area', 'default']
+  confidence: float   # 0.0 - 1.0
+
+
+def compute_safety_boundaries(ground_objects: Optional[log.GroundObjects],
+                              log_interval_s: float = 5.0,
+                              last_log_time: list = [0.0]) -> SafetyBoundary:
+  """
+  Compute safe lateral boundaries for convoy offset from groundd road geometry.
+
+  Priority:
+  1. Lane lines (groundObjects.roadGeometry.laneLines) - most precise
+  2. Drivable area (groundObjects.roadGeometry.roadEdges) - fallback
+  3. Conservative defaults - last resort
+
+  Args:
+    ground_objects: GroundObjects message from groundd with roadGeometry
+    log_interval_s: Minimum seconds between log messages (default 5s)
+    last_log_time: Mutable list holding last log timestamp (default [0.0])
+
+  Returns:
+    SafetyBoundary with left/right limits and metadata
+  """
+  now = time.monotonic()
+  should_log = (now - last_log_time[0]) >= log_interval_s
+
+  # Try lane lines first (higher precision, higher confidence)
+  if ground_objects and hasattr(ground_objects, 'roadGeometry'):
+    road_geom = ground_objects.roadGeometry
+
+    # Mode 1: Try lane lines (from lined integrated in groundd)
+    if hasattr(road_geom, 'laneLines') and road_geom.laneLines:
+      lane_boundaries = _extract_lane_boundaries(road_geom)
+      if lane_boundaries is not None:
+        if should_log:
+          cloudlog.info(f"convoy_safety: Using lane lines, confidence={lane_boundaries.confidence:.2f}, "
+                       f"limits=[{lane_boundaries.right_limit:.2f}, {lane_boundaries.left_limit:.2f}]")
+          last_log_time[0] = now
+        return lane_boundaries
+
+    # Mode 2: Fallback to drivable area from PP-LiteSeg
+    if hasattr(road_geom, 'roadEdges') and road_geom.roadEdges:
+      drivable_boundaries = _extract_drivable_boundaries(road_geom)
+      if drivable_boundaries is not None:
+        if should_log:
+          cloudlog.info(f"convoy_safety: Using drivable area, confidence={drivable_boundaries.confidence:.2f}, "
+                       f"limits=[{drivable_boundaries.right_limit:.2f}, {drivable_boundaries.left_limit:.2f}]")
+          last_log_time[0] = now
+        return drivable_boundaries
+
+  # Conservative fallback (no data available)
+  if should_log:
+    cloudlog.warning("convoy_safety: No road geometry available, using conservative defaults (±1.5m)")
+    last_log_time[0] = now
+
+  return SafetyBoundary(
+    left_limit=1.5,
+    right_limit=-1.5,
+    source='default',
+    confidence=0.3
+  )
+
+
+def _extract_lane_boundaries(road_geom: log.GroundObjects.RoadGeometry) -> Optional[SafetyBoundary]:
+  """
+  Extract safe boundaries from lane line detections.
+
+  groundd provides ALL detected lanes sorted left-to-right (like modelV2):
+  - 2 lanes: [ego_left, ego_right]
+  - 3 lanes: [left_left, ego_left, ego_right] OR [ego_left, ego_right, right_right]
+  - 4 lanes: [left_left, ego_left, ego_right, right_right]
+
+  This function identifies the ego lane (closest to vehicle center) and uses those boundaries.
+
+  Returns None if lane lines not detected or invalid.
+  """
+  LANE_MARGIN = 0.3  # Stay 0.3m inside lane boundaries
+  MIN_CONFIDENCE = 0.4  # Minimum confidence to use lane lines
+
+  try:
+    num_lanes = len(road_geom.laneLines)
+    if num_lanes < 2:
+      return None
+
+    # Identify ego lane boundaries based on number of detected lanes
+    if num_lanes == 2:
+      # [ego_left, ego_right]
+      left_idx, right_idx = 0, 1
+    elif num_lanes == 3:
+      # Could be [left_left, ego_left, ego_right] OR [ego_left, ego_right, right_right]
+      # Heuristic: Ego lane has smallest absolute lateral offsets (closest to center)
+      # Check which pair of adjacent lanes is closest to vehicle center (x=0)
+      avg_0_1 = (abs(road_geom.laneLines[0].x[10]) + abs(road_geom.laneLines[1].x[10])) / 2.0
+      avg_1_2 = (abs(road_geom.laneLines[1].x[10]) + abs(road_geom.laneLines[2].x[10])) / 2.0
+      if avg_0_1 < avg_1_2:
+        left_idx, right_idx = 0, 1  # [ego_left, ego_right, right_right]
+      else:
+        left_idx, right_idx = 1, 2  # [left_left, ego_left, ego_right]
+    else:  # num_lanes >= 4
+      # [left_left, ego_left, ego_right, right_right, ...]
+      # Ego lane is always the center two lanes
+      left_idx = num_lanes // 2 - 1
+      right_idx = num_lanes // 2
+
+    left_line = road_geom.laneLines[left_idx]
+    right_line = road_geom.laneLines[right_idx]
+
+    # Get lane position at ~10m ahead (reasonable look-ahead for convoy)
+    if not (left_line and hasattr(left_line, 'x') and len(left_line.x) > 10):
+      return None
+    if not (right_line and hasattr(right_line, 'x') and len(right_line.x) > 10):
+      return None
+
+    left_x = left_line.x[10]
+    right_x = right_line.x[10]
+
+    if not (math.isfinite(left_x) and math.isfinite(right_x)):
+      return None
+
+    # Confidence from lane line probability
+    if hasattr(road_geom, 'laneLineConfidence') and len(road_geom.laneLineConfidence) > max(left_idx, right_idx):
+      left_prob = road_geom.laneLineConfidence[left_idx]
+      right_prob = road_geom.laneLineConfidence[right_idx]
+      confidence = (left_prob + right_prob) / 2.0
+    else:
+      confidence = 0.7  # Default confidence if not available
+
+    # Only use if both lines have reasonable confidence
+    if confidence < MIN_CONFIDENCE:
+      return None
+
+    # Apply safety margins
+    left_limit = left_x - LANE_MARGIN
+    right_limit = right_x + LANE_MARGIN
+
+    # Sanity check: left should be positive, right should be negative, left > right
+    if left_limit <= right_limit:
+      return None  # Invalid lane geometry (inverted or zero-width)
+
+    # Sanity check: lane width should be reasonable (1.5m - 6.0m)
+    lane_width = left_limit - right_limit
+    if lane_width < 1.5 or lane_width > 6.0:
+      return None  # Unrealistic lane width
+
+    return SafetyBoundary(
+      left_limit=left_limit,
+      right_limit=right_limit,
+      source='lane_lines',
+      confidence=confidence
+    )
+
+  except (AttributeError, IndexError, TypeError):
+    return None
+
+
+def _extract_drivable_boundaries(road_geom: log.GroundObjects.RoadGeometry) -> Optional[SafetyBoundary]:
+  """
+  Extract safe boundaries from PP-LiteSeg drivable area segmentation.
+
+  Finds left/right edges of road surface from segmentation.
+  Adds safety margin (0.5m) to stay on drivable surface.
+
+  Returns None if segmentation data invalid or missing.
+  """
+  DRIVABLE_MARGIN = 0.5  # Stay 0.5m inside drivable area
+  MIN_CONFIDENCE = 0.5  # Minimum confidence to use drivable area
+
+  try:
+    # roadGeometry.roadEdges: [left, right] boundaries from PP-LiteSeg
+    if len(road_geom.roadEdges) < 2:
+      return None
+
+    left_edge = road_geom.roadEdges[0]   # Left edge of drivable area
+    right_edge = road_geom.roadEdges[1]  # Right edge of drivable area
+
+    # Get edge position at ~10m ahead
+    if not (left_edge and hasattr(left_edge, 'x') and len(left_edge.x) > 10):
+      return None
+    if not (right_edge and hasattr(right_edge, 'x') and len(right_edge.x) > 10):
+      return None
+
+    left_x = left_edge.x[10]
+    right_x = right_edge.x[10]
+
+    if not (math.isfinite(left_x) and math.isfinite(right_x)):
+      return None
+
+    # Confidence from road edge confidence
+    confidence = float(getattr(road_geom, 'roadEdgeConfidence', 0.7))
+
+    # Only use if confidence is reasonable
+    if confidence < MIN_CONFIDENCE:
+      return None
+
+    # Apply safety margins
+    left_limit = left_x - DRIVABLE_MARGIN
+    right_limit = right_x + DRIVABLE_MARGIN
+
+    # Sanity check: left should be positive, right should be negative, left > right
+    if left_limit <= right_limit:
+      return None  # Invalid road geometry (inverted or zero-width)
+
+    # Sanity check: drivable width should be reasonable (1.0m - 10.0m for rural roads)
+    drivable_width = left_limit - right_limit
+    if drivable_width < 1.0 or drivable_width > 10.0:
+      return None  # Unrealistic drivable width
+
+    return SafetyBoundary(
+      left_limit=left_limit,
+      right_limit=right_limit,
+      source='drivable_area',
+      confidence=confidence
+    )
+
+  except (AttributeError, IndexError, TypeError):
+    return None
 
 
 class ConvoyController:
@@ -222,14 +458,14 @@ class ConvoyController:
              car_state,
              button_events: Sequence,
              tracked_objects: Sequence,
-             path_y: Sequence[float],
-             dt: float) -> ConvoyCommand:
+             dt: float,
+             ground_objects: Optional[log.GroundObjects] = None) -> ConvoyCommand:
     now = time.monotonic()
     self._refresh_params(now)
 
     if not self._feature_enabled:
       self._reset("feature_disabled", now)
-      return ConvoyCommand(False, 0.0, 'none', False,
+      return ConvoyCommand(False, 0.0, 'none',
                            False, False, False, False, False,
                            lead_distance=None, lead_track_id=None,
                            status=self._debug_reason, confidence=0.0)
@@ -265,21 +501,33 @@ class ConvoyController:
 
     active = self.state in (ConvoyState.TRACKING, ConvoyState.HOLD)
 
+    # SAFETY: Compute lateral boundaries from road geometry
+    safety_boundary = compute_safety_boundaries(ground_objects)
+
     if active:
       tgt = lead_y if lead_y is not None else 0.0
-      self._rate_limit_offset(tgt, dt)
+
+      # CRITICAL: Constrain target offset within safety boundaries
+      # This prevents convoy from blindly following lead off-road or into oncoming traffic
+      constrained_tgt = max(safety_boundary.right_limit, min(tgt, safety_boundary.left_limit))
+
+      # Log when offset is constrained (safety intervention)
+      if constrained_tgt != tgt:
+        cloudlog.warning(f"convoy_safety: Offset constrained! target={tgt:.2f}m → {constrained_tgt:.2f}m, "
+                        f"source={safety_boundary.source}, limits=[{safety_boundary.right_limit:.2f}, {safety_boundary.left_limit:.2f}]")
+
+      self._rate_limit_offset(constrained_tgt, dt)
     else:
       self._rate_limit_offset(0.0, dt)
 
     hint = self._update_lane_hint(lead_y, now)
-    suppressed_noo = self.state in (ConvoyState.ARMING, ConvoyState.TRACKING, ConvoyState.HOLD)
 
     # Automatically clear abort after hold timeout
     if hint == 'abort' and now > self._pending_abort_until:
       self._lane_hint = 'none'
       hint = self._lane_hint
 
-    status = self.state.value if active or suppressed_noo else "inactive"
+    status = self.state.value if active else "inactive"
 
     signal_confirmed = False
     requires_signal = False
@@ -297,10 +545,28 @@ class ConvoyController:
         ego_velocity=getattr(car_state, 'vEgo', 0.0),
       )
       signal_confirmed = gate.signal_confirmed
-      requires_signal = gate.requires_signal
-      requires_torque = gate.requires_torque
       torque_confirmed = gate.torque_confirmed
       gate_safe = gate.safe
+
+      # ADAPTIVE GATING: Requirements based on safety boundary source
+      if safety_boundary.source == 'lane_lines':
+        # Mode 1: Lane lines detected - require turn signal for lane crossing
+        crossing_threshold = abs(safety_boundary.left_limit) * 0.8  # 80% of lane width
+        crossing_lane = abs(self._current_offset) > crossing_threshold
+        requires_signal = crossing_lane or gate.requires_signal
+        requires_torque = gate.requires_torque
+
+      elif safety_boundary.source == 'drivable_area':
+        # Mode 2: No lane lines - require driver torque for large lateral movements
+        # (Driver must actively participate when no clear lane boundaries)
+        large_movement = abs(self._current_offset) > 1.0  # > 1m movement
+        requires_signal = False  # No lane lines, so no turn signal requirement
+        requires_torque = large_movement or gate.requires_torque
+
+      else:  # 'default' - conservative fallback
+        # Mode 3: No road geometry data - require both signal AND torque for safety
+        requires_signal = True
+        requires_torque = True
 
     offset_allowed = active and gate_safe and not requires_signal and (not requires_torque or torque_confirmed)
     offset = self._current_offset if offset_allowed else 0.0
@@ -310,7 +576,6 @@ class ConvoyController:
       active=active,
       offset=offset,
       lane_change_hint=hint,
-      suppressed_noo=suppressed_noo,
       requires_signal=requires_signal,
       signal_confirmed=signal_confirmed,
       requires_torque=requires_torque,
@@ -321,9 +586,6 @@ class ConvoyController:
       status=status,
       confidence=self._confidence,
     )
-
-  def should_suppress_noo(self) -> bool:
-    return self.state in (ConvoyState.ARMING, ConvoyState.TRACKING, ConvoyState.HOLD)
 
   def is_active(self) -> bool:
     return self.state in (ConvoyState.TRACKING, ConvoyState.HOLD)

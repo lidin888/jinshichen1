@@ -131,11 +131,10 @@ class TrackD:
     self._load_camera_bias()
     self.last_bias_save = time.time()
 
-    # Stereo vision calibration (sample collection for lead vehicles)
+    # Stereo vision calibration (sample collection ONLY - no computation/persistence)
+    # trackd collects lead vehicle samples, stereod handles calibration
     self.vision_calibrator = StereoVisionCalibrator()
-    self.vision_calibrator.load_from_params(self.params)
-    self._last_calib_time = 0.0
-    self._calib_interval = 10.0
+    # NOTE: Don't load from params - trackd doesn't need existing calibration for sample collection
     logger.info("Stereo calibration: trackd will collect lead vehicle samples")
 
     self._set_available(False)
@@ -247,13 +246,9 @@ class TrackD:
           confidence=model_lead.prob
         )
 
-    # Periodically run calibration and save
-    current_time = time.monotonic()
-    if current_time - self._last_calib_time > self._calib_interval:
-      if self.vision_calibrator.calibrate():
-        logger.info("Stereo calibration: %s", self.vision_calibrator.get_calibration_status())
-        self.vision_calibrator.save_to_params(self.params)
-      self._last_calib_time = current_time
+    # NOTE: trackd ONLY collects samples, does NOT calibrate
+    # stereod handles calibration computation and persistence to prevent race conditions
+    # trackd's vision_calibrator is only used for sample collection (add_lead_sample)
 
   # ---------------------------------------------------------------------
   # Data association

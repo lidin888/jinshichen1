@@ -5,16 +5,12 @@ from __future__ import annotations
 Path Trajectory Adjustment Daemon (pathd)
 Emergency collision avoidance + convoy mode using multi-camera fusion data.
 
-ARCHITECTURE CHANGES (2025-11-09):
-=================================================
-1. NOO (Navigation On Openpilot) - REMOVED
-   - navd daemon deleted
-   - Navigation messages removed from cereal
-
-2. SOC (Smart Offset Controller) - MOVED TO CONTROLSD
-   - Legacy pathd SOC code removed
-   - Now handled by ep_soc_controller in controlsd
-   - Provides MPC crosscheck + universal lateral offset
+ARCHITECTURE (2025-11-10):
+===========================
+SOC (Smart Offset Controller) - MOVED TO CONTROLSD
+  - Legacy pathd SOC code removed
+  - Now handled by ep_soc_controller in controlsd
+  - Provides MPC crosscheck + universal lateral offset
 
 CURRENT PATHD RESPONSIBILITIES:
 =================================
@@ -28,6 +24,7 @@ CURRENT PATHD RESPONSIBILITIES:
 2. Convoy Mode (Lateral Offset for Lead Follow)
    - Button-activated lead vehicle following
    - Lane change safety gating (blind spot check)
+   - Safety boundaries from groundd (lane lines + drivable area)
    - Passes convoy offset to desire_helper
 
 3. Occupancy Grid Fusion
@@ -38,8 +35,8 @@ CURRENT PATHD RESPONSIBILITIES:
 ARCHITECTURE:
   Multi-camera (stereod/leftd/rightd) → trackd → trackedObjects
                                                        ↓
-  gridd → occupancyGrid ────────────────────────► pathd
-                                                       ↓
+  groundd → groundObjects (road geometry) ──────► pathd
+  gridd → occupancyGrid ────────────────────────┘    ↓
   modelV2 (stock trajectory) ──────────────► enhancedTrajectory
                                               (speed adjustments +
                                                convoy offset only)
@@ -51,13 +48,12 @@ ARCHITECTURE:
 
 WHAT PATHD DOES:
 - Emergency braking for obstacles in path (all types: people, animals, vehicles)
-- Convoy follow mode (lateral offset for lead tracking)
+- Convoy follow mode (lateral offset with safety boundaries)
 - Grid-based obstacle detection
 - Lane change safety gating (turn signal + blind spot)
 
 WHAT PATHD DOES NOT DO:
 - Smart lateral offset from large vehicles (ep_soc_controller handles this)
-- Navigation-based lane changes (NOO removed)
 - Direct lateral control (only provides convoy offset to desire_helper)
 
 ENABLE/DISABLE:
@@ -525,14 +521,13 @@ def is_high_confidence_detection(tracked_obj):
 # pathd only handles convoy offset and emergency braking (no smart offset)
 
 def compute_speed_reduction_with_nav(tracked_objects, predicted_objects, model_v2, ego_velocity,
-                                     nav_data, grid_view: OccupancyGridView | None = None, noo_state=None):
+                                     nav_data, grid_view: OccupancyGridView | None = None):
   """
   Enhanced collision detection with navigation context.
 
   MODULAR DESIGN:
   - If nav_data is None: Works standalone (same as compute_speed_reduction)
   - If nav_data available: Adds navigation-aware adjustments
-  - If noo_state available: Adds NOO-specific navigation enhancements
 
   Navigation-aware features (future):
   - Stop signs: Gradual approach braking
@@ -540,46 +535,17 @@ def compute_speed_reduction_with_nav(tracked_objects, predicted_objects, model_v
   - Speed limit changes: Smooth transitions
   - Intersections: Conservative behavior
 
-  NOO-specific features:
-  - Enhanced maneuver anticipation
-  - Proactive speed adjustments for navigation waypoints
-  - Integration with navigation state for coordinated control
-
   Returns: speed_reduction (m/s, negative = brake)
   """
   # Base collision detection (always runs)
   base_reduction = compute_speed_reduction(tracked_objects, predicted_objects, model_v2, ego_velocity, grid_view)
 
-  if noo_state is not None and noo_state.get('suppressed', False):
-    return base_reduction
-
   # If no navigation data, return base reduction (standalone mode)
-  if nav_data is None and noo_state is None:
+  if nav_data is None:
     return base_reduction
 
   nav_reduction = base_reduction
 
-  if noo_state is not None:
-    maneuver_distance = float(noo_state.get('last_maneuver_distance', 0.0) or 0.0)
-    maneuver_type = (noo_state.get('maneuver_type') or "").lower()
-    modifier = (noo_state.get('maneuver_modifier') or "").lower()
-    turn_direction = noo_state.get('turn_direction')
-    nav_active = bool(noo_state.get('active', False))
-
-    if nav_active and maneuver_distance > 0.0:
-      if maneuver_distance < 20.0:
-        nav_reduction = min(nav_reduction, -0.6)
-      elif maneuver_distance < 60.0:
-        nav_reduction = min(nav_reduction, -0.3)
-      elif maneuver_distance < 120.0:
-        nav_reduction = min(nav_reduction, -0.15)
-
-      if "u-turn" in maneuver_type or "uturn" in maneuver_type:
-        nav_reduction = min(nav_reduction, -0.8)
-
-      if turn_direction in ('left', 'right') and maneuver_distance < 45.0:
-        nav_reduction = min(nav_reduction, -0.35)
-  
   # Standard navigation data processing
   # Speed limit transitions: brake gently if upcoming limit is much lower
   if nav_data is not None and nav_data.speedLimit is not None and math.isfinite(nav_data.speedLimit):
@@ -622,17 +588,13 @@ class StarD:
   def __init__(self):
     self.pm = messaging.PubMaster(['enhancedTrajectory'])
 
-    # MODULAR DESIGN: Subscribe to navigation messages (optional)
-    # If navInstruction/navigationData not available, system works standalone
-    # NOO (Navigation On Openpilot) disabled for testing - keeping source code
     self.sm = messaging.SubMaster([
       'trackedObjects',
       'predictedObjects',
       'modelV2',
       'carState',
-      # 'navInstruction',    # Optional: SunnyPilot UI navigation - DISABLED
-      # 'navigationData',    # Optional: Control data (future integration) - DISABLED
       'occupancyGrid',     # Gridd fused occupancy/cost map
+      'groundObjects',     # Road geometry (lane lines + drivable area) for convoy safety
     ])
 
     try:
@@ -641,8 +603,6 @@ class StarD:
       from common.params import Params  # type: ignore
 
     self.params = Params()
-    # NOO (Navigation On Openpilot) removed 2025-11-09
-    # SOC (Smart Offset Controller) removed - now handled by ep_soc_controller in controlsd
     self.convoy_controller = ConvoyController(self.params)
     self._convoy_last_time = time.monotonic()
     self._last_tracked_objects: list[Any] = []
@@ -670,11 +630,6 @@ class StarD:
     now_monotonic = time.monotonic()
     convoy_dt = now_monotonic - self._convoy_last_time
     self._convoy_last_time = now_monotonic
-
-    # Refresh NOO controller state - DISABLED for testing
-    # self.noo_controller.refresh_params()
-    # if self.sm.updated.get('navInstruction', False):
-    #   self.noo_controller.update_from_nav_instruction(self.sm['navInstruction'])
 
     if self.sm.updated.get('occupancyGrid', False):
       try:
@@ -713,12 +668,8 @@ class StarD:
     ego_velocity = car_state.vEgo if self.sm.updated['carState'] else 0.0
     ego_acceleration = car_state.aEgo if self.sm.updated['carState'] else 0.0
 
-    # MODULAR: Check if navigation is available (optional)
-    # NOO (Navigation On Openpilot) disabled for testing - keeping source code
+    # Navigation data (future integration)
     nav_data = None
-    # if self.sm.updated.get('navigationData', False):
-    #   nav_data = self.sm['navigationData']
-    #   # Navigation available - can use for enhanced decision making
 
     path_t = []
     path_x = []
@@ -771,61 +722,9 @@ class StarD:
       car_state=car_state,
       button_events=button_events,
       tracked_objects=tracked_objects,
-      path_y=path_y,
       dt=convoy_dt,
+      ground_objects=self.sm['groundObjects'] if self.sm.seen['groundObjects'] else None,
     )
-    # NOO (Navigation On Openpilot) disabled for testing - keeping source code
-    # self.noo_controller.set_suppressed(convoy_cmd.suppressed_noo)
-    # self.noo_controller.tick()
-    # noo_state = self.noo_controller.get_state()
-    noo_state = None  # Disable NOO state for testing
-
-    # SOC (Smart Offset Controller) removed - now handled by ep_soc_controller in controlsd
-    # pathd only provides convoy offset and emergency braking
-
-    noo_active = False
-    noo_hint = 'none'
-    noo_requires_signal = False
-    noo_requires_torque = False
-    noo_torque_confirmed = False
-    noo_blocked = False
-    planned_noo_offset = 0.0
-    applied_noo_offset = 0.0
-
-    # NOO (Navigation On Openpilot) disabled for testing - keeping source code
-    # noo_intent = None
-    # if noo_state is not None:
-    #   noo_intent = noo_state.get('nav_intent')
-
-    # if noo_state is not None and not noo_state.get('suppressed', False) and noo_intent:
-    #   maneuver_distance = float(noo_intent.get('distance', math.inf) or math.inf)
-    #   requires_lane_change = bool(noo_intent.get('lane_change_required', False))
-    #   direction = noo_intent.get('direction')
-    #   nav_available = bool(noo_state.get('navigation_available', False))
-    #   severity = noo_intent.get('severity', 'unknown')
-
-    #   if requires_lane_change and direction in ('left', 'right') and nav_available and math.isfinite(maneuver_distance):
-    #     if maneuver_distance < 120.0:
-    #       noo_active = True
-    #       noo_hint = 'followLeft' if direction == 'left' else 'followRight'
-    #       planned_noo_offset = nav_lane_change_offset(noo_intent)
-
-    #       gate = evaluate_lane_change_gate(
-    #         direction=direction,
-    #         car_state=car_state,
-    #         tracked_objects=tracked_objects,
-    #         predicted_objects=predicted_objects,
-    #         ego_velocity=ego_velocity,
-    #       )
-
-    #       noo_requires_signal = gate.requires_signal
-    #       noo_requires_torque = gate.requires_torque
-    #       noo_torque_confirmed = gate.torque_confirmed
-    #       signal_confirmed = gate.signal_confirmed
-
-    #       noo_blocked = not gate.safe
-    #       if gate.safe:
-    #         applied_noo_offset = planned_noo_offset
 
     convoy_offset = convoy_cmd.offset if convoy_cmd.active else 0.0
     convoy_blocked = convoy_cmd.blocked
@@ -850,8 +749,7 @@ class StarD:
     convoy_cmd.blocked = convoy_blocked
 
     # 2. Compute speed reduction for NEW objects in our path
-    # MODULAR: Use navigation-aware version (falls back to standalone if nav_data is None)
-    # Include NOO state for enhanced navigation features
+    # Use navigation-aware version (falls back to standalone if nav_data is None)
     speed_reduction_raw = compute_speed_reduction_with_nav(
       tracked_objects,
       predicted_objects,
@@ -859,7 +757,6 @@ class StarD:
       ego_velocity,
       nav_data,
       grid_view,
-      noo_state,
     )
 
     # FIX Gap #7: Apply low-pass filter for smooth transitions
@@ -893,10 +790,9 @@ class StarD:
     enhanced_traj.t = list(path_t)
     enhanced_traj.x = list(path_x)
 
-    # Apply lateral offset from convoy and NOO only (SOC handled by controlsd)
+    # Apply lateral offset from convoy only (SOC handled by controlsd)
     num_points = len(path_y)
-    total_offset = convoy_offset + applied_noo_offset
-    lateral_adjustments = [total_offset] * num_points
+    lateral_adjustments = [convoy_offset] * num_points
 
     # FIX Gap #10: Distance-dependent speed reduction (stronger near, weaker far)
     # Handle inf case (no braking needed)
@@ -945,19 +841,6 @@ class StarD:
     enhanced_traj.convoyRequiresTorque = convoy_cmd.requires_torque
     enhanced_traj.convoyTorqueConfirmed = convoy_cmd.torque_confirmed
     enhanced_traj.convoyBlocked = convoy_cmd.blocked
-    # NOO (Navigation On Openpilot) disabled for testing - keeping source code
-    # enhanced_traj.nooActive = noo_active
-    # enhanced_traj.nooLaneChangeHint = noo_hint
-    # enhanced_traj.nooRequiresSignal = noo_requires_signal
-    # enhanced_traj.nooRequiresTorque = noo_requires_torque
-    # enhanced_traj.nooTorqueConfirmed = noo_torque_confirmed
-    # enhanced_traj.nooBlocked = noo_blocked
-    enhanced_traj.nooActive = False
-    enhanced_traj.nooLaneChangeHint = 'none'
-    enhanced_traj.nooRequiresSignal = False
-    enhanced_traj.nooRequiresTorque = False
-    enhanced_traj.nooTorqueConfirmed = False
-    enhanced_traj.nooBlocked = False
 
     self.pm.send('enhancedTrajectory', msg)
 

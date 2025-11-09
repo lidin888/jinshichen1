@@ -26,7 +26,6 @@ import cereal.messaging as messaging
 from cereal import log
 from msgq.visionipc import VisionIpcClient, VisionStreamType
 from openpilot.common.params import Params
-from openpilot.selfdrive.stereod.calibration import StereoVisionCalibrator
 from openpilot.common.realtime import Ratekeeper, config_realtime_process, BIG_CORES
 from openpilot.common.swaglog import cloudlog
 
@@ -88,12 +87,9 @@ class GroundDaemon:
         self.camera_clients: Dict[str, VisionIpcClient] = {}
         self.depth_client: Optional[VisionIpcClient] = None
 
-        # Stereo vision calibration (sample collection only, stereod applies calibration)
-        self.vision_calibrator = StereoVisionCalibrator()
-        self.vision_calibrator.load_from_params(self.params)  # Load existing calibration
-        self._last_calib_time = 0.0
-        self._calib_interval = 10.0  # Calibrate every 10 seconds
-        logger.info("Stereo calibration: groundd will collect lane samples")
+        # NOTE: Stereo calibration sample collection removed from groundd
+        # Reason: line_controller was never initialized, making this code unreachable
+        # trackd provides both lateral and forward calibration from lead vehicles
 
         self._setup_vision_clients()
         self._check_availability()
@@ -290,11 +286,12 @@ class GroundDaemon:
         Returns:
             BGR frame (H×W×3 uint8), or None if unavailable
         """
-        if self.camera_client is None:
+        camera_client = self._get_best_camera_client()
+        if camera_client is None:
             return None
 
         try:
-            result = self._read_frame(self.camera_client)
+            result = self._read_frame(camera_client)
             if result is None:
                 return None
 
@@ -397,9 +394,7 @@ class GroundDaemon:
                                     ground_msg.roadGeometry.laneLineConfidence = [ll.prob for ll in all_lanes]
                                     logger.debug(f"Line detection: {len(stop_lines)} stop lines, {len(all_lanes)} lane lines (sorted L→R)")
 
-                                    # Collect calibration samples by matching with modelV2
-                                    if self.sm.updated["modelV2"] and self.sm["modelV2"].laneLines:
-                                        self._collect_lane_calibration_samples(all_lanes, self.sm["modelV2"])
+                                    # NOTE: Calibration sample collection removed (was unreachable, trackd handles calibration)
                                 else:
                                     ground_msg.roadGeometry.laneLines = []
                                     ground_msg.roadGeometry.laneLineConfidence = []
@@ -466,45 +461,6 @@ class GroundDaemon:
                 obj_msg.trafficLightConfidence = float(cam_obj.trafficLightConfidence)
 
         self.pm.send("groundObjects", msg)
-    
-    def _collect_lane_calibration_samples(self, stereo_lanes: List, model_v2) -> None:
-        """
-        Collect calibration samples by matching stereo lanes with modelV2 lanes.
-
-        Args:
-            stereo_lanes: Detected lanes from groundd (sorted left-to-right)
-            model_v2: modelV2 message with ground truth lane lines
-        """
-        import time
-
-        # Extract modelV2 lanes (also sorted left-to-right)
-        model_lanes = model_v2.laneLines
-        model_probs = model_v2.laneLineProbs
-
-        if not model_lanes or not stereo_lanes:
-            return
-
-        # Simple matching: assume both are sorted left-to-right, match by index
-        # More robust matching could use lateral position proximity
-        for idx, (stereo_lane, model_lane, model_prob) in enumerate(zip(stereo_lanes, model_lanes, model_probs)):
-            # Sample at 10m distance (index ~10 in the 33-point arrays)
-            sample_idx = 10  # ~10m ahead
-
-            if len(model_lane.x) > sample_idx and len(stereo_lane.x) > sample_idx:
-                model_x = model_lane.x[sample_idx]  # Lateral position from modelV2
-                stereo_x = stereo_lane.x[sample_idx]  # Lateral position from stereo
-
-                # Only collect if both have valid data
-                if abs(model_x) < 10.0 and abs(stereo_x) < 10.0:  # Sanity check
-                    self.vision_calibrator.add_lane_sample(model_x, stereo_x, model_prob)
-
-        # Periodically run calibration and save results
-        current_time = time.monotonic()
-        if current_time - self._last_calib_time > self._calib_interval:
-            if self.vision_calibrator.calibrate():
-                logger.info("Stereo calibration: %s", self.vision_calibrator.get_calibration_status())
-                self.vision_calibrator.save_to_params(self.params)  # Save for stereod to load
-            self._last_calib_time = current_time
 
     def run(self) -> None:
         """Main daemon loop."""

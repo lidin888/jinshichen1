@@ -23,6 +23,7 @@ import time
 
 from cereal import log
 from openpilot.common.transformations.camera import DEVICE_CAMERAS
+from openpilot.common.swaglog import cloudlog
 from openpilot.common.transformations.model import get_camera_frame_from_model_frame
 
 
@@ -47,12 +48,35 @@ class CalibrationParameters:
   calibration_time: float = 0.0
 
   def is_valid(self) -> bool:
-    """Check if calibration parameters are valid."""
-    return (self.is_calibrated and
+    """Check if calibration parameters are valid and safe to use."""
+    import math
+
+    # Basic checks
+    if not (self.is_calibrated and
             self.lateral_r2 > 0.9 and
             self.forward_r2 > 0.9 and
             self.lateral_samples >= 50 and
-            self.forward_samples >= 50)
+            self.forward_samples >= 50):
+      return False
+
+    # Validate scale factors are reasonable (near 1.0, within 0.5-2.0 range)
+    if not (0.5 < self.lateral_scale < 2.0):
+      return False
+    if not (0.5 < self.forward_scale < 2.0):
+      return False
+
+    # Validate offsets are small (<2m - larger values indicate system error)
+    if abs(self.lateral_offset) > 2.0:
+      return False
+    if abs(self.forward_offset) > 2.0:
+      return False
+
+    # Validate no NaN/Inf in parameters
+    if not (math.isfinite(self.lateral_scale) and math.isfinite(self.forward_scale) and
+            math.isfinite(self.lateral_offset) and math.isfinite(self.forward_offset)):
+      return False
+
+    return True
 
   def to_dict(self) -> dict:
     """Convert to dictionary for JSON serialization."""
@@ -168,14 +192,19 @@ class StereoDepthCorrector:
     ray_x_corrected = ray_x * cos_yaw - ray_y_corrected * sin_yaw
     ray_y_final = ray_x * sin_yaw + ray_y_corrected * cos_yaw
 
-    # Step 4: Scale corrected ray by raw depth
-    # Note: This is simplified - proper correction needs to account for height and ground plane
-    # For now, use raw depth as approximation (will be refined by vision calibration)
-    X = ray_x_corrected * depth_raw
-    Y = ray_y_final * depth_raw
-    Z = ray_z_corrected * depth_raw
+    # Step 4: Scale corrected ray by raw depth (produces view frame coordinates)
+    view_x = ray_x_corrected * depth_raw      # RIGHT (lateral)
+    view_y = ray_y_final * depth_raw          # DOWN (vertical, after pitch rotation)
+    view_z = ray_z_corrected * depth_raw      # FORWARD (depth, after pitch rotation)
 
-    return X, Y, Z
+    # Step 5: Transform from view frame to device frame
+    # device frame: x=forward, y=right, z=down
+    # view frame: x=right, y=down, z=forward
+    device_x = view_z  # FORWARD = view_z
+    device_y = view_x  # RIGHT = view_x
+    device_z = view_y  # DOWN = view_y
+
+    return device_x, device_y, device_z
 
   def correct_depth_map(self, depth_map: np.ndarray) -> np.ndarray:
     """
@@ -217,12 +246,19 @@ class StereoDepthCorrector:
     ray_x_corrected = ray_x * cos_yaw - ray_y_corrected * sin_yaw
     ray_y_final = ray_x * sin_yaw + ray_y_corrected * cos_yaw
 
-    # Scale by depth
-    X = ray_x_corrected * depth_map
-    Y = ray_y_final * depth_map
-    Z = ray_z_corrected * depth_map
+    # Scale by depth (produces view frame coordinates)
+    view_x = ray_x_corrected * depth_map      # RIGHT (lateral)
+    view_y = ray_y_final * depth_map          # DOWN (vertical)
+    view_z = ray_z_corrected * depth_map      # FORWARD (depth)
 
-    return np.stack([X, Y, Z], axis=-1)
+    # Transform from view frame to device frame
+    # device: x=forward, y=right, z=down
+    # view: x=right, y=down, z=forward
+    device_x = view_z  # FORWARD
+    device_y = view_x  # RIGHT
+    device_z = view_y  # DOWN
+
+    return np.stack([device_x, device_y, device_z], axis=-1)
 
 
 class StereoVisionCalibrator:
@@ -270,6 +306,28 @@ class StereoVisionCalibrator:
     if confidence < self.MIN_LANE_CONFIDENCE:
       return  # Skip low-confidence samples
 
+    # Outlier rejection: Check if sample is within 3-sigma of existing distribution
+    # Require at least 10 samples for meaningful statistics (avoid empty/small array issues)
+    if len(self.lane_samples) >= max(10, self.MIN_SAMPLES_FOR_CALIBRATION) and self.params.lateral_r2 > 0.5:
+      # Compute expected stereo value from model using current calibration
+      expected_stereo = model_lane_x * self.params.lateral_scale + self.params.lateral_offset
+      residual = abs(stereo_lane_x - expected_stereo)
+
+      # Compute 3-sigma threshold from sample distribution
+      stereo_values = np.array([s[1] for s in self.lane_samples])
+      model_values = np.array([s[0] for s in self.lane_samples])
+      residuals = stereo_values - (model_values * self.params.lateral_scale + self.params.lateral_offset)
+
+      # Protect against empty array or single sample (std would be 0 or nan)
+      if len(residuals) >= 3:
+        threshold = max(3.0 * np.std(residuals), 1.0)  # At least 1m threshold
+      else:
+        threshold = 1.0  # Use fixed threshold for small sample sets
+
+      if residual > threshold:
+        cloudlog.warning(f"Rejecting lane outlier: residual={residual:.2f}m > threshold={threshold:.2f}m")
+        return
+
     self.lane_samples.append((model_lane_x, stereo_lane_x, confidence))
 
   def add_lead_sample(self, model_lead_x: float, model_lead_y: float,
@@ -302,12 +360,51 @@ class StereoVisionCalibrator:
     if not self._validate_lead_match(model_lead_x, model_lead_y, stereo_lead_x, stereo_lead_y):
       return  # Skip mismatched vehicles
 
+    # Statistical outlier rejection (additional layer beyond match validation)
+    # Require at least 10 samples for meaningful statistics
+    if len(self.lead_samples) >= max(10, self.MIN_SAMPLES_FOR_CALIBRATION) and self.params.forward_r2 > 0.5:
+      # Check forward (Y) outliers
+      expected_stereo_y = model_lead_y * self.params.forward_scale + self.params.forward_offset
+      residual_y = abs(stereo_lead_y - expected_stereo_y)
+
+      stereo_y_values = np.array([s[3] for s in self.lead_samples])
+      model_y_values = np.array([s[1] for s in self.lead_samples])
+      residuals_y = stereo_y_values - (model_y_values * self.params.forward_scale + self.params.forward_offset)
+
+      # Protect against empty/small arrays
+      if len(residuals_y) >= 3:
+        threshold_y = max(3.0 * np.std(residuals_y), 2.0)  # At least 2m threshold for forward
+      else:
+        threshold_y = 2.0  # Use fixed threshold
+
+      if residual_y > threshold_y:
+        cloudlog.warning(f"Rejecting lead outlier (forward): residual={residual_y:.2f}m > threshold={threshold_y:.2f}m")
+        return
+
     # Store as tuple: (model_x, model_y, stereo_x, stereo_y, stereo_w, stereo_h, conf)
     self.lead_samples.append((model_lead_x, model_lead_y, stereo_lead_x, stereo_lead_y,
                               stereo_width_m, stereo_height_m, confidence))
 
     # ALSO add to lane_samples for lateral calibration (lead X position is like a lane marker)
     # This increases lateral sample count and improves calibration robustness
+    # Apply same outlier rejection as regular lane samples
+    if len(self.lane_samples) >= max(10, self.MIN_SAMPLES_FOR_CALIBRATION) and self.params.lateral_r2 > 0.5:
+      expected_stereo_x = model_lead_x * self.params.lateral_scale + self.params.lateral_offset
+      residual_x = abs(stereo_lead_x - expected_stereo_x)
+      stereo_x_values = np.array([s[1] for s in self.lane_samples])
+      model_x_values = np.array([s[0] for s in self.lane_samples])
+      residuals_x = stereo_x_values - (model_x_values * self.params.lateral_scale + self.params.lateral_offset)
+
+      # Protect against empty/small arrays
+      if len(residuals_x) >= 3:
+        threshold_x = max(3.0 * np.std(residuals_x), 1.0)
+      else:
+        threshold_x = 1.0
+
+      if residual_x > threshold_x:
+        cloudlog.warning(f"Rejecting lead outlier (lateral): residual={residual_x:.2f}m > threshold={threshold_x:.2f}m")
+        return  # Don't add to lane_samples either
+
     self.lane_samples.append((model_lead_x, stereo_lead_x, confidence))
 
   def _validate_lead_match(self, model_x: float, model_y: float,
@@ -465,7 +562,13 @@ class StereoVisionCalibrator:
     Returns:
       (x_calibrated, y_calibrated) in meters
     """
-    if not self.params.is_calibrated:
+    # Use is_valid() instead of just is_calibrated to ensure parameters are safe
+    if not self.params.is_valid():
+      return x_raw, y_raw
+
+    # Additional division by zero check (redundant with is_valid but defensive)
+    if abs(self.params.lateral_scale) < 1e-6 or abs(self.params.forward_scale) < 1e-6:
+      cloudlog.error(f"Invalid calibration scale: lateral={self.params.lateral_scale}, forward={self.params.forward_scale}")
       return x_raw, y_raw
 
     # Apply inverse transform: calibrated = (raw - offset) / scale
@@ -549,7 +652,8 @@ class CalibratedDepthMap:
     # Step 1: Apply pitch/yaw correction
     xyz_corrected = self.depth_corrector.correct_depth_map(depth_map)
 
-    if not apply_calibration or not self.vision_calibrator.params.is_calibrated:
+    # Use is_valid() instead of is_calibrated to ensure parameters are safe
+    if not apply_calibration or not self.vision_calibrator.params.is_valid():
       return xyz_corrected
 
     # Step 2: Apply vision calibration (scale/offset)
@@ -585,8 +689,8 @@ class CalibratedDepthMap:
     # Apply pitch/yaw correction
     X_raw, Y_raw, Z_raw = self.depth_corrector.correct_depth_point(pixel_x, pixel_y, depth_raw)
 
-    # Apply vision calibration
-    if self.vision_calibrator.params.is_calibrated:
+    # Apply vision calibration (use is_valid() for safety)
+    if self.vision_calibrator.params.is_valid():
       X_cal, Y_cal = self.vision_calibrator.apply_calibration(X_raw, Y_raw)
       return X_cal, Y_cal, Z_raw
     else:
