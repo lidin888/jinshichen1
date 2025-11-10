@@ -13,7 +13,7 @@ Tests:
 
 import numpy as np
 import sys
-sys.path.insert(0, '/home/vcar/EnhancedOpenpilot')
+sys.path.insert(0, '/home/vcar/EnhancedPilot')
 
 from cereal import log
 import cereal.messaging as messaging

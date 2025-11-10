@@ -112,7 +112,7 @@ private:
   bool hovered = false;
 };
 
-// EnhancedOpenpilot Information Dialog
+// EnhancedPilot Information Dialog
 class EpInfoDialog : public DialogBase {
   Q_OBJECT
 public:

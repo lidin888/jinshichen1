@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-EnhancedOpenpilot Path Planning Daemon (Simplified Architecture)
+EnhancedPilot Path Planning Daemon (Simplified Architecture)
 
 REDESIGNED ROLE:
 - Long-term navigation-based path planning ONLY

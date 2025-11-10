@@ -1,1 +1,1 @@
-# EnhancedOpenpilot Webcam Daemon Package
+# EnhancedPilot Webcam Daemon Package

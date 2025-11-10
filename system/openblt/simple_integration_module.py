@@ -3,7 +3,7 @@
 Simple OpenBLT Integration Module
 
 This module provides seamless integration between the simple OpenBLT tools
-and the existing EnhancedOpenpilot update system. It acts as a bridge
+and the existing EnhancedPilot update system. It acts as a bridge
 between the complex protocol implementation and the proven OpenBLT tools.
 
 Key features:
@@ -30,7 +30,7 @@ sys.path.append(os.path.dirname(os.path.abspath(__file__)))
 from simple_integration import SimpleOpenBLTIntegration
 
 class SimpleOpenBLTModule:
-    """Module that bridges OpenBLT tools with EnhancedOpenpilot update system"""
+    """Module that bridges OpenBLT tools with EnhancedPilot update system"""
     
     def __init__(self):
         self.params = Params()

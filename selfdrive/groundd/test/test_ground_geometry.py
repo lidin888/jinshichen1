@@ -9,7 +9,7 @@ masks combined with stereo depth maps.
 import numpy as np
 import pytest
 import sys
-sys.path.insert(0, '/home/vcar/EnhancedOpenpilot')
+sys.path.insert(0, '/home/vcar/EnhancedPilot')
 
 from selfdrive.groundd.ground_geometry import (
     extract_road_edges,

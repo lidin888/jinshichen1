@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-EnhancedOpenpilot Webcam Daemon - Hardware Layer
+EnhancedPilot Webcam Daemon - Hardware Layer
 
 Hardware interaction layer for USB webcam management following proven FrogPilot patterns.
 Provides camera management, RGA processing, and frame provision to monitoringd.
@@ -56,7 +56,7 @@ EP_STEERING_SHAKE_DECAY = "EPSteeringShakeDecay"
 
 
 class WebcamManager:
-    """EnhancedOpenpilot Webcam Manager - Hardware Layer"""
+    """EnhancedPilot Webcam Manager - Hardware Layer"""
     
     def __init__(self):
         self.params = Params()
@@ -747,7 +747,7 @@ class WebcamManager:
 
 
 class WebcamDaemon:
-    """EnhancedOpenpilot Webcam Daemon - Complete Implementation"""
+    """EnhancedPilot Webcam Daemon - Complete Implementation"""
     
     def __init__(self):
         self.manager = WebcamManager()

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Mapd manager process for EnhancedOpenpilot.
+Mapd manager process for EnhancedPilot.
 
 Responsibilities:
  - Keep LastGPSPosition updated in shared params for the mapd binary

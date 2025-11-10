@@ -311,7 +311,7 @@ class RKNNModelConverter:
 
 
 def main() -> int:
-    parser = argparse.ArgumentParser(description="RKNN utilities for EnhancedOpenpilot")
+    parser = argparse.ArgumentParser(description="RKNN utilities for EnhancedPilot")
     parser.add_argument("--convert", nargs=2, metavar=("ONNX", "RKNN"), help="Convert an ONNX model to RKNN format")
     parser.add_argument("--dataset", help="Calibration dataset file for quantization")
     parser.add_argument("--no-quant", action="store_true", help="Disable RKNN quantization during conversion")

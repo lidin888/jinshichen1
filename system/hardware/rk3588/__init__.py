@@ -56,7 +56,7 @@ from .pool_integration import (
 
 # Version information
 __version__ = "1.0.0"
-__author__ = "EnhancedOpenpilot Team"
+__author__ = "EnhancedPilot Team"
 __description__ = "RK3588 GPU/NPU Pool Central Infrastructure with lubancat optimizations"
 
 # Convenience functions for quick setup

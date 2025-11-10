@@ -71,10 +71,10 @@ class LongitudinalPlanner:
     self.j_desired_trajectory = np.zeros(CONTROL_N)
     self.solverExecutionTime = 0.0
 
-    # EnhancedOpenpilot: Unified Turn Speed Controller (map + vision + self-calibration)
+    # EnhancedPilot: Unified Turn Speed Controller (map + vision + self-calibration)
     self.tsc = EpTscController()
 
-    # EnhancedOpenpilot: Traffic Light Speed Controller (red/yellow light braking)
+    # EnhancedPilot: Traffic Light Speed Controller (red/yellow light braking)
     self.tlsc = EpTlscController()
 
 
@@ -209,7 +209,7 @@ class LongitudinalPlanner:
         if speed_reduction < 0:
           v_cruise_adjusted = max(v_cruise_adjusted + float(speed_reduction), 0.0)
 
-    # EnhancedOpenpilot: Apply TSC (Turn Speed Controller) curve speed limiting
+    # EnhancedPilot: Apply TSC (Turn Speed Controller) curve speed limiting
     # Unified controller combining:
     # - Vision-based curve detection (modelV2)
     # - Map-based curve detection (GPS + OSM, optional)
@@ -247,7 +247,7 @@ class LongitudinalPlanner:
       # Safety: never crash on TSC error, just log and continue
       cloudlog.warning(f"TSC error: {e}")
 
-    # EnhancedOpenpilot: Traffic Light Speed Controller (TLSC) - red/yellow light braking
+    # EnhancedPilot: Traffic Light Speed Controller (TLSC) - red/yellow light braking
     # SAFETY: Only engages when NO lead vehicle present (avoids rear-ending)
     try:
       tlsc_speed_limit = self.tlsc.update(
@@ -266,7 +266,7 @@ class LongitudinalPlanner:
       # Safety: never crash on TLSC error, just log and continue
       cloudlog.warning(f"TLSC error: {e}")
 
-    # EnhancedOpenpilot: Apply object-based speed adjustment using trackedObjects
+    # EnhancedPilot: Apply object-based speed adjustment using trackedObjects
     # Follows dragonpilot pattern: enhances existing control with vision data
     # Uses TTC and collision threat data from trackd for speed reduction
     try:

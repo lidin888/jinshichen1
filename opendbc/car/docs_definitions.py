@@ -384,7 +384,7 @@ class CarDocs:
 
     else:
       if CP.carFingerprint == "COMMA_BODY":
-        return "The body is a robotics dev kit that can run EnhancedOpenpilot. <a href='https://www.enhancedpilot.com/body' target='_blank' class='highlight'>Learn more.</a>"
+        return "The body is a robotics dev kit that can run EnhancedPilot. <a href='https://www.enhancedpilot.com/body' target='_blank' class='highlight'>Learn more.</a>"
       else:
         raise Exception(f"This notCar does not have a detail sentence: {CP.carFingerprint}")
 

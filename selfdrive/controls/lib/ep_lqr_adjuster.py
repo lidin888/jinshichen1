@@ -38,7 +38,7 @@ SAFETY FEATURES:
 - Saturation tracking: Auto-recovery on prolonged saturation
 - Negative feedback validation: Prevents instability
 
-Copyright (c) 2024, EnhancedOpenpilot contributors
+Copyright (c) 2024, EnhancedPilot contributors
 Licensed under MIT License
 """
 

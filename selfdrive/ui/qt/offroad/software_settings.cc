@@ -114,7 +114,7 @@ SoftwarePanel::SoftwarePanel(QWidget* parent) : ListWidget(parent) {
   }
   */
 
-  // uninstall button removed for EnhancedOpenpilot
+  // uninstall button removed for EnhancedPilot
 
   fs_watch = new ParamWatcher(this);
   QObject::connect(fs_watch, &ParamWatcher::paramChanged, [=](const QString &param_name, const QString &param_value) {

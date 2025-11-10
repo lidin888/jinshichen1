@@ -30,7 +30,7 @@ TO ENABLE:
 2. MTSC will automatically use map data when available
 
 This daemon manages the external mapd binary that provides OSM road geometry.
-Based on FrogPilot's mapd wrapper, adapted for EnhancedOpenpilot.
+Based on FrogPilot's mapd wrapper, adapted for EnhancedPilot.
 Original: https://github.com/FrogAi/FrogPilot
 mapd binary: https://github.com/pfeiferj/openpilot-mapd
 """

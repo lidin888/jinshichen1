@@ -556,7 +556,7 @@ KEY FEATURES of this working AXCL integration:
 1. PRACTICAL APPROACH:
    - Uses existing AXCL models where available (depth estimation)
    - Falls back to RKNN models where AXCL unavailable (YOLO detection)
-   - Works with current EnhancedOpenpilot infrastructure
+   - Works with current EnhancedPilot infrastructure
 
 2. AUTOMATIC BACKEND SELECTION:
    - Tries AXCL first for performance

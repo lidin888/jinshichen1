@@ -36,9 +36,9 @@ class BMM150_Magn(Sensor):
     return 0x10  # BMM150 default address (configurable to 0x11, 0x12, 0x13)
 
   def __init__(self, bus: int = 0):
-    # Set polling mode following EnhancedOpenpilot magnetometer service frequency
+    # Set polling mode following EnhancedPilot magnetometer service frequency
     super().__init__(bus, polling_mode=True)
-    self.min_read_interval = 1.0 / 25.0  # 25Hz - matching EnhancedOpenpilot magnetometer service rate
+    self.min_read_interval = 1.0 / 25.0  # 25Hz - matching EnhancedPilot magnetometer service rate
     self.source = log.SensorEventData.SensorSource.velodyne
 
   def init(self):
@@ -59,7 +59,7 @@ class BMM150_Magn(Sensor):
       # Enable all axes
       (REG_AXES_EN, 0x07),  # X, Y, Z enabled
 
-      # Set data rate to 25Hz for EnhancedOpenpilot compatibility
+      # Set data rate to 25Hz for EnhancedPilot compatibility
       (REG_OP_MODE, 0x06),  # 25Hz data rate, normal mode
     ))
 
