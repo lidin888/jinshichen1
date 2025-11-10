@@ -109,7 +109,8 @@
       "Bash(pulsar2:4.2 )",
       "Bash(pulsar2 build:*)",
       "Bash(tar:*)",
-      "Bash(sudo rm:*)"
+      "Bash(sudo rm:*)",
+      "Bash(git remote set-url:*)"
     ],
     "deny": [],
     "ask": []
