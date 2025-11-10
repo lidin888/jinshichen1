@@ -1,8 +1,32 @@
 models:
+  # Main forward camera models (RKNN - RK3588 Main NPU)
+  - id: vision_model
+    task: vision
+    backend: rknn
+    path: selfdrive/modeld/models/driving_vision.rknn
+    input_size: [512, 256]
+    priority: 0
+    cores: "0,1"
+    metadata:
+      model_type: supercombo
+      outputs: ["path", "lane_lines", "road_edges", "lead"]
+
+  - id: policy_model
+    task: policy
+    backend: rknn
+    path: selfdrive/modeld/models/driving_policy.rknn
+    input_size: [512, 256]
+    priority: 0
+    cores: "2"
+    metadata:
+      model_type: supercombo
+      outputs: ["desired_curvature", "desired_speed"]
+
+  # Stereo camera models (RKNN - RK3588 Main NPU)
   - id: stereo_yolo
     task: detection
     backend: rknn
-    path: selfdrive/modeld/models/driving_vision.rknn
+    path: selfdrive/stereod/models/yolov8n_rk3588.rknn
     input_size: [640, 640]
     priority: 1
     cores: "0,1"
@@ -10,6 +34,18 @@ models:
       yolo_format: yolov8
       obj_threshold: 0.25
       nms_threshold: 0.45
+
+  - id: stereo_yolo_redundant
+    task: detection
+    backend: axcl
+    path: selfdrive/modeld/models/yolov11m_ax650n.axmodel
+    input_size: [640, 640]
+    priority: 1
+    metadata:
+      yolo_format: yolov8
+      obj_threshold: 0.25
+      nms_threshold: 0.45
+      runs_on_cameras: ["stereo"]
 
   - id: stereo_seg
     task: segmentation
@@ -20,6 +56,35 @@ models:
     cores: "2"
     metadata:
       yolo_format: yolov8
+
+  - id: pothole
+    task: detection
+    backend: axcl
+    path: selfdrive/modeld/models/ZiaPratama_Yolov8_Pothole.axmodel
+    input_size: [640, 640]
+    priority: 2
+    metadata:
+      yolo_format: yolov8
+      obj_threshold: 0.4
+      nms_threshold: 0.5
+      classes: ["pothole"]
+      runs_on_cameras: ["stereo", "left", "right"]
+
+  # gridd - License plate detection on vehicle crops
+  - id: license_plate
+    task: detection
+    backend: axcl
+    path: selfdrive/modeld/models/tiny_yolov4_license_plate_ax650n.axmodel
+    input_size: [416, 416]
+    priority: 3
+    metadata:
+      yolo_format: yolov4
+      obj_threshold: 0.5
+      nms_threshold: 0.45
+      classes: ["license_plate"]
+      runs_on_vehicle_crops: true
+      subscribed_streams: ["stereodObjects", "leftdObjects", "rightdObjects"]
+      publishes: "griddObjects"
 
   - id: traffic_light
     task: detection
@@ -37,8 +102,7 @@ models:
   - id: blindspot_yolo
     task: detection
     backend: axcl
-    path: selfdrive/modeld/models/blindspot/yolov8s_ax650n.axmodel
-    fallback_path: selfdrive/modeld/models/blindspot/yolov8n_ax650n.axmodel
+    path: selfdrive/modeld/models/yolov11m_ax650n.axmodel
     input_size: [640, 640]
     priority: 4
     metadata:
@@ -49,10 +113,20 @@ models:
   - id: blindspot_depth
     task: depth_estimation
     backend: axcl
-    path: selfdrive/modeld/models/blindspot/depth_anything_v2_vits_ax650.axmodel
+    path: selfdrive/modeld/models/depth_anything_v2_vits_ax650.axmodel
     input_size: [384, 640]
     priority: 5
     metadata:
       scale_factor: 1.0
       min_depth: 0.1
       max_depth: 80.0
+
+  - id: blindspot_seg
+    task: segmentation
+    backend: axcl
+    path: selfdrive/modeld/models/pp_liteseg_ax650n.axmodel
+    input_size: [512, 512]
+    priority: 6
+    metadata:
+      num_classes: 19
+      class_names: ["road", "sidewalk", "building", "wall", "fence", "pole", "traffic_light", "traffic_sign", "vegetation", "terrain", "sky", "person", "rider", "car", "truck", "bus", "train", "motorcycle", "bicycle"]

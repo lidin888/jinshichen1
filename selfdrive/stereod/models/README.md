@@ -1,93 +1,218 @@
-# Stereod RKNN Models
+# Stereod Models (RK3588 NPU)
 
 This directory contains RKNN models for stereod inference on RK3588 NPU.
 
+---
+
 ## Available Models
 
-### YOLOv8n-seg (Recommended)
-- **File:** `yolov8n_seg_rk3588.rknn`
-- **Size:** 5.9 MB
-- **Purpose:** Instance segmentation (bounding boxes + pixel masks)
-- **Input:** 640×640 RGB
-- **NPU Cost:** ~1.5 TOPS @ 15 Hz
-- **Source:** Lubancat garbage detection example (TACO dataset)
-- **Classes:** See `taco_labels.txt` (61 garbage classes)
-- **Note:** Needs retraining for vehicles + potholes
+### 1. Object Detection (YOLO) - Bounding Box
+| File | Size | Task | NPU Cores | Est. TOPS |
+|------|------|------|-----------|-----------|
+| **yolov8n_rk3588.rknn** ✅ | 8.0 MB | Vehicle/object detection (bbox) | 0,1 | 0.5 |
 
-## Label Files
+**Classes:** COCO 80 classes (person, bicycle, car, motorcycle, truck, bus, etc.)
+**Registry ID:** `stereo_yolo`
 
-### taco_labels.txt
-Original TACO garbage detection classes. Example classes:
-- 61 classes total (aluminum foil, battery, plastic bottles, etc.)
-- Not suitable for vehicle/pothole detection
-- **Action needed:** Retrain model or create custom label mapping
+### 2. Road Segmentation
+| File | Size | Task | NPU Cores | Est. TOPS |
+|------|------|------|-----------|-----------|
+| **pp_liteseg_rk3588.rknn** ✅ | 9.4 MB | Semantic road segmentation | 2 | 1.0 |
 
-## Model Retraining (TODO)
+**Classes (19):** road, sidewalk, building, wall, fence, pole, traffic_light, traffic_sign, vegetation, terrain, sky, person, rider, car, truck, bus, train, motorcycle, bicycle
 
-### Required Classes
-For vehicle/pothole detection, retrain YOLOv8n-seg with these classes:
-1. **Vehicles:**
-   - car
-   - truck
-   - bus
-   - motorcycle
-   - bicycle
-   - person
+**Registry ID:** `stereo_seg`
 
-2. **Hazards:**
-   - pothole
-   - bump
-   - crack
-   - road_damage
+**Purpose:**
+- Drivable area detection
+- Lane boundary estimation
+- Road surface classification
+- Obstacle-free path planning
 
-### Training Steps
-1. Collect dataset with stereo camera
-2. Label with segmentation masks (use labelme/CVAT)
-3. Export to YOLO format
-4. Train YOLOv8n-seg:
-   ```bash
-   yolo segment train model=yolov8n-seg.pt data=custom.yaml epochs=100
-   ```
-5. Export to ONNX:
-   ```bash
-   yolo export model=best.pt format=onnx opset=13
-   ```
-6. Convert ONNX → RKNN on x86_64 PC:
-   ```bash
-   python3 ~/lubancat/.../onnx2rknn.py \
-     --model yolov8n_custom.onnx \
-     --platform rk3588 \
-     --dtype i8 \
-     --output yolov8n_custom_rk3588.rknn
-   ```
+### 3. License Plate Detection (Shared from modeld)
+| File | Size | Task | NPU Cores | Est. TOPS |
+|------|------|------|-----------|-----------|
+| tiny_yolov4_license_plate.rknn | 14 MB | License plate detection | 2 | 0.3 |
+
+**Location:** `selfdrive/modeld/models/tiny_yolov4_license_plate.rknn`
+**Purpose:** OCR preprocessing for license plate recognition
+**Note:** Shared across stereod and other daemons
+
+---
+
+## Model Configuration in Registry
+
+```yaml
+# stereod models in inference_registry.yaml
+
+- id: stereo_yolo
+  backend: rknn
+  path: selfdrive/stereod/models/yolov8n_rk3588.rknn
+  input_size: [640, 640]
+  cores: "0,1"
+
+- id: stereo_seg
+  backend: rknn
+  path: selfdrive/stereod/models/pp_liteseg_rk3588.rknn
+  input_size: [512, 512]
+  cores: "2"
+```
+
+---
+
+## NPU Budget Allocation
+
+**Total stereod NPU usage on RK3588:**
+- YOLOv8n bbox: ~0.5 TOPS @ 20 Hz
+- PP-LiteSeg seg: ~1.0 TOPS @ 15 Hz
+- License plate (optional): ~0.3 TOPS @ 10 Hz
+- **Total: ~1.8 TOPS** (within RK3588 6.0 TOPS budget) ✅
+
+---
+
+## Model Conversions
+
+### YOLOv8n/s bbox (Converted Today: 2025-11-10)
+```bash
+# Source ONNX from Ultralytics
+ONNX: /home/vcar/AXCL/models/external_sources/ultralytics/exported/yolov8n.onnx
+
+# Converted with RKNN toolkit
+Script: tools/rknn/convert_yolov8_bbox.py
+Output: selfdrive/stereod/models/yolov8n_rk3588.rknn (8.0 MB)
+Quantization: FP16 (no calibration data)
+```
+
+### PP-LiteSeg (Pre-existing)
+```bash
+# Already available from lubancat
+Source: ~/lubancat/models_rk3588/pp_liteseg_rk3588.rknn
+Size: 9.4 MB
+Dataset: Cityscapes
+Quantization: INT8
+```
+
+---
 
 ## Usage in stereod
 
-Set environment variable:
+### Environment Variables
 ```bash
-export STEREO_YOLO_MODEL="$(pwd)/selfdrive/stereod/models/yolov8n_seg_rk3588.rknn"
+export STEREO_YOLO_MODEL="$(pwd)/selfdrive/stereod/models/yolov8n_rk3588.rknn"
 export STEREO_YOLO_FORMAT="yolov8"
+export STEREO_SEG_MODEL="$(pwd)/selfdrive/stereod/models/pp_liteseg_rk3588.rknn"
 ```
 
-Or use absolute path in launch script.
+### Python API
+```python
+from openpilot.common.inference import ModelRegistry, get_inference_client
 
-## Model Performance
+# Load YOLO detection model
+client = get_inference_client()
+result = client.infer("stereo_yolo", frame)
 
-| Model | Size | TOPS | FPS | Accuracy |
-|-------|------|------|-----|----------|
-| YOLOv8n-seg | 5.9 MB | 1.5 | 15 Hz | mAP 0.80 (TACO) |
+# Load segmentation model
+seg_result = client.infer("stereo_seg", frame)
+```
 
-## PP-LiteSeg (Future)
+---
 
-When PP-LiteSeg RKNN model is available, add here:
-- **File:** `pp_liteseg_rk3588.rknn` (not yet converted)
-- **Purpose:** Semantic road/lane segmentation
-- **Input:** 512×512 RGB
-- **NPU Cost:** ~1.0 TOPS @ 15 Hz
-- **Conversion:** Requires x86_64 PC + rknn-toolkit2
+## Model Pipeline in stereod
+
+```
+┌─────────────────────────────────────────────────────────┐
+│                    Stereo Cameras                       │
+│                  (Left + Right Views)                   │
+└─────────────────┬───────────────────────────────────────┘
+                  │
+                  ▼
+         ┌────────────────────┐
+         │  Stereo Matching   │
+         │   (OpenCV SGBM)    │
+         └────────┬───────────┘
+                  │
+                  ▼
+         ┌────────────────────┐
+         │    Depth Map       │
+         │   (disparity)      │
+         └────────┬───────────┘
+                  │
+        ┌─────────┴──────────┐
+        │                    │
+        ▼                    ▼
+┌──────────────┐    ┌──────────────────┐
+│  YOLOv8n bbox│    │  PP-LiteSeg      │
+│  (RK3588)    │    │  (RK3588)        │
+│  Cores 0,1   │    │  Core 2          │
+└──────┬───────┘    └────────┬─────────┘
+       │                     │
+       │  Bboxes             │  Segmentation
+       │                     │  Masks
+       └──────────┬──────────┘
+                  │
+                  ▼
+         ┌────────────────────┐
+         │  3D Projection     │
+         │  (with depth map)  │
+         └────────┬───────────┘
+                  │
+                  ▼
+         ┌────────────────────┐
+         │  SORT Tracking     │
+         │  (temporal)        │
+         └────────┬───────────┘
+                  │
+                  ▼
+         ┌────────────────────┐
+         │  stereoObjects     │
+         │  (cereal msg)      │
+         └────────────────────┘
+```
+
+---
+
+## Key Design Decisions
+
+1. **BBOX vs Segmentation YOLO**
+   - Use bbox-only YOLO for object detection (faster)
+   - Use separate PP-LiteSeg for road segmentation (better quality)
+   - Avoids mixing detection + segmentation in one model
+
+2. **NPU Core Allocation**
+   - YOLOv8n on cores 0,1 (detection needs multi-core)
+   - PP-LiteSeg on core 2 (segmentation single-core)
+   - License plate on core 2 (low priority, shared)
+
+3. **Quantization Strategy**
+   - YOLOv8n: FP16 (better accuracy for vehicle detection)
+   - PP-LiteSeg: INT8 (road seg tolerates quantization)
+
+4. **Model Selection**
+   - YOLOv8n nano for optimal efficiency
+   - Provides best balance of speed and accuracy for real-time detection
+
+---
+
+## Testing & Validation
+
+### Performance Targets
+- YOLOv8n: 20 FPS @ 640×640
+- PP-LiteSeg: 15 FPS @ 512×512
+- Combined latency: <100ms
+- NPU utilization: <60% of cores 0,1,2
+
+### Quality Metrics
+- Vehicle detection mAP: >0.75 (COCO)
+- Road segmentation mIoU: >0.80 (Cityscapes)
+- False positive rate: <5%
+- Tracking stability: >90% IoU across frames
+
+---
 
 ## References
 
-- Source: `~/lubancat/lubancat_ai_manual_code/example/`
-- RKNN docs: https://github.com/rockchip-linux/rknn-toolkit2
-- YOLOv8 docs: https://docs.ultralytics.com/
+- RKNN Toolkit: https://github.com/rockchip-linux/rknn-toolkit2
+- YOLOv8 Docs: https://docs.ultralytics.com/
+- PP-LiteSeg Paper: https://arxiv.org/abs/2204.02681
+- Model Registry: `selfdrive/modeld/models/inference_registry.yaml`
+- Conversion Scripts: `tools/rknn/convert_yolov8_bbox.py`
