@@ -110,7 +110,18 @@
       "Bash(pulsar2 build:*)",
       "Bash(tar:*)",
       "Bash(sudo rm:*)",
-      "Bash(git remote set-url:*)"
+      "Bash(git remote set-url:*)",
+      "Bash(git push)",
+      "Bash(ssh:*)",
+      "Bash(gh --version:*)",
+      "Bash(sudo dd:*)",
+      "Bash(sudo chmod:*)",
+      "Bash(sudo tee:*)",
+      "Bash(sudo apt update:*)",
+      "Bash(sudo apt install:*)",
+      "Bash(sudo dpkg:*)",
+      "Bash(gh auth status:*)",
+      "Bash(gh auth login:*)"
     ],
     "deny": [],
     "ask": []
