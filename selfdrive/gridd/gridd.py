@@ -73,7 +73,7 @@ class GridFusion:
     self.config = GridConfig()
     self.grid = GridMap(self.config)
     self.ground = GroundProjector()
-    self.pm = messaging.PubMaster(["occupancyGrid"])
+    self.pm = messaging.PubMaster(["gridObjects"])
     self.sm = messaging.SubMaster([
       "stereoObjects",
       "rearLeftObjects",
@@ -225,7 +225,7 @@ class GridFusion:
           source_flags |= SOURCE_ROUTE
 
         msg = self.grid.to_message(int(time.time() * 1e9), self.frame_id, source_flags)
-        self.pm.send("occupancyGrid", msg)
+        self.pm.send("gridObjects", msg)
         self.frame_id += 1
 
         rk.keep_time()

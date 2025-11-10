@@ -73,8 +73,29 @@ class ModelRegistry:
     if not raw_path:
       raise ValueError(f"Model '{model_id}' missing 'path'")
     model_path = (REPO_ROOT / raw_path).resolve()
+
+    # Handle fallback path if primary doesn't exist
+    fallback_path = None
     if not model_path.exists():
-      raise FileNotFoundError(f"Model path missing for '{model_id}': {model_path}")
+      raw_fallback = entry.get("fallback_path")
+      if raw_fallback:
+        fallback_path = (REPO_ROOT / raw_fallback).resolve()
+        if fallback_path.exists():
+          # Use fallback as primary if main is missing
+          model_path = fallback_path
+          fallback_path = None
+        else:
+          raise FileNotFoundError(f"Model path and fallback missing for '{model_id}': {model_path}, {fallback_path}")
+      else:
+        raise FileNotFoundError(f"Model path missing for '{model_id}': {model_path}")
+    else:
+      # Primary exists, parse fallback if provided
+      raw_fallback = entry.get("fallback_path")
+      if raw_fallback:
+        fallback_path = (REPO_ROOT / raw_fallback).resolve()
+        if not fallback_path.exists():
+          fallback_path = None  # Ignore missing fallback if primary exists
+
     input_size = entry.get("input_size", [640, 640])
     if len(input_size) != 2:
       raise ValueError(f"Model '{model_id}' has invalid input_size {input_size}")
@@ -92,4 +113,5 @@ class ModelRegistry:
       cores=cores,
       batch_size=batch_size,
       metadata=metadata,
+      fallback_path=fallback_path,
     )

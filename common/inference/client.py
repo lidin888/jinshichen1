@@ -25,6 +25,11 @@ def get_inference_manager() -> InferenceManager:
     return _manager
 
 
+def get_inference_client(manager: Optional[InferenceManager] = None) -> InferenceClient:
+  """Get inference client instance."""
+  return InferenceClient(manager)
+
+
 class InferenceClient:
   """Thin wrapper used by daemons."""
 

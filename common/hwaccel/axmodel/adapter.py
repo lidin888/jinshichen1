@@ -12,8 +12,8 @@ import numpy as np
 from openpilot.common.hwaccel.axmodel.backend import AXModelBackend
 from openpilot.common.hwaccel.base import AccelerationTask, SessionHandle
 
-from ...types import Backend, Detection, InferenceResult, ModelSpec
-from ...adapters.base import InferenceAdapter
+from openpilot.common.inference.types import Backend, Detection, InferenceResult, ModelSpec
+from openpilot.common.inference.adapters.base import InferenceAdapter
 
 logger = logging.getLogger(__name__)
 

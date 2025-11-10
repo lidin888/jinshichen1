@@ -14,6 +14,7 @@ from __future__ import annotations
 import os
 import math
 import time
+from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
 import cv2
@@ -46,10 +47,11 @@ RIGHT_CAMERA_WIDTH = int(os.getenv("REAR_RIGHT_CAMERA_WIDTH", "1280"))
 RIGHT_CAMERA_HEIGHT = int(os.getenv("REAR_RIGHT_CAMERA_HEIGHT", "720"))
 RIGHT_CAMERA_FPS = int(os.getenv("REAR_RIGHT_CAMERA_FPS", "20"))
 
-# Model configuration - works with existing models
-MODEL_DIR = Path("/home/vcar/EnhancedOpenpilot/selfdrive/modeld/models")
-AXCL_DIR = MODEL_DIR / "axcl"
-BLINDSPOT_DIR = MODEL_DIR / "blindspot"
+# Model configuration (registry-driven)
+DEFAULT_SIDE_YOLO_MODEL_ID = os.getenv("SIDE_YOLO_MODEL_ID", "blindspot_yolo")
+DEFAULT_SIDE_DEPTH_MODEL_ID = os.getenv("SIDE_DEPTH_MODEL_ID", "blindspot_depth")
+RIGHTD_YOLO_MODEL_ID = os.getenv("RIGHTD_YOLO_MODEL_ID", DEFAULT_SIDE_YOLO_MODEL_ID)
+RIGHTD_DEPTH_MODEL_ID = os.getenv("RIGHTD_DEPTH_MODEL_ID", DEFAULT_SIDE_DEPTH_MODEL_ID)
 
 # Health monitoring configuration
 RESTART_COOLDOWN_SEC = float(os.getenv("RIGHT_RESTART_COOLDOWN_SEC", "1.0"))
@@ -114,7 +116,11 @@ class RightDFinal:
         self._depth_stale_sec = DEPTH_STALE_SEC
         self._last_depth_map: Optional[np.ndarray] = None
         self._last_depth_time = 0.0
-        
+        self._inference_client: InferenceClient | None = None
+        self._depth_runner: DepthAnythingAXCL | None = None
+        self._yolo_model_id = RIGHTD_YOLO_MODEL_ID
+        self._depth_model_id = RIGHTD_DEPTH_MODEL_ID
+
         # Camera setup
         self.cap: Optional[cv2.VideoCapture] = None
         
@@ -209,106 +215,82 @@ class RightDFinal:
             return None
     
     def _init_models(self):
-        """Initialize models with automatic backend selection."""
-        # Model paths
-        self._yolo_model = None
-        self._depth_model = None
-        self._yolo_backend = None
-        self._depth_backend = None
-        
-        # Try to load YOLO model (AXCL preferred, RKNN fallback)
-        self._load_yolo_model()
-        
-        # Try to load depth model (AXCL preferred, RKNN fallback)
-        self._load_depth_model()
-        
-        logger.info("Models initialized with backend selection")
+        """Initialize detection/depth helpers via the shared registry + inference manager."""
+        try:
+            self._inference_client = get_inference_client()
+            logger.info("YOLO inference client ready (model=%s)", self._yolo_model_id)
+        except Exception as e:
+            logger.warning("Unable to initialize inference client: %s", e)
+            self._inference_client = None
+
+        registry: Optional[ModelRegistry] = None
+        try:
+            registry = ModelRegistry()
+        except Exception as e:
+            logger.warning("Model registry unavailable: %s", e)
+
+        if registry is not None and self._depth_model_id:
+            spec = registry.get(self._depth_model_id)
+            if spec is None:
+                logger.warning("Depth model '%s' missing from registry", self._depth_model_id)
+            elif spec.backend != Backend.AXCL:
+                logger.warning("Depth model '%s' must target AXCL backend (got %s)", self._depth_model_id, spec.backend.value)
+            else:
+                try:
+                    self._depth_runner = DepthAnythingAXCL(
+                        model_path=str(spec.model_path),
+                        input_size=spec.input_size,
+                        scale_factor=float(spec.metadata.get("scale_factor", 1.0)),
+                        min_depth_m=float(spec.metadata.get("min_depth", 0.1)),
+                        max_depth_m=float(spec.metadata.get("max_depth", 80.0)),
+                    )
+                    logger.info("✅ Depth model ready via AXCL (%s)", spec.model_id)
+                except Exception as e:
+                    logger.warning("Failed to initialize depth model '%s': %s", spec.model_id, e)
+                    self._depth_runner = None
+        else:
+            logger.warning("Depth registry unavailable; depth estimation disabled")
+
+        logger.info(
+            "Models initialized (YOLO=%s, Depth=%s)",
+            self._yolo_model_id if self._inference_client else "disabled",
+            self._depth_model_id if self._depth_runner else "disabled",
+        )
     
-    def _load_yolo_model(self) -> bool:
-        """Load YOLO model with automatic backend selection."""
-        # Try AXCL first
-        axcl_path = AXCL_DIR / "yolov8n_seg_ax650.axmodel"
-        if axcl_path.exists():
-            try:
-                from axengine import InferenceSession
-                self._yolo_model = InferenceSession(
-                    str(axcl_path),
-                    providers=["AXCLRTExecutionProvider"],
-                    provider_options=[{"device_id": 0}]
-                )
-                self._yolo_backend = "axcl"
-                logger.info(f"✅ Loaded YOLO with AXCL: {axcl_path.name}")
-                return True
-            except ImportError:
-                logger.warning("AXCL runtime not available")
-            except Exception as e:
-                logger.warning(f"Failed to load YOLO with AXCL: {e}")
-        
-        # Fall back to RKNN
-        rknn_path = BLINDSPOT_DIR / "yolov8n_seg.rknn"
-        if not rknn_path.exists():
-            # Try alternative names
-            alt_paths = [
-                BLINDSPOT_DIR / "yolov5s_seg.rknn",
-                RKNN_DIR / "yolov8n_seg.rknn",
-                RKNN_DIR / "yolov5_seg.rknn",
-            ]
-            for alt_path in alt_paths:
-                if alt_path.exists():
-                    rknn_path = alt_path
-                    break
-        
-        if rknn_path.exists():
-            try:
-                from selfdrive.modeld.vision.yolo_rknn import YoloRKNNDetector
-                self._yolo_model = YoloRKNNDetector(str(rknn_path))
-                self._yolo_backend = "rknn"
-                logger.info(f"✅ Loaded YOLO with RKNN fallback: {rknn_path.name}")
-                return True
-            except ImportError:
-                logger.error("RKNN runtime not available")
-            except Exception as e:
-                logger.error(f"Failed to load YOLO with RKNN: {e}")
-        
-        logger.error("No YOLO model available")
-        return False
-    
-    def _load_depth_model(self) -> bool:
-        """Load depth model with automatic backend selection."""
-        # We have AXCL depth model available
-        axcl_path = AXCL_DIR / "depth_anything_v2_vits_ax650.axmodel"
-        if axcl_path.exists():
-            try:
-                from axengine import InferenceSession
-                self._depth_model = InferenceSession(
-                    str(axcl_path),
-                    providers=["AXCLRTExecutionProvider"],
-                    provider_options=[{"device_id": 0}]
-                )
-                self._depth_backend = "axcl"
-                logger.info(f"✅ Loaded depth with AXCL: {axcl_path.name}")
-                return True
-            except ImportError:
-                logger.warning("AXCL runtime not available")
-            except Exception as e:
-                logger.warning(f"Failed to load depth with AXCL: {e}")
-        
-        # Try RKNN fallback if AXCL fails
-        rknn_path = BLINDSPOT_DIR / "depth_anything_v2.rknn"
-        if rknn_path.exists():
-            try:
-                from selfdrive.modeld.vision.depth_anything_rknn import DepthAnythingRKNN
-                self._depth_model = DepthAnythingRKNN(str(rknn_path))
-                self._depth_backend = "rknn"
-                logger.info(f"✅ Loaded depth with RKNN fallback: {rknn_path.name}")
-                return True
-            except ImportError:
-                logger.error("RKNN runtime not available")
-            except Exception as e:
-                logger.error(f"Failed to load depth with RKNN: {e}")
-        
-        logger.error("No depth model available")
-        return False
+    def _infer_yolo(self, frame: np.ndarray) -> List[Dict[str, any]]:
+        """Run YOLO detection through the inference manager."""
+        if self._inference_client is None or not self._yolo_model_id:
+            return []
+        try:
+            result = self._inference_client.infer(self._yolo_model_id, frame)
+        except Exception as e:
+            logger.warning("YOLO inference failed (%s)", e)
+            return []
+
+        # Convert to expected format
+        detections = []
+        for det in result.get("detections", []):
+            detections.append({
+                "bbox": det["bbox"],
+                "conf": det["confidence"],
+                "cls": det["class_id"],
+                "class_name": COCO_CLASSES[det["class_id"]] if det["class_id"] < len(COCO_CLASSES) else "unknown",
+            })
+        return detections
+
+    def _infer_depth(self, frame: np.ndarray) -> np.ndarray:
+        """Run monocular depth via the shared AXCL backend."""
+        if self._depth_runner is None:
+            return np.zeros(frame.shape[:2], dtype=np.float32)
+        try:
+            depth_map = self._depth_runner.infer(frame)
+            self._last_depth_map = depth_map
+            self._last_depth_time = time.monotonic()
+            return depth_map
+        except Exception as e:
+            logger.error("Depth inference failed: %s", e)
+            self._depth_runner = None
+            return np.zeros(frame.shape[:2], dtype=np.float32)
     
     def _ensure_rga_handle(self) -> None:
         if self._rga_backend is None:
@@ -583,73 +565,33 @@ class RightDFinal:
         return objects
     
     def _process_frame_axcl(self, frame: np.ndarray) -> Dict[str, Any]:
-        """Process frame using practical AXCL inference."""
+        """Process frame using the centralized inference stack."""
         start_time = time.time()
-        
-        try:
-            # Parse input size from environment
-            width_str, height_str = self.yolo_input.split("x")
-            yolo_input_size = (int(width_str), int(height_str))
-            depth_input_size = (518, 518)  # Fixed for Depth-Anything-V2
-            
-            # Preprocess for YOLO
-            yolo_input = self._preprocess_frame(frame, yolo_input_size, "RGB")
-            
-            # YOLO Detection
-            yolo_start = time.time()
-            yolo_outputs = self._run_yolo_inference(yolo_input)
-            yolo_time = (time.time() - yolo_start) * 1000
-            
-            # Post-process YOLO results
-            detections = self._postprocess_yolo(yolo_outputs, frame.shape[:2], self.yolo_conf, self.yolo_nms)
-            
-            # Preprocess for Depth
-            depth_input = self._preprocess_frame(frame, depth_input_size, "RGB")
-            
-            # Depth Estimation
-            depth_start = time.time()
-            depth_outputs = self._run_depth_inference(depth_input)
-            depth_time = (time.time() - depth_start) * 1000
-            
-            # Post-process depth results
-            depth_map = self._postprocess_depth(depth_outputs, frame.shape[:2], self.depth_min, self.depth_max)
-            
-            # Fuse detections with depth
-            fused_objects = self._fuse_detections_with_depth(detections, depth_map)
-            
-            total_time = (time.time() - start_time) * 1000
-            
-            # Update health states
-            self._health_states[self.health_keys['detector']] = len(detections) > 0
-            self._health_states[self.health_keys['depth']] = depth_map.size > 0
-            
-            return {
-                'objects': fused_objects,
-                'depth_map': depth_map,
-                'processing_time_ms': total_time,
-                'detection_count': len(detections),
-                'yolo_time_ms': yolo_time,
-                'depth_time_ms': depth_time,
-                'yolo_backend': self._yolo_backend or "none",
-                'depth_backend': self._depth_backend or "none",
-            }
-            
-        except Exception as e:
-            logger.error(f"AXCL processing failed: {e}")
-            self._health_states[self.health_keys['detector']] = False
-            self._health_states[self.health_keys['depth']] = False
-            
-            return {
-                'objects': [],
-                'depth_map': np.zeros(frame.shape[:2], dtype=np.float32),
-                'processing_time_ms': (time.time() - start_time) * 1000,
-                'detection_count': 0,
-                'yolo_time_ms': 0,
-                'depth_time_ms': 0,
-                'yolo_backend': "failed",
-                'depth_backend': "failed",
-                'error': str(e),
-            }
+
+        yolo_start = time.time()
+        detections = self._infer_yolo(frame)
+        yolo_time = (time.time() - yolo_start) * 1000
+
+        depth_start = time.time()
+        depth_map = self._infer_depth(frame)
+        depth_time = (time.time() - depth_start) * 1000
+
+        fused_objects = self._fuse_detections_with_depth(detections, depth_map)
+        total_time = (time.time() - start_time) * 1000
+
+        self._health_states[self.health_keys['detector']] = len(detections) > 0
+        self._health_states[self.health_keys['depth']] = bool(depth_map.size and np.any(depth_map))
+
+        return {
+            'objects': fused_objects,
+            'depth_map': depth_map,
+            'processing_time_ms': total_time,
+            'detection_count': len(detections),
+            'yolo_time_ms': yolo_time,
+            'depth_time_ms': depth_time,
+            'yolo_backend': self._yolo_model_id if self._inference_client else 'disabled',
+            'depth_backend': 'axcl' if self._depth_runner is not None else 'disabled',
+        }
     
     def _publish_results(self, frame: np.ndarray, result: Dict[str, Any]) -> None:
         """Publish detection results via messaging."""

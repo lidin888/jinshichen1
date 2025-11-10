@@ -58,3 +58,4 @@ class ModelSpec:
   cores: str = "all"
   batch_size: int = 1
   metadata: Dict[str, Any] = field(default_factory=dict)
+  fallback_path: Optional[Path] = None

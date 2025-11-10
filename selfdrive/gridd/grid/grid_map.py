@@ -96,9 +96,9 @@ class GridMap:
       self.cost[r0:r1 + 1, :ic0] = self.config.offroad_cost
       self.cost[r0:r1 + 1, ic1 + 1:] = self.config.offroad_cost
 
-  def to_message(self, timestamp_ns: int, frame_id: int, source_flags: int) -> log.Event.CarOccupancyGrid:
-    msg = messaging.new_message("occupancyGrid")
-    grid = msg.occupancyGrid
+  def to_message(self, timestamp_ns: int, frame_id: int, source_flags: int) -> log.Event:
+    msg = messaging.new_message("gridObjects")
+    grid = msg.gridObjects
     grid.timestamp = timestamp_ns
     grid.frameId = frame_id
     grid.resolution = self.config.resolution

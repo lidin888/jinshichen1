@@ -32,14 +32,18 @@ CURRENT PATHD RESPONSIBILITIES:
    - Grid-based threat detection
    - Adds speed reduction for grid obstacles
 
-ARCHITECTURE:
+ARCHITECTURE (PURE STEREOD PIPELINE):
   Multi-camera (stereod/leftd/rightd) → trackd → trackedObjects
                                                        ↓
+                                        predictd → predictedObjects
+                                                       ↓
   groundd → groundObjects (road geometry) ──────► pathd
-  gridd → occupancyGrid ────────────────────────┘    ↓
-  modelV2 (stock trajectory) ──────────────► enhancedTrajectory
-                                              (speed adjustments +
-                                               convoy offset only)
+  gridd → gridObjects (occupancy grid) ─────────┘    ↓
+                                              enhancedTrajectory
+                                              (lead trajectory OR
+                                               straight-ahead +
+                                               convoy offset +
+                                               speed adjustments)
                                                        ↓
                                                controlsd
                                                ├─ ep_soc_controller (lateral offset)
@@ -200,7 +204,7 @@ class OccupancyGridView:
 
 
 
-def compute_speed_reduction(tracked_objects, predicted_objects, model_v2, ego_velocity,
+def compute_speed_reduction(tracked_objects, predicted_objects, ego_velocity,
                             grid_view: OccupancyGridView | None = None):
   """
   Trajectory-based collision prediction for messy city driving.
@@ -255,24 +259,9 @@ def compute_speed_reduction(tracked_objects, predicted_objects, model_v2, ego_ve
   if not math.isfinite(ego_velocity):
     ego_velocity = 0.0
 
-  # Get objects already tracked by modelV2 (stock OpenPilot radar/vision)
-  model_v2_objects = []
-  if model_v2 and hasattr(model_v2, 'leadsV3'):
-    for lead in model_v2.leadsV3:
-      if lead.prob > 0.5:
-        lead_x = lead.x[0] if len(lead.x) > 0 else 0.0
-        lead_y = lead.y[0] if len(lead.y) > 0 else 0.0
-        if math.isfinite(lead_x) and math.isfinite(lead_y):
-          model_v2_objects.append((lead_x, lead_y))
-
-  def is_already_tracked(obj_x, obj_y):
-    """Check if object matches any modelV2 lead (with realistic tolerance)."""
-    for lead_x, lead_y in model_v2_objects:
-      # FIX Gap #1: Use 2m tolerance (realistic for 20Hz updates at highway speeds)
-      if abs(obj_x - lead_x) < POSITION_MATCH_TOLERANCE and \
-         abs(obj_y - lead_y) < POSITION_MATCH_TOLERANCE:
-        return True
-    return False
+  # PHASE 2: modelV2 deduplication REMOVED - pure stereod pipeline
+  # trackedObjects are now the ONLY source of truth
+  # No need to check against modelV2.leadsV3 - we don't use modelV2 anymore
 
   predictions_by_id = {obj.trackId: obj for obj in predicted_objects} if predicted_objects else {}
 
@@ -296,9 +285,8 @@ def compute_speed_reduction(tracked_objects, predicted_objects, model_v2, ego_ve
     if not (math.isfinite(obj.dRel) and math.isfinite(obj.yRel) and math.isfinite(obj.vRel)):
       continue
 
-    # Check if already tracked by stock OpenPilot (do this early)
-    if is_already_tracked(obj.dRel, obj.yRel):
-      continue  # Skip duplicates
+    # PHASE 2: No modelV2 deduplication - all trackedObjects are considered
+    # This is safe because trackedObjects already fuses multi-camera data via trackd
 
     # FIX Gap #4: Path prediction - check current position AND future position
     current_lateral = obj.yRel
@@ -520,7 +508,7 @@ def is_high_confidence_detection(tracked_obj):
 # Legacy SOC code removed - now handled by ep_soc_controller in controlsd
 # pathd only handles convoy offset and emergency braking (no smart offset)
 
-def compute_speed_reduction_with_nav(tracked_objects, predicted_objects, model_v2, ego_velocity,
+def compute_speed_reduction_with_nav(tracked_objects, predicted_objects, ego_velocity,
                                      nav_data, grid_view: OccupancyGridView | None = None):
   """
   Enhanced collision detection with navigation context.
@@ -538,7 +526,7 @@ def compute_speed_reduction_with_nav(tracked_objects, predicted_objects, model_v
   Returns: speed_reduction (m/s, negative = brake)
   """
   # Base collision detection (always runs)
-  base_reduction = compute_speed_reduction(tracked_objects, predicted_objects, model_v2, ego_velocity, grid_view)
+  base_reduction = compute_speed_reduction(tracked_objects, predicted_objects, ego_velocity, grid_view)
 
   # If no navigation data, return base reduction (standalone mode)
   if nav_data is None:
@@ -588,12 +576,12 @@ class StarD:
   def __init__(self):
     self.pm = messaging.PubMaster(['enhancedTrajectory'])
 
+    # PHASE 4: Pure stereod pipeline - NO modelV2 subscription
     self.sm = messaging.SubMaster([
-      'trackedObjects',
-      'predictedObjects',
-      'modelV2',
-      'carState',
-      'occupancyGrid',     # Gridd fused occupancy/cost map
+      'trackedObjects',    # Multi-camera object tracking (stereod + leftd + rightd → trackd)
+      'predictedObjects',  # Trajectory predictions (trackd → predictd)
+      'carState',          # Vehicle state
+      'gridObjects',       # Gridd fused occupancy/cost map
       'groundObjects',     # Road geometry (lane lines + drivable area) for convoy safety
     ])
 
@@ -607,10 +595,7 @@ class StarD:
     self._convoy_last_time = time.monotonic()
     self._last_tracked_objects: list[Any] = []
 
-    # Model freshness tracking
-    self.last_model_v2 = None
-    self.last_model_time = 0.0
-    self.MAX_MODEL_AGE = 0.5  # seconds - max staleness allowed
+    # PHASE 4: modelV2 tracking removed - no longer needed
 
     # Speed reduction smoothing
     self.last_speed_reduction = 0.0
@@ -624,6 +609,184 @@ class StarD:
     self.grid_view: OccupancyGridView | None = None
     self._grid_last_time = 0.0
 
+    # Lead trajectory safety tracking
+    self._lead_traj_violation_count = 0  # Hysteresis for boundary violations
+    self._lead_traj_last_safe = True
+
+  def _check_road_edges(self, trajectory_y: list[float], ground_objects) -> tuple[bool, str]:
+    """
+    Check if trajectory violates road edge boundaries (CRITICAL safety check).
+
+    Args:
+      trajectory_y: Lateral positions in trajectory (meters from center)
+      ground_objects: groundObjects message with roadGeometry
+
+    Returns:
+      (violation: bool, reason: str)
+    """
+    if not ground_objects or not hasattr(ground_objects, 'roadGeometry'):
+      return (False, "no_road_geometry")
+
+    road_geom = ground_objects.roadGeometry
+    if not road_geom.roadEdges or len(road_geom.roadEdges) < 2:
+      return (False, "no_road_edges")
+
+    # Road edges: [left_edge, right_edge]
+    # Each edge has x[], y[] arrays
+    left_edge = road_geom.roadEdges[0] if len(road_geom.roadEdges) > 0 else None
+    right_edge = road_geom.roadEdges[1] if len(road_geom.roadEdges) > 1 else None
+
+    EDGE_SAFETY_MARGIN = 0.3  # meters (conservative - don't get close to curb/shoulder)
+
+    for traj_y in trajectory_y:
+      if not math.isfinite(traj_y):
+        continue
+
+      # Check left edge violation (negative y = left of center)
+      if left_edge and left_edge.y and len(left_edge.y) > 0:
+        left_limit = min(left_edge.y) if left_edge.y else -2.0  # Default to ~half lane width
+        if traj_y < (left_limit + EDGE_SAFETY_MARGIN):
+          return (True, f"left_edge_violation y={traj_y:.2f} limit={left_limit:.2f}")
+
+      # Check right edge violation (positive y = right of center)
+      if right_edge and right_edge.y and len(right_edge.y) > 0:
+        right_limit = max(right_edge.y) if right_edge.y else 2.0  # Default to ~half lane width
+        if traj_y > (right_limit - EDGE_SAFETY_MARGIN):
+          return (True, f"right_edge_violation y={traj_y:.2f} limit={right_limit:.2f}")
+
+    return (False, "safe")
+
+  def _check_lane_boundaries(self, trajectory_y: list[float], ground_objects) -> tuple[bool, str]:
+    """
+    Check if trajectory violates lane line boundaries (WARNING - use fallback).
+
+    Args:
+      trajectory_y: Lateral positions in trajectory (meters from center)
+      ground_objects: groundObjects message with roadGeometry
+
+    Returns:
+      (violation: bool, reason: str)
+    """
+    if not ground_objects or not hasattr(ground_objects, 'roadGeometry'):
+      return (False, "no_road_geometry")
+
+    road_geom = ground_objects.roadGeometry
+    if not road_geom.laneLines or len(road_geom.laneLines) < 2:
+      return (False, "no_lane_lines")
+
+    # Get ego lane boundaries from convoy controller
+    # (convoy.py already identifies ego lane for 2-4 lane scenarios)
+    # For simplicity, use outermost detected lane lines as soft boundaries
+    lane_lines = road_geom.laneLines
+    if not lane_lines:
+      return (False, "no_lane_lines")
+
+    LANE_WARNING_MARGIN = 0.5  # meters (warn before crossing lane line)
+
+    # Find leftmost and rightmost lane lines
+    left_limit = None
+    right_limit = None
+
+    for lane in lane_lines:
+      if not lane.y or len(lane.y) == 0:
+        continue
+      avg_y = sum(lane.y) / len(lane.y) if lane.y else 0.0
+      if avg_y < 0:  # Left side
+        if left_limit is None or avg_y < left_limit:
+          left_limit = avg_y
+      else:  # Right side
+        if right_limit is None or avg_y > right_limit:
+          right_limit = avg_y
+
+    for traj_y in trajectory_y:
+      if not math.isfinite(traj_y):
+        continue
+
+      # Check lane line violations with warning margin
+      if left_limit is not None and traj_y < (left_limit + LANE_WARNING_MARGIN):
+        return (True, f"left_lane_warning y={traj_y:.2f} limit={left_limit:.2f}")
+      if right_limit is not None and traj_y > (right_limit - LANE_WARNING_MARGIN):
+        return (True, f"right_lane_warning y={traj_y:.2f} limit={right_limit:.2f}")
+
+    return (False, "safe")
+
+  def _check_grid_collision(self, trajectory_x: list[float], trajectory_y: list[float],
+                            grid_view: OccupancyGridView | None) -> tuple[bool, str]:
+    """
+    Check if trajectory collides with occupancy grid obstacles (CRITICAL safety check).
+
+    Args:
+      trajectory_x: Forward positions in trajectory (meters)
+      trajectory_y: Lateral positions in trajectory (meters)
+      grid_view: Occupancy grid from gridd
+
+    Returns:
+      (collision: bool, reason: str)
+    """
+    if grid_view is None:
+      return (False, "no_grid")
+
+    GRID_COLLISION_THRESHOLD = 0.7  # High confidence obstacles only
+    GRID_SAFETY_MARGIN = 0.4  # meters (vehicle width margin)
+
+    for i in range(min(len(trajectory_x), len(trajectory_y))):
+      x = trajectory_x[i]
+      y = trajectory_y[i]
+
+      if not (math.isfinite(x) and math.isfinite(y)):
+        continue
+
+      # Check grid score at this trajectory point (with safety margin)
+      score = grid_view.score_at(x, y)
+      if score is not None and score >= GRID_COLLISION_THRESHOLD:
+        return (True, f"grid_obstacle x={x:.1f} y={y:.1f} score={score:.2f}")
+
+      # Also check safety margin around trajectory point
+      for dy in [-GRID_SAFETY_MARGIN, GRID_SAFETY_MARGIN]:
+        score_margin = grid_view.score_at(x, y + dy)
+        if score_margin is not None and score_margin >= GRID_COLLISION_THRESHOLD:
+          return (True, f"grid_obstacle_margin x={x:.1f} y={y + dy:.1f} score={score_margin:.2f}")
+
+    return (False, "safe")
+
+  def _validate_trajectory_safety(self, trajectory_x: list[float], trajectory_y: list[float],
+                                   ground_objects, grid_view: OccupancyGridView | None) -> tuple[bool, str, str]:
+    """
+    Multi-layer safety validation for lead trajectory.
+
+    Safety hierarchy (most to least restrictive):
+    1. Road edges (groundd) - CRITICAL: Curbs, shoulders, barriers
+    2. Grid obstacles (gridd) - CRITICAL: Collision detection
+    3. Lane lines (groundd) - WARNING: Lane departure
+
+    Args:
+      trajectory_x: Forward positions (meters)
+      trajectory_y: Lateral positions (meters from center)
+      ground_objects: groundObjects message
+      grid_view: Occupancy grid from gridd
+
+    Returns:
+      (is_safe: bool, reason: str, alert_level: str)
+      alert_level: "critical", "warning", or "none"
+    """
+    # Layer 1: Road edge violation (CRITICAL - reject trajectory)
+    edge_violation, edge_reason = self._check_road_edges(trajectory_y, ground_objects)
+    if edge_violation:
+      return (False, f"road_edge: {edge_reason}", "critical")
+
+    # Layer 2: Grid obstacle collision (CRITICAL - reject trajectory)
+    grid_collision, grid_reason = self._check_grid_collision(trajectory_x, trajectory_y, grid_view)
+    if grid_collision:
+      return (False, f"grid_obstacle: {grid_reason}", "critical")
+
+    # Layer 3: Lane line violation (WARNING - fallback to modelV2)
+    lane_violation, lane_reason = self._check_lane_boundaries(trajectory_y, ground_objects)
+    if lane_violation:
+      return (False, f"lane_boundary: {lane_reason}", "warning")
+
+    # All checks passed
+    return (True, "safe", "none")
+
   def update(self):
     self.sm.update(0)
 
@@ -631,9 +794,9 @@ class StarD:
     convoy_dt = now_monotonic - self._convoy_last_time
     self._convoy_last_time = now_monotonic
 
-    if self.sm.updated.get('occupancyGrid', False):
+    if self.sm.updated.get('gridObjects', False):
       try:
-        grid_msg = self.sm['occupancyGrid'].occupancyGrid
+        grid_msg = self.sm['gridObjects']
         self.grid_view = OccupancyGridView.from_message(grid_msg)
         self._grid_last_time = time.time()
       except Exception:
@@ -644,19 +807,7 @@ class StarD:
     if self.grid_view is not None and (time.time() - self._grid_last_time) < GRID_STALE_TIMEOUT:
       grid_view = self.grid_view
 
-    # FIXES Issue #5: Use modelV2 with timeout check
-    if self.sm.updated['modelV2']:
-      self.last_model_v2 = self.sm['modelV2']
-      self.last_model_time = time.time()
-
-    # Check if modelV2 is fresh enough
-    current_time = time.time()
-    model_age = current_time - self.last_model_time
-    if model_age < self.MAX_MODEL_AGE and self.last_model_v2 is not None:
-      model_v2 = self.last_model_v2
-    else:
-      # Too stale or never received - fallback to None (no offset)
-      model_v2 = None
+    # PHASE 4: modelV2 update logic removed - pure stereod pipeline
 
     if self.sm.updated['trackedObjects']:
       self._last_tracked_objects = list(self.sm['trackedObjects'].objects)
@@ -671,26 +822,104 @@ class StarD:
     # Navigation data (future integration)
     nav_data = None
 
+    # PHASE 1: LEAD TRAJECTORY EXTRACTION WITH SAFETY VALIDATION
+    # Get convoy command BEFORE trajectory selection (need to know if active)
+    button_events = list(getattr(car_state, 'buttonEvents', []))
+    ground_objects = self.sm['groundObjects'] if self.sm.seen['groundObjects'] else None
+
+    # Temporary convoy update to get active state (we'll call again later)
+    temp_convoy_cmd = self.convoy_controller.update(
+      car_state=car_state,
+      button_events=button_events,
+      tracked_objects=tracked_objects,
+      dt=convoy_dt,
+      ground_objects=ground_objects,
+    )
+
     path_t = []
     path_x = []
     path_y = []
     vel_x = []
-    if model_v2 and getattr(model_v2, 'position', None):
+    trajectory_source = "none"  # Tracking for telemetry
+    trajectory_safety_reason = "none"
+    trajectory_alert_level = "none"
+
+    # Try to use lead trajectory if convoy is active
+    lead_obj = None
+    if temp_convoy_cmd.active and tracked_objects:
+      # Find the lead vehicle being tracked by convoy
+      lead_track_id = getattr(self.convoy_controller, '_lead_track_id', None)
+      if lead_track_id is not None:
+        for obj in tracked_objects:
+          if getattr(obj, 'trackId', None) == lead_track_id:
+            lead_obj = obj
+            break
+
+    # OPTION 1: Use lead trajectory (if convoy active and safe)
+    if lead_obj is not None and temp_convoy_cmd.active:
       try:
-        path_t = list(model_v2.position.t) if model_v2.position.t else []
-      except Exception:
-        path_t = []
-      try:
-        path_x = list(model_v2.position.x) if model_v2.position.x else []
-        path_y = list(model_v2.position.y) if model_v2.position.y else []
-      except Exception:
-        path_x = []
-        path_y = []
-    if model_v2 and getattr(model_v2, 'velocity', None):
-      try:
-        vel_x = list(model_v2.velocity.x) if model_v2.velocity.x else []
-      except Exception:
-        vel_x = []
+        # Extract lead's predicted trajectory (7 points: [0, 0.5, 1, 2, 3, 4, 5]s)
+        lead_t = list(lead_obj.t) if hasattr(lead_obj, 't') and lead_obj.t else []
+        lead_x = list(lead_obj.x) if hasattr(lead_obj, 'x') and lead_obj.x else []
+        lead_y = list(lead_obj.y) if hasattr(lead_obj, 'y') and lead_obj.y else []
+        lead_v = list(lead_obj.v) if hasattr(lead_obj, 'v') and lead_obj.v else []
+
+        # Validate trajectory has data
+        if lead_t and lead_x and lead_y and lead_v and len(lead_t) == len(lead_x) == len(lead_y) == len(lead_v):
+          # SAFETY VALIDATION: Check road edges, lane lines, and grid obstacles
+          is_safe, safety_reason, alert_level = self._validate_trajectory_safety(
+            trajectory_x=lead_x,
+            trajectory_y=lead_y,
+            ground_objects=ground_objects,
+            grid_view=grid_view,
+          )
+
+          if is_safe:
+            # SAFE: Use lead trajectory
+            path_t = lead_t
+            path_x = lead_x
+            path_y = lead_y
+            vel_x = lead_v
+            trajectory_source = "lead_trajectory"
+            trajectory_safety_reason = "safe"
+            trajectory_alert_level = "none"
+          else:
+            # UNSAFE: Use straight-ahead trajectory instead
+            trajectory_source = "unsafe_lead"
+            trajectory_safety_reason = safety_reason
+            trajectory_alert_level = alert_level
+            # Fall through to straight trajectory generation below
+
+      except Exception as e:
+        # Error extracting lead trajectory - use straight-ahead
+        trajectory_source = "lead_error"
+        trajectory_safety_reason = f"extraction_error: {e}"
+        trajectory_alert_level = "warning"
+
+    # OPTION 2: Generate straight-ahead trajectory (if no lead, convoy inactive, or lead unsafe)
+    # PURE STEREOD PIPELINE - NO modelV2 dependency
+    if not path_t:
+      # Generate straight-ahead trajectory (7 points matching trackedObjects format)
+      # Time points: [0, 0.5, 1.0, 2.0, 3.0, 4.0, 5.0]s
+      path_t = [0.0, 0.5, 1.0, 2.0, 3.0, 4.0, 5.0]
+
+      # Forward distance based on constant ego velocity
+      path_x = [ego_velocity * t for t in path_t]
+
+      # Zero lateral offset (straight ahead)
+      path_y = [0.0] * len(path_t)
+
+      # Constant velocity
+      vel_x = [ego_velocity] * len(path_t)
+
+      if trajectory_source == "unsafe_lead":
+        trajectory_source = "straight_after_unsafe"
+      elif trajectory_source == "lead_error":
+        trajectory_source = "straight_after_error"
+      elif not temp_convoy_cmd.active:
+        trajectory_source = "straight_convoy_inactive"
+      else:
+        trajectory_source = "straight_no_lead"
 
     # TURN SIGNAL SUPPORT: Detect lane change intent
     left_blinker = car_state.leftBlinker if self.sm.updated['carState'] else False
@@ -717,14 +946,8 @@ class StarD:
 
     self.prev_blinker_state = (left_blinker, right_blinker)
 
-    button_events = list(getattr(car_state, 'buttonEvents', []))
-    convoy_cmd = self.convoy_controller.update(
-      car_state=car_state,
-      button_events=button_events,
-      tracked_objects=tracked_objects,
-      dt=convoy_dt,
-      ground_objects=self.sm['groundObjects'] if self.sm.seen['groundObjects'] else None,
-    )
+    # Use the convoy_cmd from earlier (already updated for trajectory selection)
+    convoy_cmd = temp_convoy_cmd
 
     convoy_offset = convoy_cmd.offset if convoy_cmd.active else 0.0
     convoy_blocked = convoy_cmd.blocked
@@ -753,7 +976,6 @@ class StarD:
     speed_reduction_raw = compute_speed_reduction_with_nav(
       tracked_objects,
       predicted_objects,
-      model_v2,
       ego_velocity,
       nav_data,
       grid_view,
@@ -841,6 +1063,11 @@ class StarD:
     enhanced_traj.convoyRequiresTorque = convoy_cmd.requires_torque
     enhanced_traj.convoyTorqueConfirmed = convoy_cmd.torque_confirmed
     enhanced_traj.convoyBlocked = convoy_cmd.blocked
+
+    # Stereod pipeline telemetry
+    enhanced_traj.trajectorySource = trajectory_source
+    enhanced_traj.trajectorySafetyReason = trajectory_safety_reason
+    enhanced_traj.trajectoryAlertLevel = trajectory_alert_level
 
     self.pm.send('enhancedTrajectory', msg)
 

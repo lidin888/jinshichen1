@@ -32,3 +32,27 @@ models:
       yolo_format: yolov8
       obj_threshold: 0.2
       nms_threshold: 0.45
+
+  # Blindspot camera models (AXCL - AX650N PCIe accelerator)
+  - id: blindspot_yolo
+    task: detection
+    backend: axcl
+    path: selfdrive/modeld/models/blindspot/yolov8s_ax650n.axmodel
+    fallback_path: selfdrive/modeld/models/blindspot/yolov8n_ax650n.axmodel
+    input_size: [640, 640]
+    priority: 4
+    metadata:
+      yolo_format: yolov8
+      obj_threshold: 0.25
+      nms_threshold: 0.45
+
+  - id: blindspot_depth
+    task: depth_estimation
+    backend: axcl
+    path: selfdrive/modeld/models/blindspot/depth_anything_v2_vits_ax650.axmodel
+    input_size: [384, 640]
+    priority: 5
+    metadata:
+      scale_factor: 1.0
+      min_depth: 0.1
+      max_depth: 80.0

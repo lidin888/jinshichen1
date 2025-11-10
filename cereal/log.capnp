@@ -936,8 +936,10 @@ struct OccupancyGridLayer @0x8f7e6d5c4b3a2910 {
   offset @4 :Float32;                    # Then add offset (metric conversion)
 }
 
-struct OccupancyGrid @0xd4c3b2a1908f7e6d {
-  # Ego-centric 2D grid (typically 1x1 m resolution) for path planning.
+# Grid objects from gridd (occupancy grid fusion)
+struct GridObjects @0xd4c3b2a1908f7e6d {
+  # Ego-centric 2D occupancy grid for path planning (following *Objects naming pattern)
+  # Published by gridd daemon - fuses multi-camera obstacle detections into grid
 
   timestamp @0 :UInt64;   # Monotonic time (ns)
   frameId @1 :UInt32;     # Sequential frame counter
@@ -1217,6 +1219,11 @@ struct EnhancedTrajectory @0xb2c3d4e5f6789013 {
   rightBoundary @23 :List(Float32);     # 33 points, lateral offset (m)
   boundarySource @24 :BoundarySource;
   corridorConfidence @25 :Float32;
+
+  # Stereod Pipeline Refactoring: Trajectory source telemetry
+  trajectorySource @26 :Text;           # "lead_trajectory", "straight_*", etc.
+  trajectorySafetyReason @27 :Text;     # Safety validation result/reason
+  trajectoryAlertLevel @28 :Text;       # "none", "warning", "critical"
 
   enum ConvoyLaneChangeHint {
     none @0;
@@ -3080,6 +3087,7 @@ struct Event {
     enhancedTrajectory @154 :EnhancedTrajectory;
     predictedObjects @155 :PredictedObjects;
     groundObjects @205 :GroundObjects;
+    gridObjects @208 :GridObjects;
     voxelObjects @207 :VoxelObjects;
     sendcan @17 :List(CanData);
     liveCalibration @19 :LiveCalibrationData;
