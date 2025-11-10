@@ -2671,7 +2671,7 @@ struct DriverStateV2 {
     readyProb @11 :List(Float32);
     notReadyProb @12 :List(Float32);
     
-    # EnhancedOpenpilot steering integration
+    # EnhancedPilot steering integration
     steeringActivity @13 :Float32;
     handsOnWheel @14 :Bool;
     steeringShakeAccumulator @15 :Float32;
@@ -2735,7 +2735,7 @@ struct DriverMonitoringState @0xb83cda094a1da284 {
   isActiveMode @16 :Bool;
   isRHD @4 :Bool;
   
-  # EnhancedOpenpilot additions
+  # EnhancedPilot additions
   driverState @19 :Text;  # "attentive", "attention", "warning", "critical", "unknown"
   attentionProb @20 :Float32;
   confidence @21 :Float32;
@@ -3110,7 +3110,7 @@ struct Event {
     onroadEvents @134: List(OnroadEvent);
     carParams @69: Car.CarParams;
     driverMonitoringState @71: DriverMonitoringState;
-    webcamState @200: WebcamState;  # EnhancedOpenpilot webcam state
+    webcamState @200: WebcamState;  # EnhancedPilot webcam state
     livePose @129 :LivePose;
     modelV2 @75 :ModelDataV2;
     drivingModelData @128 :DrivingModelData;

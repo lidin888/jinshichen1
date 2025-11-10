@@ -19,7 +19,7 @@ struct EpControlsState {
   asilLevel @5 :UInt8;               # ASIL safety level (A=1, B=2, C=3, D=4)
 }
 
-# Model extensions for EnhancedOpenpilot
+# Model extensions for EnhancedPilot
 struct ModelExt {
   # Enhanced model features
   multiCameraFusion @0 :Bool;
