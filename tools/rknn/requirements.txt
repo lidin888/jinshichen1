@@ -1,0 +1,19 @@
+# RKNN Conversion Requirements
+# For RK3588 NPU model conversion
+
+# Core RKNN toolkit (download from Rockchip)
+# Install with: pip3 install rknn-toolkit2==2.3.2
+rknn-toolkit2==2.3.2
+
+# ONNX tools
+onnx==1.16.1
+onnxruntime==1.19.2
+onnx-simplifier>=0.4.33
+
+# Required dependencies
+numpy==1.26.4
+protobuf==4.25.4
+
+# Optional but recommended
+scipy>=1.10.0
+opencv-python>=4.8.0
