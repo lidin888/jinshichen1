@@ -2,7 +2,7 @@
 
 ## Overview
 
-The "Tesla" implementation in EnhancedOpenpilot is actually a **BrownPanda framework container** designed to support various Chinese EV models (BYD Dolphin, Deepal S05, etc.) using Tesla-style protocol patterns. This follows the successful approach seen in both NagasPilot and TC275 implementations.
+The "Tesla" implementation in EnhancedPilot is actually a **BrownPanda framework container** designed to support various Chinese EV models (BYD Dolphin, Deepal S05, etc.) using Tesla-style protocol patterns. This follows the successful approach seen in both NagasPilot and TC275 implementations.
 
 ## Framework Philosophy
 
@@ -291,6 +291,6 @@ TESLA_CN_VARIANTS[5] = TeslaCNVariantSpec(
 
 ## Conclusion
 
-The Tesla BrownPanda framework successfully provides a unified, production-ready solution for integrating various Chinese EV models (BYD Dolphin, Deepal S05, etc.) into EnhancedOpenpilot. It demonstrates how established patterns from NagasPilot and TC275 can be combined to create a robust, extensible platform for Chinese vehicle support while maintaining the proven Tesla protocol foundation.
+The Tesla BrownPanda framework successfully provides a unified, production-ready solution for integrating various Chinese EV models (BYD Dolphin, Deepal S05, etc.) into EnhancedPilot. It demonstrates how established patterns from NagasPilot and TC275 can be combined to create a robust, extensible platform for Chinese vehicle support while maintaining the proven Tesla protocol foundation.
 
 This approach allows the community to support the growing Chinese EV market with a single, well-tested implementation that follows BrownPanda best practices while providing the specific features needed for Chinese driving conditions and regulatory requirements.

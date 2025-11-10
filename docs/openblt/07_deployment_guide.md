@@ -10,7 +10,7 @@ The simple OpenBLT integration is now complete and ready for deployment. This gu
 - **Reduced complexity by 80%** (from ~15,000 lines to ~2,000 lines)
 - **Used proven OpenBLT tools** instead of custom protocol implementation
 - **Maintained all safety mechanisms** from the complex implementation
-- **Maintained full integration** with EnhancedOpenpilot update system
+- **Maintained full integration** with EnhancedPilot update system
 
 ### **2. Proven Code Integration**
 - **Copied OpenBLT's mature SREC parser** (srecparser.c/h, firmware.c/h)
@@ -26,7 +26,7 @@ The simple OpenBLT integration is now complete and ready for deployment. This gu
 
 ### **4. Seamless System Integration**
 - **Firmware → Software update sequencing** enforced
-- **UI integration** with existing EnhancedOpenpilot settings
+- **UI integration** with existing EnhancedPilot settings
 - **Parameter coordination** with existing parameter system
 - **Progress reporting** via cereal messaging
 
@@ -70,7 +70,7 @@ sudo apt-get install openblt-tools
 
 ### **Step 2: Build the System**
 ```bash
-cd /home/vcar/EnhancedOpenpilot
+cd /home/vcar/EnhancedPilot
 
 # Build the OpenBLT system
 scons -u system/openblt
@@ -290,7 +290,7 @@ python3 system/openblt/simple_integration.py firmware.srec --validate-only
 ✅ **Device detection working** for TC275
 ✅ **Update sequencing enforced** (firmware → software)
 ✅ **Safety mechanisms active** (off-road only, CAN blocking)
-✅ **UI integration working** in EnhancedOpenpilot settings
+✅ **UI integration working** in EnhancedPilot settings
 ✅ **Service running stable** without errors
 
 ## 🎉 **Deployment Complete**
@@ -300,11 +300,11 @@ The simple OpenBLT integration is now **production-ready** with:
 - **Proven reliability** using OpenBLT's mature tools
 - **Simple maintenance** with clear, understandable code
 - **Full safety compliance** with comprehensive safety mechanisms
-- **Seamless integration** with existing EnhancedOpenpilot system
+- **Seamless integration** with existing EnhancedPilot system
 - **Easy troubleshooting** with clear error messages and logs
 
 **Status: READY FOR PRODUCTION DEPLOYMENT** 🚀
 
 ---
 
-*This integration transforms EnhancedOpenpilot into a comprehensive update system that safely handles both firmware and software updates using proven OpenBLT tools, with firmware updates taking precedence as the critical safety-first step.*
+*This integration transforms EnhancedPilot into a comprehensive update system that safely handles both firmware and software updates using proven OpenBLT tools, with firmware updates taking precedence as the critical safety-first step.*

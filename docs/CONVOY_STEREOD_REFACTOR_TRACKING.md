@@ -410,8 +410,8 @@ gridd → occupancyGrid → Collision Checking ──────┘
 
 ## References
 
-- Design Plan: `/home/vcar/EnhancedOpenpilot/docs/CONVOY_STEREOD_REFACTOR_PLAN.md`
-- Convoy Design: `/home/vcar/EnhancedOpenpilot/selfdrive/pathd/CONVOY_DESIGN.md`
-- Safety Audit: `/home/vcar/EnhancedOpenpilot/docs/CONVOY_SAFETY_FINAL_STATUS.md`
-- Code: `/home/vcar/EnhancedOpenpilot/selfdrive/pathd/pathd.py`
-- Code: `/home/vcar/EnhancedOpenpilot/selfdrive/pathd/convoy.py`
+- Design Plan: `/home/vcar/EnhancedPilot/docs/CONVOY_STEREOD_REFACTOR_PLAN.md`
+- Convoy Design: `/home/vcar/EnhancedPilot/selfdrive/pathd/CONVOY_DESIGN.md`
+- Safety Audit: `/home/vcar/EnhancedPilot/docs/CONVOY_SAFETY_FINAL_STATUS.md`
+- Code: `/home/vcar/EnhancedPilot/selfdrive/pathd/pathd.py`
+- Code: `/home/vcar/EnhancedPilot/selfdrive/pathd/convoy.py`

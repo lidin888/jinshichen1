@@ -1,4 +1,4 @@
-# Webcamd Implementation Patterns Research - EnhancedOpenpilot
+# Webcamd Implementation Patterns Research - EnhancedPilot
 
 ## Executive Summary
 
@@ -12,7 +12,7 @@ This comprehensive research analyzes webcamd implementation patterns across majo
 - **FrogPilot**: `EOPDriverMonitoringEnabled`, `EOPDMModelSize`, `EOPDMWarningInterval`
 - **DragonPilot**: `USE_WEBCAM=1` (environment variable), `NOSENSOR=1` 
 - **sunnypilot**: `HasDriverWebcam`, `BlindSpotMonitoringAvailable`
-- **EnhancedOpenpilot**: ✅ `EOPWebcamAvailable` (follows FrogPilot convention)
+- **EnhancedPilot**: ✅ `EOPWebcamAvailable` (follows FrogPilot convention)
 
 **Recommendation**: Our current `EOPWebcamAvailable` parameter follows the established FrogPilot pattern perfectly.
 
@@ -28,7 +28,7 @@ def has_driver_webcam() -> Tuple[bool, str]:
     return True, "✅ Driver webcam detected"
 ```
 
-**EnhancedOpenpilot Implementation**: ✅ Already follows this pattern in `system/hardware/capabilities.py`
+**EnhancedPilot Implementation**: ✅ Already follows this pattern in `system/hardware/capabilities.py`
 
 ### 3. **Fallback Mechanisms**
 
@@ -60,7 +60,7 @@ def _candidate_devices(self) -> List[str]:
 - Parameter-based enablement: `EOPWebcamAvailable`
 - Process conditional startup based on hardware detection
 
-**EnhancedOpenpilot Current State**:
+**EnhancedPilot Current State**:
 ```python
 # In system/manager/process_config.py
 WEBCAM = os.getenv("USE_WEBCAM") is not None
@@ -71,7 +71,7 @@ PythonProcess("webcamd", "selfdrive.webcamd.webcamd", only_onroad, enabled=WEBCA
 
 **Cross-Fork Pattern**: Temperature monitoring with graceful degradation
 - **FrogPilot**: 75°C CPU/GPU limits with thermal throttling
-- **EnhancedOpenpilot**: Memory pressure detection + RGA resource cleanup
+- **EnhancedPilot**: Memory pressure detection + RGA resource cleanup
 
 **Current Implementation**:
 ```python
@@ -89,7 +89,7 @@ def _check_memory_pressure(self) -> bool:
 3. **Format fallback**: NV12 → MJPG → YUYV → H264
 4. **Resolution adaptation**: 1280x720 → 960x540 → 640x480
 
-**EnhancedOpenpilot Implementation**: ✅ Comprehensive format negotiation
+**EnhancedPilot Implementation**: ✅ Comprehensive format negotiation
 ```python
 format_candidates: List[Tuple[str, int]] = [
     ("NV12", cv2.VideoWriter_fourcc('N', 'V', '1', '2')),
@@ -139,7 +139,7 @@ EOP_WEBCAM_AVAILABLE = "EOPWebcamAvailable" # ✅ FrogPilot convention
 - **Pattern**: Environment variables, simple conditional logic
 - **Integration**: Basic webcam support with format negotiation
 
-## Recommendations for EnhancedOpenpilot
+## Recommendations for EnhancedPilot
 
 ### 1. **Parameter Integration** ✅ **ALREADY OPTIMAL**
 - `EOPWebcamAvailable` follows FrogPilot convention perfectly
@@ -226,7 +226,7 @@ def detect_webcam_device() -> Optional[str]:
 
 ## Conclusion
 
-EnhancedOpenpilot's current webcam implementation follows the most proven patterns from major forks:
+EnhancedPilot's current webcam implementation follows the most proven patterns from major forks:
 
 - **Parameter naming**: ✅ FrogPilot convention (`EOPWebcamAvailable`)
 - **Hardware detection**: ✅ DragonPilot pattern (file existence + fallback)

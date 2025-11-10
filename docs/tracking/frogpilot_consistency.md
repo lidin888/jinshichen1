@@ -1,8 +1,8 @@
 # FrogPilot Consistency Checklist
 
-This document snapshots how EnhancedOpenpilot’s navigation stack compares to its FrogPilot origins. Each row explains the reference file(s), our current implementation, and any deltas or follow-ups required to stay 1:1 with the proven behaviour.
+This document snapshots how EnhancedPilot’s navigation stack compares to its FrogPilot origins. Each row explains the reference file(s), our current implementation, and any deltas or follow-ups required to stay 1:1 with the proven behaviour.
 
-| Area | FrogPilot reference | EnhancedOpenpilot source | Status / Notes |
+| Area | FrogPilot reference | EnhancedPilot source | Status / Notes |
 |------|---------------------|--------------------------|----------------|
 | `navd` (Navigation Daemon) | `selfdrive/navd/navd.py` | `selfdrive/navd/navd.py` | ✅ Functional parity. We removed FrogPilot-only toggles (`frogpilotPlan`, API tokens) but the route computation (Mapbox params, stop-sign extraction) is otherwise identical. Keep watching for upstream FrogPilot changes (e.g., waypoint payload schema) since this file is vendor-copied. |
 | `mapd` wrapper | `frogpilot/navigation/mapd.py` + `FrogPilot-Resources` manifest | `selfdrive/mapd/mapd.py`, `selfdrive/mapd/manifest_v2.json` | ✅ Hardening aligned with FrogPilot: we read the same version JSON, enforce SHA256 from the manifest, and add exponential retry/backoff events. Main delta is logging (`cloudlog`) instead of stdout. |

@@ -1,10 +1,10 @@
 # Safety Integration
 
-This directory contains safety-related integration code for EnhancedOpenpilot.
+This directory contains safety-related integration code for EnhancedPilot.
 
 ## TC275 FreeRTOS Safety Module
 
-EnhancedOpenpilot integrates with an external TC275 FreeRTOS safety module located at `~/tc275_freertos/`.
+EnhancedPilot integrates with an external TC275 FreeRTOS safety module located at `~/tc275_freertos/`.
 
 ### Architecture
 

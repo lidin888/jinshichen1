@@ -2,7 +2,7 @@
 
 ## Executive Summary
 
-This roadmap provides a structured approach to enhance the EnhancedOpenpilot Tesla BrownPanda implementation by adopting the most valuable patterns from the NagasPilot BrownPanda framework while maintaining the proven Tesla compatibility and safety framework.
+This roadmap provides a structured approach to enhance the EnhancedPilot Tesla BrownPanda implementation by adopting the most valuable patterns from the NagasPilot BrownPanda framework while maintaining the proven Tesla compatibility and safety framework.
 
 ## Current State Assessment
 
@@ -801,7 +801,7 @@ class TestTeslaCNBrownPanda(unittest.TestCase):
 
 ## Conclusion
 
-This implementation roadmap provides a structured approach to enhance the EnhancedOpenpilot Tesla BrownPanda implementation with the most valuable patterns from NagasPilot while maintaining the proven Tesla compatibility and safety framework. The phased approach ensures manageable implementation complexity while delivering significant improvements in:
+This implementation roadmap provides a structured approach to enhance the EnhancedPilot Tesla BrownPanda implementation with the most valuable patterns from NagasPilot while maintaining the proven Tesla compatibility and safety framework. The phased approach ensures manageable implementation complexity while delivering significant improvements in:
 
 1. **Modular Architecture:** Dedicated controller classes for better maintainability
 2. **Physics Integration:** Force-based calculations for improved accuracy

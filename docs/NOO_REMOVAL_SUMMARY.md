@@ -7,7 +7,7 @@
 
 ## What Was Removed
 
-Navigation On Openpilot (NOO) has been permanently removed from EnhancedOpenpilot.
+Navigation On Openpilot (NOO) has been permanently removed from EnhancedPilot.
 
 ### Deleted Files
 - ✅ `selfdrive/navd/` - Entire navigation daemon directory

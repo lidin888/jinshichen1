@@ -306,7 +306,7 @@ All criteria MET ✅:
    scons -u -j$(nproc)
 
    # Run groundd
-   cd /home/vcar/EnhancedOpenpilot
+   cd /home/vcar/EnhancedPilot
    python selfdrive/groundd/groundd.py
    ```
 

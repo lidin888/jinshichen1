@@ -1,7 +1,7 @@
 # Convoy Mode - Design Document
 **Version**: 2.0 (2025-11-10)
 **Status**: Production Ready
-**Author**: EnhancedOpenpilot Team
+**Author**: EnhancedPilot Team
 
 ---
 

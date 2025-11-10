@@ -1,6 +1,6 @@
 # RK3588 Secure Host Helper
 
-`scripts/rk3588_secure_host.sh` lives in `EnhancedOpenpilot/scripts` and locks an RK3588/RK3588S2 host so that only UVC cameras and OpenBLT flashing hardware enumerate over USB while SSH access is limited to your approved key.
+`scripts/rk3588_secure_host.sh` lives in `EnhancedPilot/scripts` and locks an RK3588/RK3588S2 host so that only UVC cameras and OpenBLT flashing hardware enumerate over USB while SSH access is limited to your approved key.
 
 ## Modes
 
@@ -25,7 +25,7 @@ All modes must be run as root (`sudo`).
 
 ## Integration Pointers
 
-* EnhancedOpenpilot components can shell out to the script directly (e.g., gate SSH unlock flows on existing key verification before running with `--unlock`).
+* EnhancedPilot components can shell out to the script directly (e.g., gate SSH unlock flows on existing key verification before running with `--unlock`).
 * The script keeps all of its state under `/var/lib/rk3588-secure`; wipe this directory if you need to reset manually.
 * BootCommander builds are cached in `~/openblt/Host/Source/BootCommander/build`. Delete that directory to force a rebuild.
 

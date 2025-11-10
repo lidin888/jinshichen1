@@ -346,7 +346,7 @@ BROWNPANDA_CN_VARIANTS[(0x6F8, 0x01)] = ChineseEVVariantSpec(
 
 ## Conclusion
 
-The BrownPanda Chinese EV Framework successfully provides a unified, production-ready solution for integrating multiple Chinese EV brands into EnhancedOpenpilot. It demonstrates how established patterns from NagasPilot can be combined with Tesla protocol compatibility to create a robust, extensible platform for Chinese vehicle support.
+The BrownPanda Chinese EV Framework successfully provides a unified, production-ready solution for integrating multiple Chinese EV brands into EnhancedPilot. It demonstrates how established patterns from NagasPilot can be combined with Tesla protocol compatibility to create a robust, extensible platform for Chinese vehicle support.
 
 This approach allows the community to support the growing Chinese EV market with a single, well-tested implementation that follows BrownPanda best practices while providing the specific features needed for Chinese driving conditions and regulatory requirements.
 

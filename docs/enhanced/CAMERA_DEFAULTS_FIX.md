@@ -56,7 +56,7 @@ if not params.get_bool("EOPStereoEnabled"):
 ## 🔧 **SOLUTION IMPLEMENTED**
 
 ### **1. Fixed Default Values**
-**Changed in `/home/vcar/EnhancedOpenpilot/common/params_keys.h`:**
+**Changed in `/home/vcar/EnhancedPilot/common/params_keys.h`:**
 
 ```cpp
 // BEFORE (Inconsistent - disabled but described as critical)
@@ -174,7 +174,7 @@ if not params.get_bool("EOPStereoEnabled"):
 
 ## 🏆 **RESULT**
 
-**EnhancedOpenpilot now achieves:**
+**EnhancedPilot now achieves:**
 - ✅ **Consistent parameter philosophy** - defaults match feature importance
 - ✅ **Functional user control** - parameters actually affect system behavior
 - ✅ **Safety-first approach** - core features enabled by default

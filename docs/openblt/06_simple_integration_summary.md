@@ -240,7 +240,7 @@ This simple integration approach:
 - ✅ **Uses proven OpenBLT tools** instead of reimplementing protocols
 - ✅ **Maintains all safety mechanisms** from the complex implementation
 - ✅ **Provides simple, reliable firmware updates**
-- ✅ **Integrates seamlessly** with existing EnhancedOpenpilot system
+- ✅ **Integrates seamlessly** with existing EnhancedPilot system
 - ✅ **Reduces complexity by 80%** while maintaining functionality
 - ✅ **Leverages mature, battle-tested code** from OpenBLT project
 

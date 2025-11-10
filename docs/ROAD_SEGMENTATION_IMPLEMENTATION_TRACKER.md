@@ -1132,7 +1132,7 @@ Params().put_bool("EnableVisionValidation", False)   # Cross-validation
 
 ## Conclusion
 
-This implementation plan provides a **phased, testable, and resource-efficient** strategy for integrating PP-LiteSeg road segmentation into the EnhancedOpenpilot control system.
+This implementation plan provides a **phased, testable, and resource-efficient** strategy for integrating PP-LiteSeg road segmentation into the EnhancedPilot control system.
 
 **Key Strengths:**
 1. **Clean module boundaries:** Perception → Geometry → Planning → Control

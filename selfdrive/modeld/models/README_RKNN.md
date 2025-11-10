@@ -2,7 +2,7 @@
 
 ## Overview
 
-EnhancedOpenpilot on RK3588 uses **RKNN (Rockchip Neural Network)** models for NPU-accelerated inference. ONNX models must be converted to `.rknn` format before deployment.
+EnhancedPilot on RK3588 uses **RKNN (Rockchip Neural Network)** models for NPU-accelerated inference. ONNX models must be converted to `.rknn` format before deployment.
 
 ## Prerequisites
 
@@ -97,7 +97,7 @@ Add to CI/CD:
 2. **Deploy stage** (RK3588 device):
    - Copy `.rknn` files to `selfdrive/modeld/models/`
    - Install rknn-toolkit-lite2
-   - Launch EnhancedOpenpilot
+   - Launch EnhancedPilot
 
 ## References
 

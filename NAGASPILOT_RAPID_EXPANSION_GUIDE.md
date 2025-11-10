@@ -4,7 +4,7 @@
 
 ### Step 1: Add Brand Marker (5 minutes)
 
-Edit `/home/vcar/EnhancedOpenpilot/opendbc/car/tesla/values.py`:
+Edit `/home/vcar/EnhancedPilot/opendbc/car/tesla/values.py`:
 
 ```python
 # Add new brand marker constants (line 14-21 area)
@@ -122,7 +122,7 @@ TESLA_MODEL_NIO_ET5_CN = TeslaPlatformConfig(
 
 ### Step 5: Add Brand-Specific DTSA Parameters
 
-Edit `/home/vcar/EnhancedOpenpilot/opendbc/car/tesla/carcontroller.py` (line 134+ area):
+Edit `/home/vcar/EnhancedPilot/opendbc/car/tesla/carcontroller.py` (line 134+ area):
 
 ```python
 # Enhanced DTSA parameters for new brands
@@ -218,7 +218,7 @@ def update_sport_mode_state(self, cp_party):
 
 ### Unit Test Template
 
-Create `/home/vcar/EnhancedOpenpilot/opendbc/car/tesla/tests/test_chinese_ev_expansion.py`:
+Create `/home/vcar/EnhancedPilot/opendbc/car/tesla/tests/test_chinese_ev_expansion.py`:
 
 ```python
 import unittest

@@ -2,9 +2,9 @@
 
 ## Executive Summary
 
-This analysis compares the EnhancedOpenpilot Tesla BrownPanda implementation with the NagasPilot BrownPanda implementation to identify gaps and improvement opportunities. While EnhancedOpenpilot has successfully implemented many BrownPanda patterns, there are several key areas where the NagasPilot implementation provides more sophisticated solutions.
+This analysis compares the EnhancedPilot Tesla BrownPanda implementation with the NagasPilot BrownPanda implementation to identify gaps and improvement opportunities. While EnhancedPilot has successfully implemented many BrownPanda patterns, there are several key areas where the NagasPilot implementation provides more sophisticated solutions.
 
-## Current EnhancedOpenpilot Implementation Assessment
+## Current EnhancedPilot Implementation Assessment
 
 ### ✅ Successfully Implemented BrownPanda Patterns
 
@@ -40,7 +40,7 @@ This analysis compares the EnhancedOpenpilot Tesla BrownPanda implementation wit
 
 ### 🔍 Implementation Architecture Comparison
 
-| Aspect | EnhancedOpenpilot Tesla | NagasPilot BrownPanda | Gap Assessment |
+| Aspect | EnhancedPilot Tesla | NagasPilot BrownPanda | Gap Assessment |
 |--------|-------------------------|------------------------|----------------|
 | **Brand Support** | Tesla-only with CN variants | Multi-brand (BYD, Changan, MG, GAC) | ❌ Limited brand scope |
 | **Safety Model** | Uses existing Tesla safety | References undefined SafetyModel.brownpanda | ⚠️ Model definition needed |
@@ -55,7 +55,7 @@ This analysis compares the EnhancedOpenpilot Tesla BrownPanda implementation wit
 
 ### 1. Safety Model Definition Gap
 
-**EnhancedOpenpilot Current:**
+**EnhancedPilot Current:**
 ```python
 # Uses existing Tesla safety model
 ret.safetyConfigs = [get_safety_config(structs.CarParams.SafetyModel.tesla)]
@@ -73,7 +73,7 @@ ret.safetyConfigs = [get_safety_config(car.CarParams.SafetyModel.brownpanda)]
 
 ### 2. Unified Protocol Implementation Gap
 
-**EnhancedOpenpilot Current:**
+**EnhancedPilot Current:**
 - Tesla-specific protocol with Chinese extensions
 - Brand marker detection limited to Tesla context
 - Market-specific parameters within Tesla framework
@@ -84,13 +84,13 @@ ret.safetyConfigs = [get_safety_config(car.CarParams.SafetyModel.brownpanda)]
 - Generic model detection system
 - Unified message format across brands
 
-**Gap:** EnhancedOpenpilot is Tesla-centric rather than truly unified
+**Gap:** EnhancedPilot is Tesla-centric rather than truly unified
 **Impact:** Limited extensibility to other Chinese brands
 **Recommendation:** Implement more generic brand detection system
 
 ### 3. DTSA Controller Architecture Gap
 
-**EnhancedOpenpilot Current:**
+**EnhancedPilot Current:**
 ```python
 def calculate_dtsa_torque(self, CS, actuators) -> float:
     # Inline DTSA calculation
@@ -113,7 +113,7 @@ except ImportError:
 
 ### 4. Auto-Detection System Gap
 
-**EnhancedOpenpilot Current:**
+**EnhancedPilot Current:**
 - Static variant detection during initialization
 - Limited to Tesla brand markers
 - No confidence scoring
@@ -132,7 +132,7 @@ def auto_detect_car_model(can_data):
 
 ### 5. Message Validation Gap
 
-**EnhancedOpenpilot Current:**
+**EnhancedPilot Current:**
 - Basic input validation
 - Simple checksum calculation
 - Limited counter checking
@@ -155,7 +155,7 @@ def check_counter(self, msg_name, counter_val):
 
 ### 6. Physics-Based Calculations Gap
 
-**EnhancedOpenpilot Current:**
+**EnhancedPilot Current:**
 - Basic acceleration to torque conversion
 - Simple scaling factors
 - Limited physics integration
@@ -175,7 +175,7 @@ def calculate_wheel_torque(self, desired_accel):
 
 ### 7. Feature Flags System Gap
 
-**EnhancedOpenpilot Current:**
+**EnhancedPilot Current:**
 - Basic Tesla-specific flags
 - Limited extensibility
 
@@ -267,6 +267,6 @@ class BrownPandaFlags(IntFlag):
 
 ## Conclusion
 
-The EnhancedOpenpilot Tesla BrownPanda implementation has successfully adopted many BrownPanda patterns but has several key gaps compared to the more sophisticated NagasPilot implementation. The most critical gaps are in the DTSA controller architecture, auto-detection system, and message validation. Addressing these gaps will create a more robust, extensible, and maintainable implementation that better follows BrownPanda best practices while maintaining Tesla protocol compatibility.
+The EnhancedPilot Tesla BrownPanda implementation has successfully adopted many BrownPanda patterns but has several key gaps compared to the more sophisticated NagasPilot implementation. The most critical gaps are in the DTSA controller architecture, auto-detection system, and message validation. Addressing these gaps will create a more robust, extensible, and maintainable implementation that better follows BrownPanda best practices while maintaining Tesla protocol compatibility.
 
 The recommended approach is to implement the high-priority items first, as they provide the most significant improvements to system robustness and maintainability. The medium and low-priority items can be implemented incrementally as resources allow.

@@ -614,7 +614,7 @@ rknn_output_buf.sync(VISIONBUF_SYNC_FROM_DEVICE);  // Invalidate CPU cache
 - ✅ All 3 NPU cores utilized in parallel
 - ✅ Hardware accelerators properly leveraged (RGA, NPU, DMA)
 
-**This is the single most impactful optimization for EnhancedOpenpilot on RK3588.**
+**This is the single most impactful optimization for EnhancedPilot on RK3588.**
 
 ---
 

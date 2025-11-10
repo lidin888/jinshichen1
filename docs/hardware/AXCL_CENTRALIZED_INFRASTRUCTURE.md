@@ -1,4 +1,4 @@
-# AXCL Centralized Infrastructure for EnhancedOpenpilot
+# AXCL Centralized Infrastructure for EnhancedPilot
 
 **Date:** 2025-11-05  
 **Status:** Implementation Complete  
@@ -8,7 +8,7 @@
 
 ## Executive Summary
 
-We have successfully implemented a **centralized AXCL (AXera Compute Library) infrastructure** for EnhancedOpenpilot that transforms the scattered, complex AI inference code into a simple, unified API. This infrastructure follows the proven `rga_pool.py` pattern and provides automatic backend selection, hardware-accelerated preprocessing, and intelligent error handling.
+We have successfully implemented a **centralized AXCL (AXera Compute Library) infrastructure** for EnhancedPilot that transforms the scattered, complex AI inference code into a simple, unified API. This infrastructure follows the proven `rga_pool.py` pattern and provides automatic backend selection, hardware-accelerated preprocessing, and intelligent error handling.
 
 > **Status Update (2025-02):** The legacy `common/axcl_pool.py` + `common/axcl_interface.py` implementation described below has been superseded by the new RK3588 inference manager (`common/inference/*`). The historical details remain for context, but new development should build on the modern manager described in `docs/design/rk3588_inference_resource_manager.md`.
 
@@ -26,7 +26,7 @@ We have successfully implemented a **centralized AXCL (AXera Compute Library) in
 
 ### System Architecture
 ```
-EnhancedOpenpilot Perception Pipeline
+EnhancedPilot Perception Pipeline
 ├── Camera Input (V4L2 DMA-BUF)
 ├── RGA Preprocessing (Hardware Acceleration)
 ├── AXCL Inference Pool (Centralized)
@@ -489,7 +489,7 @@ AXCL Infrastructure Health Dashboard
 
 ## Conclusion
 
-The AXCL centralized infrastructure represents a **paradigm shift** in how EnhancedOpenpilot handles AI acceleration:
+The AXCL centralized infrastructure represents a **paradigm shift** in how EnhancedPilot handles AI acceleration:
 
 ### Immediate Impact
 - **75% code reduction** across all perception modules
@@ -509,7 +509,7 @@ The AXCL centralized infrastructure represents a **paradigm shift** in how Enhan
 - **Comprehensive monitoring** ensuring reliability
 - **Unified API** simplifying development
 
-**The centralized AXCL infrastructure is production-ready and provides the foundation for EnhancedOpenpilot's next generation of AI-powered perception capabilities.**
+**The centralized AXCL infrastructure is production-ready and provides the foundation for EnhancedPilot's next generation of AI-powered perception capabilities.**
 
 ---
 

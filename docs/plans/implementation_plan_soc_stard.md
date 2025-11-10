@@ -323,7 +323,7 @@ class Controls:
 - ✅ pathd ALREADY uses SOC (line 844: `self.soc = NpSOCController()`)
 - ✅ pathd is the integration point for SOC lateral offset
 - ✅ pathd requires trackd → stereod chain (stereo-only)
-- ⚠️ eop_soc_controller.py was in wrong location (EnhancedOpenpilot/selfdrive/controls/lib/)
+- ⚠️ eop_soc_controller.py was in wrong location (EnhancedPilot/selfdrive/controls/lib/)
 
 **Actions Completed:**
 1. ✅ Moved `eop_soc_controller.py` → `selfdrive/pathd/soc_controller.py`

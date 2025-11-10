@@ -147,7 +147,7 @@ Kalman-inspired rate limiter:
 - Conservative safety margins
 - Simple enable/disable toggle
 
-✅ **EnhancedOpenpilot additions**:
+✅ **EnhancedPilot additions**:
 - Dual-table curvature system (our innovation)
 - Progressive lateral acceleration damping (our innovation)
 - Kalman-inspired smooth rate limiting (our innovation)
@@ -194,7 +194,7 @@ steer, lqr_state = self.LQR_adj.adjust(
 
 ### Unit Test Results
 ```
-$ PYTHONPATH=/home/vcar/EnhancedOpenpilot python selfdrive/controls/lib/tests/test_ep_lqr_adjuster.py
+$ PYTHONPATH=/home/vcar/EnhancedPilot python selfdrive/controls/lib/tests/test_ep_lqr_adjuster.py
 
 ..............................
 ----------------------------------------------------------------------

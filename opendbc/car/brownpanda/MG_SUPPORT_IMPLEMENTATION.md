@@ -11,7 +11,7 @@ Following the proven NagasPilot BrownPanda patterns, this implements MG Motor Ch
 ### 1. MG Brand Definition
 
 ```python
-# In /home/vcar/EnhancedOpenpilot/opendbc/car/tesla/values.py
+# In /home/vcar/EnhancedPilot/opendbc/car/tesla/values.py
 
 # Add MG brand support following NagasPilot patterns
 TESLA_CN_MODEL_MG4 = 5           # MG4 EV
@@ -62,7 +62,7 @@ MG_CN_REGEN_PARAMS = {
 ### 2. MG-Specific Physics Implementation
 
 ```python
-# In /home/vcar/EnhancedOpenpilot/opendbc/car/tesla/carcontroller_enhanced.py
+# In /home/vcar/EnhancedPilot/opendbc/car/tesla/carcontroller_enhanced.py
 
 class MGCNDTSAController:
     """MG Motor Chinese variant DTSA controller following NagasPilot patterns"""

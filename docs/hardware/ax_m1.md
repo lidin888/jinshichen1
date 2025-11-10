@@ -1,6 +1,6 @@
 # AX-M1 Accelerator Integration
 
-EnhancedOpenpilot supports the Radxa AICore AX-M1 PCIe accelerator for blind-spot and driver monitoring workloads. This note consolidates the previous AX-M1 planning guides into one reference that tracks what already works, how the accelerator is wired into the perception stack, and the remaining gaps before production deployment.
+EnhancedPilot supports the Radxa AICore AX-M1 PCIe accelerator for blind-spot and driver monitoring workloads. This note consolidates the previous AX-M1 planning guides into one reference that tracks what already works, how the accelerator is wired into the perception stack, and the remaining gaps before production deployment.
 
 ## Accelerator Profile
 

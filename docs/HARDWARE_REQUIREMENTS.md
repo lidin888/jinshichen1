@@ -1,4 +1,4 @@
-# EnhancedOpenpilot Hardware Requirements and Capabilities
+# EnhancedPilot Hardware Requirements and Capabilities
 
 **Date**: 2025-10-24
 **Platform**: RK3588 (LubanCat-4 / similar boards)

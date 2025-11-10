@@ -4,7 +4,7 @@
 
 ### 1. **"Tesla" is a Protocol Container, Not Actual Teslas**
 
-The most important insight: EnhancedOpenpilot's "Tesla" implementation is actually a **BrownPanda framework container** designed to support multiple Chinese EV brands using Tesla-style protocol patterns. This is a brilliant architectural approach that:
+The most important insight: EnhancedPilot's "Tesla" implementation is actually a **BrownPanda framework container** designed to support multiple Chinese EV brands using Tesla-style protocol patterns. This is a brilliant architectural approach that:
 
 - Leverages Tesla's well-documented, reliable CAN protocol
 - Provides regulatory-friendly certification path in Chinese market
@@ -176,7 +176,7 @@ dtsa_torque = lateral_force * wheel_radius * speed_scale
 - ✅ **Production-ready** vs. research/prototype status
 - ✅ **Comprehensive safety** vs. basic validation
 - ✅ **Tesla protocol compatibility** vs. BrownPanda-specific
-- ✅ **EnhancedOpenpilot integration** vs. standalone framework
+- ✅ **EnhancedPilot integration** vs. standalone framework
 
 ## Implementation Recommendations
 

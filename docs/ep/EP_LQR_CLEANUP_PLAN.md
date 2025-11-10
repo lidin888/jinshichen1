@@ -189,10 +189,10 @@ print('Integration test passed')
 python3 -m pytest selfdrive/controls/lib/tests/test_ep_lqr_controller.py -v
 
 # Run performance tests
-python3 /home/vcar/EnhancedOpenpilot/tools/lqr_performance_test.py
+python3 /home/vcar/EnhancedPilot/tools/lqr_performance_test.py
 
 # Run safety tests
-python3 /home/vcar/EnhancedOpenpilot/tools/lqr_safety_test.py
+python3 /home/vcar/EnhancedPilot/tools/lqr_safety_test.py
 
 # Test integration
 python3 -c "

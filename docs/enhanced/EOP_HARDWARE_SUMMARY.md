@@ -188,7 +188,7 @@ candump can0 | grep 0x7XX
 ### 🌐 **Development Resources**
 - **Discord community**: [comma community Discord](https://discord.comma.ai)
 - **Documentation**: [docs.comma.ai](https://docs.comma.ai)
-- **GitHub repository**: EnhancedOpenpilot development
+- **GitHub repository**: EnhancedPilot development
 - **Wiki knowledge base**: Community-maintained documentation
 
 ### 🚀 **Contribution Opportunities**

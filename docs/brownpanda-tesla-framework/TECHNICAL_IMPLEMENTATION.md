@@ -14,7 +14,7 @@ The BrownPanda Tesla framework consists of five main components:
 2. **Protocol Layer**: Tesla-style message handling with enhancements
 3. **Control Layer**: Enhanced control algorithms for Chinese EVs
 4. **Safety Layer**: Multi-layer validation and safety mechanisms
-5. **Interface Layer**: Integration with EnhancedOpenpilot car interface
+5. **Interface Layer**: Integration with EnhancedPilot car interface
 
 ### Data Flow Architecture
 

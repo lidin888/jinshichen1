@@ -1,4 +1,4 @@
-# EnhancedOpenpilot ADAS Flow Architecture
+# EnhancedPilot ADAS Flow Architecture
 
 **Date:** 2025-11-05  
 **Purpose:** Define proper ADAS flow integrating multi-camera pipeline with learned policy AI

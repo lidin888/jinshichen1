@@ -271,7 +271,7 @@ Savings: 4ms (40% faster!) ✅
 
 ### 1. Build and Test
 ```bash
-cd /home/vcar/EnhancedOpenpilot
+cd /home/vcar/EnhancedPilot
 scons -u -j8  # Build with cereal schema changes
 python selfdrive/groundd/groundd.py  # Run groundd
 ```

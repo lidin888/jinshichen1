@@ -35,11 +35,11 @@ stereod → groundd (integrated line detection) → groundObjects.roadGeometry
 
 ### 2. Files Modified
 
-#### `/home/vcar/EnhancedOpenpilot/selfdrive/pathd/pathd.py`
+#### `/home/vcar/EnhancedPilot/selfdrive/pathd/pathd.py`
 - ✅ Added `'groundObjects'` subscription to `SubMaster`
 - ✅ Pass `ground_objects` to `convoy_controller.update()`
 
-#### `/home/vcar/EnhancedOpenpilot/selfdrive/pathd/convoy.py`
+#### `/home/vcar/EnhancedPilot/selfdrive/pathd/convoy.py`
 - ✅ Added `SafetyBoundary` dataclass
 - ✅ Added `compute_safety_boundaries()` function
 - ✅ Added `_extract_lane_boundaries()` helper
@@ -350,11 +350,11 @@ else:  # default
 
 ## Related Documents
 
-- `/home/vcar/EnhancedOpenpilot/docs/CONVOY_SAFETY_BOUNDARIES.md` - Original design doc
-- `/home/vcar/EnhancedOpenpilot/ARCHITECTURE_RESEARCH.md` - Data flow architecture
-- `/home/vcar/EnhancedOpenpilot/selfdrive/pathd/convoy.py` - Implementation
-- `/home/vcar/EnhancedOpenpilot/selfdrive/pathd/pathd.py` - Integration
-- `/home/vcar/EnhancedOpenpilot/selfdrive/groundd/groundd.py` - Road geometry source
+- `/home/vcar/EnhancedPilot/docs/CONVOY_SAFETY_BOUNDARIES.md` - Original design doc
+- `/home/vcar/EnhancedPilot/ARCHITECTURE_RESEARCH.md` - Data flow architecture
+- `/home/vcar/EnhancedPilot/selfdrive/pathd/convoy.py` - Implementation
+- `/home/vcar/EnhancedPilot/selfdrive/pathd/pathd.py` - Integration
+- `/home/vcar/EnhancedPilot/selfdrive/groundd/groundd.py` - Road geometry source
 
 ---
 

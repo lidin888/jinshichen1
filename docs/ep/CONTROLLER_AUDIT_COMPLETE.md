@@ -1,4 +1,4 @@
-# EnhancedOpenpilot Controller Audit
+# EnhancedPilot Controller Audit
 
 _Last updated: October 2025_
 

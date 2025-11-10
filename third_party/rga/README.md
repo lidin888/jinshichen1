@@ -24,7 +24,7 @@ RGA (Raster Graphics Accelerator) provides hardware-accelerated image processing
 - Rotation, flip, crop
 - Zero-copy DMA-BUF operations
 
-Used by EnhancedOpenpilot for:
+Used by EnhancedPilot for:
 - Camera preprocessing (modeld, stereod, leftd/rightd)
 - Livestream encoding (variable resolution)
 - Efficient multi-camera pipelines
@@ -50,4 +50,4 @@ Rockchip proprietary (included in lubancat SDK for RK3588 development)
 
 - [Rockchip RGA Documentation](https://github.com/airockchip/librga)
 - [Lubancat RK3588 Manual](https://doc.embedfire.com/linux/rk356x/quick_start/zh/latest/index.html)
-- EnhancedOpenpilot Implementation: `docs/optimizations/rga.md`
+- EnhancedPilot Implementation: `docs/optimizations/rga.md`

@@ -27,7 +27,7 @@
 
 ### **Step 1: Create Central Resource Manager Infrastructure**
 
-Create `/home/vcar/EnhancedOpenpilot/common/rk3588_resource_manager.py`:
+Create `/home/vcar/EnhancedPilot/common/rk3588_resource_manager.py`:
 
 ```python
 #!/usr/bin/env python3

@@ -38,7 +38,7 @@ USB Camera (1280×720 @ 20 Hz)
     └─ VisionIPC publishing + cereal messaging
 ```
 
-**File:** `/home/vcar/EnhancedOpenpilot/selfdrive/leftd/leftd.py` (617 lines)
+**File:** `/home/vcar/EnhancedPilot/selfdrive/leftd/leftd.py` (617 lines)
 
 ### 1.2 Hardware Configuration
 
@@ -227,7 +227,7 @@ objects_msg.rearLeftObjects = {
 ## 2. RIGHTD DAEMON (Rear-Right Blind-Spot Camera)
 
 ### 2.1 Architecture Overview
-**File:** `/home/vcar/EnhancedOpenpilot/selfdrive/rightd/rightd.py` (839 lines)
+**File:** `/home/vcar/EnhancedPilot/selfdrive/rightd/rightd.py` (839 lines)
 
 Functionally **identical to leftd**, with parallel implementation:
 
@@ -253,7 +253,7 @@ Functionally **identical to leftd**, with parallel implementation:
 2. **Path Import Error** (line 50):
    ```python
    from pathlib import Path  # Missing import!
-   MODEL_DIR = Path("/home/vcar/EnhancedOpenpilot/selfdrive/modeld/models")
+   MODEL_DIR = Path("/home/vcar/EnhancedPilot/selfdrive/modeld/models")
    ```
 
 3. **Undefined Variable** (line 253):
@@ -351,7 +351,7 @@ Same as leftd (identical resolution, FPS, models), but:
 ## 3. STEREOD DAEMON (Stereo Factory Cameras)
 
 ### 3.1 Architecture Overview
-**File:** `/home/vcar/EnhancedOpenpilot/selfdrive/stereod/stereod.py` (1165 lines)
+**File:** `/home/vcar/EnhancedPilot/selfdrive/stereod/stereod.py` (1165 lines)
 
 ```
 Left + Right Stereo Cameras (640×480 @ 15 Hz native)
@@ -925,7 +925,7 @@ class BatchedDepthAnythingAXCL:
 # Problem: Model name/path might be wrong
 
 # Fix: Match actual deployed model
-AXCL_YOLO_PATH = "/home/vcar/EnhancedOpenpilot/selfdrive/modeld/models/blindspot/yolov8n_seg_ax650.axmodel"
+AXCL_YOLO_PATH = "/home/vcar/EnhancedPilot/selfdrive/modeld/models/blindspot/yolov8n_seg_ax650.axmodel"
 ```
 
 **Expected Improvement:**
@@ -1165,16 +1165,16 @@ Low Impact + High Effort:
 
 ## References
 
-- **Leftd:** `/home/vcar/EnhancedOpenpilot/selfdrive/leftd/leftd.py` (617 lines)
-- **Rightd:** `/home/vcar/EnhancedOpenpilot/selfdrive/rightd/rightd.py` (839 lines)
-- **Stereod:** `/home/vcar/EnhancedOpenpilot/selfdrive/stereod/stereod.py` (1165 lines)
-- **YOLO Runner:** `/home/vcar/EnhancedOpenpilot/selfdrive/modeld/vision/yolo_rknn.py`
-- **Depth AXCL:** `/home/vcar/EnhancedOpenpilot/selfdrive/modeld/vision/depth_anything_axcl.py`
-- **Inference Client:** `/home/vcar/EnhancedOpenpilot/common/inference/client.py`
-- **Model Registry:** `/home/vcar/EnhancedOpenpilot/common/inference/registry.py`
+- **Leftd:** `/home/vcar/EnhancedPilot/selfdrive/leftd/leftd.py` (617 lines)
+- **Rightd:** `/home/vcar/EnhancedPilot/selfdrive/rightd/rightd.py` (839 lines)
+- **Stereod:** `/home/vcar/EnhancedPilot/selfdrive/stereod/stereod.py` (1165 lines)
+- **YOLO Runner:** `/home/vcar/EnhancedPilot/selfdrive/modeld/vision/yolo_rknn.py`
+- **Depth AXCL:** `/home/vcar/EnhancedPilot/selfdrive/modeld/vision/depth_anything_axcl.py`
+- **Inference Client:** `/home/vcar/EnhancedPilot/common/inference/client.py`
+- **Model Registry:** `/home/vcar/EnhancedPilot/common/inference/registry.py`
 - **Design Docs:** 
-  - `/home/vcar/EnhancedOpenpilot/selfdrive/leftd/README.md`
-  - `/home/vcar/EnhancedOpenpilot/selfdrive/stereod/DESIGN.md`
+  - `/home/vcar/EnhancedPilot/selfdrive/leftd/README.md`
+  - `/home/vcar/EnhancedPilot/selfdrive/stereod/DESIGN.md`
 
 ---
 

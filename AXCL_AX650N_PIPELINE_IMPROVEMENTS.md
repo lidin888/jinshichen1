@@ -154,7 +154,7 @@ model_path = "yolov8n_seg_ax650n.axmodel"  # May not exist
 
 **Solution**: Create unified AXCL model registry
 ```python
-# EnhancedOpenpilot/selfdrive/axcl/registry.py
+# EnhancedPilot/selfdrive/axcl/registry.py
 AXCL_MODELS = {
     'yolov8n_seg_640': {
         'path': '/path/to/yolov8n_seg_ax650n.axmodel',

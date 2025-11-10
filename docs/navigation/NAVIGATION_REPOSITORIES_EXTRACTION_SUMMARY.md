@@ -1,6 +1,6 @@
 # Navigation Repositories Code Extraction Summary
 
-This document contains the extracted production-ready code from various navigation repositories that can be adapted for EnhancedOpenpilot's navigation implementation.
+This document contains the extracted production-ready code from various navigation repositories that can be adapted for EnhancedPilot's navigation implementation.
 
 ## 1. Traccar GPS Tracking Platform
 
@@ -386,7 +386,7 @@ export function VectorTileLayer(props: VectorTileLayerProps) {
 
 ## 6. Recommended Adaptation Strategy
 
-### For EnhancedOpenpilot Navigation:
+### For EnhancedPilot Navigation:
 
 1. **GPS Data Structure**: Adapt Traccar's Position model for vehicle telemetry
 2. **Map Visualization**: Use NavTrack's React components with Leaflet
@@ -405,10 +405,10 @@ export function VectorTileLayer(props: VectorTileLayerProps) {
 
 ### Next Steps:
 
-1. Convert Java Position model to Python for EnhancedOpenpilot
+1. Convert Java Position model to Python for EnhancedPilot
 2. Adapt React map components for the EOP UI framework
 3. Implement position forwarding to Grafana/InfluxDB
 4. Set up OpenTelemetry collector for navigation metrics
 5. Create Docker containers for the navigation services
 
-This extraction provides production-ready code that can be quickly adapted for EnhancedOpenpilot's navigation implementation while maintaining compatibility with the existing codebase.
+This extraction provides production-ready code that can be quickly adapted for EnhancedPilot's navigation implementation while maintaining compatibility with the existing codebase.

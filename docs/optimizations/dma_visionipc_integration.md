@@ -7,7 +7,7 @@
 
 ## Problem Statement
 
-EnhancedOpenpilot currently uses VisionIPC for zero-copy inter-process buffer sharing, but it's implemented using **ION** (Qualcomm-specific API) which is:
+EnhancedPilot currently uses VisionIPC for zero-copy inter-process buffer sharing, but it's implemented using **ION** (Qualcomm-specific API) which is:
 - Not available on RK3588 (Rockchip platform)
 - Deprecated in favor of DMA-BUF heap (Linux mainline)
 

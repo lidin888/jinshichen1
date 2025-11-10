@@ -1,6 +1,6 @@
 # Multi-Camera Pipeline Helper Plan
 
-EnhancedOpenpilot’s multi-camera stack (leftd/rightd/stereod + trackd/predictd/gridd) grew quickly during the sprint to support convoy/NOO. The result is production-ready but difficult to maintain: identical code lives in multiple daemons, backend selection logic is copy-pasted, and every process re-implements the same `Params` toggles/health tracking. This document inventories the duplication and proposes **optional** reusable helpers so the camera pipeline stays modular and testable without adding hard dependencies. Each daemon must continue to run standalone; helpers are purely a code-sharing convenience.
+EnhancedPilot’s multi-camera stack (leftd/rightd/stereod + trackd/predictd/gridd) grew quickly during the sprint to support convoy/NOO. The result is production-ready but difficult to maintain: identical code lives in multiple daemons, backend selection logic is copy-pasted, and every process re-implements the same `Params` toggles/health tracking. This document inventories the duplication and proposes **optional** reusable helpers so the camera pipeline stays modular and testable without adding hard dependencies. Each daemon must continue to run standalone; helpers are purely a code-sharing convenience.
 
 ## Observations
 

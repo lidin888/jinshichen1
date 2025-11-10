@@ -9,7 +9,7 @@ This comprehensive analysis cross-checks the Tesla BrownPanda framework implemen
 ### Cross-Reference Implementations
 - **TC275 FreeRTOS**: ASIL-D certified safety gateway with external validation
 - **NagasPilot**: Community BrownPanda implementation with unified multi-brand support
-- **EnhancedOpenpilot Tesla**: Current implementation with BrownPanda extensions
+- **EnhancedPilot Tesla**: Current implementation with BrownPanda extensions
 
 ### Assessment Areas
 - Safety Architecture & ASIL-D Compliance

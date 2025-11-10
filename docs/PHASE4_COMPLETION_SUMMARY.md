@@ -127,7 +127,7 @@ CONFIDENCE_EPSILON = 1e-4           # Float32 precision tolerance
 ### 1. Naming Convention ✅
 **Decision:** Use `path_corridor_fusion.py` (not `corridor_fusion.py`)
 
-**Rationale:** Matches EnhancedOpenpilot pattern:
+**Rationale:** Matches EnhancedPilot pattern:
 - Main daemon: `{daemon}d.py` (e.g., `pathd.py`)
 - Prefixed helpers: `{daemon}_*.py` (e.g., `path_corridor_fusion.py`, `ground_geometry.py`)
 - Examples: `lane_change.py`, `traffic_light_classifier.py`
@@ -306,7 +306,7 @@ class PathPlanner:
 - [x] Unit tests achieve >90% pass rate (91.7% achieved)
 - [x] Boundary validation prevents malformed data
 - [x] Float32 precision handled correctly
-- [x] Naming convention consistent with EnhancedOpenpilot
+- [x] Naming convention consistent with EnhancedPilot
 - [x] Graceful degradation on missing sources
 
 ### Quality Checks ✅

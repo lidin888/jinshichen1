@@ -1123,12 +1123,12 @@ def validate_enhanced_parameters(params: Params, tuning_level: Optional[int] = N
 
 ### **🧠 Advanced Model Manager**
 
-**Create `/home/vcar/EnhancedOpenpilot/selfdrive/modeld/model_manager.py`:**
+**Create `/home/vcar/EnhancedPilot/selfdrive/modeld/model_manager.py`:**
 
 ```python
 #!/usr/bin/env python3
 """
-Advanced model management system for EnhancedOpenpilot
+Advanced model management system for EnhancedPilot
 FrogPilot-inspired auto-downloading, validation, and Tinygrad support
 """
 
@@ -1552,4 +1552,4 @@ def manage_models(params: Params, car_model: str = None) -> Dict[str, Any]:
 - **Reliability:** Professional-grade with comprehensive validation
 - **Competitiveness:** Matches or exceeds major fork capabilities
 
-**🎊 These implementations will transform EnhancedOpenpilot into a professional-grade, feature-rich system that competes with the best openpilot forks! 🎊**
+**🎊 These implementations will transform EnhancedPilot into a professional-grade, feature-rich system that competes with the best openpilot forks! 🎊**

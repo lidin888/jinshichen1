@@ -24,7 +24,7 @@
 #### Replaced Hardcoded Paths with Model Registry
 **Before**:
 ```python
-MODEL_DIR = Path("/home/vcar/EnhancedOpenpilot/selfdrive/modeld/models")
+MODEL_DIR = Path("/home/vcar/EnhancedPilot/selfdrive/modeld/models")
 AXCL_DIR = MODEL_DIR / "axcl"
 BLINDSPOT_DIR = MODEL_DIR / "blindspot"
 ```
@@ -175,7 +175,7 @@ ls ~/AXCL/ax-samples/build/install/bin/*.axmodel
 **After model is deployed**:
 ```bash
 # Test rightd standalone
-PYTHONPATH=/home/vcar/EnhancedOpenpilot python3 selfdrive/rightd/rightd.py
+PYTHONPATH=/home/vcar/EnhancedPilot python3 selfdrive/rightd/rightd.py
 
 # Check for errors
 tail -f /tmp/rightd.log
@@ -252,7 +252,7 @@ Centralized Infrastructure:
 
 2. **Deploy model** (~5 min)
    ```bash
-   cp yolov8n_seg_ax650.axmodel /home/vcar/EnhancedOpenpilot/selfdrive/modeld/models/blindspot/
+   cp yolov8n_seg_ax650.axmodel /home/vcar/EnhancedPilot/selfdrive/modeld/models/blindspot/
    ```
 
 3. **Test rightd** (~15 min)

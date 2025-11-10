@@ -8,7 +8,7 @@
 
 ## Executive Summary
 
-This document analyzes **all camera data pipelines** in EnhancedOpenpilot to identify resource optimization opportunities. Key findings:
+This document analyzes **all camera data pipelines** in EnhancedPilot to identify resource optimization opportunities. Key findings:
 
 - ✅ **Replay does NOT share live pipeline** - reads from disk only, no resource conflict
 - ⚠️ **Multiple preprocessing operations** - modeld, encoders, stereod all do separate transforms

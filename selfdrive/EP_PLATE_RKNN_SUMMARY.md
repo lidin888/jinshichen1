@@ -337,7 +337,7 @@ scons -j$(nproc) selfdrive/plated
 - ✅ **Minimal Impact**: <5% CPU, <30MB RAM
 
 ### Integration Validated
-- ✅ **EnhancedOpenpilot Compatible**: Uses existing infrastructure
+- ✅ **EnhancedPilot Compatible**: Uses existing infrastructure
 - ✅ **Camera Pipeline**: Vision IPC integration
 - ✅ **UI Integration**: Overlay system compatible
 - ✅ **Build System**: SCons integration ready

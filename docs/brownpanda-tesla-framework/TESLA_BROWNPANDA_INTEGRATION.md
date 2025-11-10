@@ -1,6 +1,6 @@
 # Tesla BrownPanda Integration Guide
 
-This guide explains how to integrate the enhanced Tesla implementation with BrownPanda patterns for Chinese vehicle variants into EnhancedOpenpilot.
+This guide explains how to integrate the enhanced Tesla implementation with BrownPanda patterns for Chinese vehicle variants into EnhancedPilot.
 
 ## Overview
 

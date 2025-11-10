@@ -26,7 +26,7 @@ After studying sunnypilot, FrogPilot, dragonpilot patterns and your existing doc
 - Maintain **compatibility** with all vehicle types
 - Follow **safety-first** conservative approach
 
-### 2. EnhancedOpenpilot Patterns
+### 2. EnhancedPilot Patterns
 
 From studying `ep_dec_controller.py` and `ep_red_controller.py`:
 
@@ -43,7 +43,7 @@ From studying `ep_dec_controller.py` and `ep_red_controller.py`:
 
 ### 3. Current ep_lqr_controller.py Status
 
-**Existing file**: `/home/vcar/EnhancedOpenpilot/selfdrive/controls/lib/ep_lqr_controller.py`
+**Existing file**: `/home/vcar/EnhancedPilot/selfdrive/controls/lib/ep_lqr_controller.py`
 
 **Issues found**:
 1. ✅ Good: Follows dragonpilot simple pattern
@@ -56,7 +56,7 @@ From studying `ep_dec_controller.py` and `ep_red_controller.py`:
 
 ### 4. Car-Specific Tuning Architecture
 
-**Current EnhancedOpenpilot Setup**:
+**Current EnhancedPilot Setup**:
 - No `/selfdrive/car/{brand}/` directories (uses opendbc submodule pattern)
 - Tesla/brownpanda: Likely use generic/default tuning
 - Controller selection in `controlsd.py`:
@@ -307,4 +307,4 @@ def test_with_angle_controller():
 
 ---
 
-**Conclusion**: Your existing LQR docs and implementation are solid. The main enhancement needed is **dual-mode operation** to support both standalone testing and production add-on deployment. This follows the proven patterns from sunnypilot/FrogPilot while maintaining EnhancedOpenpilot's safety-first approach.
+**Conclusion**: Your existing LQR docs and implementation are solid. The main enhancement needed is **dual-mode operation** to support both standalone testing and production add-on deployment. This follows the proven patterns from sunnypilot/FrogPilot while maintaining EnhancedPilot's safety-first approach.

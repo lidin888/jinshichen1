@@ -2,7 +2,7 @@
 
 ## Executive Summary
 
-Analyzed Autoware Universe traffic light classifier to extract best practices for EnhancedOpenpilot. Key findings:
+Analyzed Autoware Universe traffic light classifier to extract best practices for EnhancedPilot. Key findings:
 
 ✅ **Current Implementation STATUS**: We already have Autoware-quality HSV classifier
 ✅ **CPU Optimization**: Implement big core affinity for critical daemons
@@ -40,7 +40,7 @@ Analyzed Autoware Universe traffic light classifier to extract best practices fo
 7. Confidence Norm:      min(1.0, pixels / (20.0 * 20.0))
 ```
 
-**EnhancedOpenpilot Implementation** (`traffic_light_classifier.py:87-130`):
+**EnhancedPilot Implementation** (`traffic_light_classifier.py:87-130`):
 ```python
 # IDENTICAL ALGORITHM - Already production-ready!
 1. HSV Conversion:       cv2.cvtColor(roi_bgr, cv2.COLOR_BGR2HSV)
@@ -66,7 +66,7 @@ Analyzed Autoware Universe traffic light classifier to extract best practices fo
 | Yellow| 0     | 50    | 80    | 200   | 150   | 255   |
 | Red   | 160   | 180   | 100   | 255   | 150   | 255   |
 
-### EnhancedOpenpilot Current (`traffic_light_classifier.py:27-46`)
+### EnhancedPilot Current (`traffic_light_classifier.py:27-46`)
 
 | Color | H_min | H_max | S_min | S_max | V_min | V_max |
 |-------|-------|-------|-------|-------|-------|-------|
@@ -257,7 +257,7 @@ Only if profiling shows significant overhead from per-ROI calls.
 | HSV classification | 4 ms/ROI | 250 Hz |
 | Full pipeline | ~50 ms | 20 Hz |
 
-### EnhancedOpenpilot Target (RK3588)
+### EnhancedPilot Target (RK3588)
 
 | Component | Current | Target (Big Cores) |
 |-----------|---------|-------------------|
@@ -297,6 +297,6 @@ Only if profiling shows significant overhead from per-ROI calls.
 ## References
 
 - **Autoware ColorClassifier**: `/home/vcar/autoware/.../color_classifier.cpp`
-- **EnhancedOpenpilot Classifier**: `/home/vcar/EnhancedOpenpilot/selfdrive/groundd/traffic_light_classifier.py`
-- **RK3588 Core Config**: `/home/vcar/EnhancedOpenpilot/common/realtime.py`
+- **EnhancedPilot Classifier**: `/home/vcar/EnhancedPilot/selfdrive/groundd/traffic_light_classifier.py`
+- **RK3588 Core Config**: `/home/vcar/EnhancedPilot/common/realtime.py`
 - **Lubancat NPU Guide**: `~/lubancat/lubancat_ai_manual_code/example/`

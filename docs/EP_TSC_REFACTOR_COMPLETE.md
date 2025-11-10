@@ -203,7 +203,7 @@ EPTSCCalibrate = 1     # Enable self-learning (default ON)
 
 ### Smoke Test
 ```bash
-$ PYTHONPATH=/home/vcar/EnhancedOpenpilot python3 -c "
+$ PYTHONPATH=/home/vcar/EnhancedPilot python3 -c "
 from openpilot.selfdrive.controls.lib.ep_tsc_controller import EpTscController
 from openpilot.common.params import Params
 

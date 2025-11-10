@@ -1,4 +1,4 @@
-# EnhancedOpenpilot Implementation Tracking - RK3588 Hardware Focus (lubancat reference)
+# EnhancedPilot Implementation Tracking - RK3588 Hardware Focus (lubancat reference)
 
 ## 🎯 **Implementation Status - Tasks 1, 3, 4, 6 (No Weather Sensors)**
 
@@ -45,7 +45,7 @@ Based on the lubancat RK3588 reference (no weather sensors), we're implementing 
 
 #### **Step 1: Central GPU/NPU Pool Infrastructure**
 ```cpp
-// Create /home/vcar/EnhancedOpenpilot/common/rk3588_pool.h
+// Create /home/vcar/EnhancedPilot/common/rk3588_pool.h
 #ifndef RK3588_POOL_H
 #define RK3588_POOL_H
 
@@ -137,7 +137,7 @@ private:
 
 #### **Step 2: RK3588-Specific Implementation**
 ```cpp
-// Create /home/vcar/EnhancedOpenpilot/common/rk3588_pool.cc
+// Create /home/vcar/EnhancedPilot/common/rk3588_pool.cc
 #include "rk3588_pool.h"
 #include <iostream>
 #include <fstream>
@@ -476,7 +476,7 @@ void monitor_direct_can_latency() {
 class TCSafetyIntegration {
 public:
     TCSafetyIntegration() {
-        this->tc275_path = "/home/vcar/EnhancedOpenpilot/tc275_freertos";
+        this->tc275_path = "/home/vcar/EnhancedPilot/tc275_freertos";
         this->safety_level = ASIL_D;  // TC275 is ASIL-D capable
     }
     

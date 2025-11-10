@@ -4,7 +4,7 @@ This document supersedes the separate msgq buffer-pool and zero-copy audit notes
 
 ## Motivation
 
-The msgq transport underpins all EnhancedOpenpilot daemons. Publishing at 100 Hz with heap allocations introduces latency jitter, cache pollution, and fragmentation. A zero-copy ring-buffer publisher with reusable staging buffers is mandatory for predictable control loops.
+The msgq transport underpins all EnhancedPilot daemons. Publishing at 100 Hz with heap allocations introduces latency jitter, cache pollution, and fragmentation. A zero-copy ring-buffer publisher with reusable staging buffers is mandatory for predictable control loops.
 
 ## Proposed Architecture
 

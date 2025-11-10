@@ -2,7 +2,7 @@
 
 ## 🎯 Executive Summary
 
-This document outlines the comprehensive plan to elevate EnhancedOpenpilot's ALCC (Adaptive Lane Centering Control) from its current functional state to **best-in-class** status, surpassing both FrogPilot and dragonpilot implementations through superior safety, visual excellence, and intelligent engagement.
+This document outlines the comprehensive plan to elevate EnhancedPilot's ALCC (Adaptive Lane Centering Control) from its current functional state to **best-in-class** status, surpassing both FrogPilot and dragonpilot implementations through superior safety, visual excellence, and intelligent engagement.
 
 ## 📊 Current State Analysis
 

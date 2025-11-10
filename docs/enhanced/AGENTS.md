@@ -41,7 +41,7 @@ EnhancedPilot represents a fundamental architectural evolution from traditional 
 
 ### Directory Structure
 ```
-EnhancedOpenpilot/
+EnhancedPilot/
 ├── cereal/           # Messaging definitions and generated code
 ├── common/           # Shared utilities and libraries
 ├── selfdrive/        # Core driving functionality

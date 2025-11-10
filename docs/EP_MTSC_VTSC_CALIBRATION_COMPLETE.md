@@ -128,7 +128,7 @@ calibration_progress = (progress / 100) * 100  # 0-100%
 ## Test Results
 
 ```bash
-$ PYTHONPATH=/home/vcar/EnhancedOpenpilot python -m pytest \
+$ PYTHONPATH=/home/vcar/EnhancedPilot python -m pytest \
   selfdrive/controls/lib/tests/test_ep_csc_controller.py -o addopts="" -q
 
 36 passed, 3 warnings in 0.13s

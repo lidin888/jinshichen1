@@ -523,7 +523,7 @@ All Camera Pipelines (Vision/Stereo/Left/Right) - CONSISTENT PATTERN:
    | Implementation | Frames | Input Size | Channels | Method |
    |----------------|--------|------------|----------|--------|
    | sunnypilot-pc | 2 | 512×256 | 6 | OpenCL (DrivingModelFrame) |
-   | EnhancedOpenpilot | 4 | 128×256 | 12 | RGA + numpy buffer |
+   | EnhancedPilot | 4 | 128×256 | 12 | RGA + numpy buffer |
 
    **Status:** ✅ Implementation complete (2025-11-09)
 

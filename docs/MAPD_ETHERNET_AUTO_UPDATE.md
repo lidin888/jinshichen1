@@ -332,7 +332,7 @@ Internet: False
 ### Test MapD Integration
 ```bash
 # Start mapd manually (for testing)
-PYTHONPATH=/home/vcar/EnhancedOpenpilot python selfdrive/mapd/mapd.py
+PYTHONPATH=/home/vcar/EnhancedPilot python selfdrive/mapd/mapd.py
 
 # Check logs
 # Should see:

@@ -249,9 +249,9 @@ def update_calculations(self):
 - `sunnypilot/mapd/live_map_data/osm_map_data.py` - OSM data handling
 - `map_controller.py` - Curve speed control (equivalent to our MTSC)
 
-**Differences from EnhancedOpenpilot**:
+**Differences from EnhancedPilot**:
 - Sunnypilot: Calls it "SmartCruiseControlMap"
-- EnhancedOpenpilot: Calls it "MTSC" (Map Turn Speed Controller)
+- EnhancedPilot: Calls it "MTSC" (Map Turn Speed Controller)
 - **FUNCTIONALLY IDENTICAL**
 
 ---
@@ -439,7 +439,7 @@ ARCHITECTURE:
 GPS → mapd_manager → LastGPSPosition → mapd binary → MapTargetVelocities → MTSC
 
 This daemon manages the external mapd binary that provides OSM road geometry.
-Based on FrogPilot's mapd wrapper, adapted for EnhancedOpenpilot.
+Based on FrogPilot's mapd wrapper, adapted for EnhancedPilot.
 Original: https://github.com/FrogAi/FrogPilot
 mapd binary: https://github.com/pfeiferj/openpilot-mapd
 """
@@ -448,7 +448,7 @@ mapd binary: https://github.com/pfeiferj/openpilot-mapd
 2. **`selfdrive/controls/lib/ep_mtsc_controller.py`** (Header Comment):
 ```python
 """
-EnhancedOpenpilot Map Turn Speed Controller (MTSC)
+EnhancedPilot Map Turn Speed Controller (MTSC)
 
 Provides map-based curve speed management using GPS position and OSM road data
 to safely reduce speed before entering mapped curves.

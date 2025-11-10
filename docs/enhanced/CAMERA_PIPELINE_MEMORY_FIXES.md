@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document details the comprehensive memory management fixes implemented for the EnhancedOpenpilot camera pipeline, addressing persistent memory initialization, resource cleanup, and memory pressure handling across all camera daemons.
+This document details the comprehensive memory management fixes implemented for the EnhancedPilot camera pipeline, addressing persistent memory initialization, resource cleanup, and memory pressure handling across all camera daemons.
 
 ## Issues Identified and Fixed
 
@@ -333,4 +333,4 @@ tail -f /data/media/0/dragonpilot/logs/camera_*.log | grep -i "memory.*pressure\
 
 ## Conclusion
 
-The camera pipeline memory management fixes provide robust resource handling, persistent state management, and proactive memory pressure response. These improvements ensure long-term stability and reliability of the EnhancedOpenpilot camera systems while maintaining optimal performance characteristics.
+The camera pipeline memory management fixes provide robust resource handling, persistent state management, and proactive memory pressure response. These improvements ensure long-term stability and reliability of the EnhancedPilot camera systems while maintaining optimal performance characteristics.

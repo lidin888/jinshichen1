@@ -2,7 +2,7 @@
 
 ## Overview
 
-This directory contains comprehensive documentation for the OpenBLT firmware update system integrated into EnhancedOpenpilot. The system provides safe, reliable firmware updates for OpenBLT-enabled devices via USB, with comprehensive safety mechanisms and RK3588 (LubanCat) compatibility.
+This directory contains comprehensive documentation for the OpenBLT firmware update system integrated into EnhancedPilot. The system provides safe, reliable firmware updates for OpenBLT-enabled devices via USB, with comprehensive safety mechanisms and RK3588 (LubanCat) compatibility.
 
 ## Documentation Files
 
@@ -48,7 +48,7 @@ This directory contains comprehensive documentation for the OpenBLT firmware upd
 - **Safety-First Design**: Multi-layer safety mechanisms preventing on-road operation during updates
 - **Generic OpenBLT Support**: Works with any OpenBLT-enabled device via USB
 - **RK3588 Optimization**: Full compatibility with LubanCat hardware
-- **Seamless Integration**: Embedded into existing EnhancedOpenpilot UI
+- **Seamless Integration**: Embedded into existing EnhancedPilot UI
 - **Automatic Sequencing**: Firmware updates precede software updates
 
 ## Safety Mechanisms
@@ -66,13 +66,13 @@ For technical support:
 2. Review system logs: `journalctl -u openblt_service -f`
 3. Verify parameters: `params.py | grep -i openblt`
 4. Test USB connectivity: `lsusb | grep -i openblt`
-5. Contact EnhancedOpenpilot development team
+5. Contact EnhancedPilot development team
 
 ## Architecture
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                EnhancedOpenpilot Update System              │
+│                EnhancedPilot Update System              │
 ├─────────────────────────────────────────────────────────────┤
 │  ┌─────────────────┐    ┌─────────────────┐                │
 │  │ Software Update │    │ Firmware Update │                │
@@ -104,4 +104,4 @@ For technical support:
 
 ---
 
-*This documentation provides complete coverage of the OpenBLT firmware update system integrated into EnhancedOpenpilot. Start with the integration summary for an overview, then follow the implementation guide for detailed setup instructions.*
+*This documentation provides complete coverage of the OpenBLT firmware update system integrated into EnhancedPilot. Start with the integration summary for an overview, then follow the implementation guide for detailed setup instructions.*

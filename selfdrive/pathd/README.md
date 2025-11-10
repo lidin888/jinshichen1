@@ -1,6 +1,6 @@
 # Pathd Module Overview
 
-`selfdrive/pathd` hosts EnhancedOpenpilot's trajectory adjustment pipeline. The folder groups the policy-friendly path daemon (`pathd.py`) with two lightweight controllers that layer extra behaviour on top of the upstream `modelV2` policy curve.
+`selfdrive/pathd` hosts EnhancedPilot's trajectory adjustment pipeline. The folder groups the policy-friendly path daemon (`pathd.py`) with two lightweight controllers that layer extra behaviour on top of the upstream `modelV2` policy curve.
 
 ## Core Components
 

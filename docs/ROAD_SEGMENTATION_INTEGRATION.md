@@ -8,7 +8,7 @@
 
 ## Executive Summary
 
-This document outlines the integration strategy for PP-LiteSeg semantic road segmentation into the EnhancedOpenpilot ADAS control system. While PP-LiteSeg inference is already operational in `stereod` (running at 15 Hz on RK3588 NPU), the segmentation data is currently only used for ground surface detection and not leveraged by the control/planning layers.
+This document outlines the integration strategy for PP-LiteSeg semantic road segmentation into the EnhancedPilot ADAS control system. While PP-LiteSeg inference is already operational in `stereod` (running at 15 Hz on RK3588 NPU), the segmentation data is currently only used for ground surface detection and not leveraged by the control/planning layers.
 
 **Key Findings:**
 - ✅ PP-LiteSeg is **fully operational** (9.4 MB RKNN model, ~1.0 TOPS @ 15 Hz)
@@ -29,7 +29,7 @@ Enable safety-critical control decisions using pixel-precise drivable area bound
 
 1. [Current Implementation Status](#1-current-implementation-status)
 2. [Industry Context & Best Practices](#2-industry-context--best-practices)
-3. [EnhancedOpenpilot Control Architecture](#3-enhancedopenpilot-control-architecture)
+3. [EnhancedPilot Control Architecture](#3-enhancedopenpilot-control-architecture)
 4. [Integration Design Options](#4-integration-design-options)
 5. [Recommended Architecture](#5-recommended-architecture)
 6. [Implementation Roadmap](#6-implementation-roadmap)
@@ -125,7 +125,7 @@ Ground mask → stereoGround message (hasSegmentation flag only)
    - Runs >100 FPS, enables "evasive action without recognizing obstacle"
 
 **Key Insight:**
-> Tesla abandoned 2D segmentation masks due to **depth ambiguity**. EnhancedOpenpilot has an advantage: stereo depth provides absolute 3D positioning, enabling robust 2D→3D projection.
+> Tesla abandoned 2D segmentation masks due to **depth ambiguity**. EnhancedPilot has an advantage: stereo depth provides absolute 3D positioning, enabling robust 2D→3D projection.
 
 ### 2.3 Academic Research (2024-2025)
 
@@ -144,7 +144,7 @@ Ground mask → stereoGround message (hasSegmentation flag only)
 
 ---
 
-## 3. EnhancedOpenpilot Control Architecture
+## 3. EnhancedPilot Control Architecture
 
 ### 3.1 Process Tree (Hierarchical Pipeline)
 

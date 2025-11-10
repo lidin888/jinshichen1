@@ -1,4 +1,4 @@
-# EnhancedOpenpilot Controller SE Compatibility Audit
+# EnhancedPilot Controller SE Compatibility Audit
 
 _All universal controllers must operate on the entry-level EP2 SE (forward camera only). This audit confirms compatibility and highlights any product-specific caveats._
 

@@ -404,32 +404,32 @@ else:
 
 ---
 
-## Deployment to EnhancedOpenpilot
+## Deployment to EnhancedPilot
 
 ### Step 1: Copy Models to Repo
 
 ```bash
 # Create models directory
-mkdir -p /home/vcar/EnhancedOpenpilot/selfdrive/modeld/models/blindspot
-mkdir -p /home/vcar/EnhancedOpenpilot/selfdrive/modeld/models/stereo
+mkdir -p /home/vcar/EnhancedPilot/selfdrive/modeld/models/blindspot
+mkdir -p /home/vcar/EnhancedPilot/selfdrive/modeld/models/stereo
 
 # Copy PP-LiteSeg
 cp ~/AXCL/models/ax650/pp_liteseg_512x512_ax650.axmodel \
-   /home/vcar/EnhancedOpenpilot/selfdrive/modeld/models/blindspot/
+   /home/vcar/EnhancedPilot/selfdrive/modeld/models/blindspot/
 
 # Copy HITNet
 cp ~/AXCL/models/ax650/hitnet_sf_480x640_ax650.axmodel \
-   /home/vcar/EnhancedOpenpilot/selfdrive/modeld/models/stereo/
+   /home/vcar/EnhancedPilot/selfdrive/modeld/models/stereo/
 
 # Verify
-ls -lh /home/vcar/EnhancedOpenpilot/selfdrive/modeld/models/blindspot/*.axmodel
-ls -lh /home/vcar/EnhancedOpenpilot/selfdrive/modeld/models/stereo/*.axmodel
+ls -lh /home/vcar/EnhancedPilot/selfdrive/modeld/models/blindspot/*.axmodel
+ls -lh /home/vcar/EnhancedPilot/selfdrive/modeld/models/stereo/*.axmodel
 ```
 
 ### Step 2: Update inference_registry.yaml
 
 ```yaml
-# Add to /home/vcar/EnhancedOpenpilot/selfdrive/modeld/models/inference_registry.yaml
+# Add to /home/vcar/EnhancedPilot/selfdrive/modeld/models/inference_registry.yaml
 
 # PP-LiteSeg for leftd
 - id: left_seg
@@ -471,7 +471,7 @@ ls -lh /home/vcar/EnhancedOpenpilot/selfdrive/modeld/models/stereo/*.axmodel
 ### Step 3: Rebuild Project
 
 ```bash
-cd /home/vcar/EnhancedOpenpilot
+cd /home/vcar/EnhancedPilot
 scons -u -j$(nproc)
 ```
 
@@ -555,7 +555,7 @@ PYTHONPATH=. STEREO_USE_HITNET=1 python selfdrive/stereod/stereod.py
 ## Next Steps
 
 1. ✅ Complete model conversions (PP-LiteSeg + HITNet)
-2. ✅ Deploy to EnhancedOpenpilot repo
+2. ✅ Deploy to EnhancedPilot repo
 3. ⏳ Integration testing (leftd/rightd/stereod)
 4. ⏳ On-vehicle validation (100+ km mixed conditions)
 5. ⏳ Performance tuning (interval optimization)

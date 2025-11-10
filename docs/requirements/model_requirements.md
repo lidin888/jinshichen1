@@ -1,4 +1,4 @@
-# Model Requirements for EnhancedOpenpilot ADAS System
+# Model Requirements for EnhancedPilot ADAS System
 
 **Date:** 2025-10-25
 **Status:** Dual-accelerator architecture with optional AXCL
@@ -7,7 +7,7 @@
 
 ## Overview
 
-EnhancedOpenpilot uses a **dual-accelerator architecture** where the system runs on the main RK3588 NPU by default, with optional AX-M1 PCIe accelerator for performance boost. The system degrades gracefully when the accelerator is not available.
+EnhancedPilot uses a **dual-accelerator architecture** where the system runs on the main RK3588 NPU by default, with optional AX-M1 PCIe accelerator for performance boost. The system degrades gracefully when the accelerator is not available.
 
 ### Design Principle:
 - **Base system (RK3588 NPU only)**: Fully functional ADAS with 6.0 TOPS
@@ -172,7 +172,7 @@ python3 convert.py \
     /path/to/output/pp_liteseg_rk3588.rknn
 ```
 
-**Step 3: Deploy to EnhancedOpenpilot**
+**Step 3: Deploy to EnhancedPilot**
 ```bash
 # Copy RKNN model to project
 cp pp_liteseg_rk3588.rknn /home/vcar/eop/selfdrive/modeld/models/
@@ -391,7 +391,7 @@ python3 tools/rknn/convert_yolov8_seg.py \
     --output yolov8n_seg_thai_rk3588.rknn
 ```
 
-**Step 4: Deploy to EnhancedOpenpilot**
+**Step 4: Deploy to EnhancedPilot**
 ```bash
 # Copy to models directory
 cp yolov8n_seg_thai_rk3588.rknn /home/vcar/eop/selfdrive/modeld/models/

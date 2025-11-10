@@ -8,7 +8,7 @@ Investigation into converting PP-LiteSeg and HITNet models to AXCL .axmodel form
 ### PP-LiteSeg (Road Segmentation)
 **RKNN Format (RK3588 Main NPU):**
 - ✅ `/home/vcar/lubancat/models_rk3588/pp_liteseg_rk3588.rknn` (9.4 MB)
-- ✅ `/home/vcar/EnhancedOpenpilot/selfdrive/modeld/models/blindspot/pp_liteseg_rk3588.rknn` (9.4 MB, copied)
+- ✅ `/home/vcar/EnhancedPilot/selfdrive/modeld/models/blindspot/pp_liteseg_rk3588.rknn` (9.4 MB, copied)
 - Currently used by stereod on main RK3588 NPU
 
 **ONNX Format:**

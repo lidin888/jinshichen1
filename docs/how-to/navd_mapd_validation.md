@@ -7,7 +7,7 @@ This playbook captures the replay + HIL workflow we use to sign-off navigation c
 ## Prerequisites
 
 - `MAPBOX_TOKEN` or `Params().put("MapboxSecretKey", …)` populated. See FrogPilot’s nav setup doc or `docs/how-to/replay-a-drive.md` for param editing tips.
-- Latest EnhancedOpenpilot build with the MapLibre UI (`selfdrive/ui/qt/maps/*`) and hardened mapd (`selfdrive/mapd/mapd.py`).
+- Latest EnhancedPilot build with the MapLibre UI (`selfdrive/ui/qt/maps/*`) and hardened mapd (`selfdrive/mapd/mapd.py`).
 - Replay workspace (desktop/Linux) with the `data/` cache large enough for full routes (~8‑10 GB per test).
 - Nav-heavy route artifacts. We reuse FrogPilot’s regression drives:
   - **LA‑405** (dense interchanges, speed-limit transitions)
@@ -56,7 +56,7 @@ Store the route segments in `~/data/baked/` or export with `tools/lib/route_uplo
 HIL verifies that navd/mapd behave on-device with the MapLibre overlay active.
 
 1. **Bench setup**
-   - Boot an EON/comma three with EnhancedOpenpilot.
+   - Boot an EON/comma three with EnhancedPilot.
    - Copy the same build you replayed (`./launch_openpilot.sh`).
    - Push the Mapbox token to `/data/params/d/MapboxSecretKey`.
    - (Optional) Inject a `NavDestination` via `selfdrive/navd/set_destination.py '<Google URL>'`.

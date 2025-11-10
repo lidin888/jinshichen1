@@ -1,14 +1,14 @@
-# Feature Gap Analysis - EnhancedOpenpilot vs Other Forks
+# Feature Gap Analysis - EnhancedPilot vs Other Forks
 
 ## Executive Summary
 
 **Analysis Date**: November 9, 2025
 **Forks Analyzed**: sunnypilot, FrogPilot, dragonpilot
-**EnhancedOpenpilot Version**: C3L dev/main branch
+**EnhancedPilot Version**: C3L dev/main branch
 
 ---
 
-## 🎯 Current EnhancedOpenpilot Features
+## 🎯 Current EnhancedPilot Features
 
 ### Lateral Control ✅
 - ✅ **EP_LQR_Controller** - LQR-based lateral control (legacy)
@@ -68,7 +68,7 @@ Features:
 ✅ Overridable manual control
 ```
 
-#### EnhancedOpenpilot Status ❌
+#### EnhancedPilot Status ❌
 ```
 ❌ NO speed limit control system
 ❌ NO map-based speed adjustment
@@ -106,7 +106,7 @@ Features:
 ✅ MPC-based trajectory analysis
 ```
 
-#### EnhancedOpenpilot Status ⚠️
+#### EnhancedPilot Status ⚠️
 ```
 ⚠️ PARTIAL via EP_MTSC/EP_VTSC
 ✅ EP_MTSC - Multi-target speed control (lateral accel based)
@@ -147,7 +147,7 @@ Features:
 ✅ Weather integration
 ```
 
-#### EnhancedOpenpilot Status ⚠️
+#### EnhancedPilot Status ⚠️
 ```
 ⚠️ PARTIAL coordination
 ✅ EP_DEC - Mode switching (ACC vs Blended)
@@ -173,7 +173,7 @@ Features:
 ✅ Jerk limiting
 ```
 
-#### EnhancedOpenpilot Status ✅
+#### EnhancedPilot Status ✅
 ```
 ✅ Have basic acceleration control in EP_ALCC
 ❌ NO personality modes
@@ -197,7 +197,7 @@ Features:
 ✅ Safety timeout
 ```
 
-#### EnhancedOpenpilot Status ❌
+#### EnhancedPilot Status ❌
 ```
 ❌ NO blinker-based lateral pause
 (Note: May interfere with EP_LCA auto lane change)
@@ -219,7 +219,7 @@ Features:
 ✅ Override capabilities
 ```
 
-#### EnhancedOpenpilot Status ✅
+#### EnhancedPilot Status ✅
 ```
 ✅ IMPLEMENTED - EP_LQR_Adjuster (just completed!)
 ✅ Best-in-class lateral adjustment
@@ -233,7 +233,7 @@ Features:
 
 ## 📊 Feature Comparison Matrix
 
-| Feature Category | sunnypilot | FrogPilot | EnhancedOpenpilot | Gap |
+| Feature Category | sunnypilot | FrogPilot | EnhancedPilot | Gap |
 |------------------|------------|-----------|-------------------|-----|
 | **Lateral Control Enhancement** | ✅ NNLC | ❌ Basic | ✅ LQR Adjuster | ✅ COMPLETE |
 | **Speed Limit Control** | ✅ Full | ✅ MapBox | ❌ None | 🔴 HIGH |
@@ -422,9 +422,9 @@ Integration: Simple parameter toggle
 
 ---
 
-## 💡 Unique EnhancedOpenpilot Features
+## 💡 Unique EnhancedPilot Features
 
-These features exist in EnhancedOpenpilot but NOT in other forks:
+These features exist in EnhancedPilot but NOT in other forks:
 
 ### Lateral ✅
 - ✅ **EP_RED** - Road edge detection (prevent cliff/shoulder drops)
@@ -455,7 +455,7 @@ These features exist in EnhancedOpenpilot but NOT in other forks:
 2. 🟡 **Curve Speed Self-Calibration** - Significant enhancement to existing features
 3. 🟡 **Unified Cruise Coordination** - Better integration of existing components
 
-### EnhancedOpenpilot Strengths:
+### EnhancedPilot Strengths:
 1. ✅ **More EP controllers** than other forks (14 total)
 2. ✅ **Unique features** (RED, LCA, TJA, MTSC, DTSA)
 3. ✅ **RK3588 optimization** (other forks don't support this hardware)

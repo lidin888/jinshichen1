@@ -1,4 +1,4 @@
-# EnhancedOpenpilot Camera Hardware Configuration (RK3588)
+# EnhancedPilot Camera Hardware Configuration (RK3588)
 
 **Platform:** Rockchip RK3588
 **Date:** 2025-10-23
@@ -355,7 +355,7 @@ dmesg | grep "data-lanes"
 
 ---
 
-## Integration with EnhancedOpenpilot
+## Integration with EnhancedPilot
 
 ### Current Implementation
 - `/home/vcar/eop/system/camerad/cameras/` - Camera drivers

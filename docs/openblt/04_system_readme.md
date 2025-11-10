@@ -1,11 +1,11 @@
 # OpenBLT Firmware Update System Documentation
 
-This directory contains comprehensive documentation for the OpenBLT firmware update system integrated into EnhancedOpenpilot.
+This directory contains comprehensive documentation for the OpenBLT firmware update system integrated into EnhancedPilot.
 
 ## 📚 Documentation Files
 
 ### Core Documentation
-- **[Integration Summary](OPENBLT_INTEGRATION_SUMMARY.md)** - Complete overview of the OpenBLT integration with EnhancedOpenpilot
+- **[Integration Summary](OPENBLT_INTEGRATION_SUMMARY.md)** - Complete overview of the OpenBLT integration with EnhancedPilot
 - **[RK3588 Compatibility Analysis](RK3588_OpenBLT_Compatibility_Analysis.md)** - Technical analysis of RK3588 (LubanCat) compatibility
 - **[System README](openblt_system_readme.md)** - Original system documentation (moved from system/openblt/)
 
@@ -17,11 +17,11 @@ This directory contains comprehensive documentation for the OpenBLT firmware upd
 
 ## 🏗️ Architecture Overview
 
-The OpenBLT firmware update system is integrated as a **prerequisite step** before software updates in EnhancedOpenpilot:
+The OpenBLT firmware update system is integrated as a **prerequisite step** before software updates in EnhancedPilot:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
-│                EnhancedOpenpilot Update System              │
+│                EnhancedPilot Update System              │
 ├─────────────────────────────────────────────────────────────┤
 │  ┌─────────────────┐    ┌─────────────────┐                │
 │  │ Software Update │    │ Firmware Update │                │
@@ -237,7 +237,7 @@ For technical support:
 2. Review parameters: `params.py | grep -i openblt`
 3. Test connectivity: `lsusb` and device detection
 4. Review documentation in this directory
-5. Contact EnhancedOpenpilot development team
+5. Contact EnhancedPilot development team
 
 ---
 

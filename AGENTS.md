@@ -1,10 +1,10 @@
-# EnhancedOpenpilot Development Guide
+# EnhancedPilot Development Guide
 
-EnhancedOpenpilot is a community build of comma's openpilot tuned for EnhancedPilot devices. It adds RK3588 acceleration, multi-camera fusion, and a refreshed EP controller stack while staying install-compatible with upstream openpilot.
+EnhancedPilot is a community build of comma's openpilot tuned for EnhancedPilot devices. It adds RK3588 acceleration, multi-camera fusion, and a refreshed EP controller stack while staying install-compatible with upstream openpilot.
 
 ## Project Overview
 
-EnhancedOpenpilot (EOP) is an open-source driver assistance system that extends comma's openpilot with:
+EnhancedPilot (EOP) is an open-source driver assistance system that extends comma's openpilot with:
 - **RK3588 NPU acceleration** (6 TOPS) for enhanced perception
 - **Multi-camera fusion** combining stereo depth with side-camera fusion for 360° context
 - **EnhancedPilot (EP) controllers** for improved longitudinal and lateral control
@@ -31,7 +31,7 @@ EnhancedOpenpilot (EOP) is an open-source driver assistance system that extends 
 
 ### Directory Structure
 ```
-EnhancedOpenpilot/
+EnhancedPilot/
 ├── cereal/           # Messaging definitions and generated code
 ├── common/           # Shared utilities and libraries
 ├── selfdrive/        # Core driving functionality

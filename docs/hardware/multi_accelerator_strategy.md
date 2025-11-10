@@ -1,4 +1,4 @@
-# Multi-Accelerator Model Strategy for EnhancedOpenpilot
+# Multi-Accelerator Model Strategy for EnhancedPilot
 
 **Date:** 2025-10-25
 **Status:** All models available in RKNN, AXCL, and Hailo formats for maximum flexibility
@@ -45,7 +45,7 @@ All models MUST exist in all three formats for runtime flexibility.
 ## Model Locations in Repository
 
 ```
-EnhancedOpenpilot/
+EnhancedPilot/
 ├── selfdrive/
 │   ├── modeld/
 │   │   └── models/

@@ -2,7 +2,7 @@
 
 ## Overview
 
-This guide provides step-by-step instructions for integrating TC275 FreeRTOS firmware updates into EnhancedOpenpilot using proven patterns from the existing panda firmware update system and TC275 safety module architecture.
+This guide provides step-by-step instructions for integrating TC275 FreeRTOS firmware updates into EnhancedPilot using proven patterns from the existing panda firmware update system and TC275 safety module architecture.
 
 ## Architecture Summary
 
@@ -32,7 +32,7 @@ The TC275 firmware update system leverages:
 
 ### 1. Build TC275 Service
 ```bash
-cd /home/vcar/EnhancedOpenpilot
+cd /home/vcar/EnhancedPilot
 scons -u system/tc275_service
 ```
 
@@ -390,4 +390,4 @@ tail -f /data/tc275_update.log
 - Add new safety features
 - Update documentation
 
-For technical support, contact the EnhancedOpenpilot development team or refer to the troubleshooting section above.
+For technical support, contact the EnhancedPilot development team or refer to the troubleshooting section above.

@@ -1,4 +1,4 @@
-# EnhancedOpenpilot Camera-Only Implementation - COMPLETION
+# EnhancedPilot Camera-Only Implementation - COMPLETION
 
 ## **✅ COMPLETION SUMMARY**
 
@@ -9,16 +9,16 @@ Successfully completed the **complete transition** from full webcamd (camera + m
 ### **1. Complete Removal** ✅
 ```bash
 # Completely removed entire voiced system
-rm -rf /home/vcar/EnhancedOpenpilot/selfdrive/voiced/
+rm -rf /home/vcar/EnhancedPilot/selfdrive/voiced/
 
 # Removed all voiced files:
-- /home/vcar/EnhancedOpenpilot/selfdrive/voiced/voiced.py
-- /home/vcar/EnhancedOpenpilot/selfdrive/voiced/mic_analyzer.py
-- /home/vcar/EnhancedOpenpilot/selfdrive/voiced/transcriber.py
-- /home/vcar/EnhancedOpenpilot/selfdrive/voiced/worker.py
-- /home/vcar/EnhancedOpenpilot/selfdrive/voiced/README.md
-- /home/vcar/EnhancedOpenpilot/selfdrive/voiced/pipeline.py
-- /home/vcar/EnhancedOpenpilot/selfdrive/voiced/__init__.py
+- /home/vcar/EnhancedPilot/selfdrive/voiced/voiced.py
+- /home/vcar/EnhancedPilot/selfdrive/voiced/mic_analyzer.py
+- /home/vcar/EnhancedPilot/selfdrive/voiced/transcriber.py
+- /home/vcar/EnhancedPilot/selfdrive/voiced/worker.py
+- /home/vcar/EnhancedPilot/selfdrive/voiced/README.md
+- /home/vcar/EnhancedPilot/selfdrive/voiced/pipeline.py
+- /home/vcar/EnhancedPilot/selfdrive/voiced/__init__.py
 ```
 
 ### **2. Manager Configuration Updated** ✅

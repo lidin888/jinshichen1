@@ -1,6 +1,6 @@
 # Ground Evaluation Daemon (groundd)
 
-The `groundd` daemon provides ground-based static object detection and road surface analysis for EnhancedOpenpilot. It is the companion to `gridd` - while `gridd` handles **moving objects above ground** (vehicles, pedestrians, traffic lights), `groundd` focuses on **static objects on/below ground** (potholes, speedbumps, road edges, surface quality).
+The `groundd` daemon provides ground-based static object detection and road surface analysis for EnhancedPilot. It is the companion to `gridd` - while `gridd` handles **moving objects above ground** (vehicles, pedestrians, traffic lights), `groundd` focuses on **static objects on/below ground** (potholes, speedbumps, road edges, surface quality).
 
 ## Quick Start
 
@@ -406,4 +406,4 @@ python3 -m pstats groundd.prof
 
 ## License
 
-This project is part of EnhancedOpenpilot and follows the same licensing terms. See the main repository LICENSE file for details.
+This project is part of EnhancedPilot and follows the same licensing terms. See the main repository LICENSE file for details.

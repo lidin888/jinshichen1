@@ -26,7 +26,7 @@
 /home/vcar/lubancat/models_rk3588/pp_liteseg_rk3588.rknn
 
 # Currently used by stereod
-/home/vcar/EnhancedOpenpilot/selfdrive/stereod/models/pp_liteseg_rk3588.rknn
+/home/vcar/EnhancedPilot/selfdrive/stereod/models/pp_liteseg_rk3588.rknn
 ```
 
 #### AXCL Support
@@ -44,7 +44,7 @@
 #### Blindspot Models (Currently in Repo)
 ```bash
 # AX650N PCIe NPU Models
-/home/vcar/EnhancedOpenpilot/selfdrive/modeld/models/blindspot/
+/home/vcar/EnhancedPilot/selfdrive/modeld/models/blindspot/
 ├── yolov8n_ax650n.axmodel          # 3.4 MB (detection)
 ├── yolov8s_ax650n.axmodel          # 12 MB (detection)
 └── depth_anything_v2_vits_ax650.axmodel  # 27 MB (depth estimation)
@@ -331,10 +331,10 @@ pulsar2 build \
 ```bash
 # Copy model to repo
 cp /home/vcar/Models/rknn/pp_liteseg_rk3588.rknn \
-   /home/vcar/EnhancedOpenpilot/selfdrive/modeld/models/blindspot/
+   /home/vcar/EnhancedPilot/selfdrive/modeld/models/blindspot/
 
 # Test with leftd
-cd /home/vcar/EnhancedOpenpilot
+cd /home/vcar/EnhancedPilot
 PYTHONPATH=. python selfdrive/leftd/leftd.py
 # Observe: Does segmentation work? Any errors?
 ```
@@ -360,7 +360,7 @@ depth = np.load("/path/to/test_depth.npy")
 
 # Run segmentation
 processor = RoadSegmentationProcessor(
-    model_path="/home/vcar/EnhancedOpenpilot/selfdrive/modeld/models/blindspot/pp_liteseg_rk3588.rknn",
+    model_path="/home/vcar/EnhancedPilot/selfdrive/modeld/models/blindspot/pp_liteseg_rk3588.rknn",
     input_size=(512, 512),
 )
 result = processor.process_frame(frame, depth)

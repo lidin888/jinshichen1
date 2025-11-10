@@ -670,7 +670,7 @@ def benchmark_control_quality()
 ✅ Simple enable/disable toggle
 ✅ Minimal state management
 
-### EnhancedOpenpilot Additions:
+### EnhancedPilot Additions:
 🎯 Dual-table curvature system (lateral + FF)
 🎯 Progressive lateral acceleration damping
 🎯 Kalman-inspired smooth rate limiting

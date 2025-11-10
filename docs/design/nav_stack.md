@@ -1,6 +1,6 @@
 # Navigation Stack Overview
 
-This document consolidates the pieces that power EnhancedOpenpilot's navigation-aware behaviour. It replaces the older scattered notes in `docs/design/navigation.md`, `nav_policy_architecture.md`, and `eop_convoy_controller.md` with a single source-of-truth.
+This document consolidates the pieces that power EnhancedPilot's navigation-aware behaviour. It replaces the older scattered notes in `docs/design/navigation.md`, `nav_policy_architecture.md`, and `eop_convoy_controller.md` with a single source-of-truth.
 
 ## High-Level Flow
 

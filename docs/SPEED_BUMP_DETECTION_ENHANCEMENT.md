@@ -2,7 +2,7 @@
 
 ## 🎯 **Current Status: We Already Have It!**
 
-**YES!** EnhancedOpenpilot already has speed bump detection built into stereod:
+**YES!** EnhancedPilot already has speed bump detection built into stereod:
 
 ```python
 # From stereod.py lines 608-611

@@ -9,13 +9,13 @@ Based on dragonpilot patterns and simplified architecture, here's the step-by-st
 ### Day 1: Create Controller File
 ```bash
 # Create the main controller file
-cp /home/vcar/EnhancedOpenpilot/selfdrive/controls/lib/ep_lqr_controller.py \
-   /home/vcar/EnhancedOpenpilot/selfdrive/controls/lib/ep_lqr_controller.py.new
+cp /home/vcar/EnhancedPilot/selfdrive/controls/lib/ep_lqr_controller.py \
+   /home/vcar/EnhancedPilot/selfdrive/controls/lib/ep_lqr_controller.py.new
 ```
 
 The controller is already implemented! ✅ Test it:
 ```bash
-cd /home/vcar/EnhancedOpenpilot
+cd /home/vcar/EnhancedPilot
 python3 selfdrive/controls/lib/ep_lqr_controller.py
 ```
 
@@ -28,7 +28,7 @@ echo '{"EPLQREnabled", {PERSISTENT, BOOL, "0"}},' >> common/params_keys.h
 ```
 
 #### 2. Create Simple Cereal Message
-Add to `/home/vcar/EnhancedOpenpilot/cereal/log.capnp`:
+Add to `/home/vcar/EnhancedPilot/cereal/log.capnp`:
 ```capnp
 # Add after line 1000
 struct EPLQRState @0xf8e7d6c5b4a39282 {
@@ -68,7 +68,7 @@ for vehicle in vehicles:
 ### Day 4-5: Control System Integration
 
 #### Update Controlsd
-Modify `/home/vcar/EnhancedOpenpilot/selfdrive/controls/controlsd.py`:
+Modify `/home/vcar/EnhancedPilot/selfdrive/controls/controlsd.py`:
 
 ```python
 # Add near top with other imports
@@ -103,7 +103,7 @@ print('✅ Integration test passed')
 
 #### Create Simple Test File
 ```bash
-cat > /home/vcar/EnhancedOpenpilot/selfdrive/controls/lib/tests/test_eop_lqr_controller.py << 'EOF'
+cat > /home/vcar/EnhancedPilot/selfdrive/controls/lib/tests/test_eop_lqr_controller.py << 'EOF'
 #!/usr/bin/env python3
 """Simple unit tests for EP LQR Controller"""
 
@@ -208,7 +208,7 @@ python3 -m pytest selfdrive/controls/lib/tests/test_eop_lqr_controller.py -v
 
 #### Create Performance Test
 ```bash
-cat > /home/vcar/EnhancedOpenpilot/tools/lqr_performance_test.py << 'EOF'
+cat > /home/vcar/EnhancedPilot/tools/lqr_performance_test.py << 'EOF'
 #!/usr/bin/env python3
 """Performance test for LQR controller vs PID"""
 
@@ -283,8 +283,8 @@ if __name__ == '__main__':
     test_controller_performance()
 EOF
 
-chmod +x /home/vcar/EnhancedOpenpilot/tools/lqr_performance_test.py
-python3 /home/vcar/EnhancedOpenpilot/tools/lqr_performance_test.py
+chmod +x /home/vcar/EnhancedPilot/tools/lqr_performance_test.py
+python3 /home/vcar/EnhancedPilot/tools/lqr_performance_test.py
 ```
 
 ### Day 5: Vehicle-Specific Validation
@@ -350,7 +350,7 @@ print(f"Enabled: {params.get_bool('EPLQREnabled')}")
 
 #### Create Safety Test
 ```bash
-cat > /home/vcar/EnhancedOpenpilot/tools/lqr_safety_test.py << 'EOF'
+cat > /home/vcar/EnhancedPilot/tools/lqr_safety_test.py << 'EOF'
 #!/usr/bin/env python3
 """Safety validation for LQR controller"""
 
@@ -409,8 +409,8 @@ if __name__ == '__main__':
     test_safety_features()
 EOF
 
-chmod +x /home/vcar/EnhancedOpenpilot/tools/lqr_safety_test.py
-python3 /home/vcar/EnhancedOpenpilot/tools/lqr_safety_test.py
+chmod +x /home/vcar/EnhancedPilot/tools/lqr_safety_test.py
+python3 /home/vcar/EnhancedPilot/tools/lqr_safety_test.py
 ```
 
 ### Day 5: Final Integration & Documentation
@@ -423,7 +423,7 @@ echo "Implementation completed successfully!" >> docs/ep/EP_LQR_TECHNICAL_SPEC.m
 
 #### Create User Documentation
 ```bash
-cat > /home/vcar/EnhancedOpenpilot/docs/ep/EP_LQR_USER_GUIDE.md << 'EOF'
+cat > /home/vcar/EnhancedPilot/docs/ep/EP_LQR_USER_GUIDE.md << 'EOF'
 # EP LQR Controller - User Guide
 
 ## What is LQR?

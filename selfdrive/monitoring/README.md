@@ -1,8 +1,8 @@
-# EnhancedOpenpilot Driver Monitoring System
+# EnhancedPilot Driver Monitoring System
 
 ## Overview
 
-This directory contains the EnhancedOpenpilot driver monitoring system, implementing a complete camera-only driver monitoring solution with steering shake decay fallback. The system follows proven FrogPilot/DragonPilot patterns for hardware/software separation.
+This directory contains the EnhancedPilot driver monitoring system, implementing a complete camera-only driver monitoring solution with steering shake decay fallback. The system follows proven FrogPilot/DragonPilot patterns for hardware/software separation.
 
 ## Architecture
 
