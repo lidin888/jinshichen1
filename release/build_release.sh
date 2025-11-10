@@ -30,7 +30,7 @@ rm -rf $BUILD_DIR
 mkdir -p $BUILD_DIR
 cd $BUILD_DIR
 git init
-git remote add origin https://github.com/EnhancedOpenpilot-community/dev.git
+git remote add origin https://github.com/EnhancedPilot-community/dev.git
 git checkout --orphan $SOURCE_BRANCH
 
 # do the files copy
@@ -47,7 +47,7 @@ rm -f panda/board/obj/panda_h7.bin.signed
 VERSION=$(cat common/version.h | awk -F[\"-]  '{print $2}')
 echo "[-] committing version $VERSION T=$SECONDS"
 git add -f .
-git commit -a -m "EnhancedOpenpilot v$VERSION release"
+git commit -a -m "EnhancedPilot v$VERSION release"
 
 # Build
 export PYTHONPATH="$BUILD_DIR"
@@ -91,7 +91,7 @@ git checkout third_party/
 # Mark as prebuilt release
 touch prebuilt
 
-# EnhancedOpenpilot customized
+# EnhancedPilot customized
 find . -name '*.cc' -delete
 find selfdrive/ui/ -name '*.h' -delete
 find . -type d -name "tests" -exec rm -rf {} +
@@ -101,7 +101,7 @@ rm -fr cereal/gen/cpp/log.capnp.h # 2.5M
 
 # Add built files to git
 git add -f .
-git commit --amend -m "EnhancedOpenpilot v$VERSION"
+git commit --amend -m "EnhancedPilot v$VERSION"
 
 # Run tests
 #cd $BUILD_DIR

@@ -11,7 +11,7 @@ echo "=== AXCL Model Conversion Setup ==="
 
 # Configuration
 PULSAR2_PATH="${PULSAR2_PATH:-/opt/pulsar2}"  # Set your Pulsar2 path
-MODEL_DIR="/home/vcar/EnhancedOpenpilot/selfdrive/modeld/models/axcl"
+MODEL_DIR="/home/vcar/EnhancedPilot/selfdrive/modeld/models/axcl"
 ONNX_DIR="/path/to/onnx/models"  # Set your ONNX models path
 
 echo "Pulsar2 path: $PULSAR2_PATH"
