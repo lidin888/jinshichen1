@@ -122,7 +122,22 @@
       "Bash(sudo dpkg:*)",
       "Bash(gh auth status:*)",
       "Bash(gh auth login:*)",
-      "WebFetch(domain:docs.ultralytics.com)"
+      "WebFetch(domain:docs.ultralytics.com)",
+      "WebFetch(domain:arxiv.org)",
+      "Bash(./tools/rknn/reconvert_int8.sh:*)",
+      "Bash(wait)",
+      "Bash(./convert_detection_models.sh:*)",
+      "Bash(sed:*)",
+      "Bash(dataset/yolo_int8_dataset_abs.txt)",
+      "Bash(pkill:*)",
+      "WebFetch(domain:raw.githubusercontent.com)",
+      "Bash(paste:*)",
+      "Bash(timeout 300 python3:*)",
+      "Bash(sudo docker images:*)",
+      "Bash(./tools/rknn/scripts/convert_yoloe.sh:*)",
+      "Bash(timeout 600 ./tools/rknn/scripts/convert_yoloe.sh:*)",
+      "Bash(sort:*)",
+      "Bash(timeout 30 find:*)"
     ],
     "deny": [],
     "ask": []

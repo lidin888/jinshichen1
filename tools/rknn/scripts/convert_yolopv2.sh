@@ -1,0 +1,20 @@
+#!/bin/bash
+# Convert YOLOPv2 using RKNN-Toolkit2 (must run on x86_64)
+
+echo "=== YOLOPv2 INT8 RKNN Conversion ==="
+echo "ONNX: 149 MB"
+echo "Expected RKNN INT8: ~18-20 MB"
+echo ""
+echo "⚠️  This conversion must run on x86_64 PC with RKNN-Toolkit2"
+echo "    The RK3588 device can only run inference (rknn-lite)"
+echo ""
+echo "Steps to convert on PC:"
+echo "1. Install RKNN-Toolkit2: pip install rknn-toolkit2"
+echo "2. Copy files to PC:"
+echo "   - YOLOPv2.onnx (149 MB)"
+echo "   - yolo_int8_dataset_abs.txt"
+echo "   - yolo_calib_*.npy files (20 calibration images)"
+echo "3. Run conversion script on PC"
+echo "4. Copy yolopv2_rk3588.rknn back to device"
+echo ""
+echo "Would you like me to generate the PC conversion script? (y/n)"

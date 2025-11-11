@@ -1,75 +1,67 @@
-## Neural networks in openpilot
-To view the architecture of the ONNX networks, you can use [netron](https://netron.app/)
+# Model Inventory - EnhancedPilot
 
-## Driving Model (vision model + temporal policy model)
-### Vision inputs (Full size: 799906 x float32)
-* **image stream**
-  * Two consecutive images (256 * 512 * 3 in RGB) recorded at 20 Hz : 393216 = 2 * 6 * 128 * 256
-    * Each 256 * 512 image is represented in YUV420 with 6 channels : 6 * 128 * 256
-      * Channels 0,1,2,3 represent the full-res Y channel and are represented in numpy as Y[::2, ::2], Y[::2, 1::2], Y[1::2, ::2], and Y[1::2, 1::2]
-      * Channel 4 represents the half-res U channel
-      * Channel 5 represents the half-res V channel
-* **wide image stream**
-  * Two consecutive images (256 * 512 * 3 in RGB) recorded at 20 Hz : 393216 = 2 * 6 * 128 * 256
-    * Each 256 * 512 image is represented in YUV420 with 6 channels : 6 * 128 * 256
-      * Channels 0,1,2,3 represent the full-res Y channel and are represented in numpy as Y[::2, ::2], Y[::2, 1::2], Y[1::2, ::2], and Y[1::2, 1::2]
-      * Channel 4 represents the half-res U channel
-      * Channel 5 represents the half-res V channel
-### Policy inputs
-* **desire**
-  * one-hot encoded buffer to command model to execute certain actions, bit needs to be sent for the past 5 seconds (at 20FPS) : 100 * 8
-* **traffic convention**
-  * one-hot encoded vector to tell model whether traffic is right-hand or left-hand traffic : 2
-* **lateral control params**
-  * speed and steering delay for predicting the desired curvature: 2
-* **previous desired curvatures**
-  * vector of previously predicted desired curvatures: 100 * 1
-* **feature buffer**
-  * a buffer of intermediate features including the current feature to form a 5 seconds temporal context (at 20FPS) : 100 * 512
+**See full documentation**: `/home/vcar/EnhancedPilot/docs/NPU_AND_MODELS.md`
 
+---
 
-### Driving Model output format (Full size: XXX x float32)
-Refer to **slice_outputs** and **parse_vision_outputs/parse_policy_outputs** in modeld.
+## Quick Status
 
+**Total**: 18.45 / 24.0 TOPS (77% util)
+- RK3588: 5.65 / 6.0 TOPS (94% util) ⚠️ Tight
+- AX650N: 12.8 / 18.0 TOPS (71% util) ✅ Good
 
-## Driver Monitoring Model
-* .onnx model can be run with onnx runtimes
-* .dlc file is a pre-quantized model and only runs on qualcomm DSPs
+**Models**: 6 / 13 ready (46%)
+**MVP Deployable**: YES (basic perception + blind spot)
 
-### input format
-* single image W = 1440 H = 960 luminance channel (Y) from the planar YUV420 format:
-  * full input size is 1440 * 960 = 1382400
-  * normalized ranging from 0.0 to 1.0 in float32 (onnx runner) or ranging from 0 to 255 in uint8 (snpe runner)
-* camera calibration angles (roll, pitch, yaw) from liveCalibration: 3 x float32 inputs
+---
 
-### output format
-* 84 x float32 outputs = 2 + 41 * 2 ([parsing example](https://github.com/commaai/openpilot/blob/22ce4e17ba0d3bfcf37f8255a4dd1dc683fe0c38/selfdrive/modeld/models/dmonitoring.cc#L33))
-  * for each person in the front seats (2 * 41)
-    * face pose: 12 = 6 + 6
-      * face orientation [pitch, yaw, roll] in camera frame: 3
-      * face position [dx, dy] relative to image center: 2
-      * normalized face size: 1
-      * standard deviations for above outputs: 6
-    * face visible probability: 1
-    * eyes: 20 = (8 + 1) + (8 + 1) + 1 + 1
-      * eye position and size, and their standard deviations: 8
-      * eye visible probability: 1
-      * eye closed probability: 1
-    * wearing sunglasses probability: 1
-    * face occluded probability: 1
-    * touching wheel probability: 1
-    * paying attention probability: 1
-    * (deprecated) distracted probabilities: 2
-    * using phone probability: 1
-    * distracted probability: 1
-  * common outputs 2
-* poor camera vision probability: 1
-* left hand drive probability: 1
+## RK3588 Models (6.0 TOPS)
 
-## License Plate Detector (RK3588)
-* **File**: `tiny_yolov4_license_plate.rknn`
-* **Architecture**: Tiny YOLOv4 trained on license plate datasets
-* **Target**: Rockchip RK3588 NPU (run via `rknnlite`)
-* **Usage**: Consumed by `selfdrive/plated/controller.py` for real-time overlays
-* **Performance**: ~0.3 TOPS @ 30 Hz (<0.5 TOPS budget)
-* **Redeploy**: Copy to `/data/params/d/ep_plate_rk3588.rknn` or rerun `selfdrive/setup_ep_plate_rknn.sh install`
+| Model | File | Size | TOPS | Status |
+|-------|------|------|------|--------|
+| Vision Encoder | `driving_vision.rknn` | 36 MB | 1.4 | ✅ Have |
+| Policy Network | `driving_policy.rknn` | 8.2 MB | 0.9 | ✅ Have |
+| Driver Monitor | `headpose_ultra_light.rknn` | 1.3 KB | 0.15 | ✅ Have |
+| YOLOPv2 (stereod) | `YOLOPv2.rknn` | - | 1.2 | ⚠️ **Need** |
+| CREStereo (stereod) | `crestereo.rknn` | - | 1.2 | ⚠️ Need |
+| FastFlowNet (stereod) | `fastflownet.rknn` | - | 0.8 | ⚠️ Need |
+
+---
+
+## AX650N Models (18.0 TOPS)
+
+### Front Camera (3.8 TOPS)
+| Model | File | Size | TOPS | Status |
+|-------|------|------|------|--------|
+| YOLOE-S (hazardd) | `yoloe_s_ax650n.axmodel` | ~8 MB | 2.5 | ⚠️ **Need** |
+| YOLOv11s (gridd) | `yolov11s_ax650n.axmodel` | 9.8 MB | 0.8 | ✅ Have |
+| PP-LiteSeg (groundd) | `pp_liteseg_ax650n.axmodel` | 8.0 MB | 0.5 | ✅ Have |
+
+### Left + Right Cameras (4.5 TOPS each)
+| Model | File | TOPS | Status |
+|-------|------|------|--------|
+| YOLOPv2 | `yolopv2_ax650n.axmodel` | 1.2 | ⚠️ **Need** |
+| Unidepth | `unidepth_ax650n.axmodel` | 2.5 | ⚠️ **Need** |
+| OpticalFlow | `opticalflow_ax650n.axmodel` | 0.8 | ⚠️ Need |
+
+---
+
+## Critical Blockers
+
+1. **YOLOE-S**: Need HuggingFace download
+2. **YOLOPv2**: TorchScript export issue (3 models blocked!)
+3. **Unidepth**: Need download
+
+**Fallback**: Use YOLOv11m + PP-LiteSeg instead of YOLOPv2 (costs 0.2 TOPS more)
+
+---
+
+## Obsolete (Can Delete)
+
+```bash
+rm ZiaPratama_Yolov8_Pothole.axmodel  # 3.2 MB - YOLOE-S replaces
+rm tiny_yolov4_license_plate_ax650n.axmodel  # 5.8 MB - YOLOE-S replaces
+rm yoloe_l_ax650n.axmodel  # 46 MB - Too big
+```
+
+Saves 55 MB storage

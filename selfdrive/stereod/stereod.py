@@ -778,19 +778,148 @@ class StereoD:
     return objects, detection_pairs
 
   def _run_yolo_inference(self, yolo_input: np.ndarray) -> List[Detection]:
-    if self._inference_client is not None and self._inference_model_id:
-      try:
-        result = self._inference_client.infer(self._inference_model_id, yolo_input)
-        return self._convert_manager_detections(result.detections)
-      except Exception as e:
-        logger.warning("Inference client failed (%s), falling back to local RKNN", e)
-    if self.detector is not None:
-      try:
-        return self.detector.infer(yolo_input)
-      except Exception as e:
-        logger.warning("Local RKNN inference failed: %s", e)
-        return []
-    return []
+    """
+    Run YOLO inference using both AX650N (YOLOv11m) and RKNN (YOLOv8n) in parallel.
+
+    Strategy:
+    - Launch both inferences concurrently using threads
+    - Combine results with confidence-based fusion
+    - If one fails, continue with the other
+    """
+    from concurrent.futures import ThreadPoolExecutor, as_completed
+
+    detections_axmodel: List[Detection] = []
+    detections_rknn: List[Detection] = []
+
+    def run_inference_client():
+      if self._inference_client is not None and self._inference_model_id:
+        try:
+          result = self._inference_client.infer(self._inference_model_id, yolo_input)
+          return self._convert_manager_detections(result.detections)
+        except Exception as e:
+          logger.warning("Inference client (AX650N YOLOv11m) failed: %s", e)
+      return []
+
+    def run_local_detector():
+      if self.detector is not None:
+        try:
+          return self.detector.infer(yolo_input)
+        except Exception as e:
+          logger.warning("Local RKNN (YOLOv8n) inference failed: %s", e)
+      return []
+
+    # Run both inferences in parallel
+    with ThreadPoolExecutor(max_workers=2) as executor:
+      future_axmodel = executor.submit(run_inference_client)
+      future_rknn = executor.submit(run_local_detector)
+
+      for future in as_completed([future_axmodel, future_rknn]):
+        try:
+          if future == future_axmodel:
+            detections_axmodel = future.result()
+          elif future == future_rknn:
+            detections_rknn = future.result()
+        except Exception as e:
+          logger.warning("Parallel inference exception: %s", e)
+
+    # Combine detections from both models
+    return self._fuse_detections(detections_axmodel, detections_rknn)
+
+  def _fuse_detections(self, detections_axmodel: List[Detection], detections_rknn: List[Detection]) -> List[Detection]:
+    """
+    Fuse detections from YOLOv11m (AX650N) and YOLOv8n (RKNN).
+
+    Strategy:
+    - Use IoU matching to find overlapping detections
+    - Prefer AX650N detection (higher accuracy) when overlap > 0.5
+    - Add non-overlapping detections from both sources
+    - Filter duplicates with NMS
+    """
+    if not detections_axmodel:
+      return detections_rknn
+    if not detections_rknn:
+      return detections_axmodel
+
+    fused: List[Detection] = []
+    used_rknn = set()
+
+    # For each AX650N detection, find best matching RKNN detection
+    for det_ax in detections_axmodel:
+      best_iou = 0.0
+      best_idx = -1
+
+      for idx, det_rk in enumerate(detections_rknn):
+        if idx in used_rknn:
+          continue
+        iou = self._compute_iou(det_ax.bbox, det_rk.bbox)
+        if iou > best_iou:
+          best_iou = iou
+          best_idx = idx
+
+      # If strong overlap, prefer AX650N (higher confidence usually)
+      if best_iou > 0.5:
+        used_rknn.add(best_idx)
+        # Keep AX650N detection (better accuracy)
+        fused.append(det_ax)
+      else:
+        # No overlap, add AX650N detection
+        fused.append(det_ax)
+
+    # Add non-overlapping RKNN detections
+    for idx, det_rk in enumerate(detections_rknn):
+      if idx not in used_rknn:
+        fused.append(det_rk)
+
+    # Apply NMS to remove any remaining duplicates
+    fused = self._apply_nms(fused, nms_threshold=0.45)
+
+    return fused
+
+  @staticmethod
+  def _compute_iou(bbox1: Tuple[float, float, float, float], bbox2: Tuple[float, float, float, float]) -> float:
+    """Compute Intersection over Union between two bounding boxes."""
+    x1_1, y1_1, x2_1, y2_1 = bbox1
+    x1_2, y1_2, x2_2, y2_2 = bbox2
+
+    # Intersection
+    xi1 = max(x1_1, x1_2)
+    yi1 = max(y1_1, y1_2)
+    xi2 = min(x2_1, x2_2)
+    yi2 = min(y2_1, y2_2)
+
+    if xi2 <= xi1 or yi2 <= yi1:
+      return 0.0
+
+    inter_area = (xi2 - xi1) * (yi2 - yi1)
+
+    # Union
+    box1_area = (x2_1 - x1_1) * (y2_1 - y1_1)
+    box2_area = (x2_2 - x1_2) * (y2_2 - y1_2)
+    union_area = box1_area + box2_area - inter_area
+
+    return inter_area / union_area if union_area > 0 else 0.0
+
+  @staticmethod
+  def _apply_nms(detections: List[Detection], nms_threshold: float = 0.45) -> List[Detection]:
+    """Apply Non-Maximum Suppression to remove duplicate detections."""
+    if not detections:
+      return []
+
+    # Sort by confidence descending
+    sorted_dets = sorted(detections, key=lambda d: d.score, reverse=True)
+    keep: List[Detection] = []
+
+    while sorted_dets:
+      current = sorted_dets.pop(0)
+      keep.append(current)
+
+      # Remove overlapping detections
+      sorted_dets = [
+        det for det in sorted_dets
+        if StereoD._compute_iou(current.bbox, det.bbox) < nms_threshold
+      ]
+
+    return keep
 
   @staticmethod
   def _convert_manager_detections(detections: List[ManagerDetection]) -> List[Detection]:

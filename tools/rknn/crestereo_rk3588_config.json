@@ -1,0 +1,11 @@
+{
+  "model_type": "onnx",
+  "target_platform": "rk3588",
+  "quantize": true,
+  "dataset": "./dataset/yolo_calib_*.npy",
+  "mean_values": [[0, 0, 0]],
+  "std_values": [[255, 255, 255]],
+  "optimization_level": 3,
+  "outputs_nodes": null,
+  "inputs_pass_through": null
+}

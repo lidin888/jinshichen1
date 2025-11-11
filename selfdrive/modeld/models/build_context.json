@@ -1,0 +1,208 @@
+{
+  "toolchain_version": "4.2",
+  "toolchain_commit": "751f68f9",
+  "target_platform": "AX650A",
+  "cfg": {
+    "input": "/workspace/tools/rknn/examples/yoloe-v8s-seg-no-einsum.onnx",
+    "output_dir": "/workspace/selfdrive/modeld/models",
+    "output_name": "yoloe_s_ax650n.axmodel",
+    "quant": {
+      "input_configs": [
+        {
+          "tensor_name": "images",
+          "calibration_dataset": "/workspace/tools/rknn/dataset/yoloe_calibration.tar",
+          "calibration_size": 20,
+          "calibration_mean": [
+            0.0,
+            0.0,
+            0.0
+          ],
+          "calibration_std": [
+            255.0,
+            255.0,
+            255.0
+          ],
+          "calibration_format": "Image"
+        }
+      ],
+      "conv_bias_data_type": "S32",
+      "refine_weight_threshold": 1e-06,
+      "smooth_quant_threshold": 0.2,
+      "smooth_quant_strength": 0.6,
+      "ln_scale_data_type": "FP32",
+      "finetune_epochs": 500,
+      "finetune_block_size": 4,
+      "finetune_batch_size": 1,
+      "finetune_lr": 0.001,
+      "device": "cpu",
+      "layer_configs": [],
+      "calibration_method": "MinMax",
+      "precision_analysis": false,
+      "precision_analysis_method": "PerLayer",
+      "precision_analysis_mode": "Reference",
+      "highest_mix_precision": false,
+      "enable_smooth_quant": false,
+      "transformer_opt_level": 0,
+      "input_sample_dir": "",
+      "check": 0,
+      "disable_auto_refine_scale": false,
+      "enable_easy_quant": false,
+      "disable_quant_optimization": false,
+      "enable_brecq": false,
+      "enable_lsq": false,
+      "enable_adaround": false
+    },
+    "output_processors": [
+      {
+        "tensor_name": "output0",
+        "output_dtype": "FP32",
+        "tensor_layout": "DefaultLayout",
+        "dst_perm": []
+      },
+      {
+        "tensor_name": "output1",
+        "output_dtype": "FP32",
+        "tensor_layout": "DefaultLayout",
+        "dst_perm": []
+      }
+    ],
+    "compiler": {
+      "check": 0,
+      "check_rtol": 1e-05,
+      "check_cosine_simularity": 0.999,
+      "static_batch_sizes": [],
+      "check_tensor_black_list": [],
+      "compiler_group_patterns": [],
+      "sub_configs": [],
+      "start_tensor_names": [],
+      "end_tensor_names": []
+    },
+    "debug": {
+      "stride_ios": [],
+      "pre_post_process_test": false,
+      "axe_test": false,
+      "dump_frontend_graph": false,
+      "ignore_onnx_opt_check": false,
+      "disable_check_reference": false,
+      "save_debug_field": false,
+      "dump_symbol_table": false,
+      "quant_static_reshape_pass": false,
+      "quant_axmodel_check": false,
+      "quant_axmodel_output_simularity_thres": 0.0,
+      "default_quant_dataset": "",
+      "precision_analysis_start_tensors": [],
+      "precision_analysis_end_tensors": [],
+      "disable_compiler": false,
+      "compiler_enable_inplace": false,
+      "compiler_enable_slice_mode": false,
+      "compiler_enable_tile_mode": false,
+      "compiler_dump_debug_data": false,
+      "compiler_regen_batch_gt": false,
+      "compiler_no_batch": false,
+      "dump_op_groups": false,
+      "disable_auto_set_extremum_op_fp32": false,
+      "ocm_size": 0.0,
+      "single_eu_io": false,
+      "dump_op_groups_tag": ""
+    },
+    "work_dir": "",
+    "model_type": "ONNX",
+    "target_hardware": "AX650",
+    "npu_mode": "NPU1",
+    "input_shapes": "",
+    "input_processors": [],
+    "const_processors": [],
+    "op_processors": [],
+    "quant_op_processors": [],
+    "custom_ops": []
+  },
+  "axmodel_extra": {
+    "tensor_extras": [
+      {
+        "name": "images",
+        "layout": "DefaultLayout",
+        "color_space": "AutoColorSpace",
+        "enable_stride": false,
+        "group_index": 0
+      },
+      {
+        "name": "output0",
+        "layout": "DefaultLayout",
+        "color_space": "AutoColorSpace",
+        "enable_stride": false,
+        "group_index": 0
+      },
+      {
+        "name": "output1",
+        "layout": "DefaultLayout",
+        "color_space": "AutoColorSpace",
+        "enable_stride": false,
+        "group_index": 0
+      }
+    ],
+    "version": "1",
+    "build_info": {
+      "static_batch_sizes": [],
+      "max_dynamic_batch_size": 0,
+      "npu_mode": "NPU1",
+      "dot_neu_compress_method": "DotNeuCompressMethodFlat"
+    },
+    "subgraphs": [],
+    "hardware_type": "AX650"
+  },
+  "build_start": 1762820468.1842039,
+  "build_time": 1.2172355651855469,
+  "input_model_size": 185698087,
+  "macs": 0,
+  "compiled_model_size": 0,
+  "input_model": "/workspace/tools/rknn/examples/yoloe-v8s-seg-no-einsum.onnx",
+  "work_dir": "/workspace/selfdrive/modeld/models",
+  "output_dir": "/workspace/selfdrive/modeld/models",
+  "output_model": "/workspace/selfdrive/modeld/models/yoloe_s_ax650n.axmodel",
+  "npu_mode": 0,
+  "npu_mode_str": "NPU1",
+  "model_type": 0,
+  "model_type_str": "ONNX",
+  "quant_dir": "/workspace/selfdrive/modeld/models/quant",
+  "onnx_model_check": false,
+  "frontend_dir": "/workspace/selfdrive/modeld/models/frontend",
+  "random_seed": 3551358622,
+  "stride_ios": [],
+  "input_tensor_infos": {
+    "images": {
+      "name": "images",
+      "shape": [
+        1,
+        3,
+        640,
+        640
+      ],
+      "dtype": "FP32",
+      "from_op": null,
+      "to_ops": [],
+      "is_input": false,
+      "is_output": false,
+      "is_const": false,
+      "data": null,
+      "scale": null,
+      "zero_point": null
+    }
+  },
+  "compiler_dir": "/workspace/selfdrive/modeld/models/compiler",
+  "compiler_extra_input_shapes": [],
+  "compiler_static_batchs": [],
+  "compiler_max_dynamic_batch": 0,
+  "compiler_batch_sizes": [],
+  "enable_compiler_check": false,
+  "dump_npu_case": false,
+  "dump_npu_trace": false,
+  "gen_neusight": false,
+  "compress_mcode": true,
+  "code": "OnnxOptimizationError",
+  "error_msg": "Exception: op name: /model.22/cv4.0/Einsum_Reshape_Final, Reshape, shapefn failed.\ninput: {'x': Tensor(FP32, name=/model.22/cv4.0/Einsum_matmul_out, shape=(1, 80, 6400), offset=0, bit_strides=(16384000, 204800, 32), 'shape': Tensor(S64, name=/model.22/cv4.0/Einsum_reshape_final_shape, shape=(4,), offset=0, bit_strides=(64,)}\nattrs: {'const_inputs': {}, '_outputs': ['r'], '_const_inputs': ['shape'], 'prefix': 'Reshape_6'}",
+  "axe_code": "NotRunning",
+  "axe_error_msg": "",
+  "io_info": "",
+  "subgraphs": [],
+  "custom_ops": []
+}

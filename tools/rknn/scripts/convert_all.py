@@ -131,19 +131,33 @@ def run_pipeline(input_onnx, output_rknn, dataset_txt=None, model_type='vision')
         rknn = RKNN(verbose=True)
 
         # Configure
-        rknn.config(
-            target_platform='rk3588',
-            optimization_level=3,
-            quantized_algorithm='kl_divergence' if dataset_txt else None
-        )
+        config_params = {
+            'target_platform': 'rk3588',
+            'optimization_level': 3,
+            'compress_weight': True,  # ✅ Compress weights in output file
+        }
+
+        # Add quantization config if dataset is available
+        if dataset_txt and Path(dataset_txt).exists():
+            print("  Using INT8 quantization with weight compression")
+            # For RK3588, use 'asymmetric_quantized-8' which means w8a8 (weights INT8, activations INT8)
+            # Don't use quantize_weight=True as it conflicts with quantized_dtype
+            config_params['quantized_dtype'] = 'asymmetric_quantized-8'  # INT8 weights + INT8 activations
+            config_params['quantized_algorithm'] = 'normal'
+            config_params['quantized_method'] = 'channel'  # Per-channel quantization
+            config_params['float_dtype'] = 'float16'  # FP16 for non-quantized ops
+
+        rknn.config(**config_params)
 
         # Load ONNX
         ret = rknn.load_onnx(str(current_model))
         if ret != 0:
             raise Exception(f"Load failed: {ret}")
 
-        # Build
+        # Build with quantization
         if dataset_txt and Path(dataset_txt).exists():
+            # Use simple do_quantization=True like lubancat examples
+            # RKNN will auto-decide INT8 vs FP16 based on accuracy
             ret = rknn.build(do_quantization=True, dataset=str(dataset_txt))
         else:
             ret = rknn.build(do_quantization=False)

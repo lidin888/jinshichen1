@@ -1,0 +1,10 @@
+/home/vcar/EnhancedPilot/tools/rknn/dataset/input_imgs_1.npy /home/vcar/EnhancedPilot/tools/rknn/dataset/big_input_imgs_1.npy
+/home/vcar/EnhancedPilot/tools/rknn/dataset/input_imgs_2.npy /home/vcar/EnhancedPilot/tools/rknn/dataset/big_input_imgs_2.npy
+/home/vcar/EnhancedPilot/tools/rknn/dataset/input_imgs_3.npy /home/vcar/EnhancedPilot/tools/rknn/dataset/big_input_imgs_3.npy
+/home/vcar/EnhancedPilot/tools/rknn/dataset/input_imgs_4.npy /home/vcar/EnhancedPilot/tools/rknn/dataset/big_input_imgs_4.npy
+/home/vcar/EnhancedPilot/tools/rknn/dataset/input_imgs_5.npy /home/vcar/EnhancedPilot/tools/rknn/dataset/big_input_imgs_5.npy
+/home/vcar/EnhancedPilot/tools/rknn/dataset/input_imgs_6.npy /home/vcar/EnhancedPilot/tools/rknn/dataset/big_input_imgs_6.npy
+/home/vcar/EnhancedPilot/tools/rknn/dataset/input_imgs_7.npy /home/vcar/EnhancedPilot/tools/rknn/dataset/big_input_imgs_7.npy
+/home/vcar/EnhancedPilot/tools/rknn/dataset/input_imgs_8.npy /home/vcar/EnhancedPilot/tools/rknn/dataset/big_input_imgs_8.npy
+/home/vcar/EnhancedPilot/tools/rknn/dataset/input_imgs_9.npy /home/vcar/EnhancedPilot/tools/rknn/dataset/big_input_imgs_9.npy
+/home/vcar/EnhancedPilot/tools/rknn/dataset/input_imgs_10.npy /home/vcar/EnhancedPilot/tools/rknn/dataset/big_input_imgs_10.npy
