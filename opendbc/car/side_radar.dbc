@@ -1,0 +1,24 @@
+VERSION "side_radar_placeholder"
+
+NS_ :
+  NS_DESC_
+  CM_
+  BA_DEF_
+  BA_
+  VAL_
+
+BS_:
+
+BU_:
+  RADAR_SIDE
+
+# Placeholder messages for side radar tracks (ARS408-like, 20 Hz)
+BO_ 500 SIDE_RADAR_TRACK RADAR_SIDE: 8 RADAR_SIDE
+  SG_ TRACK_ID : 0|8@1+ (1,0) [0|255] "" RADAR_SIDE
+  SG_ D_REL    : 8|16@1+ (0.01,0) [0|655.35] "m" RADAR_SIDE
+  SG_ Y_REL    : 24|16@1- (0.01,0) [-327.68|327.67] "m" RADAR_SIDE
+  SG_ V_REL    : 40|12@1- (0.02,0) [-40.96|40.94] "m/s" RADAR_SIDE
+  SG_ MEASURED : 52|1@1+ (1,0) [0|1] "" RADAR_SIDE
+
+CM_ BO_ 500 "Placeholder side radar track message (left/right)";
+

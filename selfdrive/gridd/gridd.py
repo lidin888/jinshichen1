@@ -22,8 +22,8 @@ from .object_filter import filter_dynamic_camera_objects
 
 
 SOURCE_STEREO = 1 << 0
-SOURCE_REAR_LEFT = 1 << 1
-SOURCE_REAR_RIGHT = 1 << 2
+SOURCE_LEFT = 1 << 1
+SOURCE_RIGHT = 1 << 2
 SOURCE_TRACKED = 1 << 3
 SOURCE_ROUTE = 1 << 4
 SOURCE_PREDICTED = 1 << 5
@@ -210,9 +210,9 @@ class GridFusion:
         if self.sm.updated["stereoObjects"]:
           source_flags |= self._fuse_camera_objects(self.sm["stereoObjects"].objects, DEFAULT_FOOTPRINT, SOURCE_STEREO)
         if self.sm.updated["rearLeftObjects"]:
-          source_flags |= self._fuse_camera_objects(self.sm["rearLeftObjects"].objects, DEFAULT_FOOTPRINT, SOURCE_REAR_LEFT)
+          source_flags |= self._fuse_camera_objects(self.sm["rearLeftObjects"].objects, DEFAULT_FOOTPRINT, SOURCE_LEFT)
         if self.sm.updated["rearRightObjects"]:
-          source_flags |= self._fuse_camera_objects(self.sm["rearRightObjects"].objects, DEFAULT_FOOTPRINT, SOURCE_REAR_RIGHT)
+          source_flags |= self._fuse_camera_objects(self.sm["rearRightObjects"].objects, DEFAULT_FOOTPRINT, SOURCE_RIGHT)
         if self.sm.updated["trackedObjects"]:
           source_flags |= self._fuse_tracked(self.sm["trackedObjects"].objects)
         if self.sm.updated.get("predictedObjects", False):

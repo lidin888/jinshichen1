@@ -61,7 +61,7 @@ class HardwareCapabilities:
             (available, status_message)
         """
         if os.getenv("USE_RADAR_BLINDSPOT", "1") != "0":
-          return True, "✅ Radar-based blind spot (no rear cameras required)"
+          return True, "✅ Radar-based blind spot (no cameras required)"
 
         params = Params()
         side_radar_enabled = params.get_bool("EPSideRadarEnabled")
