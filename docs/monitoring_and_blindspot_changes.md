@@ -34,4 +34,6 @@
 - `selfdrive/car/side_radar_config.py` — helper loader for side radar settings.
 
 ## Migration
-Follow `docs/left_right_refactor_plan.md` for the ongoing work that will remove the legacy `rearLeft`/`rearRight` streams and rename them to `left`/`right` end-to-end.
+- Schema rename completed (`leftObjects`/`rightObjects` + `VISION_STREAM_LEFT/RIGHT`, regenerated headers via `scons -u cereal`).
+- All publishers/subscribers (camerad/leftd/rightd/gridd/trackd/loggerd) now use the new stream names; docs/tools reference left/right.
+- Refer to `docs/left_right_refactor_plan.md` for the step-by-step checklist and update it if future follow-ups are needed.

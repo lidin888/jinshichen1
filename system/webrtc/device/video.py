@@ -14,8 +14,8 @@ class LiveStreamVideoStreamTrack(TiciVideoStreamTrack):
     "driver": "livestreamDriverEncodeData",
     "stereoLeft": "livestreamStereoLeftEncodeData",
     "stereoRight": "livestreamStereoRightEncodeData",
-    "rearLeft": "livestreamRearLeftEncodeData",
-    "rearRight": "livestreamRearRightEncodeData",
+    "left": "livestreamLeftEncodeData",
+    "right": "livestreamRightEncodeData",
   }
   default_frame_divisors = {
     "stereoLeft": 1,
@@ -23,8 +23,8 @@ class LiveStreamVideoStreamTrack(TiciVideoStreamTrack):
     "road": 1,
     "wideRoad": 1,
     "driver": 1,
-    "rearLeft": 1,
-    "rearRight": 1,
+    "left": 1,
+    "right": 1,
   }
 
   def __init__(self, camera_type: str, frame_divisor: int = 1):
