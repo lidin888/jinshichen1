@@ -252,6 +252,7 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"EPSideRadarEnabled", {PERSISTENT, BOOL, "0"}},
     {"EPSideRadarLeftBus", {PERSISTENT, INT, "2"}},
     {"EPSideRadarRightBus", {PERSISTENT, INT, "3"}},
+    {"EPSideHardwareSwap", {PERSISTENT, BOOL, "0"}},
     {"EPStereoEnabled", {PERSISTENT, BOOL, "1"}},
     {"EPStereoAvailable", {CLEAR_ON_MANAGER_START, BOOL, "0"}},
     {"EPTrackEnabled", {PERSISTENT, BOOL, "1"}},

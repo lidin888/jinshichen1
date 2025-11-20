@@ -70,21 +70,12 @@ DMonitorPanel::DMonitorPanel(SettingsWindow *parent) : ListWidget(parent) {
     }
   });
 
-  auto swap_cameras = new ButtonControl(tr("Swap Helper Cameras"), tr("SWAP"),
-    tr("If the forward helper cameras are plugged in opposite ports, swap their assignments here.\nDriver webcam is not affected."));
-  QObject::connect(swap_cameras, &ButtonControl::clicked, [this, refresh_paths]() {
-    QString left_val = QString::fromStdString(params.get("EPLeftCameraDevicePath"));
-    QString right_val = QString::fromStdString(params.get("EPRightCameraDevicePath"));
-    if (ConfirmationDialog::confirm(tr("Swap forward left/right camera assignments?"), tr("CONFIRM"), this)) {
-      params.put("EPLeftCameraDevicePath", right_val.toStdString());
-      params.put("EPRightCameraDevicePath", left_val.toStdString());
-      refresh_paths();
-    }
-  });
-
   addItem(left_cam_path);
   addItem(right_cam_path);
-  addItem(swap_cameras);
+
+  auto swap_toggle = new ParamControl("EPSideHardwareSwap", tr("Swap Side Hardware (Radar + Cameras)"),
+    tr("Swap left/right assignments for side radar and forward helper cameras.\nDriver webcam is not affected."));
+  addItem(swap_toggle);
 
   // Side radar placeholders (77 GHz door-mounted)
   auto side_radar_toggle = new ParamControl("EPSideRadarEnabled", tr("Side Radar (77 GHz)"),
