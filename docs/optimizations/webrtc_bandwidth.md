@@ -269,12 +269,12 @@ static EncoderSettings StreamEncoderSettings(
       {0, 0, 0, 0},             // Disabled
       {960, 540, 1'000'000, 30}
     }},
-    {VISION_STREAM_REAR_LEFT, {
+    {VISION_STREAM_LEFT, {
       {640, 360, 400'000, 20},
       {0, 0, 0, 0},             // Disabled
       {720, 480, 800'000, 30}
     }},
-    {VISION_STREAM_REAR_RIGHT, {
+    {VISION_STREAM_RIGHT, {
       {640, 360, 400'000, 20},
       {0, 0, 0, 0},             // Disabled
       {720, 480, 800'000, 30}

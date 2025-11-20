@@ -85,8 +85,8 @@ BIAS_PARAM_KEYS = {
 
 CAMERA_TOPIC_MAP = {
   'stereo': 'stereoObjects',
-  'left': 'rearLeftObjects',
-  'right': 'rearRightObjects',
+  'left': 'leftObjects',
+  'right': 'rightObjects',
 }
 
 PRIORITY_ORDER = ["stereo", "left", "right", "modelV2"]
@@ -104,8 +104,8 @@ class TrackD:
       'carState',
       'modelV2',
       'stereoObjects',
-      'rearLeftObjects',
-      'rearRightObjects',
+      'leftObjects',
+      'rightObjects',
       'groundObjects',  # Static ground hazards from groundd
     ])
 

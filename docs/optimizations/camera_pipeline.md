@@ -133,7 +133,7 @@ stereoObjects output
 
 ---
 
-### VISION_STREAM_REAR_LEFT/RIGHT (Surround Cameras)
+### VISION_STREAM_LEFT/RIGHT (Surround Cameras)
 
 #### Consumer: leftd/rightd (Surround Object Detection)
 ```

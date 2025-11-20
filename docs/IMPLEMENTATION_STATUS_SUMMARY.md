@@ -144,7 +144,7 @@ PYTHONPATH=. python selfdrive/leftd/leftd.py
 ```
 
 **Expected Outcome:**
-- Segmentation masks published on `rearLeftObjects.roadSegmentation`
+- Segmentation masks published on `leftObjects.roadSegmentation`
 - No frame drops
 - NPU load increase measurable
 

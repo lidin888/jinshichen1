@@ -96,7 +96,7 @@ void AnnotatedCameraWidget::paintGL() {
   // draw camera frame
   {
     const VisionStreamType stream_type = getStreamType();
-    const bool is_rear_overlay = stream_type == VISION_STREAM_REAR_LEFT || stream_type == VISION_STREAM_REAR_RIGHT;
+    const bool is_rear_overlay = stream_type == VISION_STREAM_LEFT || stream_type == VISION_STREAM_RIGHT;
     std::lock_guard lk(frame_lock);
 
     if (frames.empty()) {
@@ -135,7 +135,7 @@ void AnnotatedCameraWidget::paintGL() {
   painter.setPen(Qt::NoPen);
 
   const VisionStreamType current_stream = getStreamType();
-  const bool showing_rear = current_stream == VISION_STREAM_REAR_LEFT || current_stream == VISION_STREAM_REAR_RIGHT;
+  const bool showing_rear = current_stream == VISION_STREAM_LEFT || current_stream == VISION_STREAM_RIGHT;
   if (!showing_rear) {
     model.draw(painter, rect());
     bool hide_hud = s->scene.EOPUIHideHudSpeedKph > 0 && sm["carState"].getCarState().getVEgo() > s->scene.EOPUIHideHudSpeedKph * 0.278;

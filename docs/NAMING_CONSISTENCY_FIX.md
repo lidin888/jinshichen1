@@ -11,8 +11,8 @@ Inconsistent naming pattern across stereod pipeline daemons:
 | Daemon | Message Name | Status |
 |--------|-------------|--------|
 | stereod | stereoObjects | ✅ Consistent |
-| leftd | rearLeftObjects | ✅ Consistent |
-| rightd | rearRightObjects | ✅ Consistent |
+| leftd | leftObjects | ✅ Consistent |
+| rightd | rightObjects | ✅ Consistent |
 | trackd | trackedObjects | ✅ Consistent |
 | predictd | predictedObjects | ✅ Consistent |
 | groundd | groundObjects | ✅ Consistent |
@@ -172,8 +172,8 @@ def from_message(cls, occupancy_grid):
 
 ```
 stereod → stereoObjects
-leftd → rearLeftObjects
-rightd → rearRightObjects
+leftd → leftObjects
+rightd → rightObjects
         ↓
 trackd → trackedObjects
         ↓

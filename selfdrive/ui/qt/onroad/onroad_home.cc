@@ -119,9 +119,9 @@ void OnroadWindow::updateState(const UIState &s) {
   bool right_blinker = cs.getRightBlinker();
   VisionStreamType desired_stream = VISION_STREAM_ROAD;
   if (left_blinker && s.scene.rear_left_available && !(right_blinker && s.scene.rear_right_available)) {
-    desired_stream = VISION_STREAM_REAR_LEFT;
+    desired_stream = VISION_STREAM_LEFT;
   } else if (right_blinker && s.scene.rear_right_available && !(left_blinker && s.scene.rear_left_available)) {
-    desired_stream = VISION_STREAM_REAR_RIGHT;
+    desired_stream = VISION_STREAM_RIGHT;
   }
 
   if (desired_stream != active_stream) {

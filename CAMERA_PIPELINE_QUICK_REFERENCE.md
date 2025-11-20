@@ -53,8 +53,8 @@
 - **Accuracy:** Moderate (±20-30% monocular)
 - **Benefits:** Handles textureless surfaces, 2 TOPS on PCIe
 - **Output:**
-  - rearLeftObjects: YOLOv8n-seg detections + monocular depth
-  - rearLeftCameraState: health/performance info
+  - leftObjects: YOLOv8n-seg detections + monocular depth
+  - leftCameraState: health/performance info
   - VisionIPC: raw frames for debugging
 - **Hardware:** PCIe accelerator (AXCL runtime)
 
@@ -69,8 +69,8 @@
 - **Depth Method:** Monocular (DepthAnythingV2)
 - **Status:** Similar to leftd but has implementation issues (see below)
 - **Output:**
-  - rearRightObjects: detections + depth
-  - rearRightCameraState: health info
+  - rightObjects: detections + depth
+  - rightCameraState: health info
 - **Hardware:** PCIe accelerator (AXCL or RKNN fallback)
 
 **Key Files:**
@@ -246,16 +246,16 @@ export STEREO_SEG_INTERVAL="2"        # Every 2 frames
   - VISION_STREAM_STEREO_XYZ: Point cloud (3×float32 channels)
 
 ### Leftd Topics
-- **rearLeftObjects:** List of detections (class, bbox, depth)
-- **rearLeftCameraState:** Health/performance metrics
+- **leftObjects:** List of detections (class, bbox, depth)
+- **leftCameraState:** Health/performance metrics
 - **VisionIPC Streams:**
-  - VISION_STREAM_REAR_LEFT: Raw left frame
+  - VISION_STREAM_LEFT: Raw left frame
 
 ### Rightd Topics
-- **rearRightObjects:** List of detections
-- **rearRightCameraState:** Health/performance metrics
+- **rightObjects:** List of detections
+- **rightCameraState:** Health/performance metrics
 - **VisionIPC Streams:**
-  - VISION_STREAM_REAR_RIGHT: Raw right frame
+  - VISION_STREAM_RIGHT: Raw right frame
 
 ## Debugging & Monitoring
 

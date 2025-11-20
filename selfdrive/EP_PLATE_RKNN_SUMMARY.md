@@ -167,7 +167,7 @@ for camera_id, client in camera_clients.items():
 # Vision IPC integration
 camera_clients = {
     'road': VisionIpcClient("camerad", VISION_STREAM_ROAD, ...),
-    'rear_left': VisionIpcClient("camerad", VISION_STREAM_REAR_LEFT, ...),
+    'rear_left': VisionIpcClient("camerad", VISION_STREAM_LEFT, ...),
     # ... more cameras
 }
 ```

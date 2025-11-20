@@ -18,8 +18,8 @@ enum VisionStreamType {
   VISION_STREAM_WIDE_ROAD = 2,     // Wide-angle forward camera
   VISION_STREAM_STEREO_LEFT = 3,   // Stereo left (80 mm baseline)
   VISION_STREAM_STEREO_RIGHT = 4,  // Stereo right
-  VISION_STREAM_REAR_LEFT = 5,     // Rear-left blindspot camera
-  VISION_STREAM_REAR_RIGHT = 6,    // Rear-right blindspot camera
+  VISION_STREAM_LEFT = 5,     // Left helper camera
+  VISION_STREAM_RIGHT = 6,    // Right helper camera
   VISION_STREAM_STEREO_DEPTH = 7,  // Stereo depth map
   VISION_STREAM_STEREO_XYZ = 8,    // Stereo XYZ point cloud (float32, 3 channels)
 

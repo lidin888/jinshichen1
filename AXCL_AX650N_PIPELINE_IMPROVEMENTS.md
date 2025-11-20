@@ -82,7 +82,7 @@ HEADROOM:                 11.0 TOPS (61% available) ✅✅✅
 
 **Pipeline**:
 ```
-Camera → VisionIPC (YUV) → Model Preprocessing → AXCL Inference → Postprocessing → rearLeftObjects
+Camera → VisionIPC (YUV) → Model Preprocessing → AXCL Inference → Postprocessing → leftObjects
 ```
 
 **Performance**:

@@ -825,13 +825,13 @@ struct StereoObjects @0xa1b2c3d4e5f67890 {
   objects @0 :List(CameraObject);
 }
 
-struct RearLeftObjects @0xb2c3d4e5f6789012 {
-  # Objects from left blindspot camera (rear-left USB)
+struct LeftObjects @0xb2c3d4e5f6789012 {
+  # Objects from left helper camera
   objects @0 :List(CameraObject);
 }
 
-struct RearRightObjects @0xc3d4e5f678901234 {
-  # Objects from right blindspot camera (rear-right USB)
+struct RightObjects @0xc3d4e5f678901234 {
+  # Objects from right helper camera
   objects @0 :List(CameraObject);
 }
 
@@ -3095,8 +3095,8 @@ struct Event {
     liveTracks @131 :Car.RadarData;
     stereoObjects @150 :StereoObjects;
     stereoGround @206 :StereoGround;
-    rearLeftObjects @151 :RearLeftObjects;
-    rearRightObjects @152 :RearRightObjects;
+    leftObjects @151 :LeftObjects;
+    rightObjects @152 :RightObjects;
     trackedObjects @153 :TrackedObjects;
     enhancedTrajectory @154 :EnhancedTrajectory;
     predictedObjects @155 :PredictedObjects;
@@ -3134,8 +3134,8 @@ struct Event {
     roadCameraState @2 :FrameData;
     driverCameraState @70: FrameData;
     wideRoadCameraState @74: FrameData;
-    rearLeftCameraState @147: FrameData;
-    rearRightCameraState @148: FrameData;
+    leftCameraState @147: FrameData;
+    rightCameraState @148: FrameData;
     roadEncodeIdx @15 :EncodeIndex;
     driverEncodeIdx @76 :EncodeIndex;
     wideRoadEncodeIdx @77 :EncodeIndex;
@@ -3148,15 +3148,15 @@ struct Event {
     # Multi-camera encode indices for RK3588
     stereoLeftCameraEncodeIdx @160 :EncodeIndex;
     stereoRightCameraEncodeIdx @161 :EncodeIndex;
-    rearLeftCameraEncodeIdx @162 :EncodeIndex;
-    rearRightCameraEncodeIdx @163 :EncodeIndex;
+    leftCameraEncodeIdx @162 :EncodeIndex;
+    rightCameraEncodeIdx @163 :EncodeIndex;
     stereoDepthMapEncodeIdx @164 :EncodeIndex;
     webcamEncodeIdx @168 :EncodeIndex;
     livestreamWebcamEncodeIdx @169 :EncodeIndex;
     livestreamStereoLeftEncodeIdx @170 :EncodeIndex;
     livestreamStereoRightEncodeIdx @171 :EncodeIndex;
-    livestreamRearLeftEncodeIdx @172 :EncodeIndex;
-    livestreamRearRightEncodeIdx @173 :EncodeIndex;
+    livestreamLeftEncodeIdx @172 :EncodeIndex;
+    livestreamRightEncodeIdx @173 :EncodeIndex;
     uiEncodeIdx @202 :EncodeIndex;
 
     # microphone data
@@ -3203,16 +3203,16 @@ struct Event {
     stereoLeftCameraEncodeData @156 :EncodeData;
     stereoRightCameraEncodeData @157 :EncodeData;
     # Surround CVBS/AHD cameras (USB converted)
-    rearLeftCameraEncodeData @158 :EncodeData;
-    rearRightCameraEncodeData @159 :EncodeData;
+    leftCameraEncodeData @158 :EncodeData;
+    rightCameraEncodeData @159 :EncodeData;
     # Stereo depth map
     stereoDepthMapEncodeData @165 :EncodeData;
     webcamEncodeData @174 :EncodeData;
     livestreamWebcamEncodeData @175 :EncodeData;
     livestreamStereoLeftEncodeData @176 :EncodeData;
     livestreamStereoRightEncodeData @177 :EncodeData;
-    livestreamRearLeftEncodeData @178 :EncodeData;
-    livestreamRearRightEncodeData @179 :EncodeData;
+    livestreamLeftEncodeData @178 :EncodeData;
+    livestreamRightEncodeData @179 :EncodeData;
     uiEncodeData @203 :EncodeData;
 
     # voice pipeline

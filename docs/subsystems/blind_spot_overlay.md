@@ -4,8 +4,8 @@ The on-road Qt UI now replaces the main camera feed with the left or right USB b
 
 ## Behaviour
 - Default view renders the road camera (`VISION_STREAM_ROAD`) with trajectory overlays.
-- Left turn signal only → `AnnotatedCameraWidget` switches to `VISION_STREAM_REAR_LEFT`.
-- Right turn signal only → switches to `VISION_STREAM_REAR_RIGHT`.
+- Left turn signal only → `AnnotatedCameraWidget` switches to `VISION_STREAM_LEFT`.
+- Right turn signal only → switches to `VISION_STREAM_RIGHT`.
 - Both off or both on → returns to the road feed.
 - HUD, driver-monitor, and model overlays are hidden while the rear feeds are displayed.
 

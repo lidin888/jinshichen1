@@ -76,8 +76,8 @@ class GridFusion:
     self.pm = messaging.PubMaster(["gridObjects"])
     self.sm = messaging.SubMaster([
       "stereoObjects",
-      "rearLeftObjects",
-      "rearRightObjects",
+      "leftObjects",
+      "rightObjects",
       "trackedObjects",
       "predictedObjects",
       "stereoGround",
@@ -209,10 +209,10 @@ class GridFusion:
 
         if self.sm.updated["stereoObjects"]:
           source_flags |= self._fuse_camera_objects(self.sm["stereoObjects"].objects, DEFAULT_FOOTPRINT, SOURCE_STEREO)
-        if self.sm.updated["rearLeftObjects"]:
-          source_flags |= self._fuse_camera_objects(self.sm["rearLeftObjects"].objects, DEFAULT_FOOTPRINT, SOURCE_LEFT)
-        if self.sm.updated["rearRightObjects"]:
-          source_flags |= self._fuse_camera_objects(self.sm["rearRightObjects"].objects, DEFAULT_FOOTPRINT, SOURCE_RIGHT)
+        if self.sm.updated["leftObjects"]:
+          source_flags |= self._fuse_camera_objects(self.sm["leftObjects"].objects, DEFAULT_FOOTPRINT, SOURCE_LEFT)
+        if self.sm.updated["rightObjects"]:
+          source_flags |= self._fuse_camera_objects(self.sm["rightObjects"].objects, DEFAULT_FOOTPRINT, SOURCE_RIGHT)
         if self.sm.updated["trackedObjects"]:
           source_flags |= self._fuse_tracked(self.sm["trackedObjects"].objects)
         if self.sm.updated.get("predictedObjects", False):

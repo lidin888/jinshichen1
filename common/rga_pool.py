@@ -114,7 +114,7 @@ class RGAPool:
     """
     
     def __init__(self, camera_width: int = 1280, camera_height: int = 720,
-                 stream_type: VisionStreamType = VisionStreamType.VISION_STREAM_REAR_LEFT):
+                 stream_type: VisionStreamType = VisionStreamType.VISION_STREAM_LEFT):
         """Initialize RGA pool following AXCLPool pattern.
         
         Args:
@@ -359,7 +359,7 @@ class RGAPool:
 _rga_pool: Optional[RGAPool] = None
 
 def get_rga_pool(camera_width: int = 1280, camera_height: int = 720,
-                stream_type: VisionStreamType = VisionStreamType.VISION_STREAM_REAR_LEFT) -> RGAPool:
+                stream_type: VisionStreamType = VisionStreamType.VISION_STREAM_LEFT) -> RGAPool:
     """Get the global RGA pool instance (singleton pattern like AXCL)."""
     global _rga_pool
     if _rga_pool is None:

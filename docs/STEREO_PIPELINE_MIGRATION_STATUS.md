@@ -58,7 +58,7 @@ trackd → trackedObjects → controlsd
 #### 2. **gridd** (selfdrive/gridd/gridd.py)
 - **Status:** ✅ Implemented, **needs filtering adjustment**
 - **Subscribes to:**
-  - `stereoObjects`, `rearLeftObjects`, `rearRightObjects` (line 58-60)
+  - `stereoObjects`, `leftObjects`, `rightObjects` (line 58-60)
   - `trackedObjects`, `predictedObjects` (line 61-62)
   - `stereoGround`, `navigationData` (line 63-64)
 - **Publishes:**
@@ -87,7 +87,7 @@ trackd → trackedObjects → controlsd
 - **Status:** ✅ Operational, subscribes to camera objects
 - **Subscribes to:**
   - `carState`, `modelV2` (line 103-104)
-  - `stereoObjects`, `rearLeftObjects`, `rearRightObjects` (line 105-107)
+  - `stereoObjects`, `leftObjects`, `rightObjects` (line 105-107)
   - **Missing:** No subscription to `groundObjects` yet
 - **Publishes:**
   - `trackedObjects` (line 101)
@@ -147,7 +147,7 @@ trackd → trackedObjects → controlsd
 ### ⚠️ **ISSUE 3: trackd does not consume groundObjects**
 
 **Current Behavior:**
-- trackd subscribes to `stereoObjects`, `rearLeftObjects`, `rearRightObjects` (trackd.py:105-107)
+- trackd subscribes to `stereoObjects`, `leftObjects`, `rightObjects` (trackd.py:105-107)
 - Tracks ALL camera objects (including static potholes) (trackd.py:178-200)
 
 **Root Cause:**

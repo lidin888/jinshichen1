@@ -137,9 +137,9 @@ class RightDFinal:
             raise SystemExit(0)
         
         # Messaging setup
-        self.pm = messaging.PubMaster(['rearRightCameraState', 'rearRightObjects'])
+        self.pm = messaging.PubMaster(['rightCameraState', 'rightObjects'])
         self.vipc = VisionIpcServer("rightd")
-        self.vipc.create_buffers(VisionStreamType.VISION_STREAM_REAR_RIGHT, 20, self.width, self.height)
+        self.vipc.create_buffers(VisionStreamType.VISION_STREAM_RIGHT, 20, self.width, self.height)
         self.vipc.start_listener()
         
         self.frame_id = 0
@@ -390,7 +390,7 @@ class RightDFinal:
         if self._rga_backend is None:
             self._rga_backend = RGABackend()
         if self._rga_handle is None:
-            self._rga_handle = self._rga_backend.open(self.width, self.height, VisionStreamType.VISION_STREAM_REAR_RIGHT)
+            self._rga_handle = self._rga_backend.open(self.width, self.height, VisionStreamType.VISION_STREAM_RIGHT)
 
     def _release_rga_handle(self) -> None:
         if self._rga_backend is not None and self._rga_handle is not None:
@@ -691,11 +691,11 @@ class RightDFinal:
         """Publish detection results via messaging."""
         try:
             # Publish camera frame
-            self.vipc.send(VisionStreamType.VISION_STREAM_REAR_RIGHT, frame, self.frame_id)
+            self.vipc.send(VisionStreamType.VISION_STREAM_RIGHT, frame, self.frame_id)
             
             # Create objects message
-            objects_msg = messaging.new_message('rearRightObjects')
-            objects_msg.rearRightObjects = {
+            objects_msg = messaging.new_message('rightObjects')
+            objects_msg.rightObjects = {
                 'objects': result['objects'],
                 'timestamp': time.time(),
                 'frameId': self.frame_id,
@@ -705,11 +705,11 @@ class RightDFinal:
                 'depthRange': [float(result['depth_map'].min()), float(result['depth_map'].max())],
             }
             
-            self.pm.send('rearRightObjects', objects_msg)
+            self.pm.send('rightObjects', objects_msg)
             
             # Publish camera state
-            camera_msg = messaging.new_message('rearRightCameraState')
-            camera_msg.rearRightCameraState = {
+            camera_msg = messaging.new_message('rightCameraState')
+            camera_msg.rightCameraState = {
                 'frameId': self.frame_id,
                 'timestamp': time.time(),
                 'cameraReady': self._health_states[self.health_keys['camera']],
@@ -719,7 +719,7 @@ class RightDFinal:
                 'backend': result['yolo_backend'],  # Report primary backend
             }
             
-            self.pm.send('rearRightCameraState', camera_msg)
+            self.pm.send('rightCameraState', camera_msg)
             
         except Exception as e:
             logger.warning("Publishing failed: %s", e)
@@ -871,7 +871,7 @@ if __name__ == "__main__":
     try:
         test_frame = np.random.randint(0, 255, (720, 1280, 3), dtype=np.uint8)
         backend = RGABackend()
-        handle = backend.open(1280, 720, VisionStreamType.VISION_STREAM_REAR_RIGHT)
+        handle = backend.open(1280, 720, VisionStreamType.VISION_STREAM_RIGHT)
         resized = backend.process(handle, AccelerationTask(name="rightd_test"), frame=test_frame, target_size=(640, 640))
         backend.close(handle)
         print(f"✅ RGA backend test: {test_frame.shape} → {resized.shape}")

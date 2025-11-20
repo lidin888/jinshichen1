@@ -204,14 +204,14 @@ def _save_persistent_frame_id(self):
 
 **Published Topics:**
 ```python
-self.pm = messaging.PubMaster(['rearLeftCameraState', 'rearLeftObjects'])
+self.pm = messaging.PubMaster(['leftCameraState', 'leftObjects'])
 self.vipc = VisionIpcServer("leftd")
-self.vipc.create_buffers(VisionStreamType.VISION_STREAM_REAR_LEFT, 20, 1280, 720)
+self.vipc.create_buffers(VisionStreamType.VISION_STREAM_LEFT, 20, 1280, 720)
 ```
 
 **Camera State Message:**
 ```python
-objects_msg.rearLeftObjects = {
+objects_msg.leftObjects = {
     'objects': fused_objects,
     'timestamp': time.time(),
     'frameId': self.frame_id,
@@ -236,8 +236,8 @@ Functionally **identical to leftd**, with parallel implementation:
 | **Class Name** | LeftDFinal | RightDFinal |
 | **Camera Path** | /dev/video2 (REAR_LEFT_CAMERA) | /dev/video2 (REAR_RIGHT_CAMERA) |
 | **Health Keys** | RearLeftCameraReady, etc. | RearRightCameraReady, etc. |
-| **Messaging Topics** | rearLeftCameraState, rearLeftObjects | rearRightCameraState, rearRightObjects |
-| **Vision Stream** | VISION_STREAM_REAR_LEFT | VISION_STREAM_REAR_RIGHT |
+| **Messaging Topics** | leftCameraState, leftObjects | rightCameraState, rightObjects |
+| **Vision Stream** | VISION_STREAM_LEFT | VISION_STREAM_RIGHT |
 | **Parameters** | EPLeftCameraEnabled, etc. | EPRightCameraEnabled, etc. |
 
 ### 2.2 Key Differences from Leftd
@@ -668,10 +668,10 @@ def publish_xyz(self, xyz_map: np.ndarray, timestamp_ns: int) -> None:
 
 | Aspect | Leftd/Rightd | Stereod |
 |--------|--------------|---------|
-| **Camera State Topic** | rearLeftCameraState / rearRightCameraState | None (implicit in objects) |
-| **Detection Topic** | rearLeftObjects / rearRightObjects | stereoObjects |
+| **Camera State Topic** | leftCameraState / rightCameraState | None (implicit in objects) |
+| **Detection Topic** | leftObjects / rightObjects | stereoObjects |
 | **Ground Topic** | None | stereoGround (with boundaries, width) |
-| **Vision Stream** | VISION_STREAM_REAR_LEFT/RIGHT | VISION_STREAM_STEREO_LEFT/RIGHT/DEPTH/XYZ |
+| **Vision Stream** | VISION_STREAM_LEFT/RIGHT | VISION_STREAM_STEREO_LEFT/RIGHT/DEPTH/XYZ |
 | **Frame ID Persistence** | Yes (LeftCameraFrameId param) | Yes (StereoLeftFrameId, etc.) |
 
 ### 4.4 Hardware Utilization

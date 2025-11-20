@@ -138,9 +138,9 @@ class LeftDFinal:
             raise SystemExit(0)
         
         # Messaging setup
-        self.pm = messaging.PubMaster(['rearLeftCameraState', 'rearLeftObjects'])
+        self.pm = messaging.PubMaster(['leftCameraState', 'leftObjects'])
         self.vipc = VisionIpcServer("leftd")
-        self.vipc.create_buffers(VisionStreamType.VISION_STREAM_REAR_LEFT, 20, self.width, self.height)
+        self.vipc.create_buffers(VisionStreamType.VISION_STREAM_LEFT, 20, self.width, self.height)
         self.vipc.start_listener()
         
         self.frame_id = 0
@@ -271,7 +271,7 @@ class LeftDFinal:
         if self._rga_backend is None:
             self._rga_backend = RGABackend()
         if self._rga_handle is None:
-            self._rga_handle = self._rga_backend.open(self.width, self.height, VisionStreamType.VISION_STREAM_REAR_LEFT)
+            self._rga_handle = self._rga_backend.open(self.width, self.height, VisionStreamType.VISION_STREAM_LEFT)
 
     def _release_rga_handle(self) -> None:
         if self._rga_backend is not None and self._rga_handle is not None:

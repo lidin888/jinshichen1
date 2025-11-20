@@ -32,3 +32,6 @@
 - `system/hardware/capabilities.py` — radar-first blind spot, side radar aware.
 - `common/params_keys.h` — new persistent params.
 - `selfdrive/car/side_radar_config.py` — helper loader for side radar settings.
+
+## Migration
+Follow `docs/left_right_refactor_plan.md` for the ongoing work that will remove the legacy `rearLeft`/`rearRight` streams and rename them to `left`/`right` end-to-end.

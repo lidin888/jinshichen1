@@ -171,9 +171,9 @@ def process_frame(frame):
     plate_detections = lpr_pipeline.detect_and_recognize(frame)
 
     # Publish to cereal
-    msg = messaging.new_message('rearLeftObjects')  # or 'rearRightObjects'
+    msg = messaging.new_message('leftObjects')  # or 'rightObjects'
     for plate in plate_detections:
-        obj = msg.rearLeftObjects.objects.add()
+        obj = msg.leftObjects.objects.add()
         obj.type = 'license_plate'
         obj.bbox = plate['bbox']
         obj.text = plate['text']

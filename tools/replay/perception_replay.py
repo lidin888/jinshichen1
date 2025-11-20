@@ -2,7 +2,7 @@
 """Perception replay audit helper.
 
 Loads one or more openpilot logs and verifies that key perception
-messages (stereoObjects, rearLeftObjects, rearRightObjects, trackedObjects)
+messages (stereoObjects, leftObjects, rightObjects, trackedObjects)
 are present, reporting basic statistics. This does not run the full replay,
 but it gives quick feedback that recorded logs contain the data required for
 further analysis.
@@ -17,8 +17,8 @@ from tools.lib.logreader import LogReader
 
 PERCEPTION_STREAMS = [
     "stereoObjects",
-    "rearLeftObjects",
-    "rearRightObjects",
+    "leftObjects",
+    "rightObjects",
     "trackedObjects",
 ]
 

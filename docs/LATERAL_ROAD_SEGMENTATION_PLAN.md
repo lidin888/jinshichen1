@@ -358,18 +358,18 @@ def _publish_results(self, frame: np.ndarray, result: Dict[str, Any]) -> None:
     """Publish detection results via messaging."""
     try:
         # Existing: Publish camera frame
-        self.vipc.send(VisionStreamType.VISION_STREAM_REAR_LEFT, frame, self.frame_id)
+        self.vipc.send(VisionStreamType.VISION_STREAM_LEFT, frame, self.frame_id)
 
         # Create objects message
-        objects_msg = messaging.new_message('rearLeftObjects')
-        objects_msg.rearLeftObjects.objects = result['objects']
-        objects_msg.rearLeftObjects.timestamp = time.time()
-        objects_msg.rearLeftObjects.frameId = self.frame_id
+        objects_msg = messaging.new_message('leftObjects')
+        objects_msg.leftObjects.objects = result['objects']
+        objects_msg.leftObjects.timestamp = time.time()
+        objects_msg.leftObjects.frameId = self.frame_id
 
         # NEW: Add road segmentation data
         seg_result = result.get('road_segmentation')
         if seg_result is not None:
-            road_seg = objects_msg.rearLeftObjects.roadSegmentation
+            road_seg = objects_msg.leftObjects.roadSegmentation
 
             # Raw segmentation mask
             road_seg.segmentationMask = seg_result.mask.tobytes()
@@ -392,7 +392,7 @@ def _publish_results(self, frame: np.ndarray, result: Dict[str, Any]) -> None:
             road_seg.validRange = seg_result.valid_range
             road_seg.hasDepthFusion = True
 
-        self.pm.send('rearLeftObjects', objects_msg)
+        self.pm.send('leftObjects', objects_msg)
 
     except Exception as e:
         logger.warning(f"Publishing failed: {e}")
@@ -401,7 +401,7 @@ def _publish_results(self, frame: np.ndarray, result: Dict[str, Any]) -> None:
 #### 2.2 Publish from rightd
 ```python
 # selfdrive/rightd/rightd.py
-# (Same pattern as leftd - adjust message name to 'rearRightObjects')
+# (Same pattern as leftd - adjust message name to 'rightObjects')
 ```
 
 ---
@@ -418,8 +418,8 @@ class GroundDaemon:
     def __init__(self):
         self.sm = messaging.SubMaster([
             "stereoGround",
-            "rearLeftObjects",   # NEW
-            "rearRightObjects",  # NEW
+            "leftObjects",   # NEW
+            "rightObjects",  # NEW
             "deviceState",
             "selfdriveState",
             "carState",
@@ -487,8 +487,8 @@ def _fuse_lateral_geometry(self) -> List[EdgeSource]:
             })
 
     # Left lateral geometry (NEW)
-    if self.sm.updated["rearLeftObjects"]:
-        left_objects = self.sm["rearLeftObjects"]
+    if self.sm.updated["leftObjects"]:
+        left_objects = self.sm["leftObjects"]
         road_seg = left_objects.roadSegmentation
         if road_seg and road_seg.roadEdges:
             # Transform from left camera frame to ego frame
@@ -504,8 +504,8 @@ def _fuse_lateral_geometry(self) -> List[EdgeSource]:
             })
 
     # Right lateral geometry (NEW)
-    if self.sm.updated["rearRightObjects"]:
-        right_objects = self.sm["rearRightObjects"]
+    if self.sm.updated["rightObjects"]:
+        right_objects = self.sm["rightObjects"]
         road_seg = right_objects.roadSegmentation
         if road_seg and road_seg.roadEdges:
             # Transform from right camera frame to ego frame
@@ -555,8 +555,8 @@ class GridFusion:
     def __init__(self):
         self.sm = messaging.SubMaster([
             "stereoObjects",
-            "rearLeftObjects",   # Already subscribed for objects
-            "rearRightObjects",  # Already subscribed for objects
+            "leftObjects",   # Already subscribed for objects
+            "rightObjects",  # Already subscribed for objects
             "trackedObjects",
             "predictedObjects",
             "stereoGround",
@@ -579,8 +579,8 @@ def _mark_lateral_non_drivable(self) -> int:
     applied_sources = 0
 
     # Left camera non-drivable zones
-    if self.sm.updated["rearLeftObjects"]:
-        left_objects = self.sm["rearLeftObjects"]
+    if self.sm.updated["leftObjects"]:
+        left_objects = self.sm["leftObjects"]
         road_seg = left_objects.roadSegmentation
         if road_seg and road_seg.drivableAreaMask:
             # Parse drivable mask
@@ -598,8 +598,8 @@ def _mark_lateral_non_drivable(self) -> int:
             applied_sources |= SOURCE_REAR_LEFT
 
     # Right camera non-drivable zones
-    if self.sm.updated["rearRightObjects"]:
-        right_objects = self.sm["rearRightObjects"]
+    if self.sm.updated["rightObjects"]:
+        right_objects = self.sm["rightObjects"]
         road_seg = right_objects.roadSegmentation
         if road_seg and road_seg.drivableAreaMask:
             # Parse drivable mask
@@ -665,8 +665,8 @@ class StarD:
             'carState',
             'gridObjects',
             'groundObjects',
-            'rearLeftObjects',   # NEW
-            'rearRightObjects',  # NEW
+            'leftObjects',   # NEW
+            'rightObjects',  # NEW
         ])
 ```
 
@@ -683,8 +683,8 @@ def _check_lateral_drivability(self, trajectory_y: list[float],
 
     Args:
         trajectory_y: Lateral positions (meters from center, negative=left)
-        left_objects: rearLeftObjects message
-        right_objects: rearRightObjects message
+        left_objects: leftObjects message
+        right_objects: rightObjects message
 
     Returns:
         (is_drivable: bool, reason: str)
@@ -896,13 +896,13 @@ def test_segmentation_processor():
 def test_leftd_segmentation_publishing():
     """Test that leftd publishes road segmentation correctly."""
     # Start leftd daemon
-    # Subscribe to rearLeftObjects
+    # Subscribe to leftObjects
     # Verify roadSegmentation field is populated
     pass
 
 def test_groundd_multi_camera_fusion():
     """Test groundd fuses stereo + left + right geometry."""
-    # Publish mock stereoGround, rearLeftObjects, rearRightObjects
+    # Publish mock stereoGround, leftObjects, rightObjects
     # Subscribe to groundObjects
     # Verify roadGeometry.roadEdgeSources contains all 3 cameras
     pass

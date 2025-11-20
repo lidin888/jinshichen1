@@ -1,0 +1,21 @@
+# Left/Right Camera Refactor Plan
+
+## Goals
+- rename all instances of `rearLeft`/`rearRight` to `left`/`right` throughout the codebase, including:
+  - cereal message fields (`leftObjects`, `rightObjects`)
+  - VisionIPC stream IDs (`VISION_STREAM_LEFT`, `VISION_STREAM_RIGHT`)
+  - UI overlays, tracking/gridd source flags, config defaults, and documentation.
+  - Live tracking components (`trackd`, `gridd`, `stereo/leftd/rightd`, `voiced` logs).
+- keep driver monitoring (`webcamd`) separate as its own stream.
+
+## Step-by-Step Plan
+1. **Schema rename (complete):** `cereal/log.capnp` now defines `leftObjects`/`rightObjects` and the new `VisionStreamType` entries `VISION_STREAM_LEFT`/`VISION_STREAM_RIGHT`; `scons -u cereal` regenerates bindings without errors.
+2. **VisionIPC updates:** Adjust `camerad`, `leftd`, `rightd`, and any other daemons that publish to `VISION_STREAM_*` so they create buffers and send on the new `left/right` streams. Update subscribers accordingly.
+3. **Tracking fusion changes:** Patch `trackd`, `gridd`, and any other consumers to subscribe to the new topics and drop/rename the `rear*` constants to `left/right`.
+4. **UI and docs:** Rename UI labels, docs, and env variables to drop “rear”. Update ambient overlays referencing `VISION_STREAM_LEFT`/`VISION_STREAM_RIGHT`.
+5. **Replay/log tooling:** Update `sim`, `tools`, and any other scripts that expect `rearLeft`/`rearRight` data to use the new names or provide compatibility path.
+6. **Verification:** Rebuild the system, run unit tests, and validate with replay logs to ensure no references remain using the old names.
+
+## Tracking
+- Add this document as ongoing checklist; update at each step.
+- Link the plan from `docs/monitoring_and_blindspot_changes.md` and `docs/HARDWARE_REQUIREMENTS.md` to keep the story connected.

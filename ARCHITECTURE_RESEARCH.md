@@ -262,8 +262,8 @@ Input Sources:
 ├─ stereoObjects (camera detections)
 │  └─ Filter: remove static obstacles (bump, speedBump, debris, etc.)
 │
-├─ rearLeftObjects
-├─ rearRightObjects
+├─ leftObjects
+├─ rightObjects
 │
 ├─ trackedObjects (from trackd)
 │  └─ Fused multi-camera objects with stable trackIds
@@ -318,7 +318,7 @@ GridFusion.run():
 │  ├─ Filter dynamic objects (remove static types)
 │  └─ For each object: mark_box(dRel, yRel, length, width, prob)
 │
-├─ If rearLeftObjects/rearRightObjects updated:
+├─ If leftObjects/rightObjects updated:
 │  └─ Same filtering and marking as stereoObjects
 │
 ├─ If trackedObjects updated:
@@ -422,7 +422,7 @@ class GroundProjector:
 ```
 
 ### Integration Points
-- **stereod** → Publishes stereoObjects, stereoGround, rearLeftObjects, rearRightObjects
+- **stereod** → Publishes stereoObjects, stereoGround, leftObjects, rightObjects
 - **trackd** → Publishes trackedObjects (fused multi-camera)
 - **predictd** → Publishes predictedObjects (trajectory predictions)
 - **pathd** → Consumes occupancyGrid for path planning
@@ -694,7 +694,7 @@ Fuses multiple camera sources (stereo, rear-left, rear-right) into globally cons
 ```
 
 ### Responsibilities
-- Subscribe to stereoObjects, rearLeftObjects, rearRightObjects
+- Subscribe to stereoObjects, leftObjects, rightObjects
 - Associate detections across cameras using 2D spatial proximity
 - Maintain persistent trackIds across frames
 - Estimate velocity for moving objects
@@ -703,8 +703,8 @@ Fuses multiple camera sources (stereo, rear-left, rear-right) into globally cons
 ### Message Flow
 ```
 stereoObjects
-rearLeftObjects    ──→ TrackD (fusion + tracking)  ──→ trackedObjects
-rearRightObjects
+leftObjects    ──→ TrackD (fusion + tracking)  ──→ trackedObjects
+rightObjects
     
     ↓
     

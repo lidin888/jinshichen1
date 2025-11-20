@@ -300,12 +300,12 @@ stereoObjects      # List of CameraObject with 3D pose
 stereoGround       # Road boundaries, segmentation, width
 
 # Leftd
-rearLeftObjects    # Detections + monocular depth
-rearLeftCameraState  # Health metrics
+leftObjects    # Detections + monocular depth
+leftCameraState  # Health metrics
 
 # Rightd
-rearRightObjects   # Detections + monocular depth
-rearRightCameraState # Health metrics
+rightObjects   # Detections + monocular depth
+rightCameraState # Health metrics
 ```
 
 ### VisionIPC Streams
@@ -314,8 +314,8 @@ VISION_STREAM_STEREO_LEFT      # Raw left frame
 VISION_STREAM_STEREO_RIGHT     # Raw right frame
 VISION_STREAM_STEREO_DEPTH     # Depth map (grayscale)
 VISION_STREAM_STEREO_XYZ       # Point cloud (3×float32)
-VISION_STREAM_REAR_LEFT        # Raw rear-left frame
-VISION_STREAM_REAR_RIGHT       # Raw rear-right frame
+VISION_STREAM_LEFT        # Raw rear-left frame
+VISION_STREAM_RIGHT       # Raw rear-right frame
 ```
 
 ---
