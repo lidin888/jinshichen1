@@ -32,8 +32,8 @@ DMonitorPanel::DMonitorPanel(SettingsWindow *parent) : ListWidget(parent) {
   addItem(driver_cam_path);
 
   // Forward helper cameras for lane-change assist
-  const std::string left_default = getenv("FRONT_LEFT_CAMERA") ? getenv("FRONT_LEFT_CAMERA") : (getenv("REAR_LEFT_CAMERA") ? getenv("REAR_LEFT_CAMERA") : "/dev/video2");
-  const std::string right_default = getenv("FRONT_RIGHT_CAMERA") ? getenv("FRONT_RIGHT_CAMERA") : (getenv("REAR_RIGHT_CAMERA") ? getenv("REAR_RIGHT_CAMERA") : "/dev/video3");
+  const std::string left_default = getenv("LEFT_CAMERA") ? getenv("LEFT_CAMERA") : "/dev/video2";
+  const std::string right_default = getenv("RIGHT_CAMERA") ? getenv("RIGHT_CAMERA") : "/dev/video3";
 
   auto left_cam_path = new ButtonControl(tr("Forward Left Camera Path"), tr("EDIT"),
     tr("Set a persistent device path or glob for the forward-left helper camera.\nExamples: /dev/v4l/by-id/*left*, /dev/v4l/by-path/*video-index0*"));

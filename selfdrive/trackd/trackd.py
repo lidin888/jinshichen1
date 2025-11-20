@@ -62,34 +62,34 @@ def _env_float(name: str, default: float) -> float:
 
 # Per-camera blending/bias parameters (fallback to defaults if not provided)
 DEPTH_BLEND = {
-  'rear_left': _env_float("REAR_LEFT_DEPTH_BLEND", _env_float("LEFT_DEPTH_BLEND", 0.3)),
-  'rear_right': _env_float("REAR_RIGHT_DEPTH_BLEND", _env_float("RIGHT_DEPTH_BLEND", 0.3)),
+  'left': _env_float("LEFT_DEPTH_BLEND", _env_float("REAR_LEFT_DEPTH_BLEND", 0.3)),
+  'right': _env_float("RIGHT_DEPTH_BLEND", _env_float("REAR_RIGHT_DEPTH_BLEND", 0.3)),
 }
 
 LATERAL_BLEND = {
-  'rear_left': _env_float("REAR_LEFT_LATERAL_BLEND", _env_float("LEFT_LATERAL_BLEND", 0.5)),
-  'rear_right': _env_float("REAR_RIGHT_LATERAL_BLEND", _env_float("RIGHT_LATERAL_BLEND", 0.5)),
+  'left': _env_float("LEFT_LATERAL_BLEND", _env_float("REAR_LEFT_LATERAL_BLEND", 0.5)),
+  'right': _env_float("RIGHT_LATERAL_BLEND", _env_float("REAR_RIGHT_LATERAL_BLEND", 0.5)),
 }
 
 BIAS_ALPHA = {
-  'rear_left': _env_float("REAR_LEFT_BIAS_ALPHA", _env_float("LEFT_BIAS_ALPHA", 0.05)),
-  'rear_right': _env_float("REAR_RIGHT_BIAS_ALPHA", _env_float("RIGHT_BIAS_ALPHA", 0.05)),
+  'left': _env_float("LEFT_BIAS_ALPHA", _env_float("REAR_LEFT_BIAS_ALPHA", 0.05)),
+  'right': _env_float("RIGHT_BIAS_ALPHA", _env_float("REAR_RIGHT_BIAS_ALPHA", 0.05)),
 }
 
 BIAS_SAVE_INTERVAL = _env_float("BIAS_SAVE_INTERVAL", 30.0)
 
 BIAS_PARAM_KEYS = {
-  'rear_left': ("RearLeftCameraCalibrationBias", "LeftCameraCalibrationBias"),
-  'rear_right': ("RearRightCameraCalibrationBias", "RightCameraCalibrationBias"),
+  'left': ("LeftCameraCalibrationBias", "RearLeftCameraCalibrationBias"),
+  'right': ("RightCameraCalibrationBias", "RearRightCameraCalibrationBias"),
 }
 
 CAMERA_TOPIC_MAP = {
   'stereo': 'stereoObjects',
-  'rear_left': 'rearLeftObjects',
-  'rear_right': 'rearRightObjects',
+  'left': 'rearLeftObjects',
+  'right': 'rearRightObjects',
 }
 
-PRIORITY_ORDER = ["stereo", "rear_left", "rear_right", "modelV2"]
+PRIORITY_ORDER = ["stereo", "left", "right", "modelV2"]
 
 
 class TrackD:
@@ -124,8 +124,8 @@ class TrackD:
     self.last_matched_ids: set[int] = set()
 
     self.camera_bias = {
-      'rear_left': {'d': 0.0, 'y': 0.0},
-      'rear_right': {'d': 0.0, 'y': 0.0},
+      'left': {'d': 0.0, 'y': 0.0},
+      'right': {'d': 0.0, 'y': 0.0},
     }
     self._active_bias_keys: Dict[str, str] = {}
     self._load_camera_bias()

@@ -20,7 +20,7 @@
 - `EPSideRadarLeftBus` / `EPSideRadarRightBus`: CAN bus indices for left/right side radars.
 
 ## Defaults
-- Camera env vars now prefer `FRONT_LEFT_CAMERA` / `FRONT_RIGHT_CAMERA` (fallback to legacy rear vars).
+- Camera env vars now use `LEFT_CAMERA` / `RIGHT_CAMERA` (legacy rear vars still fallback).
 - Radar-based blind spot is default (`USE_RADAR_BLINDSPOT=1`); cameras optional.
 - Side radar considered available when `EPSideRadarEnabled` is set (even without cameras).
 

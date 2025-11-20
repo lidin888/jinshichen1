@@ -49,9 +49,9 @@ logger = logging.getLogger(__name__)
 LEFT_CAMERA_ENV_KEY = "LEFT_CAMERA"
 LEFT_CAMERA_DEFAULT_PATH = "/dev/video2"
 LEFT_CAMERA_PATH = os.getenv(LEFT_CAMERA_ENV_KEY, LEFT_CAMERA_DEFAULT_PATH)
-LEFT_CAMERA_WIDTH = int(os.getenv("REAR_LEFT_CAMERA_WIDTH", "1280"))
-LEFT_CAMERA_HEIGHT = int(os.getenv("REAR_LEFT_CAMERA_HEIGHT", "720"))
-LEFT_CAMERA_FPS = int(os.getenv("REAR_LEFT_CAMERA_FPS", "20"))
+LEFT_CAMERA_WIDTH = int(os.getenv("LEFT_CAMERA_WIDTH", os.getenv("REAR_LEFT_CAMERA_WIDTH", "1280")))
+LEFT_CAMERA_HEIGHT = int(os.getenv("LEFT_CAMERA_HEIGHT", os.getenv("REAR_LEFT_CAMERA_HEIGHT", "720")))
+LEFT_CAMERA_FPS = int(os.getenv("LEFT_CAMERA_FPS", os.getenv("REAR_LEFT_CAMERA_FPS", "20")))
 
 # Model configuration (registry-driven)
 DEFAULT_SIDE_YOLO_MODEL_ID = os.getenv("SIDE_YOLO_MODEL_ID", "blindspot_yolo")

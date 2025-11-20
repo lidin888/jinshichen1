@@ -70,14 +70,14 @@ class HardwareCapabilities:
 
         left_param = params.get("EPLeftCameraDevicePath", return_default=True)
         right_param = params.get("EPRightCameraDevicePath", return_default=True)
-        # Check rear-left camera
-        left_raw = os.getenv("FRONT_LEFT_CAMERA", os.getenv("REAR_LEFT_CAMERA", left_param or "/dev/video2"))
+        # Check left camera
+        left_raw = os.getenv("LEFT_CAMERA", os.getenv("REAR_LEFT_CAMERA", left_param or "/dev/video2"))
         left_cam = HardwareCapabilities._resolve_device_path(left_raw)
         if not left_cam.exists():
             return False, f"Left camera not found: {left_cam}"
 
-        # Check rear-right camera
-        right_raw = os.getenv("FRONT_RIGHT_CAMERA", os.getenv("REAR_RIGHT_CAMERA", right_param or "/dev/video3"))
+        # Check right camera
+        right_raw = os.getenv("RIGHT_CAMERA", os.getenv("REAR_RIGHT_CAMERA", right_param or "/dev/video3"))
         right_cam = HardwareCapabilities._resolve_device_path(right_raw)
         if not right_cam.exists():
             return False, f"Right camera not found: {right_cam}"
