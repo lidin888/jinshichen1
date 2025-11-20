@@ -983,7 +983,7 @@ Current (6 cameras):
 ├─ driver (interior)
 ├─ stereo_left (forward-stereo)
 ├─ stereo_right (forward-stereo)
-└─ (rear-left/rear-right externally)
+└─ (left/right externally)
 
 Future (8 cameras):
 ├─ ... (existing 6)
