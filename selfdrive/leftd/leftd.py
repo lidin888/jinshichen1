@@ -200,7 +200,7 @@ class LeftDFinal:
             if "*" in str(p):
                 return sorted(p.parent.glob(p.name))
             if p.is_dir():
-                return sorted(p.glob("video*"))
+                return sorted(p.glob("*video*"))
             return [p]
 
         for path in candidates(base):
@@ -209,11 +209,11 @@ class LeftDFinal:
 
         for fallback_dir in (Path("/dev/v4l/by-id"), Path("/dev/v4l/by-path")):
             if fallback_dir.is_dir():
-                matches = sorted(fallback_dir.glob("video*"))
+                matches = sorted(fallback_dir.glob("*video*"))
                 if matches:
                     return str(matches[0])
 
-        fallback_video = next(iter(sorted(Path("/dev").glob("video*"))), None)
+        fallback_video = next(iter(sorted(Path("/dev").glob("*video*"))), None)
         return str(fallback_video) if fallback_video else str(base)
 
     def _check_memory_pressure(self) -> bool:

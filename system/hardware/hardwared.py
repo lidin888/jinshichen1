@@ -75,19 +75,20 @@ def webcam_ready(params: Params, started_ts: float | None) -> tuple[bool, str]:
   device_override_path = Path(os.path.expanduser(str(device_override))) if device_override else WEBCAM_DEFAULT_DEVICE
 
   def candidate_paths(p: Path) -> list[Path]:
+    # Match both legacy video* and by-id/by-path video-index* style entries
     if p.is_dir():
-      return sorted(p.glob("video*"))
+      return sorted(p.glob("*video*"))
     if "*" in str(p):
       return sorted(p.parent.glob(p.name))
     return [p]
 
   paths = candidate_paths(device_override_path)
   if not paths:
-    paths = sorted(Path("/dev").glob("video*"))
+    paths = sorted(Path("/dev").glob("*video*"))
 
   present_path = next((p for p in paths if p.exists()), None)
 
-  webcam_available_flag = params.get_bool(EP_WEBCAM_AVAILABLE) if present_path else params.get_bool(EP_WEBCAM_AVAILABLE)
+  webcam_available_flag = params.get_bool(EP_WEBCAM_AVAILABLE)
   spinup_active = started_ts is not None and (time.monotonic() - started_ts) < WEBCAM_SPINUP_TIME_S
 
   ready = (

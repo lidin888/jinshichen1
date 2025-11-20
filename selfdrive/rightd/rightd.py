@@ -59,9 +59,6 @@ RIGHTD_DEPTH_MODEL_ID = os.getenv("RIGHTD_DEPTH_MODEL_ID", DEFAULT_SIDE_DEPTH_MO
 RESTART_COOLDOWN_SEC = float(os.getenv("RIGHT_RESTART_COOLDOWN_SEC", "1.0"))
 DEPTH_STALE_SEC = float(os.getenv("RIGHT_DEPTH_STALE_SEC", "0.5"))
 
-# Backend priority for automatic selection
-BACKEND_PRIORITY = ["axcl", "rknn", "cpu"]
-
 # COCO classes for blindspot monitoring
 COCO_CLASSES = [
     "person", "bicycle", "car", "motorcycle", "airplane", "bus", "train", "truck", "boat",
@@ -179,7 +176,7 @@ class RightDFinal:
             if "*" in str(p):
                 return sorted(p.parent.glob(p.name))
             if p.is_dir():
-                return sorted(p.glob("video*"))
+                return sorted(p.glob("*video*"))
             return [p]
 
         for path in candidates(base):
@@ -188,11 +185,11 @@ class RightDFinal:
 
         for fallback_dir in (Path("/dev/v4l/by-id"), Path("/dev/v4l/by-path")):
             if fallback_dir.is_dir():
-                matches = sorted(fallback_dir.glob("video*"))
+                matches = sorted(fallback_dir.glob("*video*"))
                 if matches:
                     return str(matches[0])
 
-        fallback_video = next(iter(sorted(Path("/dev").glob("video*"))), None)
+        fallback_video = next(iter(sorted(Path("/dev").glob("*video*"))), None)
         return str(fallback_video) if fallback_video else str(base)
     
     def _open_camera(self, initial: bool = False) -> bool:
