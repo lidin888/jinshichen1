@@ -112,6 +112,7 @@ procs = [
   NativeProcess("logcatd", "system/logcatd", ["./logcatd"], only_onroad, platform.system() != "Darwin"),
   NativeProcess("proclogd", "system/proclogd", ["./proclogd"], only_onroad, platform.system() != "Darwin"),
   PythonProcess("soundd", "selfdrive.ui.soundd", only_onroad, enabled=not os.getenv("LITE")),
+  PythonProcess("micd", "system.micd", iscar),
   PythonProcess("timed", "system.timed", always_run),
 
   PythonProcess("modeld", "selfdrive.modeld.modeld", only_onroad),
@@ -150,6 +151,7 @@ procs = [
   PythonProcess("mapd_manager", "selfdrive.mapd.mapd_manager", only_onroad),
   PythonProcess("mapd", "selfdrive.mapd.mapd", only_onroad),
   PythonProcess("webcamd", "selfdrive.webcamd.webcamd", only_onroad, enabled=WEBCAM),
+  PythonProcess("voiced", "selfdrive.voiced.voiced", only_onroad, enabled=WEBCAM),
   PythonProcess("monitoringd", "selfdrive.monitoring.monitoringd", driverview, enabled=WEBCAM),
   PythonProcess("trackd", "selfdrive.trackd.trackd", only_onroad, enabled=track_enabled),
   PythonProcess("predictd", "selfdrive.predictd.predictd", only_onroad, enabled=predict_enabled),

@@ -2770,6 +2770,8 @@ struct WebcamState @0x8a4b2c1d3e5f7a9b {
   steeringShakeAccumulator @12 :Float32;
   steeringHistorySize @13 :UInt32;
   lastSteeringTime @14 :UInt64;
+  lowLightActive @15 :Bool;
+  avgLuma @16 :Float32;
 }
 
 struct Boot {
@@ -3023,6 +3025,18 @@ struct DebugAlert {
   alertText2 @1 :Text;
 }
 
+struct SoundPressure @0xdc24138990726023 {
+  soundPressure @0 :Float32;
+  soundPressureWeighted @3 :Float32;
+  soundPressureWeightedDb @1 :Float32;
+  filteredSoundPressureWeightedDbDEPRECATED @2 :Float32;
+}
+
+struct AudioData {
+  data @0 :Data;
+  sampleRate @1 :UInt32;
+}
+
 struct Touch {
   sec @0 :Int64;
   usec @1 :Int64;
@@ -3144,6 +3158,10 @@ struct Event {
     livestreamRearLeftEncodeIdx @172 :EncodeIndex;
     livestreamRearRightEncodeIdx @173 :EncodeIndex;
     uiEncodeIdx @202 :EncodeIndex;
+
+    # microphone data
+    soundPressure @209 :SoundPressure;
+    rawAudioData @210 :AudioData;
 
     # systems stuff
     androidLog @20 :AndroidLogEntry;

@@ -16,9 +16,9 @@ import json
 import math
 import time
 import logging
+from pathlib import Path
 from typing import Dict, List, Optional, Tuple
 
-import cv2
 import numpy as np
 import cereal.messaging as messaging
 from cereal import log
@@ -33,6 +33,9 @@ from openpilot.common.inference import (
     get_inference_client,
 )
 from selfdrive.modeld.vision.depth_anything_axcl import DepthAnythingAXCL
+import cv2  # used for color conversion fallback
+from common.v4l2.usb import USBCamera
+from common.v4l2.exposure import ExposureController
 
 EP_LEFT_CAMERA_ENABLED = "EPLeftCameraEnabled"
 EP_LEFT_CAMERA_AVAILABLE = "EPLeftCameraAvailable"
@@ -120,6 +123,10 @@ class LeftDFinal:
         
         # Camera setup
         self.cap: Optional[cv2.VideoCapture] = None
+        self.usb_camera: Optional[USBCamera] = None
+        self.camera_backend = "opencv"
+        self.exposure_controller = ExposureController(self.device_path, self.width, self.height)
+        self.avg_luma = 0.0
         
         if not self._open_camera(initial=True):
             raise RuntimeError(f"Unable to open rear-left USB camera at {self.device_path}")
@@ -255,37 +262,64 @@ class LeftDFinal:
         logger.info("Memory pressure handled")
     
     def _open_camera(self, initial: bool = False) -> bool:
-        """Open camera with error handling."""
-        try:
-            if self.cap is not None:
+        """Open camera using shared USB V4L2 helper with OpenCV fallback."""
+        # Close existing handles
+        if self.usb_camera:
+            try:
+                self.usb_camera.close()
+            except Exception:
+                pass
+            self.usb_camera = None
+        if self.cap is not None:
+            try:
                 self.cap.release()
-            
-            self.cap = cv2.VideoCapture(self.device_path)
-            if not self.cap.isOpened():
-                raise RuntimeError(f"Failed to open {self.device_path}")
-            
-            # Configure camera
-            self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.width)
-            self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self.height)
-            self.cap.set(cv2.CAP_PROP_FPS, self.fps)
-            
-            # Verify actual settings
-            actual_width = int(self.cap.get(cv2.CAP_PROP_FRAME_WIDTH))
-            actual_height = int(self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
-            actual_fps = int(self.cap.get(cv2.CAP_PROP_FPS))
-            
-            logger.info("Camera opened: %sx%s @ %sfps", actual_width, actual_height, actual_fps)
-            
-            # Update health state
+            except Exception:
+                pass
+            self.cap = None
+
+        # Try shared USB helper first
+        try:
+            camera = USBCamera(self.device_path, self.width, self.height, self.fps)
+            camera.open()
+            self.usb_camera = camera
+            self.camera_backend = "usb_v4l2"
+            self.width = camera.width
+            self.height = camera.height
+            self.fps = camera.fps
+            logger.info("LeftD: USB V4L2 camera opened (%s %sx%s@%sfps)", self.device_path, self.width, self.height, self.fps)
             self._health_states[self.health_keys['camera']] = True
             if initial:
                 self.params.put(self.health_keys['camera'], "1")
             self._set_available(True)
-            
+            self.exposure_controller.set_geometry(self.width, self.height)
+            self.exposure_controller.set_device_path(self.device_path)
             return True
-            
         except Exception as e:
-            logger.warning("Camera open failed: %s", e)
+            logger.warning("LeftD: USB V4L2 init failed (%s), falling back to OpenCV", e)
+            self.usb_camera = None
+
+        # Fallback to OpenCV
+        try:
+            self.cap = cv2.VideoCapture(self.device_path)
+            if not self.cap.isOpened():
+                raise RuntimeError(f"Failed to open {self.device_path}")
+            self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, self.width)
+            self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, self.height)
+            self.cap.set(cv2.CAP_PROP_FPS, self.fps)
+            actual_width = int(self.cap.get(cv2.CAP_PROP_FRAME_WIDTH))
+            actual_height = int(self.cap.get(cv2.CAP_PROP_FRAME_HEIGHT))
+            actual_fps = int(self.cap.get(cv2.CAP_PROP_FPS))
+            logger.info("LeftD: OpenCV camera opened: %sx%s @ %sfps", actual_width, actual_height, actual_fps)
+            self.camera_backend = "opencv"
+            self._health_states[self.health_keys['camera']] = True
+            if initial:
+                self.params.put(self.health_keys['camera'], "1")
+            self._set_available(True)
+            self.exposure_controller.set_geometry(self.width, self.height)
+            self.exposure_controller.set_device_path(self.device_path)
+            return True
+        except Exception as e:
+            logger.warning("LeftD: Camera open failed: %s", e)
             self._health_states[self.health_keys['camera']] = False
             self.params.put(self.health_keys['camera'], "0")
             self._set_available(False)
@@ -294,15 +328,34 @@ class LeftDFinal:
     def _capture_frame(self) -> Optional[np.ndarray]:
         """Capture frame with error recovery."""
         try:
-            ret, frame = self.cap.read()
-            if not ret or frame is None:
-                raise RuntimeError("Frame capture failed")
+            if self.camera_backend == "usb_v4l2" and self.usb_camera is not None:
+                nv12 = self.usb_camera.capture_frame()
+                if nv12 is None:
+                    raise RuntimeError("USB frame capture failed")
+                if self.exposure_controller:
+                    self.avg_luma = self.exposure_controller.update_from_nv12(nv12, self.width, self.height)
+                frame = self._nv12_to_bgr(nv12)
+            else:
+                ret, frame = self.cap.read()
+                if not ret or frame is None:
+                    raise RuntimeError("Frame capture failed")
+                if self.exposure_controller is not None:
+                    y_plane = cv2.cvtColor(frame, cv2.COLOR_BGR2YUV)[:, :, 0]
+                    self.avg_luma = self.exposure_controller.update_from_luma(y_plane)
             self._set_available(True)
             return frame
         except Exception as e:
             logger.warning("Frame capture error: %s", e)
             self._set_available(False)
             return None
+
+    def _nv12_to_bgr(self, nv12: np.ndarray) -> np.ndarray:
+        try:
+            yuv = nv12.reshape((self.height * 3 // 2, self.width))
+            return cv2.cvtColor(yuv, cv2.COLOR_YUV2BGR_NV12)
+        except Exception as e:
+            logger.warning("NV12→BGR conversion failed: %s", e)
+            raise
     
     def _init_models(self):
         """Initialize detection/depth helpers via the shared registry + inference manager."""
@@ -542,6 +595,11 @@ class LeftDFinal:
         
         if self.cap:
             self.cap.release()
+        if self.usb_camera:
+            try:
+                self.usb_camera.close()
+            except Exception:
+                pass
         
         # Update health states
         for key in self.health_keys.values():

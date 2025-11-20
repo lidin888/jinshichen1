@@ -6,8 +6,10 @@ Hardware interaction layer for USB webcam management following proven FrogPilot 
 Provides camera management, RGA processing, and frame provision to monitoringd.
 """
 
+import os
 import time
 import threading
+import subprocess
 from typing import Optional, Dict, Any
 from collections import deque
 
@@ -17,6 +19,14 @@ from openpilot.common.realtime import config_realtime_process, Ratekeeper
 from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
 from msgq.visionipc import VisionIpcServer, VisionStreamType
+from selfdrive.camerad.v4l2 import V4L2_PIX_FMT_YUYV, V4L2_PIX_FMT_NV12
+from common.v4l2.usb import USBCamera, yuyv_to_nv12
+from common.v4l2.exposure import ExposureController
+
+try:
+    import pyaudio  # type: ignore
+except Exception:  # pragma: no cover - optional dependency
+    pyaudio = None
 
 # Constants - FrogPilot patterns
 PUBLISH_RATE = 20.0  # 20 Hz - standard camera rate
@@ -54,6 +64,114 @@ EP_STEERING_SHAKE_ENABLED = "EPSteeringShakeEnabled"
 EP_STEERING_SHAKE_SENSITIVITY = "EPSteeringShakeSensitivity"
 EP_STEERING_SHAKE_DECAY = "EPSteeringShakeDecay"
 
+# Audio capture helper
+class WebcamAudioRecorder:
+    """Captures PCM audio from the webcam's ALSA device and publishes voiceAudioChunk."""
+
+    def __init__(self, device_hint: Optional[str], sample_rate: int, channels: int = 1, chunk_ms: int = 20):
+        self.device_hint = device_hint
+        self.sample_rate = sample_rate
+        self.channels = channels
+        self.chunk_ms = chunk_ms
+        self.sample_width = 2  # int16
+        self.chunk_samples = max(1, int(self.sample_rate * (self.chunk_ms / 1000.0)))
+        self.running = False
+        self.thread: Optional[threading.Thread] = None
+        self.pa = None
+        self.stream = None
+        self.sequence_id = 0
+        self.pm = messaging.PubMaster(['voiceAudioChunk'])
+
+    def start(self) -> None:
+        if self.running or pyaudio is None:
+            return
+        self.running = True
+        self.thread = threading.Thread(target=self._run, daemon=True)
+        self.thread.start()
+
+    def stop(self) -> None:
+        self.running = False
+        if self.thread:
+            self.thread.join(timeout=1.0)
+        self.thread = None
+        self._close_stream()
+
+    def _resolve_device_index(self, audio) -> Optional[int]:
+        if self.device_hint is None:
+            return None
+        # Numeric device id
+        try:
+            return int(self.device_hint)
+        except ValueError:
+            pass
+        hint = self.device_hint.lower()
+        for idx in range(audio.get_device_count()):
+            info = audio.get_device_info_by_index(idx)
+            name = info.get('name', '').lower()
+            if hint in name:
+                return idx
+        return None
+
+    def _open_stream(self):
+        self.pa = pyaudio.PyAudio()
+        device_index = self._resolve_device_index(self.pa)
+        self.stream = self.pa.open(
+            format=pyaudio.paInt16,
+            channels=self.channels,
+            rate=self.sample_rate,
+            input=True,
+            frames_per_buffer=self.chunk_samples,
+            input_device_index=device_index,
+        )
+
+    def _close_stream(self):
+        if self.stream is not None:
+            try:
+                self.stream.stop_stream()
+                self.stream.close()
+            except Exception:
+                pass
+        self.stream = None
+        if self.pa is not None:
+            try:
+                self.pa.terminate()
+            except Exception:
+                pass
+        self.pa = None
+
+    def _run(self):
+        try:
+            self._open_stream()
+        except Exception as e:
+            cloudlog.error(f"WebcamAudioRecorder: Unable to open audio device: {e}")
+            self.running = False
+            self._close_stream()
+            return
+
+        while self.running and self.stream is not None:
+            try:
+                data = self.stream.read(self.chunk_samples, exception_on_overflow=False)
+            except Exception as e:
+                cloudlog.warning(f"WebcamAudioRecorder: audio read failed: {e}")
+                time.sleep(0.05)
+                continue
+
+            self.sequence_id += 1
+            msg = messaging.new_message('voiceAudioChunk')
+            vac = msg.voiceAudioChunk
+            vac.timestamp = int(time.time() * 1e9)
+            vac.sampleRate = self.sample_rate
+            vac.sampleWidth = self.sample_width
+            vac.channels = self.channels
+            vac.sequenceId = self.sequence_id
+            vac.chunk = data
+            try:
+                self.pm.send('voiceAudioChunk', msg)
+            except Exception as e:
+                cloudlog.error(f"WebcamAudioRecorder: failed to publish audio chunk: {e}")
+
+        self._close_stream()
+
 
 class WebcamManager:
     """EnhancedPilot Webcam Manager - Hardware Layer"""
@@ -84,11 +202,20 @@ class WebcamManager:
         self.frame_width, self.frame_height = self._parse_resolution(self.resolution)
         self.frame_interval = 1.0 / self.fps if self.fps > 0 else 1.0 / PUBLISH_RATE
         self.frame_bytes = self.frame_width * self.frame_height * 3 // 2
+        self.avg_luma = 0.0
         
         # Core components
         self.camera = None
+        self.camera_backend = "opencv"
+        self.camera_native_nv12 = False
         self.rga_processor = None
         self.vision_server = None
+        self.exposure_controller = ExposureController(self.device_path, self.frame_width, self.frame_height)
+        self.audio_enabled = os.getenv("USE_WEBCAM_AUDIO", "1") != "0"
+        self.audio_sample_rate = int(os.getenv("WEBCAM_AUDIO_RATE", "16000"))
+        self.audio_packet_time_ms = int(os.getenv("WEBCAM_AUDIO_PACKET_TIME", "20"))
+        self.audio_device_hint = os.getenv("WEBCAM_AUDIO_DEVICE")
+        self.audio_recorder: Optional[WebcamAudioRecorder] = None
         
         # Frame management
         self.frame_count = 0
@@ -179,6 +306,12 @@ class WebcamManager:
             cloudlog.warning("WebcamManager: Webcam feed unavailable")
         self.camera_available_flag = available
 
+    def _sync_exposure_controller(self) -> None:
+        if not self.exposure_controller:
+            return
+        self.exposure_controller.set_geometry(self.frame_width, self.frame_height)
+        self.exposure_controller.set_device_path(self.device_path)
+
     def _finalize_camera_properties(self, cap) -> None:
         """Update frame geometry and timing based on the opened camera."""
         try:
@@ -209,6 +342,8 @@ class WebcamManager:
             self.frame_interval = 1.0 / max(self.fps, 1)
             self.frame_bytes = self.frame_width * self.frame_height * 3 // 2
             self.disconnect_frame_threshold = max(int(self.fps * 1.5), 5)
+            self._sync_exposure_controller()
+            self.resolution = f"{self.frame_width}x{self.frame_height}"
 
     def _try_open_camera(self, source) -> Optional[object]:
         """Attempt to open a camera source using OpenCV and configure it."""
@@ -268,11 +403,14 @@ class WebcamManager:
                 self._update_available(False)
                 return True
             
-            # Initialize camera based on LubanCat variant
-            if self.lubancat_variant:
-                success = self._initialize_lubancat_camera()
-            else:
-                success = self._initialize_standard_camera()
+            # Prefer dedicated USB V4L2 path
+            success = self._initialize_usb_camera()
+            if not success:
+                # Fall back to legacy OpenCV paths for LubanCat/standard systems
+                if self.lubancat_variant:
+                    success = self._initialize_lubancat_camera()
+                else:
+                    success = self._initialize_standard_camera()
             
             if not success:
                 # Mark webcam as unavailable
@@ -294,6 +432,27 @@ class WebcamManager:
             cloudlog.error(f"WebcamManager: Camera initialization error: {e}")
             self._update_available(False)
             return False
+
+    def _initialize_usb_camera(self) -> bool:
+        """Initialize shared USB V4L2 helper if hardware is a standard webcam."""
+        try:
+            camera = USBCamera(self.device_path, self.frame_width, self.frame_height, self.fps, V4L2_PIX_FMT_YUYV)
+            camera.open()
+            self.camera = camera
+            self.camera_backend = "usb_v4l2"
+            self.camera_native_nv12 = camera.pixel_format == V4L2_PIX_FMT_NV12
+            self.frame_width = camera.width
+            self.frame_height = camera.height
+            self.fps = camera.fps
+            self._sync_exposure_controller()
+            self.resolution = f"{self.frame_width}x{self.frame_height}"
+            cloudlog.info(f"WebcamManager: USB V4L2 camera initialized at {self.device_path} ({self.frame_width}x{self.frame_height}@{self.fps})")
+            return True
+        except FileNotFoundError:
+            return False
+        except Exception as e:
+            cloudlog.warning(f"WebcamManager: USB V4L2 init failed: {e}")
+            return False
     
     def _initialize_lubancat_camera(self) -> bool:
         """Initialize LubanCat-optimized camera"""
@@ -307,6 +466,7 @@ class WebcamManager:
                     if cap:
                         self.camera = cap
                         self.device_path = f"/dev/video{idx}"
+                        self._sync_exposure_controller()
                         cloudlog.info(f"WebcamManager: LubanCat camera initialized on device {idx}")
                         return True
                 except Exception as e:
@@ -319,6 +479,7 @@ class WebcamManager:
                 if cap:
                     self.camera = cap
                     cloudlog.info(f"WebcamManager: LubanCat camera initialized via V4L2 at {self.device_path}")
+                    self._sync_exposure_controller()
                     return True
             
             return False
@@ -330,6 +491,7 @@ class WebcamManager:
                 if cap:
                     self.camera = cap
                     cloudlog.info(f"WebcamManager: LubanCat camera initialized via V4L2 at {self.device_path}")
+                    self._sync_exposure_controller()
                     return True
             return False
         except Exception as e:
@@ -343,6 +505,7 @@ class WebcamManager:
             if cap:
                 self.camera = cap
                 cloudlog.info(f"WebcamManager: Standard camera initialized at {self.device_path}")
+                self._sync_exposure_controller()
                 return True
             
             # Attempt discovery via V4L2
@@ -351,6 +514,7 @@ class WebcamManager:
                 if cap:
                     self.camera = cap
                     cloudlog.info(f"WebcamManager: Camera initialized via V4L2 at {self.device_path}")
+                    self._sync_exposure_controller()
                     return True
             return False
                 
@@ -421,49 +585,59 @@ class WebcamManager:
             cloudlog.error(f"WebcamManager: RGA initialization error: {e}")
             return False
     
-    def capture_frame(self) -> Optional['np.ndarray']:
-        """Capture frame from camera - FrogPilot pattern"""
+    def capture_frame(self) -> tuple[Optional['np.ndarray'], str]:
+        """Capture frame from camera - returns data and format label ('nv12' or 'bgr')."""
         try:
             if not self.camera:
                 self.missed_frame_count += 1
                 if self.missed_frame_count >= self.disconnect_frame_threshold:
                     self._update_available(False)
-                return None
+                return None, "unknown"
             
-            # Capture frame
-            ret, frame = self.camera.read()
-            if not ret or frame is None:
-                self.error_count += 1
-                self.missed_frame_count += 1
-                if self.missed_frame_count >= self.disconnect_frame_threshold:
-                    self._update_available(False)
-                return None
+            if self.camera_backend == "usb_v4l2":
+                frame = self.camera.capture_frame()
+                if frame is None:
+                    raise RuntimeError("USB capture returned empty frame")
+                fmt = "nv12" if self.camera_native_nv12 else "yuyv"
+            else:
+                ret, bgr = self.camera.read()
+                if not ret or bgr is None:
+                    raise RuntimeError("OpenCV capture failed")
+                frame = bgr
+                fmt = "bgr"
             
-            # Update frame count
             self.frame_count += 1
             self.last_frame_time = time.time()
             self.missed_frame_count = 0
             self._update_available(True)
-            
-            return frame
+            return frame, fmt
             
         except Exception as e:
             cloudlog.error(f"WebcamManager: Frame capture error: {e}")
             self.error_count += 1
-            return None
+            self.missed_frame_count += 1
+            if self.missed_frame_count >= self.disconnect_frame_threshold:
+                self._update_available(False)
+            return None, "unknown"
     
-    def process_frame(self, frame: 'np.ndarray') -> Optional['np.ndarray']:
+    def process_frame(self, frame: 'np.ndarray', fmt: str) -> Optional['np.ndarray']:
         """Process frame with RGA acceleration - FrogPilot pattern"""
         try:
             if frame is None:
                 return None
             
             start_time = time.time()
-            
-            # Convert to NV12 format for RK3588
-            processed_frame = self._convert_to_nv12(frame)
+
+            if fmt == "nv12":
+                processed_frame = frame
+            elif fmt == "yuyv":
+                processed_frame = yuyv_to_nv12(frame, self.frame_width, self.frame_height)
+            else:
+                processed_frame = self._convert_to_nv12(frame)
             if processed_frame is None:
                 return None
+
+            self._update_luma_stats(processed_frame)
             
             # Apply RGA acceleration if available
             if self.rga_enabled and self.lubancat_variant:
@@ -517,6 +691,11 @@ class WebcamManager:
         except Exception as e:
             cloudlog.error(f"WebcamManager: RGA acceleration error: {e}")
             return frame
+
+    def _update_luma_stats(self, nv12_frame: 'np.ndarray') -> None:
+        if nv12_frame is None or self.exposure_controller is None:
+            return
+        self.avg_luma = self.exposure_controller.update_from_nv12(nv12_frame, self.frame_width, self.frame_height)
     
     def send_frame_to_monitoring(self, frame: 'np.ndarray') -> bool:
         """Send processed frame to monitoring daemon - FrogPilot pattern"""
@@ -584,11 +763,11 @@ class WebcamManager:
         while self.running:
             try:
                 # Capture frame
-                frame = self.capture_frame()
+                frame, fmt = self.capture_frame()
                 if frame is not None:
                     # Add to queue
                     with self.queue_lock:
-                        self.frame_queue.append(frame)
+                        self.frame_queue.append((frame, fmt))
                 
                 # Rate limiting
                 time.sleep(self.frame_interval)
@@ -605,11 +784,13 @@ class WebcamManager:
                 frame = None
                 with self.queue_lock:
                     if self.frame_queue:
-                        frame = self.frame_queue.popleft()
+                        frame, fmt = self.frame_queue.popleft()
+                    else:
+                        fmt = "unknown"
                 
                 if frame is not None:
                     # Process frame
-                    processed_frame = self.process_frame(frame)
+                    processed_frame = self.process_frame(frame, fmt)
                     
                     if processed_frame is not None:
                         # Send to monitoring
@@ -636,7 +817,9 @@ class WebcamManager:
             'steering_integration': self.steering_integration,
             'steering_shake_accumulator': self.steering_shake_accumulator,
             'processing_time_avg': sum(self.processing_times) / len(self.processing_times) if self.processing_times else 0.0,
-            'queue_size': len(self.frame_queue)
+            'queue_size': len(self.frame_queue),
+            'avg_luma': self.avg_luma,
+            'low_light_active': getattr(self.exposure_controller, "current_mode", "normal") == "low",
         }
     
     def report_health(self) -> None:
@@ -650,7 +833,7 @@ class WebcamManager:
                 self.params.put(EP_WEBCAM_HEALTH_REPORT, str(health))
                 self.params.put(EP_WEBCAM_ERROR_COUNT, str(self.error_count))
                 self.params.put(EP_WEBCAM_FRAME_COUNT, str(self.frame_count))
-                self.params.put_bool(EP_WEBCAM_AVAILABLE, self.enabled and self.camera is not None)
+                self._update_available(self.enabled and self.camera_available_flag and self.camera is not None)
                 
                 # Log health
                 cloudlog.info(f"WebcamManager: Health - frame_count={health['frame_count']}, "
@@ -684,6 +867,18 @@ class WebcamManager:
             
             self.processing_thread = threading.Thread(target=self.processing_loop, daemon=True)
             self.processing_thread.start()
+
+            if self.audio_enabled:
+                if pyaudio is None:
+                    cloudlog.warning("WebcamManager: PyAudio not available, skipping audio capture")
+                else:
+                    self.audio_recorder = WebcamAudioRecorder(
+                        self.audio_device_hint,
+                        self.audio_sample_rate,
+                        1,
+                        self.audio_packet_time_ms,
+                    )
+                    self.audio_recorder.start()
             
             cloudlog.info("WebcamManager: Started camera threads")
             
@@ -723,11 +918,18 @@ class WebcamManager:
             
             if self.processing_thread:
                 self.processing_thread.join(timeout=2.0)
+
+            if self.audio_recorder:
+                self.audio_recorder.stop()
+                self.audio_recorder = None
             
             # Cleanup camera
             if self.camera:
                 try:
-                    self.camera.release()
+                    if self.camera_backend == "usb_v4l2":
+                        self.camera.close()
+                    else:
+                        self.camera.release()
                 except:
                     pass
             self.camera = None
@@ -778,7 +980,11 @@ class WebcamDaemon:
                 
                 # Set basic fields
                 ws.timestamp = int(current_time * 1e9)
-                ws.isAvailable = self.manager.enabled and self.manager.camera is not None
+                ws.isAvailable = (
+                    self.manager.enabled and
+                    self.manager.camera is not None and
+                    self.manager.camera_available_flag
+                )
                 ws.devicePath = self.manager.device_path
                 ws.resolution = self.manager.resolution
                 ws.fps = self.manager.fps
@@ -802,6 +1008,9 @@ class WebcamDaemon:
                 if self.manager.processing_times:
                     ws.avgProcessingTimeMs = sum(self.manager.processing_times) / len(self.manager.processing_times)
                     ws.maxProcessingTimeMs = max(self.manager.processing_times)
+                
+                ws.lowLightActive = getattr(self.manager.exposure_controller, "current_mode", "normal") == "low"
+                ws.avgLuma = float(self.manager.avg_luma or 0.0)
                 
                 # Publish
                 self.pm.send('webcamState', webcam_state)

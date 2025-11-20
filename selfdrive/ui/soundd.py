@@ -22,11 +22,13 @@ import numpy as np
 
 from cereal import car, messaging
 from openpilot.common.basedir import BASEDIR
+from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
 from openpilot.common.retry import retry
 from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.controls.lib.ep_buzzer_controller import EpBuzzerController
+from openpilot.system import micd
 
 
 SAMPLE_RATE = 48_000
@@ -34,6 +36,10 @@ SAMPLE_BUFFER = 4096  # ≈100 ms
 MAX_VOLUME = 1.0
 DEFAULT_VOLUME_PERCENT = 70
 SELFDRIVE_STATE_TIMEOUT = 5.0  # seconds
+MIN_DYNAMIC_GAIN = 0.3
+AMBIENT_DB = 30.0
+DB_SCALE = 30.0
+FILTER_DT = 1.0 / (micd.SAMPLE_RATE / micd.FFT_SAMPLES)
 
 PARAM_AUDIBLE_MODE = "EPDeviceAudibleAlertMode"
 PARAM_POLL_S = 1.0
@@ -76,6 +82,8 @@ class Soundd:
 
     self.selfdrive_timeout_alert = False
     self.base_volume = DEFAULT_VOLUME_PERCENT / 100.0
+    self.dynamic_volume = 1.0
+    self.spl_filter_weighted = FirstOrderFilter(0.0, 2.5, FILTER_DT, initialized=False)
 
     self._device_audible_alert_mode = 0
     self._last_param_check = 0.0
@@ -158,7 +166,7 @@ class Soundd:
         if frames_to_write == available_frames and current_sound_frame == 0 and num_loops is not None and loops >= num_loops:
           break
 
-      volume = self.base_volume
+      volume = self.base_volume * self.dynamic_volume
       if self._device_audible_alert_mode == 2 or (
         self._device_audible_alert_mode == 1 and self.current_alert in (AudibleAlert.engage, AudibleAlert.disengage)
       ):
@@ -168,6 +176,10 @@ class Soundd:
       volume = 0.0
 
     return ret * volume
+
+  def calculate_dynamic_gain(self, weighted_db: float) -> float:
+    gain = ((weighted_db - AMBIENT_DB) / DB_SCALE) * (1.0 - MIN_DYNAMIC_GAIN) + MIN_DYNAMIC_GAIN
+    return float(np.clip(gain, MIN_DYNAMIC_GAIN, 1.0))
 
   def callback(self, data_out: np.ndarray, frames: int, _time, status) -> None:
     if status:
@@ -210,7 +222,7 @@ class Soundd:
   def soundd_thread(self) -> None:
     import sounddevice as sd
 
-    sm = messaging.SubMaster(['selfdriveState'])
+    sm = messaging.SubMaster(['selfdriveState', 'soundPressure'])
 
     with self.get_stream(sd) as stream:
       rk = Ratekeeper(20)
@@ -222,6 +234,12 @@ class Soundd:
       while True:
         sm.update(0)
         self._refresh_params()
+
+        if sm.updated.get('soundPressure') and self.current_alert == AudibleAlert.none:
+          weighted_db = float(sm['soundPressure'].soundPressureWeightedDb)
+          if np.isfinite(weighted_db):
+            self.spl_filter_weighted.update(weighted_db)
+            self.dynamic_volume = self.calculate_dynamic_gain(float(self.spl_filter_weighted.x))
 
         self.get_audible_alert(sm)
         rk.keep_time()

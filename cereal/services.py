@@ -81,6 +81,8 @@ _services: dict[str, tuple] = {
   "navInstruction": (True, 1., 10),
   "navRoute": (True, 0.),
   "navThumbnail": (True, 0.),
+  "soundPressure": (True, 10., 10),
+  "rawAudioData": (False, 20.),
   "navigationData": (True, 1.),  # Navigation control data for pathd.py
   "occupancyGrid": (True, 20.),
   "qRoadEncodeIdx": (False, 20.),

@@ -321,6 +321,9 @@ Import('socketmaster', 'msgq')
 messaging = [socketmaster, msgq, 'capnp', 'kj',]
 Export('messaging')
 
+# Placeholder rednose handle for builds that don't include the full library.
+rednose = None
+Export('rednose')
 
 # Build SocketCAN replacement
 SConscript(['selfdrive/socketd/SConscript'])
