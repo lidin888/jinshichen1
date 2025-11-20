@@ -13,8 +13,9 @@
 2. **VisionIPC updates:** Adjust `camerad`, `leftd`, `rightd`, and any other daemons that publish to `VISION_STREAM_*` so they create buffers and send on the new `left/right` streams. Update subscribers accordingly.
 3. **Tracking fusion changes:** Patch `trackd`, `gridd`, and any other consumers to subscribe to the new topics and drop/rename the `rear*` constants to `left/right`.
 4. **UI and docs:** Rename UI labels, docs, and env variables to drop “rear”. Update ambient overlays referencing `VISION_STREAM_LEFT`/`VISION_STREAM_RIGHT`.
-5. **Replay/log tooling:** Update `sim`, `tools`, and any other scripts that expect `rearLeft`/`rearRight` data to use the new names or provide compatibility path.
+5. **Replay/log tooling:** Update `sim`, `tools`, and any other scripts that expect `rearLeft`/`rearRight` data to use the new names or provide compatibility path. Note that all CAN bridging now runs through `socketd` instead of a raw `socketcan` stream—`socketd` handles the `can`/`sendcan` messages inside the bridge daemon.
 6. **Verification:** Rebuild the system, run unit tests, and validate with replay logs to ensure no references remain using the old names.
+7. **Side radar placeholder:** The ARS408-compatible 77 GHz CAN streams are modeled via `SIDE_RADAR_TRACK` (DBC `opendbc/car/side_radar.dbc`). We publish placeholders through `SideRadarInterface` and expose toggle/bus params (`EPSideRadar*`) so we can later swap in real radar packets without schema changes.
 
 ## Tracking
 - Add this document as ongoing checklist; update at each step.
