@@ -39,13 +39,17 @@ from common.v4l2.exposure import ExposureController
 
 EP_LEFT_CAMERA_ENABLED = "EPLeftCameraEnabled"
 EP_LEFT_CAMERA_AVAILABLE = "EPLeftCameraAvailable"
+EP_LEFT_CAMERA_DEVICE_PATH = "EPLeftCameraDevicePath"
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
 # Camera configuration
-LEFT_CAMERA_PATH = os.getenv("REAR_LEFT_CAMERA", "/dev/video2")
+LEFT_CAMERA_ENV_KEY = "FRONT_LEFT_CAMERA"
+LEFT_CAMERA_ENV_COMPAT = "REAR_LEFT_CAMERA"
+LEFT_CAMERA_DEFAULT_PATH = "/dev/video2"
+LEFT_CAMERA_PATH = os.getenv(LEFT_CAMERA_ENV_KEY, os.getenv(LEFT_CAMERA_ENV_COMPAT, LEFT_CAMERA_DEFAULT_PATH))
 LEFT_CAMERA_WIDTH = int(os.getenv("REAR_LEFT_CAMERA_WIDTH", "1280"))
 LEFT_CAMERA_HEIGHT = int(os.getenv("REAR_LEFT_CAMERA_HEIGHT", "720"))
 LEFT_CAMERA_FPS = int(os.getenv("REAR_LEFT_CAMERA_FPS", "20"))
@@ -100,7 +104,7 @@ class LeftDFinal:
             logger.info("LeftD: disabled via EPLeftCameraEnabled parameter")
             self._set_available(False)
             raise SystemExit(0)
-        self.device_path_config = LEFT_CAMERA_PATH
+        self.device_path_config = self._load_device_path()
         self.device_path = self._resolve_device_path(self.device_path_config)
         self.width = LEFT_CAMERA_WIDTH
         self.height = LEFT_CAMERA_HEIGHT
@@ -130,7 +134,9 @@ class LeftDFinal:
         self.avg_luma = 0.0
         
         if not self._open_camera(initial=True):
-            raise RuntimeError(f"Unable to open rear-left USB camera at {self.device_path}")
+            logger.warning("LeftD: camera unavailable at %s; running radar-only blind spot", self.device_path)
+            self._set_available(False)
+            raise SystemExit(0)
         
         # Messaging setup
         self.pm = messaging.PubMaster(['rearLeftCameraState', 'rearLeftObjects'])
@@ -191,6 +197,19 @@ class LeftDFinal:
             self.params.put("LeftCameraFrameId", str(self.frame_id))
         except Exception as e:
             logger.warning("Failed to save persistent frame ID: %s", e)
+
+    def _load_device_path(self) -> str:
+        """Load configured device path from env override or persistent param."""
+        env_override = os.getenv(LEFT_CAMERA_ENV_KEY, os.getenv(LEFT_CAMERA_ENV_COMPAT))
+        if env_override:
+            return env_override
+        try:
+            param_value = self.params.get(EP_LEFT_CAMERA_DEVICE_PATH, return_default=True)
+            if param_value:
+                return str(param_value)
+        except Exception as e:
+            logger.debug("LeftD: failed to read device param: %s", e)
+        return LEFT_CAMERA_PATH
 
     def _resolve_device_path(self, configured_path: str) -> str:
         """Resolve a user-provided path, directory, or glob to a concrete device node."""

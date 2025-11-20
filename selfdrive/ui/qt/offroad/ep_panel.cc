@@ -1,6 +1,10 @@
 #include "selfdrive/ui/qt/offroad/ep_panel.h"
 
+#include <cstdlib>
+
 #include "system/hardware/hw.h"
+#include "selfdrive/ui/qt/widgets/controls.h"
+#include "selfdrive/ui/qt/widgets/input.h"
 
 void EpPanel::add_lateral_toggles() {
   std::vector<std::tuple<QString, QString, QString>> toggle_defs{
@@ -120,6 +124,75 @@ void EpPanel::add_lateral_toggles() {
   if (!has_toggle && label) {
     label->hide();
   }
+
+  // Persistent camera device selection
+  const std::string left_default = getenv("FRONT_LEFT_CAMERA") ? getenv("FRONT_LEFT_CAMERA") : (getenv("REAR_LEFT_CAMERA") ? getenv("REAR_LEFT_CAMERA") : "/dev/video2");
+  const std::string right_default = getenv("FRONT_RIGHT_CAMERA") ? getenv("FRONT_RIGHT_CAMERA") : (getenv("REAR_RIGHT_CAMERA") ? getenv("REAR_RIGHT_CAMERA") : "/dev/video3");
+
+  auto left_cam_path = new ButtonControl(tr("Forward Left Camera Path"), tr("EDIT"),
+    tr("Set a persistent device path or glob for the forward-left helper camera.\nExamples: /dev/v4l/by-id/*left*, /dev/v4l/by-path/*video-index0*"));
+  auto right_cam_path = new ButtonControl(tr("Forward Right Camera Path"), tr("EDIT"),
+    tr("Set a persistent device path or glob for the forward-right helper camera.\nExamples: /dev/v4l/by-id/*right*, /dev/v4l/by-path/*video-index0*"));
+
+  auto refresh_paths = [this, left_cam_path, right_cam_path, left_default, right_default]() {
+    std::string left_val = params.get("EPLeftCameraDevicePath");
+    std::string right_val = params.get("EPRightCameraDevicePath");
+    left_cam_path->setValue(QString::fromStdString(left_val.empty() ? left_default : left_val));
+    right_cam_path->setValue(QString::fromStdString(right_val.empty() ? right_default : right_val));
+  };
+  refresh_paths();
+
+  QObject::connect(left_cam_path, &ButtonControl::clicked, [this, left_default, refresh_paths]() {
+    QString current = QString::fromStdString(params.get("EPLeftCameraDevicePath"));
+    if (current.isEmpty()) current = QString::fromStdString(left_default);
+    QString path = InputDialog::getText(tr("Left Camera Path"), this,
+      tr("Enter a device path or glob.\nCurrent: %1").arg(current), false, -1, current);
+    if (!path.isEmpty()) {
+      params.put("EPLeftCameraDevicePath", path.toStdString());
+      refresh_paths();
+    }
+  });
+
+  QObject::connect(right_cam_path, &ButtonControl::clicked, [this, right_default, refresh_paths]() {
+    QString current = QString::fromStdString(params.get("EPRightCameraDevicePath"));
+    if (current.isEmpty()) current = QString::fromStdString(right_default);
+    QString path = InputDialog::getText(tr("Right Camera Path"), this,
+      tr("Enter a device path or glob.\nCurrent: %1").arg(current), false, -1, current);
+    if (!path.isEmpty()) {
+      params.put("EPRightCameraDevicePath", path.toStdString());
+      refresh_paths();
+    }
+  });
+
+  addItem(left_cam_path);
+  addItem(right_cam_path);
+
+  auto swap_cameras = new ButtonControl(tr("Swap Forward Left/Right Cameras"), tr("SWAP"),
+    tr("If the forward helper cameras are plugged in opposite ports, swap their assignments here.\n"
+       "Driver camera stays on webcamd and is not affected."));
+  QObject::connect(swap_cameras, &ButtonControl::clicked, [this, refresh_paths]() {
+    QString left_val = QString::fromStdString(params.get("EPLeftCameraDevicePath"));
+    QString right_val = QString::fromStdString(params.get("EPRightCameraDevicePath"));
+    if (ConfirmationDialog::confirm(tr("Swap forward left/right camera assignments?"), tr("CONFIRM"), this)) {
+      params.put("EPLeftCameraDevicePath", right_val.toStdString());
+      params.put("EPRightCameraDevicePath", left_val.toStdString());
+      refresh_paths();
+    }
+  });
+  addItem(swap_cameras);
+
+  // Side radar placeholders (77 GHz door-mounted)
+  auto side_radar_toggle = new ParamControl("EPSideRadarEnabled", tr("Side Radar (77 GHz)"),
+    tr("Use left/right side-mounted radar over CAN for adjacent vehicles.\nRadar-first; cameras optional helpers."));
+
+  auto left_radar_bus = new ParamSpinBoxControl("EPSideRadarLeftBus", tr("Side Radar Left CAN Bus"),
+    tr("Select CAN bus index for the driver-side radar module."), "", 0, 3, 1);
+  auto right_radar_bus = new ParamSpinBoxControl("EPSideRadarRightBus", tr("Side Radar Right CAN Bus"),
+    tr("Select CAN bus index for the passenger-side radar module."), "", 0, 3, 1);
+
+  addItem(side_radar_toggle);
+  addItem(left_radar_bus);
+  addItem(right_radar_bus);
 }
 
 void EpPanel::add_enhanced_perception_toggles() {
@@ -136,13 +209,13 @@ void EpPanel::add_enhanced_perception_toggles() {
     },
     {
       "EPLeftCameraEnabled",
-      tr("Left Camera Detection"),
-      tr("Enable left blind-spot camera for enhanced side awareness.\nCritical for lane changes and merge detection.\nDisabled by default for upstream compatibility."),
+      tr("Forward Left Camera Helper"),
+      tr("Optional forward-left helper camera for lane change suggestions.\nBlind-spot logic uses radar; camera assists only when available."),
     },
     {
       "EPRightCameraEnabled",
-      tr("Right Camera Detection"),
-      tr("Enable right blind-spot camera for enhanced side awareness.\nCritical for lane changes and merge detection.\nDisabled by default for upstream compatibility."),
+      tr("Forward Right Camera Helper"),
+      tr("Optional forward-right helper camera for lane change suggestions.\nBlind-spot logic uses radar; camera assists only when available."),
     },
     {
       "EPTrackEnabled",

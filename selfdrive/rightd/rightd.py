@@ -38,13 +38,17 @@ from common.v4l2.exposure import ExposureController
 
 EP_RIGHT_CAMERA_ENABLED = "EPRightCameraEnabled"
 EP_RIGHT_CAMERA_AVAILABLE = "EPRightCameraAvailable"
+EP_RIGHT_CAMERA_DEVICE_PATH = "EPRightCameraDevicePath"
 
 # Configure logging
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
 
 # Camera configuration
-RIGHT_CAMERA_PATH = os.getenv("REAR_RIGHT_CAMERA", "/dev/video2")
+RIGHT_CAMERA_ENV_KEY = "FRONT_RIGHT_CAMERA"
+RIGHT_CAMERA_ENV_COMPAT = "REAR_RIGHT_CAMERA"
+RIGHT_CAMERA_DEFAULT_PATH = "/dev/video3"
+RIGHT_CAMERA_PATH = os.getenv(RIGHT_CAMERA_ENV_KEY, os.getenv(RIGHT_CAMERA_ENV_COMPAT, RIGHT_CAMERA_DEFAULT_PATH))
 RIGHT_CAMERA_WIDTH = int(os.getenv("REAR_RIGHT_CAMERA_WIDTH", "1280"))
 RIGHT_CAMERA_HEIGHT = int(os.getenv("REAR_RIGHT_CAMERA_HEIGHT", "720"))
 RIGHT_CAMERA_FPS = int(os.getenv("REAR_RIGHT_CAMERA_FPS", "20"))
@@ -99,7 +103,7 @@ class RightDFinal:
             logger.info("RightD: disabled via EPRightCameraEnabled parameter")
             self._set_available(False)
             raise SystemExit(0)
-        self.device_path_config = RIGHT_CAMERA_PATH
+        self.device_path_config = self._load_device_path()
         self.device_path = self._resolve_device_path(self.device_path_config)
         self.width = RIGHT_CAMERA_WIDTH
         self.height = RIGHT_CAMERA_HEIGHT
@@ -129,7 +133,9 @@ class RightDFinal:
         self.avg_luma = 0.0
         
         if not self._open_camera(initial=True):
-            raise RuntimeError(f"Unable to open rear-right USB camera at {self.device_path}")
+            logger.warning("RightD: camera unavailable at %s; running radar-only blind spot", self.device_path)
+            self._set_available(False)
+            raise SystemExit(0)
         
         # Messaging setup
         self.pm = messaging.PubMaster(['rearRightCameraState', 'rearRightObjects'])
@@ -167,6 +173,19 @@ class RightDFinal:
         logger.info("YOLO conf=%s nms=%s input=%s", self.yolo_conf, self.yolo_nms, self.yolo_input)
         logger.info("Depth range: [%s, %s] m", self.depth_min, self.depth_max)
         logger.info("Backends selected: YOLO=%s, Depth=%s", self._yolo_backend, self._depth_backend)
+
+    def _load_device_path(self) -> str:
+        """Load configured device path from env override or persistent param."""
+        env_override = os.getenv(RIGHT_CAMERA_ENV_KEY, os.getenv(RIGHT_CAMERA_ENV_COMPAT))
+        if env_override:
+            return env_override
+        try:
+            param_value = self.params.get(EP_RIGHT_CAMERA_DEVICE_PATH, return_default=True)
+            if param_value:
+                return str(param_value)
+        except Exception as e:
+            logger.debug("RightD: failed to read device param: %s", e)
+        return RIGHT_CAMERA_PATH
 
     def _resolve_device_path(self, configured_path: str) -> str:
         """Resolve a user-provided path, directory, or glob to a concrete device node."""

@@ -28,13 +28,13 @@ class HardwareCapabilities:
         """Expand ~, directories, or globs to a concrete device path."""
         base = Path(os.path.expanduser(raw_path))
         if "*" in raw_path:
-            matches = sorted(base.parent.glob(base.name))
-            if matches:
-                return matches[0]
+          matches = sorted(base.parent.glob(base.name))
+          if matches:
+            return matches[0]
         if base.is_dir():
-            matches = sorted(base.glob("video*"))
-            if matches:
-                return matches[0]
+          matches = sorted(base.glob("*video*"))
+          if matches:
+            return matches[0]
         return base
 
     @staticmethod
@@ -60,13 +60,25 @@ class HardwareCapabilities:
         Returns:
             (available, status_message)
         """
+        if os.getenv("USE_RADAR_BLINDSPOT", "1") != "0":
+          return True, "✅ Radar-based blind spot (no rear cameras required)"
+
+        params = Params()
+        side_radar_enabled = params.get_bool("EPSideRadarEnabled")
+        if side_radar_enabled:
+          return True, "✅ Side radar enabled (camera optional)"
+
+        left_param = params.get("EPLeftCameraDevicePath", return_default=True)
+        right_param = params.get("EPRightCameraDevicePath", return_default=True)
         # Check rear-left camera
-        left_cam = HardwareCapabilities._resolve_device_path(os.getenv("REAR_LEFT_CAMERA", "/dev/video2"))
+        left_raw = os.getenv("FRONT_LEFT_CAMERA", os.getenv("REAR_LEFT_CAMERA", left_param or "/dev/video2"))
+        left_cam = HardwareCapabilities._resolve_device_path(left_raw)
         if not left_cam.exists():
             return False, f"Left camera not found: {left_cam}"
 
         # Check rear-right camera
-        right_cam = HardwareCapabilities._resolve_device_path(os.getenv("REAR_RIGHT_CAMERA", "/dev/video3"))
+        right_raw = os.getenv("FRONT_RIGHT_CAMERA", os.getenv("REAR_RIGHT_CAMERA", right_param or "/dev/video3"))
+        right_cam = HardwareCapabilities._resolve_device_path(right_raw)
         if not right_cam.exists():
             return False, f"Right camera not found: {right_cam}"
 
@@ -79,7 +91,10 @@ class HardwareCapabilities:
         Returns:
             (available, status_message)
         """
-        webcam = HardwareCapabilities._resolve_device_path(os.getenv("WEBCAM_DRIVER_DEVICE", "/dev/video4"))
+        params = Params()
+        webcam_param = params.get("EPWebcamDevice", return_default=True)
+        webcam_raw = os.getenv("WEBCAM_DRIVER_DEVICE", webcam_param or "/dev/video4")
+        webcam = HardwareCapabilities._resolve_device_path(webcam_raw)
         if not webcam.exists():
             return False, f"Webcam not found: {webcam}"
 
