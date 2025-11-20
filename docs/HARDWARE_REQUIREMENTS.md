@@ -153,13 +153,13 @@ class HardwareCapabilities:
         Returns:
             (available, status_message)
         """
-        # Check rear-left camera
-        left_cam = Path(os.getenv("REAR_LEFT_CAMERA", "/dev/video2"))
+        # Check left camera
+        left_cam = Path(os.getenv("LEFT_CAMERA", "/dev/video2"))
         if not left_cam.exists():
             return False, f"Left camera not found: {left_cam}"
 
-        # Check rear-right camera
-        right_cam = Path(os.getenv("REAR_RIGHT_CAMERA", "/dev/video3"))
+        # Check right camera
+        right_cam = Path(os.getenv("RIGHT_CAMERA", "/dev/video3"))
         if not right_cam.exists():
             return False, f"Right camera not found: {right_cam}"
 
