@@ -15,7 +15,7 @@
 │  │  └─ PP-LiteSeg (road seg, optional)   1.0 TOPS  7.5 Hz              │
 │  └─ Total RK3588: 6.0 TOPS (PERFECT FIT) ✅                           │
 │                                                                          │
-│  PCIe Accelerator (AX-M1, 24 TOPS Shared):                            │
+│  PCIe Accelerator (AX-M1, 18 TOPS Shared INT8):                       │
 │  ├─ leftd (rear-left USB camera)                                        │
 │  │  ├─ YOLOv8n-seg (YOLO)                1-2 TOPS  20 Hz               │
 │  │  └─ DepthAnythingV2 (AXCL preferred)  1-2 TOPS  20 Hz               │
@@ -23,7 +23,7 @@
 │  │  ├─ YOLOv8n-seg (YOLO)                1-2 TOPS  20 Hz               │
 │  │  └─ DepthAnythingV2 (AXCL preferred)  1-2 TOPS  20 Hz               │
 │  ├─ driverd (driver monitoring)          1-2 TOPS  10 Hz               │
-│  └─ Total PCIe: ~8-10 TOPS (75% utilization) ✅ PLENTY HEADROOM       │
+│  └─ Total PCIe: ~8-10 TOPS (~45-55% utilization) ✅ PLENTY HEADROOM   │
 │                                                                          │
 └─────────────────────────────────────────────────────────────────────────┘
 ```

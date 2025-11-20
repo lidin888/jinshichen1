@@ -20,7 +20,7 @@ modeld (supercombo): 3.5 TOPS @ 20 Hz
 Utilization: 58% (2.5 TOPS headroom)
 ```
 
-### AX-M1 PCIe (24 TOPS) - All camera processing
+### AX-M1 PCIe (18 TOPS INT8) - All camera processing
 ```
 stereod (front stereo):
   ├─ YOLOv8n-seg: 1.5 TOPS @ 20 Hz
@@ -34,7 +34,7 @@ rightd (rear-right blindspot):
   ├─ YOLOv8n-seg: 1.5 TOPS @ 20 Hz
   └─ Depth-Anything-V2: 1.0 TOPS @ 20 Hz
 
-Total: 7.5 TOPS (31% utilized, 16.5 TOPS free)
+Total: 7.5 TOPS (42% utilized, 10.5 TOPS free)
 ```
 
 ## Implementation Steps
@@ -101,7 +101,7 @@ ppliteseg = PPLiteSegAXCL(
 | **Latency** | ~67ms | ~50ms | -25% |
 | **RK3588 Usage** | 100% | 58% | 42% freed |
 | **Parallel cameras** | 1 (stereo only) | 4 (full 360°) | +300% |
-| **Future headroom** | 0 TOPS | 19 TOPS total | ∞ |
+| **Future headroom** | 0 TOPS | 10.5 TOPS total | ∞ |
 
 ## Model Format Compatibility
 

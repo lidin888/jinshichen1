@@ -24,6 +24,20 @@ class HardwareCapabilities:
     """Detect and manage hardware capabilities."""
 
     @staticmethod
+    def _resolve_device_path(raw_path: str) -> Path:
+        """Expand ~, directories, or globs to a concrete device path."""
+        base = Path(os.path.expanduser(raw_path))
+        if "*" in raw_path:
+            matches = sorted(base.parent.glob(base.name))
+            if matches:
+                return matches[0]
+        if base.is_dir():
+            matches = sorted(base.glob("video*"))
+            if matches:
+                return matches[0]
+        return base
+
+    @staticmethod
     def has_ax_m1_accelerator() -> Tuple[bool, str]:
         """Check if AX-M1 PCIe accelerator is present and healthy.
 
@@ -47,12 +61,12 @@ class HardwareCapabilities:
             (available, status_message)
         """
         # Check rear-left camera
-        left_cam = Path(os.getenv("REAR_LEFT_CAMERA", "/dev/video2"))
+        left_cam = HardwareCapabilities._resolve_device_path(os.getenv("REAR_LEFT_CAMERA", "/dev/video2"))
         if not left_cam.exists():
             return False, f"Left camera not found: {left_cam}"
 
         # Check rear-right camera
-        right_cam = Path(os.getenv("REAR_RIGHT_CAMERA", "/dev/video3"))
+        right_cam = HardwareCapabilities._resolve_device_path(os.getenv("REAR_RIGHT_CAMERA", "/dev/video3"))
         if not right_cam.exists():
             return False, f"Right camera not found: {right_cam}"
 
@@ -65,7 +79,7 @@ class HardwareCapabilities:
         Returns:
             (available, status_message)
         """
-        webcam = Path(os.getenv("WEBCAM_DRIVER_DEVICE", "/dev/video4"))
+        webcam = HardwareCapabilities._resolve_device_path(os.getenv("WEBCAM_DRIVER_DEVICE", "/dev/video4"))
         if not webcam.exists():
             return False, f"Webcam not found: {webcam}"
 

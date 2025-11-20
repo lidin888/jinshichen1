@@ -1,7 +1,7 @@
 # Left/Right Camera Segmentation & Overlap Handling
 
 **Date:** 2025-10-24
-**Purpose:** Document YOLOv8-seg + DepthAnythingV2 integration for left/right blind-spot cameras running on PCIe accelerator (24 TOPS).
+**Purpose:** Document YOLOv8-seg + DepthAnythingV2 integration for left/right blind-spot cameras running on the AX-M1 PCIe accelerator (AX650N, 18 TOPS INT8).
 
 ---
 
@@ -10,7 +10,7 @@
 ### Hardware Platform
 
 - **Device:** PCIe accelerator (pcie2.0_2)
-- **Compute:** 24 TOPS (much more powerful than RK3588 NPU's 6 TOPS)
+- **Compute:** 18 TOPS (much more powerful than RK3588 NPU's 6 TOPS)
 - **Cameras:** Left & right USB cameras (1280×720 @ 20 Hz)
 - **Daemons:** `leftd.py`, `rightd.py` in `selfdrive/leftd` and `selfdrive/rightd`
 - **Models:** Shared binaries live in `selfdrive/modeld/models/blindspot/`
@@ -180,7 +180,7 @@ export LEFT_DEPTH_INPUT="512x288"
 export LEFT_DEPTH_SCALE="1.0"
 export LEFT_DEPTH_MIN="0.5"
 export LEFT_DEPTH_MAX="80.0"
-export LEFT_DEPTH_INTERVAL="1"  # Run depth every frame (24 TOPS can handle it)
+export LEFT_DEPTH_INTERVAL="1"  # Run depth every frame (18 TOPS headroom can handle it)
 ```
 
 **Right Camera (similar):**
@@ -236,7 +236,7 @@ export SIDE_DEPTH_MODEL="/path/to/depth_anything_v2_pcie.onnx"
 - **Single camera** (simpler hardware)
 - **GPU/NPU accelerated** (fast inference)
 - **Handles textureless** surfaces (learned priors)
-- **Runs on powerful accelerator** (24 TOPS)
+- **Runs on powerful accelerator** (AX650N 18 TOPS)
 
 **Limitations:**
 - **Less accurate absolute depth** (learned, not measured)
@@ -370,7 +370,7 @@ Blind-spot objects frequently **enter/exit** field of view:
 - Better lane change safety (precise lateral position)
 
 **Hardware:**
-- PCIe accelerator (24 TOPS) can easily run YOLOv8-seg + DepthAnythingV2 at 20 Hz
+- PCIe accelerator (18 TOPS) can easily run YOLOv8-seg + DepthAnythingV2 at 20 Hz
 - No NPU budget impact (runs on separate accelerator)
 - DepthAnythingV2 already integrated (just needed mask-based depth)
 

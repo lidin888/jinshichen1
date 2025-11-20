@@ -359,7 +359,7 @@ onnx inspect -n yolov8s_sim.onnx | grep input
 | YOLOv8m | 640×640 | NPU2 | ~8ms | ~15 TOPS |
 | YOLOv5s | 640×640 | NPU1 | ~4ms | ~9 TOPS |
 
-**Total NPU Capacity**: 24 TOPS
+**Total NPU Capacity**: 18 TOPS (AX650N INT8)
 **Expected Usage**: 3-4 models can run concurrently (leftd + rightd + webcamd)
 
 ---

@@ -100,7 +100,8 @@ class LeftDFinal:
             logger.info("LeftD: disabled via EPLeftCameraEnabled parameter")
             self._set_available(False)
             raise SystemExit(0)
-        self.device_path = LEFT_CAMERA_PATH
+        self.device_path_config = LEFT_CAMERA_PATH
+        self.device_path = self._resolve_device_path(self.device_path_config)
         self.width = LEFT_CAMERA_WIDTH
         self.height = LEFT_CAMERA_HEIGHT
         self.fps = LEFT_CAMERA_FPS
@@ -169,7 +170,7 @@ class LeftDFinal:
         self._init_models()
         
         logger.info("LeftD initialized")
-        logger.info("Camera: %sx%s @ %sfps", self.width, self.height, self.fps)
+        logger.info("Camera: %s %sx%s @ %sfps", self.device_path, self.width, self.height, self.fps)
         logger.info("Models: AXCL preferred, RKNN fallback")
         logger.info("YOLO conf=%s nms=%s", self.yolo_conf, self.yolo_nms)
         logger.info("Depth range: [%s, %s] m", self.depth_min, self.depth_max)
@@ -190,6 +191,30 @@ class LeftDFinal:
             self.params.put("LeftCameraFrameId", str(self.frame_id))
         except Exception as e:
             logger.warning("Failed to save persistent frame ID: %s", e)
+
+    def _resolve_device_path(self, configured_path: str) -> str:
+        """Resolve a user-provided path, directory, or glob to a concrete device node."""
+        base = Path(os.path.expanduser(configured_path))
+
+        def candidates(p: Path) -> List[Path]:
+            if "*" in str(p):
+                return sorted(p.parent.glob(p.name))
+            if p.is_dir():
+                return sorted(p.glob("video*"))
+            return [p]
+
+        for path in candidates(base):
+            if path.exists():
+                return str(path)
+
+        for fallback_dir in (Path("/dev/v4l/by-id"), Path("/dev/v4l/by-path")):
+            if fallback_dir.is_dir():
+                matches = sorted(fallback_dir.glob("video*"))
+                if matches:
+                    return str(matches[0])
+
+        fallback_video = next(iter(sorted(Path("/dev").glob("video*"))), None)
+        return str(fallback_video) if fallback_video else str(base)
 
     def _check_memory_pressure(self) -> bool:
         """Check if system is under memory pressure."""
@@ -263,6 +288,11 @@ class LeftDFinal:
     
     def _open_camera(self, initial: bool = False) -> bool:
         """Open camera using shared USB V4L2 helper with OpenCV fallback."""
+        resolved_path = self._resolve_device_path(self.device_path_config)
+        if resolved_path != self.device_path:
+            logger.info("LeftD: resolved device path %s → %s", self.device_path, resolved_path)
+            self.device_path = resolved_path
+
         # Close existing handles
         if self.usb_camera:
             try:

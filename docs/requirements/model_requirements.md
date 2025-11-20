@@ -11,7 +11,7 @@ EnhancedPilot uses a **dual-accelerator architecture** where the system runs on 
 
 ### Design Principle:
 - **Base system (RK3588 NPU only)**: Fully functional ADAS with 6.0 TOPS
-- **With AX-M1 accelerator**: Significantly improved performance with 24+ TOPS total
+- **With AX-M1 accelerator**: Significantly improved performance with ≈6 + 18 TOPS total (RK3588 + AXCL)
 - **Graceful degradation**: System detects accelerator availability and adjusts workload accordingly
 
 ### Models Required:
@@ -44,7 +44,7 @@ EnhancedPilot uses a **dual-accelerator architecture** where the system runs on 
 
 ### Mode 2: RK3588 + AX-M1 Accelerator (Enhanced)
 
-**Hardware:** RK3588 NPU (6.0 TOPS) + AX-M1 PCIe (~24 TOPS)
+**Hardware:** RK3588 NPU (6.0 TOPS) + AX-M1 PCIe (~18 TOPS)
 
 | Camera | Process | Model | Device | TOPS | FPS |
 |--------|---------|-------|--------|------|-----|

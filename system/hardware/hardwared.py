@@ -5,6 +5,7 @@ import struct
 import threading
 import time
 from collections import OrderedDict, namedtuple
+from pathlib import Path
 
 import psutil
 
@@ -30,6 +31,7 @@ NetworkStrength = log.DeviceState.NetworkStrength
 CURRENT_TAU = 15.   # 15s time constant
 TEMP_TAU = 5.   # 5s time constant
 ONROAD_CYCLE_TIME = 1  # seconds to wait offroad after requesting an onroad cycle
+WEBCAM_SPINUP_TIME_S = 3.0
 
 ThermalBand = namedtuple("ThermalBand", ['min_temp', 'max_temp'])
 HardwareState = namedtuple("HardwareState", ['network_type', 'network_info', 'network_strength', 'network_stats',
@@ -46,6 +48,10 @@ THERMAL_BANDS = OrderedDict({
 
 # Override to highest thermal band when offroad and above this temp
 OFFROAD_DANGER_TEMP = 75
+EP_WEBCAM_DEVICE = "EPWebcamDevice"
+EP_WEBCAM_AVAILABLE = "EPWebcamAvailable"
+WEBCAM_REQUIRED = os.getenv("USE_WEBCAM") is not None
+WEBCAM_DEFAULT_DEVICE = Path(os.path.expanduser(os.getenv("WEBCAM_DRIVER_DEVICE", "/dev/video0")))
 
 prev_offroad_states: dict[str, tuple[bool, str | None]] = {}
 
@@ -56,6 +62,45 @@ def set_offroad_alert_if_changed(offroad_alert: str, show_alert: bool, extra_tex
     return
   prev_offroad_states[offroad_alert] = (show_alert, extra_text)
   set_offroad_alert(offroad_alert, show_alert, extra_text)
+
+def webcam_ready(params: Params, started_ts: float | None) -> tuple[bool, str]:
+  """Returns webcam readiness and a brief reason when unavailable."""
+  if not WEBCAM_REQUIRED:
+    return True, ""
+
+  try:
+    device_override = params.get(EP_WEBCAM_DEVICE, return_default=True)
+  except Exception:
+    device_override = None
+  device_override_path = Path(os.path.expanduser(str(device_override))) if device_override else WEBCAM_DEFAULT_DEVICE
+
+  def candidate_paths(p: Path) -> list[Path]:
+    if p.is_dir():
+      return sorted(p.glob("video*"))
+    if "*" in str(p):
+      return sorted(p.parent.glob(p.name))
+    return [p]
+
+  paths = candidate_paths(device_override_path)
+  if not paths:
+    paths = sorted(Path("/dev").glob("video*"))
+
+  present_path = next((p for p in paths if p.exists()), None)
+
+  webcam_available_flag = params.get_bool(EP_WEBCAM_AVAILABLE) if present_path else params.get_bool(EP_WEBCAM_AVAILABLE)
+  spinup_active = started_ts is not None and (time.monotonic() - started_ts) < WEBCAM_SPINUP_TIME_S
+
+  ready = (
+    webcam_available_flag or (
+      present_path is not None and
+      (started_ts is None or spinup_active)
+    )
+  )
+  if ready:
+    return True, ""
+
+  reason = f"Missing webcam device ({device_override_path})" if present_path is None else "Waiting for webcamd"
+  return False, reason
 
 def hw_state_thread(end_event, hw_queue):
   """Handles non critical hardware state, and sends over queue"""
@@ -113,6 +158,7 @@ def hardware_thread(end_event, hw_queue) -> None:
     "ignition": False,
     "not_onroad_cycle": True,
     "device_temp_good": True,
+    "webcam_ready": True,
   }
   startup_conditions: dict[str, bool] = {}
   startup_conditions_prev: dict[str, bool] = {}
@@ -140,6 +186,8 @@ def hardware_thread(end_event, hw_queue) -> None:
   offroad_cycle_count = 0
 
   params = Params()
+  if WEBCAM_REQUIRED:
+    params.put_bool(EP_WEBCAM_AVAILABLE, False)
   power_monitor = PowerMonitoring()
 
   uptime_offroad: float = params.get("UptimeOffroad", return_default=True)
@@ -259,6 +307,12 @@ def hardware_thread(end_event, hw_queue) -> None:
     extra_text = f"{offroad_comp_temp:.1f}C"
     show_alert = (not onroad_conditions["device_temp_good"] or not startup_conditions["device_temp_engageable"]) and onroad_conditions["ignition"]
     set_offroad_alert_if_changed("Offroad_TemperatureTooHigh", show_alert, extra_text=extra_text)
+
+    webcam_ok, webcam_reason = webcam_ready(params, started_ts)
+    onroad_conditions["webcam_ready"] = webcam_ok
+    if WEBCAM_REQUIRED:
+      show_webcam_alert = onroad_conditions["ignition"] and not webcam_ok
+      set_offroad_alert_if_changed("Offroad_WebcamUnavailable", show_webcam_alert, extra_text=webcam_reason)
 
     # *** registration check ***
     # if not PC:

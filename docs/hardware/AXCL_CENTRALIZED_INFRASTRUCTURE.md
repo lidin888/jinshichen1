@@ -43,7 +43,7 @@ RK3588 Host System
 ├── CPU: ARM Cortex-A76/A55 (8 cores)
 ├── GPU: Mali-G610 (4 TFLOPS)
 ├── NPU: 6 TOPS (freed to 58% utilization)
-└── PCIe 2.0 x2 → AX-M1 Accelerator (24 TOPS)
+└── PCIe 2.0 x2 → AX-M1 Accelerator (AX650N, 18 TOPS INT8)
     ├── YOLOv8n-seg: 1.5 TOPS @ 20Hz
     ├── Depth-Anything-V2: 1.0 TOPS @ 20Hz
     └── PP-LiteSeg: 0.5 TOPS @ 20Hz
@@ -258,11 +258,11 @@ Total: 17-23ms (✅ Well under 50ms budget)
 
 ### Resource Utilization
 ```
-AX-M1 PCIe Accelerator (24 TOPS total):
-├── leftd (YOLO+Depth): 2.5 TOPS (10%)
-├── rightd (YOLO+Depth): 2.5 TOPS (10%)
-├── stereod (YOLO+Seg): 2.0 TOPS (8%)
-└── Headroom: 16.5 TOPS (69% available)
+AX-M1 PCIe Accelerator (18 TOPS total):
+├── leftd (YOLO+Depth): 2.5 TOPS (~14%)
+├── rightd (YOLO+Depth): 2.5 TOPS (~14%)
+├── stereod (YOLO+Seg): 2.0 TOPS (~11%)
+└── Headroom: ~11 TOPS (~61% available)
 
 RK3588 NPU (6 TOPS total):
 ├── modeld (supercombo): 3.5 TOPS (58%)

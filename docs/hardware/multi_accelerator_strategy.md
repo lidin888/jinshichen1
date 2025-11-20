@@ -14,10 +14,10 @@
 - **Headroom:** 42% free (2.5 TOPS unused)
 
 ### 2. AX-M1 PCIe (Primary Accelerator)
-- **Performance:** ~24 TOPS
+- **Performance:** ~18 TOPS INT8 (AX650N)
 - **Format:** `.axmodel` (Pulsar2)
 - **Use Case:** All camera processing (stereod, leftd, rightd, driverd)
-- **Headroom:** 65% free (16+ TOPS unused)
+- **Headroom:** ~60% free (≈11 TOPS unused)
 - **Link:** https://docs.radxa.com/en/aicore/ax-m1/axcl-smi
 
 ### 3. Hailo (Secondary Accelerator)
@@ -192,7 +192,7 @@ cd /home/vcar/eop/tools/axcl
 ```
 
 ### 2. Convert to AXCL Format (Priority)
-Since RK3588 NPU is full and AX-M1 has 24 TOPS available, convert all models to AXCL first:
+Since RK3588 NPU is full and AX-M1 has 18 TOPS available, convert all models to AXCL first:
 
 ```bash
 # On x86_64 PC with Pulsar2:

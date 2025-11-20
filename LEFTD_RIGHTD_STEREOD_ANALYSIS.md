@@ -17,10 +17,10 @@
 | Component | Hardware | Models | NPU Budget | FPS | Notes |
 |-----------|----------|--------|-----------|-----|-------|
 | **stereod** | RK3588 NPU | YOLO (1.5T) + PP-LiteSeg (1.0T) | 6.0 TOPS | 15-20 Hz | Stereo depth computed on CPU; inference on NPU |
-| **leftd** | PCIe accelerator | YOLO + DepthAnythingV2 | 24 TOPS (shared) | 20 Hz | AXCL-preferred, RKNN fallback |
-| **rightd** | PCIe accelerator | YOLO + DepthAnythingV2 | 24 TOPS (shared) | 20 Hz | AXCL-preferred, RKNN fallback |
+| **leftd** | PCIe accelerator | YOLO + DepthAnythingV2 | 18 TOPS (shared) | 20 Hz | AXCL-preferred, RKNN fallback |
+| **rightd** | PCIe accelerator | YOLO + DepthAnythingV2 | 18 TOPS (shared) | 20 Hz | AXCL-preferred, RKNN fallback |
 
-**Key Insight:** leftd/rightd run on separate PCIe accelerator with 24 TOPS capacity—far more powerful than RK3588's 6 TOPS. This is a critical advantage for blind-spot perception.
+**Key Insight:** leftd/rightd run on separate PCIe accelerator with 18 TOPS INT8 capacity—still far more powerful than RK3588's 6 TOPS. This is a critical advantage for blind-spot perception.
 
 ---
 
@@ -139,7 +139,7 @@ def _fuse_detections_with_depth(self, detections, depth_map):
 | **YOLO Processing Time** | ~50-80 ms | Depends on model complexity, PCIe latency |
 | **Depth Processing Time** | ~30-50 ms | AXCL inference time for 518×518 input |
 | **Total Pipeline Time** | ~80-150 ms | Ratekeeper maintains 20 Hz target |
-| **Accelerator** | PCIe (24 TOPS) | Shared between leftd/rightd, separate from RK3588 NPU |
+| **Accelerator** | PCIe (18 TOPS INT8) | Shared between leftd/rightd, separate from RK3588 NPU |
 | **Memory** | ~200-300 MB | Depth map buffer + YOLO features |
 
 **Performance Tracking:**
@@ -652,7 +652,7 @@ def publish_xyz(self, xyz_map: np.ndarray, timestamp_ns: int) -> None:
 | **Texture Dependence** | Low (learned priors) | High (requires texture) |
 | **Scale Ambiguity** | Yes (monocular limitation) | No (physical baseline) |
 | **Occlusion Handling** | Mask-based (accurate) | Mask-based (more accurate) |
-| **Accelerator** | PCIe (24 TOPS) | RK3588 NPU (1.5 TOPS YOLO only) |
+| **Accelerator** | PCIe (18 TOPS INT8) | RK3588 NPU (1.5 TOPS YOLO only) |
 
 ### 4.2 Detection & Segmentation
 
@@ -683,11 +683,11 @@ RK3588 NPU (6.0 TOPS total budget):
 ├─ stereod PP-LiteSeg (optional)       → 1.0 TOPS
 └─ [Perfect fit at 6.0 TOPS] ✅
 
-PCIe Accelerator (AX-M1, 24 TOPS shared):
+PCIe Accelerator (AX-M1, 18 TOPS shared):
 ├─ leftd (YOLOv8n-seg + DepthAnythingV2)  → ~2-3 TOPS @ 20 Hz
 ├─ rightd (YOLOv8n-seg + DepthAnythingV2) → ~2-3 TOPS @ 20 Hz
 ├─ driverd (driver monitoring, PCIe)      → ~1-2 TOPS @ 10 Hz
-└─ [Plenty of headroom for expansion] ✅ (uses ~8-10 TOPS of 24 TOPS available)
+└─ [Plenty of headroom for expansion] ✅ (uses ~8-10 TOPS of 18 TOPS available, ~45-55% utilization)
 ```
 
 ---
@@ -891,7 +891,7 @@ class BatchedDepthAnythingAXCL:
 
 ### 6.1 Current Budget Breakdown
 
-**AX-M1 PCIe Accelerator (24 TOPS):**
+**AX-M1 PCIe Accelerator (18 TOPS INT8):**
 
 | Component | Model | TOPS | FPS | Device | Utilization |
 |-----------|-------|------|-----|--------|-------------|
@@ -900,8 +900,8 @@ class BatchedDepthAnythingAXCL:
 | rightd | YOLOv8n-seg | 1.0 | 20 Hz | AXCL/RKNN | Low |
 | rightd | DepthAnythingV2 | 1.5 | 20 Hz | AXCL | ~2-3% |
 | driverd | Driver monitoring | 1.0 | 10 Hz | PCIe accelerator | ~1% |
-| **Total Observed** | | **~6-7 TOPS** | | **~25-30% utilization** |
-| **Headroom** | | **17-18 TOPS** | | **Available** |
+| **Total Observed** | | **~6-7 TOPS** | | **~35-40% utilization** |
+| **Headroom** | | **~11-12 TOPS** | | **Available** |
 
 ### 6.2 Expansion Opportunities
 
@@ -1118,7 +1118,7 @@ class MultiCameraDetector:
 1. **Leftd:** Production-ready, working AXCL integration with clean registry-driven architecture
 2. **Rightd:** Critical bugs (missing imports, undefined variables) need immediate fixes; should align with leftd's approach
 3. **Stereod:** Mature, but running at 6.0 TOPS exactly; limited room for YOLO acceleration
-4. **AXCL Utilization:** Only 25-30% of 24 TOPS budget used; significant headroom for expansion
+4. **AXCL Utilization:** Only ~45-55% of the 18 TOPS budget used; significant headroom for expansion
 
 ### Quick Wins (1-2 weeks)
 

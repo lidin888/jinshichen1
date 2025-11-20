@@ -57,7 +57,7 @@ Total: 6 TOPS (100% utilized by modeld)
 
 ### Tier 2: Luxury Features (Requires AX-M1)
 
-**Hardware Required**: Radxa AICore AX-M1 (24 TOPS) on PCIe 2.0_2
+**Hardware Required**: Radxa AICore AX-M1 (AX650N, 18 TOPS INT8) on PCIe 2.0_2
 
 #### 2.1 Blind-Spot Monitoring
 
@@ -67,9 +67,9 @@ Total: 6 TOPS (100% utilized by modeld)
 - AX-M1 for YOLO inference
 
 **NPU Requirements**:
-- leftd: YOLOv8s @ 640×640 = ~10 TOPS
-- rightd: YOLOv8s @ 640×640 = ~10 TOPS
-- **Total: ~20 TOPS** (requires AX-M1, **cannot run on RK3588**)
+- leftd: YOLOv8n-seg @ 640×640 ≈ 1.0 TOPS + DepthAnythingV2 ≈ 1.5 TOPS
+- rightd: identical workload ≈ 2.5 TOPS
+- **Total: ~5 TOPS** (requires AX-M1, **cannot run on RK3588**)
 
 **Functionality**:
 - Real-time blind-spot vehicle detection
@@ -87,7 +87,7 @@ Total: 6 TOPS (100% utilized by modeld)
 - AX-M1 for YOLO inference
 
 **NPU Requirements**:
-- Driver face/distraction detection: YOLOv8n @ 640×640 = ~4 TOPS
+- Driver face/distraction detection: YOLO-scale AXCL model ≈ 1-2 TOPS
 
 **Functionality**:
 - Driver attention monitoring

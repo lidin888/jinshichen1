@@ -44,11 +44,11 @@ RK3588 NPU (6.0 TOPS EXACT BUDGET):
 ├─ stereod YOLO:   1.5 TOPS (object detection)
 └─ stereod Seg:    1.0 TOPS (road segmentation, optional)
 
-PCIe Accelerator (24 TOPS, 25-30% UTILIZATION):
+PCIe Accelerator (18 TOPS INT8, ~35-40% UTILIZATION):
 ├─ leftd:          2-3 TOPS (YOLO + monocular depth)
 ├─ rightd:         2-3 TOPS (YOLO + monocular depth)
 ├─ driverd:        1-2 TOPS (driver monitoring)
-└─ Headroom:      14-16 TOPS available for expansion
+└─ Headroom:       8-12 TOPS available for expansion
 ```
 
 ### Three Camera Systems
@@ -170,9 +170,9 @@ RK3588 NPU: 6.0 TOPS (100% utilization)
 ├─ Opportunity: Trade PP-LiteSeg for more YOLO speed
 └─ Impact: Limited headroom for expansion
 
-PCIe AXCL: 24 TOPS (25-30% utilization)
+PCIe AXCL: 18 TOPS (~35-40% utilization)
 ├─ Used: ~8-10 TOPS
-├─ Available: 14-16 TOPS
+├─ Available: ~8-10 TOPS
 └─ Opportunity: Add DepthAnythingV2 to stereod for robustness
 ```
 

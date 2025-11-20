@@ -449,12 +449,12 @@ RK3588 NPU:
 
 **Option 2: AXCL Detection + RKNN Recognition**
 ```
-AX-M1 NPU:
+AX-M1 NPU (AX650N 18 TOPS INT8):
 ├─ stereod YOLO: 1.5 TOPS
 ├─ stereod PP-LiteSeg: 1.0 TOPS
 ├─ leftd/rightd: 5.0 TOPS
 ├─ License Plate Detection: ~0.5 TOPS @ 20 Hz
-└─ Total: 8.0 TOPS / 24 TOPS (33% used)
+└─ Total: 8.0 TOPS / 18 TOPS (≈44% used)
 
 RK3588 NPU:
 ├─ modeld: 3.5 TOPS
