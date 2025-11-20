@@ -18,7 +18,6 @@
 - `EPLeftCameraDevicePath` / `EPRightCameraDevicePath`: forward helper camera paths.
 - `EPSideRadarEnabled`: gate to use side-mounted radars over CAN.
 - `EPSideRadarLeftBus` / `EPSideRadarRightBus`: CAN bus indices for left/right side radars.
-- `EPSideHardwareSwap`: single toggle to swap left/right assignments for side radar and helper cameras (driver webcam unaffected).
 
 ## Defaults
 - Camera env vars now prefer `FRONT_LEFT_CAMERA` / `FRONT_RIGHT_CAMERA` (fallback to legacy rear vars).

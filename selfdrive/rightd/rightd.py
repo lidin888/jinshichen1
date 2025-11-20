@@ -45,13 +45,9 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(
 logger = logging.getLogger(__name__)
 
 # Camera configuration
-RIGHT_CAMERA_ENV_KEY = "FRONT_RIGHT_CAMERA"
-RIGHT_CAMERA_ENV_COMPAT = "REAR_RIGHT_CAMERA"
+RIGHT_CAMERA_ENV_KEY = "RIGHT_CAMERA"
 RIGHT_CAMERA_DEFAULT_PATH = "/dev/video3"
-RIGHT_CAMERA_PATH = os.getenv(RIGHT_CAMERA_ENV_KEY, os.getenv(RIGHT_CAMERA_ENV_COMPAT, RIGHT_CAMERA_DEFAULT_PATH))
-LEFT_CAMERA_ENV_KEY = "FRONT_LEFT_CAMERA"
-LEFT_CAMERA_ENV_COMPAT = "REAR_LEFT_CAMERA"
-LEFT_CAMERA_DEFAULT_PATH = "/dev/video2"
+RIGHT_CAMERA_PATH = os.getenv(RIGHT_CAMERA_ENV_KEY, os.getenv("RIGHT_CAMERA", RIGHT_CAMERA_DEFAULT_PATH))
 RIGHT_CAMERA_WIDTH = int(os.getenv("REAR_RIGHT_CAMERA_WIDTH", "1280"))
 RIGHT_CAMERA_HEIGHT = int(os.getenv("REAR_RIGHT_CAMERA_HEIGHT", "720"))
 RIGHT_CAMERA_FPS = int(os.getenv("REAR_RIGHT_CAMERA_FPS", "20"))
@@ -179,28 +175,7 @@ class RightDFinal:
 
     def _load_device_path(self) -> str:
         """Load configured device path from env override or persistent param."""
-        swap = False
-        try:
-            swap = self.params.get_bool("EPSideHardwareSwap")
-        except Exception:
-            swap = False
-
-        def _load_for_side(env_primary: str, env_compat: str, param_key: str, default_path: str) -> str:
-            env_override = os.getenv(env_primary, os.getenv(env_compat))
-            if env_override:
-                return env_override
-            try:
-                param_value = self.params.get(param_key, return_default=True)
-                if param_value:
-                    return str(param_value)
-            except Exception:
-                pass
-            return default_path
-
-        if swap:
-            return _load_for_side(LEFT_CAMERA_ENV_KEY, LEFT_CAMERA_ENV_COMPAT, "EPLeftCameraDevicePath", LEFT_CAMERA_DEFAULT_PATH)
-
-        env_override = os.getenv(RIGHT_CAMERA_ENV_KEY, os.getenv(RIGHT_CAMERA_ENV_COMPAT))
+        env_override = os.getenv(RIGHT_CAMERA_ENV_KEY)
         if env_override:
             return env_override
         try:

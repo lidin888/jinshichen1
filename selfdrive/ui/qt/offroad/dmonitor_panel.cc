@@ -73,9 +73,22 @@ DMonitorPanel::DMonitorPanel(SettingsWindow *parent) : ListWidget(parent) {
   addItem(left_cam_path);
   addItem(right_cam_path);
 
-  auto swap_toggle = new ParamControl("EPSideHardwareSwap", tr("Swap Side Hardware (Radar + Cameras)"),
-    tr("Swap left/right assignments for side radar and forward helper cameras.\nDriver webcam is not affected."));
-  addItem(swap_toggle);
+  auto swap_button = new ButtonControl(tr("Swap Side Hardware (Radar + Cameras)"), tr("SWAP"),
+    tr("Swap left/right assignments for side radar buses and forward helper cameras.\nDriver webcam is not affected."));
+  QObject::connect(swap_button, &ButtonControl::clicked, [this, refresh_paths]() {
+    QString left_val = QString::fromStdString(params.get("EPLeftCameraDevicePath"));
+    QString right_val = QString::fromStdString(params.get("EPRightCameraDevicePath"));
+    int left_bus = atoi(params.get("EPSideRadarLeftBus", "2").c_str());
+    int right_bus = atoi(params.get("EPSideRadarRightBus", "3").c_str());
+    if (ConfirmationDialog::confirm(tr("Swap side hardware assignments?"), tr("CONFIRM"), this)) {
+      params.put("EPLeftCameraDevicePath", right_val.toStdString());
+      params.put("EPRightCameraDevicePath", left_val.toStdString());
+      params.put("EPSideRadarLeftBus", std::to_string(right_bus));
+      params.put("EPSideRadarRightBus", std::to_string(left_bus));
+      refresh_paths();
+    }
+  });
+  addItem(swap_button);
 
   // Side radar placeholders (77 GHz door-mounted)
   auto side_radar_toggle = new ParamControl("EPSideRadarEnabled", tr("Side Radar (77 GHz)"),
