@@ -1,5 +1,9 @@
 #!/usr/bin/env python3
-"""Minimal SocketCAN daemon for the RK3588 BrownPanda port."""
+"""CAN bridge daemon for RK3588 BrownPanda.
+
+This replaces raw SocketCAN consumers with a single process that proxies
+CAN <-> messaging (can/sendcan) and optional direct TX helpers.
+"""
 from __future__ import annotations
 
 import os
@@ -40,7 +44,7 @@ def create_raw_socket(interface: str, recv_buffer_size: int, fd: bool) -> socket
 
 
 class candevice:
-  """Simple wrapper around a raw CAN socket."""
+  """Simple wrapper around a raw CAN socket (used by socketd)."""
 
   def __init__(self, interface: str, bus: int, fd: bool = False, recv_buffer_size: int = 212992) -> None:
     self.interface = interface
@@ -151,13 +155,13 @@ class canbridge:
     send_thread.start()
     self.threads.append(send_thread)
 
-    print("✅ SocketCAN bridge started")
+    print("✅ CAN bridge started")
 
   def stop(self) -> None:
     self.running = False
     for thread in self.threads:
       thread.join(timeout=1.0)
-    print("✅ SocketCAN bridge stopped")
+    print("✅ CAN bridge stopped")
 
   def _can_recv_loop(self, device: candevice) -> None:
     print(f"📨 starting CAN receive loop for {device.interface}")
@@ -209,7 +213,7 @@ class socketd:
     self.disable_bridge_tx = os.getenv("SOCKETCAN_DISABLE_BRIDGE_TX", "0").lower() in ("1", "true", "on")
 
   def initialize(self) -> None:
-    print("🚀 Initializing SocketCAN daemon...")
+    print("🚀 Initializing CAN bridge daemon...")
 
     interfaces = HARDWARE.get_can_interfaces()
     if not interfaces:
@@ -237,16 +241,16 @@ class socketd:
     enable_bridge_send = not self.disable_bridge_tx
     self.message_bridge = canbridge(self.devices, enable_send=enable_bridge_send)
     if enable_bridge_send:
-      print("✅ SocketCAN bridge initialized")
+      print("✅ CAN bridge initialized")
     else:
-      print("✅ SocketCAN bridge initialized (TX forwarding disabled)")
+      print("✅ CAN bridge initialized (TX forwarding disabled)")
 
   def start(self) -> None:
     if not self.devices:
       raise RuntimeError("No CAN devices initialized - call initialize() first")
 
     self.running = True
-    print(f"🔥 Starting SocketCAN daemon with {len(self.devices)} interfaces...")
+    print(f"🔥 Starting socketd with {len(self.devices)} interfaces...")
 
     if self.message_bridge:
       self.message_bridge.start()

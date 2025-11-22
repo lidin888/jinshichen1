@@ -60,36 +60,44 @@ def _env_float(name: str, default: float) -> float:
   except (TypeError, ValueError):
     return default
 
+CAMERA_STEREO = "camera_stereo"
+CAMERA_LEFT = "camera_left"
+CAMERA_RIGHT = "camera_right"
+RADAR_LEFT = "radar_left"
+RADAR_RIGHT = "radar_right"
+VISION_MODEL = "vision_model"
+GROUND_SOURCE = "ground"
+
 # Per-camera blending/bias parameters (fallback to defaults if not provided)
 DEPTH_BLEND = {
-  'left': _env_float("LEFT_DEPTH_BLEND", _env_float("REAR_LEFT_DEPTH_BLEND", 0.3)),
-  'right': _env_float("RIGHT_DEPTH_BLEND", _env_float("REAR_RIGHT_DEPTH_BLEND", 0.3)),
+  CAMERA_LEFT: _env_float("LEFT_DEPTH_BLEND", _env_float("REAR_LEFT_DEPTH_BLEND", 0.3)),
+  CAMERA_RIGHT: _env_float("RIGHT_DEPTH_BLEND", _env_float("REAR_RIGHT_DEPTH_BLEND", 0.3)),
 }
 
 LATERAL_BLEND = {
-  'left': _env_float("LEFT_LATERAL_BLEND", _env_float("REAR_LEFT_LATERAL_BLEND", 0.5)),
-  'right': _env_float("RIGHT_LATERAL_BLEND", _env_float("REAR_RIGHT_LATERAL_BLEND", 0.5)),
+  CAMERA_LEFT: _env_float("LEFT_LATERAL_BLEND", _env_float("REAR_LEFT_LATERAL_BLEND", 0.5)),
+  CAMERA_RIGHT: _env_float("RIGHT_LATERAL_BLEND", _env_float("REAR_RIGHT_LATERAL_BLEND", 0.5)),
 }
 
 BIAS_ALPHA = {
-  'left': _env_float("LEFT_BIAS_ALPHA", _env_float("REAR_LEFT_BIAS_ALPHA", 0.05)),
-  'right': _env_float("RIGHT_BIAS_ALPHA", _env_float("REAR_RIGHT_BIAS_ALPHA", 0.05)),
+  CAMERA_LEFT: _env_float("LEFT_BIAS_ALPHA", _env_float("REAR_LEFT_BIAS_ALPHA", 0.05)),
+  CAMERA_RIGHT: _env_float("RIGHT_BIAS_ALPHA", _env_float("REAR_RIGHT_BIAS_ALPHA", 0.05)),
 }
 
 BIAS_SAVE_INTERVAL = _env_float("BIAS_SAVE_INTERVAL", 30.0)
 
 BIAS_PARAM_KEYS = {
-  'left': ("LeftCameraCalibrationBias", "RearLeftCameraCalibrationBias"),
-  'right': ("RightCameraCalibrationBias", "RearRightCameraCalibrationBias"),
+  CAMERA_LEFT: ("LeftCameraCalibrationBias", "RearLeftCameraCalibrationBias"),
+  CAMERA_RIGHT: ("RightCameraCalibrationBias", "RearRightCameraCalibrationBias"),
 }
 
 CAMERA_TOPIC_MAP = {
-  'stereo': 'stereoObjects',
-  'left': 'leftObjects',
-  'right': 'rightObjects',
+  CAMERA_STEREO: 'stereoObjects',
+  CAMERA_LEFT: 'leftObjects',
+  CAMERA_RIGHT: 'rightObjects',
 }
 
-PRIORITY_ORDER = ["stereo", "left", "right", "modelV2"]
+PRIORITY_ORDER = [CAMERA_STEREO, CAMERA_LEFT, CAMERA_RIGHT, RADAR_LEFT, RADAR_RIGHT, VISION_MODEL]
 
 
 class TrackD:
@@ -106,6 +114,7 @@ class TrackD:
       'stereoObjects',
       'leftObjects',
       'rightObjects',
+      'liveTracks',    # RadarData (front + side)
       'groundObjects',  # Static ground hazards from groundd
     ])
 
@@ -124,8 +133,8 @@ class TrackD:
     self.last_matched_ids: set[int] = set()
 
     self.camera_bias = {
-      'left': {'d': 0.0, 'y': 0.0},
-      'right': {'d': 0.0, 'y': 0.0},
+      CAMERA_LEFT: {'d': 0.0, 'y': 0.0},
+      CAMERA_RIGHT: {'d': 0.0, 'y': 0.0},
     }
     self._active_bias_keys: Dict[str, str] = {}
     self._load_camera_bias()
@@ -271,7 +280,7 @@ class TrackD:
           vision_obj.yRel = -lead.y[0] if len(lead.y) > 0 else 0.0
           vision_obj.vRel = lead.v[0] if len(lead.v) > 0 else 0.0
           vision_obj.prob = lead.prob
-          detections.append(('modelV2', vision_obj))
+          detections.append((VISION_MODEL, vision_obj))
 
     # Add ground objects (static hazards) from groundd
     ground_msg = self.sm.get('groundObjects')
@@ -287,7 +296,27 @@ class TrackD:
         cam_obj.x = list(ground_obj.x) if ground_obj.x else [ground_obj.dRel]
         cam_obj.y = list(ground_obj.y) if ground_obj.y else [ground_obj.yRel]
         cam_obj.obstacleType = log.CameraObject.ObstacleType.bump  # Generic static marker
-        detections.append(('ground', cam_obj))
+        detections.append((GROUND_SOURCE, cam_obj))
+
+    radar_msg = self.sm.get('liveTracks')
+    if radar_msg and hasattr(radar_msg, 'points') and radar_msg.points:
+      for pt in radar_msg.points:
+        cam_obj = log.CameraObject.new_message()
+        cam_obj.trackId = int(pt.trackId)
+        cam_obj.dRel = float(pt.dRel)
+        cam_obj.yRel = float(pt.yRel)
+        cam_obj.vRel = float(pt.vRel)
+        cam_obj.prob = 0.8 if getattr(pt, "measured", False) else 0.5
+        cam_obj.measured = bool(getattr(pt, "measured", False))
+        cam_obj.obstacleType = log.CameraObject.ObstacleType.unknown
+        side_tag = (int(pt.trackId) >> 32) & 0xFFFFFFFF
+        if side_tag == 1:
+          source = RADAR_LEFT
+        elif side_tag == 2:
+          source = RADAR_RIGHT
+        else:
+          source = RADAR_LEFT if cam_obj.yRel >= 0 else RADAR_RIGHT
+        detections.append((source, cam_obj))
 
     priority = {name: idx for idx, name in enumerate(PRIORITY_ORDER)}
     detections.sort(key=lambda c: priority.get(c[0], len(PRIORITY_ORDER)))
@@ -304,7 +333,7 @@ class TrackD:
       base_prob = prob_distance * prob_lateral * prob_velocity
 
       # Boost probability for mask-based detections (more reliable depth)
-      if camera_source == 'stereo' and hasattr(camera_obj, 'depthSource') and \
+      if camera_source == CAMERA_STEREO and hasattr(camera_obj, 'depthSource') and \
          camera_obj.depthSource == log.CameraObject.DepthSource.maskMedian:
         return base_prob * 1.5  # 50% boost for mask-based detections
       return base_prob
@@ -327,7 +356,7 @@ class TrackD:
 
       if matched_track:
         # Allow side camera updates if stereo data is stale or track is occluded
-        if camera_source in ('rear_left', 'rear_right') and matched_track.identifier in stereo_updated:
+        if camera_source in (CAMERA_LEFT, CAMERA_RIGHT) and matched_track.identifier in stereo_updated:
           track_age = current_time - self.track_last_updated.get(matched_track.identifier, current_time)
           if track_age < 0.1:  # Stereo data is fresh, skip side camera to avoid conflicts
             continue
@@ -337,7 +366,7 @@ class TrackD:
         meas_y = camera_obj.yRel
         meas_v = camera_obj.vRel
 
-        if camera_source in ('rear_left', 'rear_right'):
+        if camera_source in (CAMERA_LEFT, CAMERA_RIGHT):
           bias = self.camera_bias[camera_source]
           meas_d -= bias['d']
           meas_y -= bias['y']
@@ -358,18 +387,18 @@ class TrackD:
         self.track_last_updated[track_id] = current_time
 
         # Update confidence based on depthSource
-        if camera_source == 'stereo' and hasattr(camera_obj, 'depthSource') and \
+        if camera_source == CAMERA_STEREO and hasattr(camera_obj, 'depthSource') and \
            camera_obj.depthSource == log.CameraObject.DepthSource.maskMedian:
           self.track_confidence[track_id] = 'high'
-        elif camera_source == 'stereo':
+        elif camera_source == CAMERA_STEREO:
           self.track_confidence[track_id] = 'medium'
         elif track_id not in self.track_confidence:
           self.track_confidence[track_id] = 'low'
 
-        if camera_source == 'stereo':
+        if camera_source == CAMERA_STEREO:
           stereo_updated.add(track_id)
-        elif camera_source in ('rear_left', 'rear_right') and 'stereo' in measurement_log[track_id]:
-          stereo_meas = measurement_log[track_id]['stereo']
+        elif camera_source in (CAMERA_LEFT, CAMERA_RIGHT) and CAMERA_STEREO in measurement_log[track_id]:
+          stereo_meas = measurement_log[track_id][CAMERA_STEREO]
           diff_d = original_measurement['d'] - stereo_meas['d']
           diff_y = original_measurement['y'] - stereo_meas['y']
           bias = self.camera_bias[camera_source]
@@ -381,7 +410,7 @@ class TrackD:
         meas_d = camera_obj.dRel
         meas_y = camera_obj.yRel
         meas_v = camera_obj.vRel
-        if camera_source in ('rear_left', 'rear_right'):
+        if camera_source in (CAMERA_LEFT, CAMERA_RIGHT):
           bias = self.camera_bias[camera_source]
           meas_d -= bias['d']
           meas_y -= bias['y']
@@ -394,10 +423,10 @@ class TrackD:
         self.track_last_updated[self.next_id] = current_time
 
         # Set initial confidence based on depthSource
-        if camera_source == 'stereo' and hasattr(camera_obj, 'depthSource') and \
+        if camera_source == CAMERA_STEREO and hasattr(camera_obj, 'depthSource') and \
            camera_obj.depthSource == log.CameraObject.DepthSource.maskMedian:
           self.track_confidence[self.next_id] = 'high'
-        elif camera_source == 'stereo':
+        elif camera_source == CAMERA_STEREO:
           self.track_confidence[self.next_id] = 'medium'
         else:
           self.track_confidence[self.next_id] = 'low'

@@ -21,6 +21,8 @@ from opendbc.car.interfaces import CarInterfaceBase, RadarInterfaceBase
 from openpilot.selfdrive.socketd import can_capnp_to_list, can_list_to_can_capnp, cansend
 from openpilot.selfdrive.car.cruise import VCruiseHelper
 from openpilot.selfdrive.car.car_specific import MockCarState
+from openpilot.selfdrive.car.side_radar_config import SideRadarConfig
+from openpilot.selfdrive.car.side_radar_interface import SideRadarInterface
 from opendbc.safety import ALTERNATIVE_EXPERIENCE
 
 REPLAY = "REPLAY" in os.environ
@@ -175,6 +177,17 @@ class Car:
     if prev_cp is not None:
       self.params.put("CarParamsPrevRoute", prev_cp)
 
+    # Optional side radar interfaces (left/right door radars)
+    self.side_radars: list[SideRadarInterface] = []
+    try:
+      side_cfg = SideRadarConfig.load()
+      if side_cfg.enabled:
+        self.side_radars.append(SideRadarInterface(self.CP, None, "left", bus=side_cfg.left_bus))
+        self.side_radars.append(SideRadarInterface(self.CP, None, "right", bus=side_cfg.right_bus))
+        cloudlog.info(f"Side radars enabled on buses L={side_cfg.left_bus} R={side_cfg.right_bus}")
+    except Exception as e:
+      cloudlog.error(f"Failed to initialize side radar interfaces: {e}", exc_info=True)
+
     # Write CarParams for controls and radard
     cp_bytes = self.CP.to_bytes()
     self.params.put("CarParams", cp_bytes)
@@ -203,6 +216,30 @@ class Car:
 
     # Update radar tracks from CAN
     RD: structs.RadarDataT | None = self.RI.update(can_list)
+
+    # Merge optional side radar detections (left/right) into liveTracks
+    if self.side_radars:
+      combined_points = list(RD.points) if RD is not None else []
+      combined_errors = RD.errors if RD is not None else car.RadarData.Error.new_message()
+
+      def _merge_errors(dest: car.RadarData.Error, src: car.RadarData.Error) -> None:
+        dest.canError = dest.canError or src.canError
+        dest.radarFault = dest.radarFault or src.radarFault
+        dest.wrongConfig = dest.wrongConfig or src.wrongConfig
+        dest.radarUnavailableTemporary = dest.radarUnavailableTemporary or src.radarUnavailableTemporary
+
+      for sr in self.side_radars:
+        side_rd = sr.update(can_list)
+        if side_rd is None:
+          continue
+        combined_points.extend(side_rd.points)
+        _merge_errors(combined_errors, side_rd.errors)
+
+      if combined_points:
+        merged_rd = car.RadarData.new_message()
+        merged_rd.errors = combined_errors
+        merged_rd.points = combined_points
+        RD = merged_rd
 
     self.sm.update(0)
 

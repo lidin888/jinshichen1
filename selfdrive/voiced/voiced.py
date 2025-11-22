@@ -9,9 +9,10 @@ falls back to a simple RMS gate otherwise.
 
 import os
 import time
-from typing import Optional, Tuple
+from typing import Tuple
 
 import numpy as np
+from difflib import SequenceMatcher
 
 import cereal.messaging as messaging
 from cereal import log
@@ -37,22 +38,21 @@ class VoicePipeline:
         self.min_wake_gap = float(os.getenv("VOICE_MIN_WAKE_GAP_SEC", "3.0"))
         self.energy_threshold = float(os.getenv("VOICE_ENERGY_THRESHOLD", "0.02"))
         self.wakeword_enabled = os.getenv("VOICE_USE_WAKEWORD", "1") != "0"
-        self.listen_for_lca = os.getenv("VOICE_LISTEN_FOR_LCA", "1") != "0"
-        self.lca_timeout = float(os.getenv("VOICE_LCA_TIMEOUT_SEC", "4.0"))
-        self.lca_phrases_left = tuple(
-            filter(None, os.getenv("VOICE_LCA_LEFT_PHRASES", "go left;change left;left lane").lower().split(';'))
-        )
-        self.lca_phrases_right = tuple(
-            filter(None, os.getenv("VOICE_LCA_RIGHT_PHRASES", "go right;change right;right lane").lower().split(';'))
-        )
+        self.confirm_min_confidence = float(os.getenv("VOICE_CONFIRM_MIN_CONF", "0.15"))
+        self.confirm_listen_timeout = float(os.getenv("VOICE_CONFIRM_LISTEN_TIMEOUT_SEC", "4.0"))
+        # Neutral confirmation phrases; CPU-friendly
+        confirm_phrases = os.getenv("VOICE_CONFIRM_PHRASES", "pilot ok;ok pilot")
+        self.confirm_phrases = tuple(filter(None, confirm_phrases.lower().split(';')))
+        self.confirm_intent = os.getenv("VOICE_CONFIRM_INTENT", "voice_ok")
 
         self.last_analysis = 0.0
         self.last_wake_ts = 0.0
         self.awaiting_command = False
         self.command_deadline = 0.0
         self.command_buffer = np.zeros(0, dtype=np.float32)
-        self.pending_lca = False
-        self.pending_direction = log.ControlsState.LaneChangeDirection.none
+        self.confirm_listening = False
+        self.confirm_deadline = 0.0
+        self.confirm_buffer = np.zeros(0, dtype=np.float32)
 
         self.pm = messaging.PubMaster(['voiceCommand'])
         self.whisper = self._init_whisper()
@@ -87,6 +87,11 @@ class VoicePipeline:
             self.command_buffer = np.concatenate((self.command_buffer, pcm))
             if time.monotonic() >= self.command_deadline:
                 self._process_command_buffer()
+
+        if self.confirm_listening:
+            self.confirm_buffer = np.concatenate((self.confirm_buffer, pcm))
+            if (self.confirm_buffer.size >= int(self.sample_rate * 0.5)) or (time.monotonic() >= self.confirm_deadline):
+                self._process_confirm_buffer()
 
         now = time.monotonic()
         if self.wakeword_enabled and now - self.last_analysis >= self.analysis_interval:
@@ -141,8 +146,6 @@ class VoicePipeline:
         self.awaiting_command = True
         self.command_deadline = now + self.command_window
         self.command_buffer = np.zeros(0, dtype=np.float32)
-        self.pending_lca = False
-        self.pending_direction = log.ControlsState.LaneChangeDirection.none
 
         self._publish_voice_command(
             wake=True,
@@ -152,37 +155,17 @@ class VoicePipeline:
             error="",
         )
 
-    def _start_lca_capture(self, direction: log.ControlsState.LaneChangeDirection) -> None:
-        now = time.monotonic()
-        self.pending_lca = True
-        self.pending_direction = direction
-        self.awaiting_command = True
-        self.command_deadline = now + self.lca_timeout
-        self.command_buffer = np.zeros(0, dtype=np.float32)
-        cloudlog.info("voiced: awaiting lane change confirmation (%s)", direction)
-
-    def _match_lca_phrase(self, transcript: str, direction: log.ControlsState.LaneChangeDirection) -> bool:
+    def _match_confirm_phrase(self, transcript: str) -> bool:
         text = transcript.lower()
-        if direction == log.ControlsState.LaneChangeDirection.left:
-            phrases = self.lca_phrases_left
-        else:
-            phrases = self.lca_phrases_right
-        return any(p in text for p in phrases)
+        return any(self._phrase_match(text, p) for p in self.confirm_phrases)
 
-    def handle_controls_state(self, controls_state: log.ControlsState) -> None:
-        if not self.listen_for_lca:
-            return
-        state = controls_state.laneChangeState
-        direction = controls_state.laneChangeDirection
-        if state == log.ControlsState.LaneChangeState.preLaneChange and direction != log.ControlsState.LaneChangeDirection.none:
-            if not self.pending_lca:
-                self._start_lca_capture(direction)
-        elif state in (log.ControlsState.LaneChangeState.off, log.ControlsState.LaneChangeState.laneChangeFinishing):
-            self.pending_lca = False
-            self.pending_direction = log.ControlsState.LaneChangeDirection.none
-            if self.awaiting_command:
-                self.awaiting_command = False
-                self.command_buffer = np.zeros(0, dtype=np.float32)
+    @staticmethod
+    def _phrase_match(text: str, target: str, threshold: float = 0.6) -> bool:
+        """Lightweight fuzzy match for fixed phrases, CPU friendly."""
+        if target in text:
+            return True
+        ratio = SequenceMatcher(None, text, target).ratio()
+        return ratio >= threshold
 
     def _process_command_buffer(self) -> None:
         self.awaiting_command = False
@@ -192,8 +175,7 @@ class VoicePipeline:
         transcript = ""
         confidence = 0.0
         error = ""
-        lca_mode = self.pending_lca
-        direction = self.pending_direction
+        intent = ""
 
         if audio.size < int(self.sample_rate * 0.5):
             error = "command_too_short"
@@ -204,18 +186,6 @@ class VoicePipeline:
         else:
             error = "whisper_unavailable"
 
-        if lca_mode:
-            latency_ms = self.lca_timeout * 1000.0
-            success = transcript and self._match_lca_phrase(transcript, direction)
-            if success:
-                tag = "lca_confirm_left" if direction == log.ControlsState.LaneChangeDirection.left else "lca_confirm_right"
-                self._publish_voice_command(False, transcript, confidence, latency_ms, tag)
-            else:
-                self._publish_voice_command(False, transcript, confidence, latency_ms, error or "lca_failed")
-            self.pending_lca = False
-            self.pending_direction = log.ControlsState.LaneChangeDirection.none
-            return
-
         latency_ms = self.command_window * 1000.0
         self._publish_voice_command(
             wake=False,
@@ -223,9 +193,37 @@ class VoicePipeline:
             confidence=confidence,
             latency_ms=latency_ms,
             error=error,
+            intent=intent,
         )
 
-    def _publish_voice_command(self, wake: bool, transcript: str, confidence: float, latency_ms: float, error: str) -> None:
+    def _process_confirm_buffer(self) -> None:
+        audio = self.confirm_buffer.copy()
+        self.confirm_buffer = np.zeros(0, dtype=np.float32)
+        self.confirm_listening = False
+
+        if audio.size < int(self.sample_rate * 0.5):
+            return
+
+        transcript = ""
+        confidence = 0.0
+        if self.whisper:
+            transcript, confidence = self._run_whisper(audio)
+        else:
+            if not self._energy_trigger():
+                return
+
+        if transcript and confidence >= self.confirm_min_confidence and self._match_confirm_phrase(transcript):
+            latency_ms = (self.confirm_deadline - time.monotonic()) * 1000.0
+            self._publish_voice_command(
+                wake=False,
+                transcript=transcript,
+                confidence=confidence,
+                latency_ms=max(latency_ms, 0.0),
+                error="",
+                intent=self.confirm_intent,
+            )
+
+    def _publish_voice_command(self, wake: bool, transcript: str, confidence: float, latency_ms: float, error: str, intent: str = "") -> None:
         msg = messaging.new_message('voiceCommand')
         vc = msg.voiceCommand
         vc.timestamp = int(time.time() * 1e9)
@@ -235,6 +233,7 @@ class VoicePipeline:
         vc.confidence = float(max(confidence, 0.0))
         vc.latencyMs = latency_ms
         vc.error = error or ""
+        vc.intent = intent or ""
         try:
             self.pm.send('voiceCommand', msg)
         except Exception as e:
@@ -244,7 +243,7 @@ class VoicePipeline:
 def main() -> None:
     pipeline = VoicePipeline()
     sm = messaging.SubMaster(['voiceAudioChunk', 'controlsState'])
-    cloudlog.info("voiced: starting voice pipeline (wake phrases: %s, LCA=%s)", WAKE_PHRASES, pipeline.listen_for_lca)
+    cloudlog.info("voiced: starting voice pipeline (wake phrases: %s, confirm intent=%s)", WAKE_PHRASES, pipeline.confirm_intent)
 
     try:
         while True:
@@ -252,7 +251,17 @@ def main() -> None:
             if sm.updated['voiceAudioChunk']:
                 pipeline.handle_chunk(sm['voiceAudioChunk'])
             if sm.updated['controlsState']:
-                pipeline.handle_controls_state(sm['controlsState'])
+                cs = sm['controlsState']
+                if cs.laneChangeState == log.ControlsState.LaneChangeState.preLaneChange and \
+                   cs.laneChangeDirection != log.ControlsState.LaneChangeDirection.none:
+                    if not pipeline.confirm_listening:
+                        pipeline.confirm_listening = True
+                        pipeline.confirm_deadline = time.monotonic() + pipeline.confirm_listen_timeout
+                        pipeline.confirm_buffer = np.zeros(0, dtype=np.float32)
+                elif cs.laneChangeState in (log.ControlsState.LaneChangeState.off,
+                                            log.ControlsState.LaneChangeState.laneChangeFinishing):
+                    pipeline.confirm_listening = False
+                    pipeline.confirm_buffer = np.zeros(0, dtype=np.float32)
     except KeyboardInterrupt:
         cloudlog.info("voiced: interrupted by user")
     except Exception as e:

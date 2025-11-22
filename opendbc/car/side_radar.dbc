@@ -1,4 +1,4 @@
-VERSION "side_radar_placeholder"
+VERSION "side_radar_stream_v1"
 
 NS_ :
   NS_DESC_
@@ -12,13 +12,15 @@ BS_:
 BU_:
   RADAR_SIDE
 
-# Placeholder messages for side radar tracks (ARS408-like, 20 Hz)
-BO_ 500 SIDE_RADAR_TRACK RADAR_SIDE: 8 RADAR_SIDE
-  SG_ TRACK_ID : 0|8@1+ (1,0) [0|255] "" RADAR_SIDE
-  SG_ D_REL    : 8|16@1+ (0.01,0) [0|655.35] "m" RADAR_SIDE
-  SG_ Y_REL    : 24|16@1- (0.01,0) [-327.68|327.67] "m" RADAR_SIDE
-  SG_ V_REL    : 40|12@1- (0.02,0) [-40.96|40.94] "m/s" RADAR_SIDE
-  SG_ MEASURED : 52|1@1+ (1,0) [0|1] "" RADAR_SIDE
+# BSD side radar CAN stream (500 kbps nominal, 4-byte words)
+BO_ 512 SIDE_RADAR_ID_CONFIG RADAR_SIDE: 8 RADAR_SIDE
+  SG_ STREAM_CAN_ID : 0|16@1+ (1,0) [0|2047] "" RADAR_SIDE
+  SG_ RESERVED      : 16|48@1+ (1,0) [0|281474976710655] "" RADAR_SIDE
 
-CM_ BO_ 500 "Placeholder side radar track message (left/right)";
+BO_ 8 SIDE_RADAR_WORD RADAR_SIDE: 4 RADAR_SIDE
+  SG_ WORD : 0|32@1+ (1,0) [0|4294967295] "" RADAR_SIDE
 
+CM_ BO_ 512 "Standard CAN config frame at 0x200 (DLC 8). First two bytes set the radar stream CAN ID (little-endian); remaining bytes are ignored.";
+CM_ SG_ 512 STREAM_CAN_ID "Set to desired standard ID (example 0x0008) for the data stream.";
+CM_ BO_ 8 "Data stream on configured ID (default 0x0008) at 500 kbps, 4-byte little-endian words. Sequence: 0xFFDDFECB, 0xFFDDFECB, target count, then per target SNR(word/100 dB), Range(word/100 m), Velocity((word-5000)/100 m/s), Azimuth(word/100-90 deg), Elevation(word/100-90 deg), followed by 0xFFDDFEC4 frame terminator.";
+CM_ SG_ 8 WORD "32-bit word from the side radar stream decoded per the sequence above.";

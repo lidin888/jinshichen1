@@ -74,18 +74,20 @@ load, vocab parsing, audio preprocessing). To bring voice commands back online
 while the USB camera refactor is underway:
 
 1. **Audio capture inside webcamd**
-   - Add a PyAudio/ALSA ring-buffer thread that opens the webcam’s ALSA node
-     (`hw:*`), records 16 kHz mono, and publishes `voiceAudioChunk` just like
-     the original plan in `docs/subsystems/voice_command_pipeline.md`.
-   - Keep the thread pinned to LITTLE cores (<10 % CPU) so driver monitoring is
-     unaffected.
-   - Target wake phrases **“Hi Pilot”** and **“Hello Pilot”** exactly (per
-     current UX) when feeding the wake-word detector so the LITTLE-core loop
-     only fires on those greetings.
-   - When Lane Change Assist surfaces a confirmation UI, skip the wake word and
-     let `voiced` listen for “go left / go right” phrases (`controlsState`
-     already tells it when to listen). Successful matches publish a
-     `voiceCommand` intent for ADAS.
+  - Add a PyAudio/ALSA ring-buffer thread that opens the webcam’s ALSA node
+    (`hw:*`), records 16 kHz mono, and publishes `voiceAudioChunk` just like
+    the original plan in `docs/subsystems/voice_command_pipeline.md`.
+  - Keep the thread pinned to LITTLE cores (<10 % CPU) so driver monitoring is
+    unaffected.
+  - Target wake phrases **“Hi Pilot”** and **“Hello Pilot”** exactly (per
+    current UX) when feeding the wake-word detector so the LITTLE-core loop
+    only fires on those greetings.
+  - For confirmations, the flow stays CPU-light: wake with **“Hi/Hello Pilot”**,
+    then say the neutral **“Pilot OK / OK Pilot”** or, when prompted (e.g.,
+    `preLaneChange`), skip the wake word and respond directly. Successful
+    matches publish a generic `voiceCommand` intent (default `voice_ok`) any
+    module can consume; for LCA the direction is inferred from the active
+    blinker.
 
 2. **Restore `voiced` process**
    - `selfdrive/voiced/voiced.py` is live again (wake-word + transcription +

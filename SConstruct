@@ -1,4 +1,5 @@
 import os
+import shutil
 import subprocess
 import sys
 import sysconfig
@@ -108,6 +109,8 @@ else:
     "/usr/lib",
     "/usr/local/lib",
   ]
+  if os.path.isdir('msgq'):
+    cpppath += ["#msgq"]
 
 if GetOption('asan'):
   ccflags = ["-fsanitize=address", "-fno-omit-frame-pointer"]
@@ -126,6 +129,18 @@ if arch != "Darwin":
 ccflags_option = GetOption('ccflags')
 if ccflags_option:
   ccflags += ccflags_option.split(' ')
+
+cc_bin = 'clang' if shutil.which('clang') else 'gcc'
+cxx_bin = 'clang++' if shutil.which('clang++') else 'g++'
+
+libpath_extra = [
+  "#msgq_repo",
+  "#third_party",
+  "#selfdrive/socketd",
+  "#common",
+]
+if os.path.isdir('rednose/helpers'):
+  libpath_extra.append("#rednose/helpers")
 
 env = Environment(
   ENV=lenv,
@@ -153,24 +168,17 @@ env = Environment(
     "#third_party/json11",
     "#third_party/linux/include",
     "#third_party",
-    "#msgq",
   ],
 
-  CC='clang',
-  CXX='clang++',
+  CC=cc_bin,
+  CXX=cxx_bin,
   LINKFLAGS=ldflags,
 
   RPATH=rpath,
 
   CFLAGS=["-std=gnu11"] + cflags,
   CXXFLAGS=["-std=c++1z"] + cxxflags,
-  LIBPATH=libpath + [
-    "#msgq_repo",
-    "#third_party",
-    "#selfdrive/socketd",
-    "#common",
-    "#rednose/helpers",
-  ],
+  LIBPATH=libpath + libpath_extra,
   CYTHONCFILESUFFIX=".cpp",
   COMPILATIONDB_USE_ABSPATH=True,
   REDNOSE_ROOT="#",
@@ -328,8 +336,11 @@ Export('rednose')
 # Build SocketCAN replacement
 SConscript(['selfdrive/socketd/SConscript'])
 
-# Build rednose library
-SConscript(['rednose/SConscript'])
+# Build rednose library (skip if rednose path is not a directory)
+if os.path.isdir('rednose'):
+  SConscript(['rednose/SConscript'])
+else:
+  print("Skipping rednose build: path is not a directory")
 
 # Build system services
 SConscript([

@@ -3062,6 +3062,7 @@ struct VoiceCommand {
   confidence @4 :Float32;
   latencyMs @5 :Float32;
   error @6 :Text;
+  intent @7 :Text;           # optional semantic tag (e.g., "lca_confirm_left/right")
 }
 
 struct Event {

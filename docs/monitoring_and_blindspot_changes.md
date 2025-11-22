@@ -5,6 +5,7 @@
 - Introduced persistent params for forward-left/right camera paths and side radar CAN bus assignments.
 - Default blind spot detection uses radar; forward cameras act as optional helpers for lane-change suggestions.
 - Driver webcam remains the primary source for monitoring; helper cameras are manually swappable in UI.
+- Side radars now decode the BSD 500 kbps word stream (see `opendbc/car/side_radar.dbc`); parsed tracks are fused into `liveTracks` and consumed by `trackd` as `radar_left`/`radar_right` sources.
 
 ## UI / UX
 - **Monitoring Panel** (`Settings ➜ Monitoring`):
@@ -23,6 +24,7 @@
 - Camera env vars now use `LEFT_CAMERA` / `RIGHT_CAMERA` (legacy rear vars still fallback).
 - Radar-based blind spot is default (`USE_RADAR_BLINDSPOT=1`); cameras optional.
 - Side radar considered available when `EPSideRadarEnabled` is set (even without cameras).
+- Voice confirmation intent `voice_ok` (wake-free “Pilot OK / OK Pilot”) is available for lane-change prompts; direction inferred from active blinkers.
 
 ## Files Touched
 - `selfdrive/ui/qt/offroad/dmonitor_panel.{cc,h}` — new monitoring page.

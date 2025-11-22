@@ -15,7 +15,8 @@
 4. **UI and docs:** Rename UI labels, docs, and env variables to drop “rear”. Update ambient overlays referencing `VISION_STREAM_LEFT`/`VISION_STREAM_RIGHT`.
 5. **Replay/log tooling:** Update `sim`, `tools`, and any other scripts that expect `rearLeft`/`rearRight` data to use the new names or provide compatibility path. Note that all CAN bridging now runs through `socketd` instead of a raw `socketcan` stream—`socketd` handles the `can`/`sendcan` messages inside the bridge daemon.
 6. **Verification:** Rebuild the system, run unit tests, and validate with replay logs to ensure no references remain using the old names.
-7. **Side radar placeholder:** The ARS408-compatible 77 GHz CAN streams are modeled via `SIDE_RADAR_TRACK` (DBC `opendbc/car/side_radar.dbc`). We publish placeholders through `SideRadarInterface` and expose toggle/bus params (`EPSideRadar*`) so we can later swap in real radar packets without schema changes.
+7. **Side radar integration:** BSD side radars now use the documented 500 kbps word stream (DBC `opendbc/car/side_radar.dbc`). `SideRadarInterface` decodes the `0x200` config + data-word stream, `card` merges into `liveTracks`, and `trackd` consumes them as `radar_left`/`radar_right` sources alongside camera tracks.
+8. **Voice confirmation intent:** `voice_ok` (wake-free “Pilot OK / OK Pilot”) is a generic confirmation intent; controlsd maps it to LCA via active blinkers. Keep in sync with future LCA/state-machine updates.
 
 ## Tracking
 - Add this document as ongoing checklist; update at each step.
