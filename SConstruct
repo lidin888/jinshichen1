@@ -318,7 +318,7 @@ env_swaglog['CXXFLAGS'].append('-DSWAGLOG="\\"common/swaglog.h\\""')
 if arch == "aarch64":
   # Build visionipc with DMA-BUF backend outside msgq_repo submodule
   # This allows msgq_repo to stay in sync with upstream
-  SConscript(['system/hardware/rk3588/SConscript'], exports={'env': env_swaglog, 'envCython': envCython, 'arch': arch, 'common': common})
+  SConscript(['common/hardware/rk3588/SConscript'], exports={'env': env_swaglog, 'envCython': envCython, 'arch': arch, 'common': common})
 
 SConscript(['msgq_repo/SConscript'], exports={'env': env_swaglog})
 SConscript(['opendbc/dbc/SConscript'], exports={'env': env_swaglog})
