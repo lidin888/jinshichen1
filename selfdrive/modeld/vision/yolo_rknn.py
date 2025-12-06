@@ -5,6 +5,7 @@ YOLO object detector using RKNNLite runtime on RK3588.
 Supports YOLOv5 (anchor-based) and YOLOv8 (anchor-free) .rknn models converted via
 the official Rockchip toolkit. Derived from the LubanCat RKNN reference examples.
 """
+
 from __future__ import annotations
 
 from dataclasses import dataclass
@@ -16,23 +17,96 @@ import numpy as np
 
 try:
   from rknnlite.api import RKNNLite
+
   RKNN_AVAILABLE = True
 except ImportError:
   RKNNLite = None
   RKNN_AVAILABLE = False
 
+from openpilot.common.hardware.rk3588.rknn import parse_core_mask
+
 
 COCO_CLASSES = (
-  "person", "bicycle", "car", "motorcycle", "airplane", "bus", "train", "truck", "boat",
-  "traffic light", "fire hydrant", "stop sign", "parking meter", "bench",
-  "bird", "cat", "dog", "horse", "sheep", "cow", "elephant", "bear", "zebra", "giraffe",
-  "backpack", "umbrella", "handbag", "tie", "suitcase", "frisbee", "skis", "snowboard", "sports ball",
-  "kite", "baseball bat", "baseball glove", "skateboard", "surfboard", "tennis racket", "bottle",
-  "wine glass", "cup", "fork", "knife", "spoon", "bowl", "banana", "apple", "sandwich", "orange",
-  "broccoli", "carrot", "hot dog", "pizza", "donut", "cake", "chair", "couch", "potted plant",
-  "bed", "dining table", "toilet", "tv", "laptop", "mouse", "remote", "keyboard", "cell phone",
-  "microwave", "oven", "toaster", "sink", "refrigerator", "book", "clock", "vase", "scissors",
-  "teddy bear", "hair drier", "toothbrush",
+  "person",
+  "bicycle",
+  "car",
+  "motorcycle",
+  "airplane",
+  "bus",
+  "train",
+  "truck",
+  "boat",
+  "traffic light",
+  "fire hydrant",
+  "stop sign",
+  "parking meter",
+  "bench",
+  "bird",
+  "cat",
+  "dog",
+  "horse",
+  "sheep",
+  "cow",
+  "elephant",
+  "bear",
+  "zebra",
+  "giraffe",
+  "backpack",
+  "umbrella",
+  "handbag",
+  "tie",
+  "suitcase",
+  "frisbee",
+  "skis",
+  "snowboard",
+  "sports ball",
+  "kite",
+  "baseball bat",
+  "baseball glove",
+  "skateboard",
+  "surfboard",
+  "tennis racket",
+  "bottle",
+  "wine glass",
+  "cup",
+  "fork",
+  "knife",
+  "spoon",
+  "bowl",
+  "banana",
+  "apple",
+  "sandwich",
+  "orange",
+  "broccoli",
+  "carrot",
+  "hot dog",
+  "pizza",
+  "donut",
+  "cake",
+  "chair",
+  "couch",
+  "potted plant",
+  "bed",
+  "dining table",
+  "toilet",
+  "tv",
+  "laptop",
+  "mouse",
+  "remote",
+  "keyboard",
+  "cell phone",
+  "microwave",
+  "oven",
+  "toaster",
+  "sink",
+  "refrigerator",
+  "book",
+  "clock",
+  "vase",
+  "scissors",
+  "teddy bear",
+  "hair drier",
+  "toothbrush",
 )
 
 
@@ -66,14 +140,14 @@ def _sigmoid(x: np.ndarray) -> np.ndarray:
 
 class YoloRKNNDetector:
   def __init__(
-      self,
-      model_path: str | Path,
-      model_format: str = "yolov5",
-      input_size: Tuple[int, int] = (640, 640),
-      obj_threshold: float = 0.25,
-      nms_threshold: float = 0.45,
-      classes: Sequence[str] | None = None,
-      use_npu_cores: str = "all",
+    self,
+    model_path: str | Path,
+    model_format: str = "yolov5",
+    input_size: Tuple[int, int] = (640, 640),
+    obj_threshold: float = 0.25,
+    nms_threshold: float = 0.45,
+    classes: Sequence[str] | None = None,
+    use_npu_cores: str = "all",
   ) -> None:
     if not RKNN_AVAILABLE:
       raise ImportError("RKNNLite not available - install rknn-toolkit-lite2 on the RK3588 device")
@@ -101,27 +175,12 @@ class YoloRKNNDetector:
     if ret != 0:
       raise RuntimeError(f"Failed to load RKNN model: {self.model_path}")
 
-    core_mask = self._parse_core_mask(use_npu_cores)
+    core_mask = parse_core_mask(use_npu_cores)
     ret = self.rknn.init_runtime(core_mask=core_mask)
     if ret != 0:
       raise RuntimeError(f"Failed to initialize RKNN runtime ({self.model_path}, cores={use_npu_cores})")
 
     print(f"✅ YOLO RKNN model loaded: {self.model_path.name} ({self.model_format}, input={self.input_size})")
-
-  @staticmethod
-  def _parse_core_mask(use_npu_cores: str) -> int:
-    if use_npu_cores == "all":
-      return RKNNLite.NPU_CORE_ALL
-    mask = 0
-    for token in use_npu_cores.split(","):
-      token = token.strip()
-      if token == "0":
-        mask |= RKNNLite.NPU_CORE_0
-      elif token == "1":
-        mask |= RKNNLite.NPU_CORE_1
-      elif token == "2":
-        mask |= RKNNLite.NPU_CORE_2
-    return mask or RKNNLite.NPU_CORE_ALL
 
   def close(self) -> None:
     if self.rknn is not None:
@@ -176,7 +235,7 @@ class YoloRKNNDetector:
     dw = (target_w - new_w) / 2
     dh = (target_h - new_h) / 2
     left, top = int(round(dw - 0.1)), int(round(dh - 0.1))
-    canvas[top:top + new_h, left:left + new_w, :] = resized
+    canvas[top : top + new_h, left : left + new_w, :] = resized
     rgb = cv2.cvtColor(canvas, cv2.COLOR_BGR2RGB)
     return rgb, scale, (dw, dh)
 
@@ -199,7 +258,9 @@ class YoloRKNNDetector:
     boxes[:, 3] = np.clip(boxes[:, 3], 0, h - 1)
     return boxes
 
-  def _postprocess_v5(self, outputs: Iterable[np.ndarray], is_segmentation: bool = False) -> Tuple[np.ndarray | None, np.ndarray | None, np.ndarray | None, np.ndarray | None]:
+  def _postprocess_v5(
+    self, outputs: Iterable[np.ndarray], is_segmentation: bool = False
+  ) -> Tuple[np.ndarray | None, np.ndarray | None, np.ndarray | None, np.ndarray | None]:
     processed = []
     confidences = []
     class_scores = []
@@ -256,7 +317,9 @@ class YoloRKNNDetector:
     boxes[:, 3, :, :] = xyxy[:, 1, :, :] + xyxy[:, 3, :, :] / 2
     return boxes
 
-  def _postprocess_v8(self, outputs: Sequence[np.ndarray], is_segmentation: bool = False) -> Tuple[np.ndarray | None, np.ndarray | None, np.ndarray | None, np.ndarray | None]:
+  def _postprocess_v8(
+    self, outputs: Sequence[np.ndarray], is_segmentation: bool = False
+  ) -> Tuple[np.ndarray | None, np.ndarray | None, np.ndarray | None, np.ndarray | None]:
     num_branches = 3
     pair_per_branch = len(outputs) // num_branches if not is_segmentation else 4
     boxes, class_probs, obj_conf, seg_coeffs = [], [], [], []
@@ -402,8 +465,7 @@ class YoloRKNNDetector:
 
     return cropped
 
-  def _scale_masks(self, src_shape: Tuple[int, int], masks: np.ndarray, boxes: np.ndarray,
-                   ratio: float, dwdh: Tuple[float, float]) -> np.ndarray:
+  def _scale_masks(self, src_shape: Tuple[int, int], masks: np.ndarray, boxes: np.ndarray, ratio: float, dwdh: Tuple[float, float]) -> np.ndarray:
     """
     Scale segmentation masks from letterbox coordinates to original image size.
 
