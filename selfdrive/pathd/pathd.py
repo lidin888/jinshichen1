@@ -73,8 +73,9 @@ from typing import Any
 import numpy as np
 import cereal.messaging as messaging
 from cereal import log
-from selfdrive.pathd.convoy import ConvoyController
+
 from selfdrive.pathd.lane_change import evaluate_lane_change_gate
+
 # Longitudinal control parameters
 MAX_SPEED_REDUCTION = 5.0  # m/s (~18 km/h max braking for city emergencies)
 COLLISION_BUFFER = 0.5  # meters (safety margin around our trajectory)
@@ -184,8 +185,9 @@ class OccupancyGridView:
       score = max(score, min(cost / self.cost_norm, 1.0))
     return score
 
-  def first_high_score_along_path(self, distances, laterals, score_threshold: float = GRID_SCORE_THRESHOLD,
-                                  max_distance: float | None = GRID_LOOKAHEAD_M) -> tuple[float, float, float] | None:
+  def first_high_score_along_path(
+    self, distances, laterals, score_threshold: float = GRID_SCORE_THRESHOLD, max_distance: float | None = GRID_LOOKAHEAD_M
+  ) -> tuple[float, float, float] | None:
     if not distances or not laterals:
       return None
     for dist, lat in zip(distances, laterals):
@@ -203,9 +205,7 @@ class OccupancyGridView:
     return None
 
 
-
-def compute_speed_reduction(tracked_objects, predicted_objects, ego_velocity,
-                            grid_view: OccupancyGridView | None = None):
+def compute_speed_reduction(tracked_objects, predicted_objects, ego_velocity, grid_view: OccupancyGridView | None = None, model_v2=None):
   """
   Trajectory-based collision prediction for messy city driving.
 
@@ -383,15 +383,17 @@ def compute_speed_reduction(tracked_objects, predicted_objects, ego_velocity,
     if hasattr(obj, 'occluded') and obj.occluded:
       depth_confidence *= 1.1  # 10% boost for occluded tracks (maintain continuity)
 
-    threats.append({
-      'distance': obj.dRel,
-      'closing_speed': closing_speed,
-      'lateral': current_lateral,
-      'future_lateral': future_lateral,
-      'prob': obj.prob * depth_confidence,  # Apply confidence boost
-      'predicted_ttc': predicted_ttc,
-      'occluded': hasattr(obj, 'occluded') and obj.occluded
-    })
+    threats.append(
+      {
+        'distance': obj.dRel,
+        'closing_speed': closing_speed,
+        'lateral': current_lateral,
+        'future_lateral': future_lateral,
+        'prob': obj.prob * depth_confidence,  # Apply confidence boost
+        'predicted_ttc': predicted_ttc,
+        'occluded': hasattr(obj, 'occluded') and obj.occluded,
+      }
+    )
 
   if grid_view is not None and model_v2 and getattr(model_v2, 'position', None):
     path_x = list(model_v2.position.x) if model_v2.position.x else []
@@ -400,15 +402,17 @@ def compute_speed_reduction(tracked_objects, predicted_objects, ego_velocity,
     if grid_hit is not None:
       dist, lateral, score = grid_hit
       closing_speed = max(ego_velocity, 0.1) + 1.0
-      threats.append({
-        'distance': max(0.1, dist),
-        'closing_speed': closing_speed,
-        'lateral': lateral,
-        'future_lateral': lateral,
-        'prob': score,
-        'predicted_ttc': dist / max(closing_speed, 0.1),
-        'occluded': False,
-      })
+      threats.append(
+        {
+          'distance': max(0.1, dist),
+          'closing_speed': closing_speed,
+          'lateral': lateral,
+          'future_lateral': lateral,
+          'prob': score,
+          'predicted_ttc': dist / max(closing_speed, 0.1),
+          'occluded': False,
+        }
+      )
 
   # No new threats - return inf to signal "no braking needed"
   # (consistent with return at line 119)
@@ -478,6 +482,7 @@ def compute_speed_reduction(tracked_objects, predicted_objects, ego_velocity,
 
   return speed_reduction
 
+
 def is_high_confidence_detection(tracked_obj):
   """
   Evaluate detection confidence based on multiple factors.
@@ -486,11 +491,11 @@ def is_high_confidence_detection(tracked_obj):
   # Basic probability threshold
   if tracked_obj.prob < 0.6:
     return False
-  
+
   # Check if track is occluded (lower confidence)
   if hasattr(tracked_obj, 'occluded') and tracked_obj.occluded:
     return False
-    
+
   # Check camera sources - prefer stereo or side cameras
   if hasattr(tracked_obj, 'cameraSources') and tracked_obj.cameraSources:
     # Stereo detections are high confidence
@@ -500,7 +505,7 @@ def is_high_confidence_detection(tracked_obj):
     side_cameras = ['leftFront', 'leftRear', 'rightFront', 'rightRear']
     if any(cam in tracked_obj.cameraSources for cam in side_cameras):
       return True
-  
+
   # Default: medium confidence
   return tracked_obj.prob > 0.7
 
@@ -508,8 +513,8 @@ def is_high_confidence_detection(tracked_obj):
 # Legacy SOC code removed - now handled by ep_soc_controller in controlsd
 # pathd only handles convoy offset and emergency braking (no smart offset)
 
-def compute_speed_reduction_with_nav(tracked_objects, predicted_objects, ego_velocity,
-                                     nav_data, grid_view: OccupancyGridView | None = None):
+
+def compute_speed_reduction_with_nav(tracked_objects, predicted_objects, ego_velocity, nav_data, grid_view: OccupancyGridView | None = None, model_v2=None):
   """
   Enhanced collision detection with navigation context.
 
@@ -526,7 +531,7 @@ def compute_speed_reduction_with_nav(tracked_objects, predicted_objects, ego_vel
   Returns: speed_reduction (m/s, negative = brake)
   """
   # Base collision detection (always runs)
-  base_reduction = compute_speed_reduction(tracked_objects, predicted_objects, ego_velocity, grid_view)
+  base_reduction = compute_speed_reduction(tracked_objects, predicted_objects, ego_velocity, grid_view, model_v2)
 
   # If no navigation data, return base reduction (standalone mode)
   if nav_data is None:
@@ -572,18 +577,21 @@ def compute_speed_reduction_with_nav(tracked_objects, predicted_objects, ego_vel
 
   return nav_reduction
 
+
 class StarD:
   def __init__(self):
     self.pm = messaging.PubMaster(['enhancedTrajectory'])
 
     # PHASE 4: Pure stereod pipeline - NO modelV2 subscription
-    self.sm = messaging.SubMaster([
-      'trackedObjects',    # Multi-camera object tracking (stereod + leftd + rightd → trackd)
-      'predictedObjects',  # Trajectory predictions (trackd → predictd)
-      'carState',          # Vehicle state
-      'gridObjects',       # Gridd fused occupancy/cost map
-      'groundObjects',     # Road geometry (lane lines + drivable area) for convoy safety
-    ])
+    self.sm = messaging.SubMaster(
+      [
+        'trackedObjects',  # Multi-camera object tracking (stereod + leftd + rightd → trackd)
+        'predictedObjects',  # Trajectory predictions (trackd → predictd)
+        'carState',  # Vehicle state
+        'gridObjects',  # Gridd fused occupancy/cost map
+        'groundObjects',  # Road geometry (lane lines + drivable area) for convoy safety
+      ]
+    )
 
     try:
       from openpilot.common.params import Params
@@ -591,7 +599,7 @@ class StarD:
       from common.params import Params  # type: ignore
 
     self.params = Params()
-    self.convoy_controller = ConvoyController(self.params)
+    # Convoy functionality removed
     self._convoy_last_time = time.monotonic()
     self._last_tracked_objects: list[Any] = []
 
@@ -710,8 +718,7 @@ class StarD:
 
     return (False, "safe")
 
-  def _check_grid_collision(self, trajectory_x: list[float], trajectory_y: list[float],
-                            grid_view: OccupancyGridView | None) -> tuple[bool, str]:
+  def _check_grid_collision(self, trajectory_x: list[float], trajectory_y: list[float], grid_view: OccupancyGridView | None) -> tuple[bool, str]:
     """
     Check if trajectory collides with occupancy grid obstacles (CRITICAL safety check).
 
@@ -749,8 +756,9 @@ class StarD:
 
     return (False, "safe")
 
-  def _validate_trajectory_safety(self, trajectory_x: list[float], trajectory_y: list[float],
-                                   ground_objects, grid_view: OccupancyGridView | None) -> tuple[bool, str, str]:
+  def _validate_trajectory_safety(
+    self, trajectory_x: list[float], trajectory_y: list[float], ground_objects, grid_view: OccupancyGridView | None
+  ) -> tuple[bool, str, str]:
     """
     Multi-layer safety validation for lead trajectory.
 
@@ -897,6 +905,8 @@ class StarD:
         trajectory_alert_level = "warning"
 
     # OPTION 2: Generate straight-ahead trajectory (if no lead, convoy inactive, or lead unsafe)
+    model_v2 = None  # No modelV2 used in pure stereo pipeline
+
     # PURE STEREOD PIPELINE - NO modelV2 dependency
     if not path_t:
       # Generate straight-ahead trajectory (7 points matching trackedObjects format)
@@ -946,30 +956,10 @@ class StarD:
 
     self.prev_blinker_state = (left_blinker, right_blinker)
 
-    # Use the convoy_cmd from earlier (already updated for trajectory selection)
-    convoy_cmd = temp_convoy_cmd
+    # Convoy logic removed
 
-    convoy_offset = convoy_cmd.offset if convoy_cmd.active else 0.0
-    convoy_blocked = convoy_cmd.blocked
-    if convoy_cmd.active and convoy_cmd.lane_change_hint in ('followLeft', 'followRight'):
-      direction = 'left' if convoy_cmd.lane_change_hint == 'followLeft' else 'right'
-      gate = evaluate_lane_change_gate(
-        direction=direction,
-        car_state=car_state,
-        tracked_objects=tracked_objects,
-        predicted_objects=predicted_objects,
-        ego_velocity=ego_velocity,
-      )
-      convoy_cmd.requires_signal = gate.requires_signal
-      convoy_cmd.signal_confirmed = gate.signal_confirmed
-      convoy_cmd.requires_torque = gate.requires_torque
-      convoy_cmd.torque_confirmed = gate.torque_confirmed
-
-      if gate.requires_signal or (gate.requires_torque and not gate.torque_confirmed) or not gate.safe:
-        convoy_blocked = True
-        convoy_offset = 0.0
-
-    convoy_cmd.blocked = convoy_blocked
+    # Placeholder for lane change logic if needed independent of convoy
+    # ...
 
     # 2. Compute speed reduction for NEW objects in our path
     # Use navigation-aware version (falls back to standalone if nav_data is None)
@@ -979,6 +969,7 @@ class StarD:
       ego_velocity,
       nav_data,
       grid_view,
+      model_v2=None,
     )
 
     # FIX Gap #7: Apply low-pass filter for smooth transitions
@@ -1014,7 +1005,7 @@ class StarD:
 
     # Apply lateral offset from convoy only (SOC handled by controlsd)
     num_points = len(path_y)
-    lateral_adjustments = [convoy_offset] * num_points
+    lateral_adjustments = [0.0] * num_points
 
     # FIX Gap #10: Distance-dependent speed reduction (stronger near, weaker far)
     # Handle inf case (no braking needed)
@@ -1041,28 +1032,22 @@ class StarD:
       # No braking needed (inf) - zero adjustment
       speed_adjustments = [0.0] * num_points
 
-    enhanced_traj.y = [
-      path_y[i] + lateral_adjustments[i]
-      for i in range(num_points)
-    ] if path_y else []
+    enhanced_traj.y = [path_y[i] + lateral_adjustments[i] for i in range(num_points)] if path_y else []
 
     # Apply distance-dependent speed reduction
-    enhanced_traj.v = [
-      (vel_x[i] if i < len(vel_x) else 0.0) + speed_adjustments[i]
-      for i in range(num_points)
-    ] if num_points > 0 else []
+    enhanced_traj.v = [(vel_x[i] if i < len(vel_x) else 0.0) + speed_adjustments[i] for i in range(num_points)] if num_points > 0 else []
 
     # Set adjustment metadata
     enhanced_traj.lateralAdjustment = lateral_adjustments
     enhanced_traj.speedAdjustment = speed_adjustments
     enhanced_traj.numObjectsConsidered = len(tracked_objects)
-    enhanced_traj.convoyActive = convoy_cmd.active
-    enhanced_traj.convoyLaneChangeHint = convoy_cmd.lane_change_hint
-    enhanced_traj.convoyConfidence = convoy_cmd.confidence
-    enhanced_traj.convoyRequiresSignal = convoy_cmd.requires_signal
-    enhanced_traj.convoyRequiresTorque = convoy_cmd.requires_torque
-    enhanced_traj.convoyTorqueConfirmed = convoy_cmd.torque_confirmed
-    enhanced_traj.convoyBlocked = convoy_cmd.blocked
+    enhanced_traj.convoyActive = False
+    enhanced_traj.convoyLaneChangeHint = "none"
+    enhanced_traj.convoyConfidence = 0.0
+    enhanced_traj.convoyRequiresSignal = False
+    enhanced_traj.convoyRequiresTorque = False
+    enhanced_traj.convoyTorqueConfirmed = False
+    enhanced_traj.convoyBlocked = False
 
     # Stereod pipeline telemetry
     enhanced_traj.trajectorySource = trajectory_source
@@ -1075,8 +1060,10 @@ class StarD:
     while True:
       self.update()
 
+
 def main():
   StarD().run()
+
 
 if __name__ == "__main__":
   main()
