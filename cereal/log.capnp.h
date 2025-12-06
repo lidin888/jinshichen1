@@ -1565,7 +1565,7 @@ struct ControlsState {
   struct LateralPIDState;
   struct LateralTorqueState;
   struct LateralLQRState;
-  struct EOPLQRState;
+  struct EPLQRState;
   struct LateralAngleState;
   struct LateralCurvatureState;
   struct LateralDebugState;
@@ -1639,8 +1639,8 @@ struct ControlsState::LateralLQRState {
   };
 };
 
-struct ControlsState::EOPLQRState {
-  EOPLQRState() = delete;
+struct ControlsState::EPLQRState {
+  EPLQRState() = delete;
 
   class Reader;
   class Builder;
@@ -11400,9 +11400,9 @@ private:
 };
 #endif  // !CAPNP_LITE
 
-class ControlsState::EOPLQRState::Reader {
+class ControlsState::EPLQRState::Reader {
 public:
-  typedef EOPLQRState Reads;
+  typedef EPLQRState Reads;
 
   Reader() = default;
   inline explicit Reader(::capnp::_::StructReader base): _reader(base) {}
@@ -11441,9 +11441,9 @@ private:
   friend class ::capnp::Orphanage;
 };
 
-class ControlsState::EOPLQRState::Builder {
+class ControlsState::EPLQRState::Builder {
 public:
-  typedef EOPLQRState Builds;
+  typedef EPLQRState Builds;
 
   Builder() = delete;  // Deleted to discourage incorrect usage.
                        // You can explicitly initialize to nullptr instead.
@@ -11485,9 +11485,9 @@ private:
 };
 
 #if !CAPNP_LITE
-class ControlsState::EOPLQRState::Pipeline {
+class ControlsState::EPLQRState::Pipeline {
 public:
-  typedef EOPLQRState Pipelines;
+  typedef EPLQRState Pipelines;
 
   inline Pipeline(decltype(nullptr)): _typeless(nullptr) {}
   inline explicit Pipeline(::capnp::AnyPointer::Pipeline&& typeless)
@@ -40425,86 +40425,86 @@ inline void ControlsState::LateralLQRState::Builder::setSteeringAngleDesiredDeg(
       ::capnp::bounded<5>() * ::capnp::ELEMENTS, value);
 }
 
-inline bool ControlsState::EOPLQRState::Reader::getEnabled() const {
+inline bool ControlsState::EPLQRState::Reader::getEnabled() const {
   return _reader.getDataField<bool>(
       ::capnp::bounded<0>() * ::capnp::ELEMENTS);
 }
 
-inline bool ControlsState::EOPLQRState::Builder::getEnabled() {
+inline bool ControlsState::EPLQRState::Builder::getEnabled() {
   return _builder.getDataField<bool>(
       ::capnp::bounded<0>() * ::capnp::ELEMENTS);
 }
-inline void ControlsState::EOPLQRState::Builder::setEnabled(bool value) {
+inline void ControlsState::EPLQRState::Builder::setEnabled(bool value) {
   _builder.setDataField<bool>(
       ::capnp::bounded<0>() * ::capnp::ELEMENTS, value);
 }
 
-inline float ControlsState::EOPLQRState::Reader::getLateralError() const {
+inline float ControlsState::EPLQRState::Reader::getLateralError() const {
   return _reader.getDataField<float>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS);
 }
 
-inline float ControlsState::EOPLQRState::Builder::getLateralError() {
+inline float ControlsState::EPLQRState::Builder::getLateralError() {
   return _builder.getDataField<float>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS);
 }
-inline void ControlsState::EOPLQRState::Builder::setLateralError(float value) {
+inline void ControlsState::EPLQRState::Builder::setLateralError(float value) {
   _builder.setDataField<float>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS, value);
 }
 
-inline float ControlsState::EOPLQRState::Reader::getHeadingError() const {
+inline float ControlsState::EPLQRState::Reader::getHeadingError() const {
   return _reader.getDataField<float>(
       ::capnp::bounded<2>() * ::capnp::ELEMENTS);
 }
 
-inline float ControlsState::EOPLQRState::Builder::getHeadingError() {
+inline float ControlsState::EPLQRState::Builder::getHeadingError() {
   return _builder.getDataField<float>(
       ::capnp::bounded<2>() * ::capnp::ELEMENTS);
 }
-inline void ControlsState::EOPLQRState::Builder::setHeadingError(float value) {
+inline void ControlsState::EPLQRState::Builder::setHeadingError(float value) {
   _builder.setDataField<float>(
       ::capnp::bounded<2>() * ::capnp::ELEMENTS, value);
 }
 
-inline float ControlsState::EOPLQRState::Reader::getIntegralError() const {
+inline float ControlsState::EPLQRState::Reader::getIntegralError() const {
   return _reader.getDataField<float>(
       ::capnp::bounded<3>() * ::capnp::ELEMENTS);
 }
 
-inline float ControlsState::EOPLQRState::Builder::getIntegralError() {
+inline float ControlsState::EPLQRState::Builder::getIntegralError() {
   return _builder.getDataField<float>(
       ::capnp::bounded<3>() * ::capnp::ELEMENTS);
 }
-inline void ControlsState::EOPLQRState::Builder::setIntegralError(float value) {
+inline void ControlsState::EPLQRState::Builder::setIntegralError(float value) {
   _builder.setDataField<float>(
       ::capnp::bounded<3>() * ::capnp::ELEMENTS, value);
 }
 
-inline float ControlsState::EOPLQRState::Reader::getSteerAngle() const {
+inline float ControlsState::EPLQRState::Reader::getSteerAngle() const {
   return _reader.getDataField<float>(
       ::capnp::bounded<4>() * ::capnp::ELEMENTS);
 }
 
-inline float ControlsState::EOPLQRState::Builder::getSteerAngle() {
+inline float ControlsState::EPLQRState::Builder::getSteerAngle() {
   return _builder.getDataField<float>(
       ::capnp::bounded<4>() * ::capnp::ELEMENTS);
 }
-inline void ControlsState::EOPLQRState::Builder::setSteerAngle(float value) {
+inline void ControlsState::EPLQRState::Builder::setSteerAngle(float value) {
   _builder.setDataField<float>(
       ::capnp::bounded<4>() * ::capnp::ELEMENTS, value);
 }
 
-inline bool ControlsState::EOPLQRState::Reader::getSaturated() const {
+inline bool ControlsState::EPLQRState::Reader::getSaturated() const {
   return _reader.getDataField<bool>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS);
 }
 
-inline bool ControlsState::EOPLQRState::Builder::getSaturated() {
+inline bool ControlsState::EPLQRState::Builder::getSaturated() {
   return _builder.getDataField<bool>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS);
 }
-inline void ControlsState::EOPLQRState::Builder::setSaturated(bool value) {
+inline void ControlsState::EPLQRState::Builder::setSaturated(bool value) {
   _builder.setDataField<bool>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS, value);
 }

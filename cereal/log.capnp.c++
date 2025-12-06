@@ -39730,12 +39730,12 @@ constexpr ::capnp::Kind ControlsState::LateralLQRState::_capnpPrivate::kind;
 constexpr ::capnp::_::RawSchema const* ControlsState::LateralLQRState::_capnpPrivate::schema;
 #endif  // !CAPNP_LITE
 
-// ControlsState::EOPLQRState
-constexpr uint16_t ControlsState::EOPLQRState::_capnpPrivate::dataWordSize;
-constexpr uint16_t ControlsState::EOPLQRState::_capnpPrivate::pointerCount;
+// ControlsState::EPLQRState
+constexpr uint16_t ControlsState::EPLQRState::_capnpPrivate::dataWordSize;
+constexpr uint16_t ControlsState::EPLQRState::_capnpPrivate::pointerCount;
 #if !CAPNP_LITE
-constexpr ::capnp::Kind ControlsState::EOPLQRState::_capnpPrivate::kind;
-constexpr ::capnp::_::RawSchema const* ControlsState::EOPLQRState::_capnpPrivate::schema;
+constexpr ::capnp::Kind ControlsState::EPLQRState::_capnpPrivate::kind;
+constexpr ::capnp::_::RawSchema const* ControlsState::EPLQRState::_capnpPrivate::schema;
 #endif  // !CAPNP_LITE
 
 // ControlsState::LateralAngleState

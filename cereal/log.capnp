@@ -1402,8 +1402,8 @@ struct ControlsState @0x97ff69c53601abf1 {
     steeringAngleDesiredDeg @6 :Float32;
   }
 
-  # EOP LQR Controller State
-  struct EOPLQRState @0xc8c6abfb6c37f2d4 {
+  # EP LQR Controller State
+  struct EPLQRState @0xc8c6abfb6c37f2d4 {
     enabled @0 :Bool;
     lateralError @1 :Float32;
     headingError @2 :Float32;
@@ -2979,7 +2979,7 @@ struct NavRoute {
 
 # NOO removed 2025-11-09 - NavigationData no longer used
 # struct NavigationData {
-#   # Proven fields from FrogPilot navigation (generic naming for EOP)
+#   # Proven fields from FrogPilot navigation (generic naming for EP)
 #   # Core navigation control data for STARD and other consumers
 #   approachingIntersection @0 :Bool;    # Approaching stop sign/traffic light
 #   approachingTurn @1 :Bool;            # Approaching curve/turn
@@ -3035,6 +3035,14 @@ struct SoundPressure @0xdc24138990726023 {
 struct AudioData {
   data @0 :Data;
   sampleRate @1 :UInt32;
+}
+
+struct MicrophoneData {
+  pcm @0 :Data;            # int16 PCM samples (mono)
+  sampleRate @1 :UInt32;   # Hz
+  channels @2 :UInt8;      # typically 1
+  timestamp @3 :UInt64;    # monotonic ns
+  level @4 :Float32;       # RMS in [0,1]
 }
 
 struct Touch {
@@ -3163,6 +3171,7 @@ struct Event {
     # microphone data
     soundPressure @209 :SoundPressure;
     rawAudioData @210 :AudioData;
+    microphoneData @211 :MicrophoneData;
 
     # systems stuff
     androidLog @20 :AndroidLogEntry;
