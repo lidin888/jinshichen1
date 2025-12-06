@@ -56,7 +56,7 @@ DeveloperPanel::DeveloperPanel(SettingsWindow *parent) : ListWidget(parent) {
   addItem(error_log_btn);
 
   QObject::connect(error_log_btn, &QPushButton::clicked, [=]() {
-    ConfirmationDialog::rich(QString::fromStdString(params.get("EOPDeviceLastLog")), parent);
+    ConfirmationDialog::rich(QString::fromStdString(params.get("EPDeviceLastLog")), parent);
   });
 }
 

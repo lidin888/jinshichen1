@@ -1,14 +1,9 @@
 #!/usr/bin/env python3
-"""Audible alert player for the RK3588 platform.
+"""Audible alert player (platform-aware).
 
-This reinstates the legacy soundd pipeline, updated to run on the new
-hardware stack.  Alerts are rendered through PortAudio/ALSA using the
-MAX98357A I2S amplifier at a fixed output level.
-
-Set ``RK3588_AUDIO_DEVICE`` to force a specific ALSA/PortAudio output
-device (for example ``hw:CARD=rockchiprt5640,DEV=0``).  When unset the
-system default device is used, which should already point at I2S0 on the
-target image.
+Alerts are rendered through PortAudio/ALSA. Default sink selection uses the
+platform registry (e.g., I2S0/MAX98357 on RK3588). Override via
+``AUDIO_DEVICE`` (ALSA/PortAudio name) if needed.
 """
 
 from __future__ import annotations
@@ -21,6 +16,7 @@ from typing import Optional
 import numpy as np
 
 from cereal import car, messaging
+from common.platform.registry import get_platform
 from openpilot.common.basedir import BASEDIR
 from openpilot.common.filter_simple import FirstOrderFilter
 from openpilot.common.params import Params
@@ -58,6 +54,35 @@ sound_list: dict[int, tuple[str, Optional[int], float]] = {
   AudibleAlert.warningImmediate: ("warning_immediate.wav", None, MAX_VOLUME),
 }
 
+def _auto_detect_audio_device() -> Optional[int]:
+  """Pick an I2S/MAX983-style output device if present."""
+  platform = get_platform()
+  try:
+    import sounddevice as sd
+  except Exception as e:
+    cloudlog.info(f"soundd: sounddevice unavailable for auto-detect: {e}")
+    return None
+
+  try:
+    devices = sd.query_devices()
+  except Exception as e:
+    cloudlog.warning(f"soundd: unable to query audio devices: {e}")
+    return None
+
+  hints = getattr(platform.audio, "default_sink_hints", ())
+  for idx, dev in enumerate(devices):
+    try:
+      name = str(dev.get('name', '')).lower()
+      outputs = dev.get('max_output_channels', 0)
+      if outputs and outputs > 0 and any(h in name for h in hints):
+        cloudlog.info(f"soundd auto-selected audio device index {idx} ({name})")
+        return idx
+    except Exception:
+      continue
+
+  cloudlog.info("soundd: no matching I2S/MAX983 output found via auto-detect; using default device")
+  return None
+
 
 def check_selfdrive_timeout_alert(sm: messaging.SubMaster) -> bool:
   """If ``selfdriveState`` times out while enabled, force a loud alert."""
@@ -90,13 +115,17 @@ class Soundd:
     self._refresh_params(force=True)
 
   def _resolve_audio_device(self) -> Optional[str | int]:
-    device = os.getenv("RK3588_AUDIO_DEVICE")
+    # Prefer platform default; allow override
+    device = os.getenv("AUDIO_DEVICE")
     if device:
       trimmed = device.strip()
       if trimmed.lower() in {"", "auto", "default"}:
         return None
       cloudlog.info(f"soundd forcing audio device '{trimmed}'")
       return trimmed
+    auto = _auto_detect_audio_device()
+    if auto is not None:
+      return auto
     return None
 
   def _refresh_params(self, *, force: bool = False) -> None:

@@ -88,9 +88,9 @@ typedef struct UIScene {
   bool dlp_laneless_active = false;
   int dlp_mode = 1;
   int display_mode = 0;
-  int EOPUIHideHudSpeedKph = 0;
-  bool EOPUIRainbow = false;
-  bool EOPUIRadarTracks = false;
+  int EPUIHideHudSpeedKph = 0;
+  bool EPUIRainbow = false;
+  bool EPUIRadarTracks = false;
   bool convoy_active = false;
   cereal::EnhancedTrajectory::ConvoyLaneChangeHint convoy_lane_hint = cereal::EnhancedTrajectory::ConvoyLaneChangeHint::none;
   bool convoy_requires_signal = false;

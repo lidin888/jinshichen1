@@ -49,8 +49,8 @@ SoftwarePanel::SoftwarePanel(QWidget* parent) : ListWidget(parent) {
   onOffRoadBtn = new ButtonControl(tr("Onroad/Offroad Mode"), tr("Offroad"));
   connect(onOffRoadBtn, &ButtonControl::clicked, [&]() {
     if (ConfirmationDialog::confirm(tr("Are you sure you want to switch mode?"), tr("CONFIRM"), this)) {
-      bool val = params.getBool("EOPDeviceGoOffRoad");
-      params.putBool("EOPDeviceGoOffRoad", !val);
+      bool val = params.getBool("EPDeviceGoOffRoad");
+      params.putBool("EPDeviceGoOffRoad", !val);
     }
   });
   addItem(onOffRoadBtn);
@@ -147,7 +147,7 @@ void SoftwarePanel::updateLabels() {
   fs_watch->addParam("UpdateFailedCount");
   fs_watch->addParam("UpdaterState");
   fs_watch->addParam("UpdateAvailable");
-  fs_watch->addParam("EOPDeviceGoOffRoad");
+  fs_watch->addParam("EPDeviceGoOffRoad");
   fs_watch->addParam("OpenBLTUpdateAvailable");
   fs_watch->addParam("OpenBLTState");
   fs_watch->addParam("DisableOnRoadDuringUpdate");
@@ -174,7 +174,7 @@ void SoftwarePanel::updateLabels() {
   }
 
   // on/off road text change
-  if (params.getBool("EOPDeviceGoOffRoad")) {
+  if (params.getBool("EPDeviceGoOffRoad")) {
     onOffRoadBtn->setText(tr("Onroad"));
   } else {
     onOffRoadBtn->setText(tr("Offroad"));

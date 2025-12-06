@@ -151,22 +151,22 @@ DevicePanel::DevicePanel(SettingsWindow *parent) : ListWidget(parent) {
   addItem(new LabelControl(tr("Serial"), params.get("HardwareSerial").c_str()));
 
   // screen & audio controls
-  if (params.get("EOPScreenBrightness").empty()) {
-    params.put("EOPScreenBrightness", "65");
+  if (params.get("EPScreenBrightness").empty()) {
+    params.put("EPScreenBrightness", "65");
   }
   auto brightness_control = new ParamSpinBoxControl(
-      "EOPScreenBrightness", tr("Screen Brightness"),
+      "EPScreenBrightness", tr("Screen Brightness"),
       tr("Adjust the LCD backlight level when the device is offroad."), "", 0,
       100, 5, tr(" %"), tr("Off"), this);
   addItem(brightness_control);
   QObject::connect(brightness_control, &ParamSpinBoxControl::valChanged,
                    device(), &Device::setOffroadBrightness);
 
-  if (params.get("EOPAlertVolumePercent").empty()) {
-    params.put("EOPAlertVolumePercent", "70");
+  if (params.get("EPAlertVolumePercent").empty()) {
+    params.put("EPAlertVolumePercent", "70");
   }
   auto alert_volume_control =
-      new ParamSpinBoxControl("EOPAlertVolumePercent", tr("Alert Volume"),
+      new ParamSpinBoxControl("EPAlertVolumePercent", tr("Alert Volume"),
                               tr("Set the loudness for on-device chimes played "
                                  "through the MAX98357A amplifier."),
                               "", 0, 100, 5, tr(" %"), tr("Muted"), this);

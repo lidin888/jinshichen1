@@ -129,11 +129,11 @@ void DriveStats::updateStats() {
   // Get current stats and convert to sunnypilot's format (with safe parsing)
   std::string distance_str = params_.get("EPTripTotalDistance");
   std::string time_str = params_.get("EPTripUptimeOnroad");
-  std::string drives_str = params_.get("EOPTripTotalDrives");
+  std::string drives_str = params_.get("EPTripTotalDrives");
   
   // Read engagement ratio parameters
-  std::string lifetime_engagement_str = params_.get("EOPTripLifetimeEngagementRatio");
-  std::string current_engagement_str = params_.get("EOPTripCurrentEngagementRatio");
+  std::string lifetime_engagement_str = params_.get("EPTripLifetimeEngagementRatio");
+  std::string current_engagement_str = params_.get("EPTripCurrentEngagementRatio");
 
   float total_distance_meters = distance_str.empty() ? 0.0f : std::stof(distance_str);
   float total_time_seconds = time_str.empty() ? 0.0f : std::stof(time_str);
@@ -270,8 +270,8 @@ void DriveStats::switchTripMode() {
 
 void DriveStats::resetCurrentTrip() {
   // Get current totals
-  std::string distance_str = params_.get("EOPTripTotalDistance");
-  std::string time_str = params_.get("EOPTripUptimeOnroad");
+  std::string distance_str = params_.get("EPTripTotalDistance");
+  std::string time_str = params_.get("EPTripUptimeOnroad");
   
   float total_distance_meters = distance_str.empty() ? 0.0f : std::stof(distance_str);
   float total_time_seconds = time_str.empty() ? 0.0f : std::stof(time_str);

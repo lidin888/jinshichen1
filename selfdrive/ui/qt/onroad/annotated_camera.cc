@@ -165,9 +165,9 @@ void AnnotatedCameraWidget::paintGL() {
                             current_stream == VISION_STREAM_RIGHT;
   if (!showing_rear) {
     model.draw(painter, rect());
-    bool hide_hud = s->scene.EOPUIHideHudSpeedKph > 0 &&
+    bool hide_hud = s->scene.EPUIHideHudSpeedKph > 0 &&
                     sm["carState"].getCarState().getVEgo() >
-                        s->scene.EOPUIHideHudSpeedKph * 0.278;
+                        s->scene.EPUIHideHudSpeedKph * 0.278;
     if (!hide_hud) {
       hud.updateState(*s);
       hud.draw(painter, rect());
