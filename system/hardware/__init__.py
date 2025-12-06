@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import cast
 
 from openpilot.system.hardware.base import HardwareBase
-from openpilot.system.hardware.rk3588.hardware import RK3588Hardware
+from openpilot.common.hardware.rk3588.hardware import RK3588Hardware
 
 
 def _is_rk3588() -> bool:

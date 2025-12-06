@@ -5,7 +5,7 @@
 #include "system/hardware/base.h"
 #include "common/util.h"
 
-#include "system/hardware/rk3588/hardware.h"
+#include "common/hardware/rk3588/hardware.h"
 
 #define Hardware HardwareRK3588
 

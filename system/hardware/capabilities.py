@@ -17,6 +17,13 @@ import os
 import subprocess
 from pathlib import Path
 from typing import Dict, Tuple
+
+from common.platform.model_paths import (
+    get_adjacent_depth_path,
+    get_adjacent_yolo_path,
+    get_wake_word_path,
+    get_whisper_path,
+)
 from openpilot.common.params import Params
 
 
@@ -107,16 +114,38 @@ class HardwareCapabilities:
         Returns:
             (available, status_message)
         """
-        # Check blind-spot model
-        blindspot_model = Path(os.getenv("SIDE_YOLO_MODEL", "/data/models/yolov8s_blindspot.axmodel"))
+        blindspot_model = get_adjacent_yolo_path()
         if not blindspot_model.exists():
-            return False, f"Blind-spot model not found: {blindspot_model}"
+            return False, f"Blind-spot/adjacent YOLO model not found: {blindspot_model}"
+
+        depth_model = get_adjacent_depth_path()
+        depth_missing = not depth_model.exists()
 
         # Driver monitoring model (optional, may not exist yet)
         driver_model = Path(os.getenv("DRIVER_YOLO_MODEL", "/data/models/yolov8n_driver.axmodel"))
         # Don't fail if driver model missing, just note it
 
-        return True, f"✅ YOLO models found: {blindspot_model.name}"
+        if depth_missing:
+            return True, f"✅ YOLO model found: {blindspot_model.name} (depth model missing: {depth_model.name})"
+
+        return True, f"✅ YOLO/depth models found: {blindspot_model.name}, {depth_model.name}"
+
+    @staticmethod
+    def has_whisper_model() -> Tuple[bool, str]:
+        """Check if Whisper .axmodel file is present for voice commands.
+
+        Returns:
+            (available, status_message)
+        """
+        whisper_model = get_whisper_path()
+        if not whisper_model.exists():
+            return False, f"Whisper model not found: {whisper_model}"
+
+        wake_word_model = get_wake_word_path()
+        if not wake_word_model.exists():
+            return False, f"Wake word model not found: {wake_word_model}"
+
+        return True, f"✅ Voice models found: {whisper_model.name}, {wake_word_model.name}"
 
     @staticmethod
     def update_capabilities(params: Params) -> None:
@@ -144,16 +173,27 @@ class HardwareCapabilities:
         params.put_bool("HasDriverWebcam", webcam_avail)
         print(f"Driver Webcam: {webcam_status}")
 
-        # Check YOLO models
+        # Check YOLO models (for leftd/rightd)
         models_avail = False
-        models_status = "Skipped (AX-M1 not available)"
+        models_status = "Skipped (AXCL not available)"
         if ax_m1_avail:
             models_avail, models_status = HardwareCapabilities.has_yolo_models_for_ax_m1()
             params.put_bool("HasYOLOModels", models_avail)
             print(f"YOLO Models: {models_status}")
         else:
             params.put_bool("HasYOLOModels", False)
-            print("YOLO Models: Skipped (AX-M1 not available)")
+            print("YOLO Models: Skipped (AXCL not available)")
+
+        # Check Whisper models (for voiced)
+        whisper_avail = False
+        whisper_status = "Skipped (AXCL not available)"
+        if ax_m1_avail:
+            whisper_avail, whisper_status = HardwareCapabilities.has_whisper_model()
+            params.put_bool("HasWhisperModels", whisper_avail)
+            print(f"Whisper Models: {whisper_status}")
+        else:
+            params.put_bool("HasWhisperModels", False)
+            print("Whisper Models: Skipped (AXCL not available)")
 
         print("-"*60)
 
@@ -191,14 +231,23 @@ class HardwareCapabilities:
                 missing.append("YOLO models")
             print(f"⚠️  Driver Monitoring: DISABLED (missing: {', '.join(missing)})")
 
-        # Voice commands: Webcam only (CPU processing)
-        enable_voice = webcam_avail
+        # Voice commands: AXCL + Webcam + Whisper models
+        # IMPORTANT: Requires AXCL for Whisper acceleration
+        # If AXCL not available, voiced daemon is disabled (no CPU fallback for now)
+        enable_voice = ax_m1_avail and webcam_avail and whisper_avail
         params.put_bool("VoiceCommandsAvailable", enable_voice)
 
         if enable_voice:
-            print("✅ Voice Commands: ENABLED (CPU processing)")
+            print("✅ Voice Commands: ENABLED (Whisper on AXCL, wake word on CPU)")
         else:
-            print("⚠️  Voice Commands: DISABLED (webcam required)")
+            missing = []
+            if not ax_m1_avail:
+                missing.append("AXCL")
+            if not webcam_avail:
+                missing.append("webcam with mic")
+            if ax_m1_avail and not whisper_avail:
+                missing.append("Whisper models")
+            print(f"⚠️  Voice Commands: DISABLED (missing: {', '.join(missing)})")
 
         print("="*60 + "\n")
 
