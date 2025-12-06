@@ -29,7 +29,7 @@
 - [ ] Performance validation
 
 ### Phase 3: Cleanup 📋
-- [ ] Remove legacy EOPLQR references
+- [ ] Remove legacy EPLQR references
 - [ ] Clean up deprecated LQR code
 - [ ] Update documentation
 - [ ] Migration guide for users
@@ -46,8 +46,8 @@
 | Component | Status | File Location | Notes |
 |-----------|--------|---------------|-------|
 | **Main Controller** | ✅ Complete | `selfdrive/controls/lib/eop_lqr_controller.py` | 230 lines, tested |
-| **Parameter System** | ✅ Ready | `common/params_keys.h` (pending) | Single toggle: EOPLQREnabled |
-| **Cereal Messaging** | ✅ Ready | `cereal/log.capnp` (pending) | Simple EOPLQRState struct |
+| **Parameter System** | ✅ Ready | `common/params_keys.h` (pending) | Single toggle: EPLQREnabled |
+| **Cereal Messaging** | ✅ Ready | `cereal/log.capnp` (pending) | Simple EPLQRState struct |
 | **Integration Code** | ✅ Ready | `selfdrive/controls/controlsd.py` (pending) | 3-line addition |
 | **Unit Tests** | ✅ Complete | `tests/test_eop_lqr_controller.py` | Comprehensive test coverage |
 | **Performance Tests** | ✅ Complete | `tools/lqr_performance_test.py` | <0.1ms execution time |
@@ -91,12 +91,12 @@
 
 ### Minor Issues
 - **Integration pending**: Need to add parameters and integrate with controlsd
-- **Legacy cleanup**: Need to remove old EOPLQR references
+- **Legacy cleanup**: Need to remove old EPLQR references
 - **Real-world testing**: Need vehicle testing for final validation
 
 ### Technical Debt
 - **Legacy LQR code**: Still present in cereal definitions (marked deprecated)
-- **Parameter cleanup**: Need to remove old EOPLQR parameters after migration
+- **Parameter cleanup**: Need to remove old EPLQR parameters after migration
 - **Documentation updates**: Need to update references to point to new controller
 
 ## 📅 Timeline & Milestones
@@ -145,12 +145,12 @@ python3 /home/vcar/EnhancedPilot/tools/lqr_safety_test.py
 ### Vehicle Coverage Tests ✅
 ```bash
 python3 -c "
-from selfdrive.controls.lib.eop_lqr_controller import EOPLQRController
+from selfdrive.controls.lib.eop_lqr_controller import EPLQRController
 from cereal import car
 CP = car.CarParams()
 for vehicle in ['toyota_rav4', 'honda_civic', 'chevy_volt', 'ford_focus']:
     CP.carFingerprint = vehicle
-    controller = EOPLQRController(CP, None)
+    controller = EPLQRController(CP, None)
     print(f'{vehicle}: {controller.gains}')
 "
 # Result: All vehicle categories covered
@@ -182,15 +182,15 @@ for vehicle in ['toyota_rav4', 'honda_civic', 'chevy_volt', 'ford_focus']:
 ## 🔄 Next Actions
 
 ### Immediate (This Week)
-1. **Add EOPLQREnabled parameter** to `common/params_keys.h`
-2. **Add EOPLQRState message** to `cereal/log.capnp`
+1. **Add EPLQREnabled parameter** to `common/params_keys.h`
+2. **Add EPLQRState message** to `cereal/log.capnp`
 3. **Integrate with controlsd** in `selfdrive/controls/controlsd.py`
 4. **Test integration** with mock car state
 5. **Validate system** end-to-end
 
 ### Short Term (Next Week)
 1. **Clean up legacy LQR code** from cereal definitions
-2. **Remove old EOPLQR parameters** after migration period
+2. **Remove old EPLQR parameters** after migration period
 3. **Update documentation** to reference new controller
 4. **Create migration guide** for users
 5. **Prepare beta testing** environment

@@ -77,10 +77,10 @@ Declare the toggles via `common/params_keys.h` (already present in the tree):
 
 | Param | Type | Default | Purpose |
 |-------|------|---------|---------|
-| `EOPDecEnabled` | bool | `0` | Enable DEC |
-| `EOPLatRoadEdgeDetection` | bool | `0` | Enable RED |
+| `EPDecEnabled` | bool | `0` | Enable DEC |
+| `EPLatRoadEdgeDetection` | bool | `0` | Enable RED |
 
-The off-road EOP panel surfaces these settings for users.
+The off-road EP panel surfaces these settings for users.
 
 ---
 
@@ -98,7 +98,7 @@ ncs.dlpLanelessActive = self.dlp_status.active_laneless
 self.pm.send('eopControlsState', dat)
 ```
 
-The Qt UI consumes `eopControlsState` (see `selfdrive/ui/ui.cc`) and renders the on-road overlays using the renamed `EOP_INDICATOR_*` constants found in `selfdrive/ui/qt/onroad/onroad_home.{h,cc}`.
+The Qt UI consumes `eopControlsState` (see `selfdrive/ui/ui.cc`) and renders the on-road overlays using the renamed `EP_INDICATOR_*` constants found in `selfdrive/ui/qt/onroad/onroad_home.{h,cc}`.
 
 ---
 

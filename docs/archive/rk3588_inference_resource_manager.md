@@ -8,7 +8,7 @@
 |---------|----------|
 | **Uncoordinated NPU use** | `stereod`, `leftd`, `rightd`, `camerad` all instantiate `YoloRKNNDetector` (or AXCL sessions) directly. Each process guesses which NPU cores to use and when to schedule inference. |
 | **Duplicated RGA plumbing** | Every daemon owns its own `get_rga_pool()` handle, even though `openpilot/common/rga_pool.py` already centralizes DMA-BUF + resize logic patterned after the LubanCat samples in `~/lubancat`. |
-| **Scaling pressure** | We already run YOLO + segmentation on stereod and YOLO + depth on each side camera. Upcoming traffic lights, EOP plate LPR, and nav perception add even more RKNN/AXCL models. Without coordination, frame latency becomes unpredictable. |
+| **Scaling pressure** | We already run YOLO + segmentation on stereod and YOLO + depth on each side camera. Upcoming traffic lights, EP plate LPR, and nav perception add even more RKNN/AXCL models. Without coordination, frame latency becomes unpredictable. |
 
 ## Current State (Baseline)
 

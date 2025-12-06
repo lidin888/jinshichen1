@@ -759,7 +759,7 @@ EnhancedPilot/
 
 ### 1. **GPS Data Source Integration**
 ```python
-# Adapt to use EOP's GPS messages
+# Adapt to use EP's GPS messages
 from cereal import messaging
 
 def get_gps_from_eop():
@@ -780,7 +780,7 @@ def get_gps_from_eop():
 
 ### 2. **Cap'n Proto Message Integration**
 ```python
-# Convert to EOP message format
+# Convert to EP message format
 import cereal.messaging as messaging
 
 def publish_navigation_state(position: GPSPosition):

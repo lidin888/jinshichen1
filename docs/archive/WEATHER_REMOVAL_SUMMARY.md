@@ -48,7 +48,7 @@ Successfully removed all weather-related implementations from EnhancedPilot code
 - **MAINTAINED:** Focus on direct CAN performance and hardware optimization
 
 ### **3. Code Cleanup**
-- **REMOVED:** `/home/vcar/EnhancedPilot/selfdrive/weatherd/` directory
+- **REMOVED:** `/data/EnhancedPilot/selfdrive/weatherd/` directory
 - **REMOVED:** Weather detector Python cache files
 - **VERIFIED:** No weather references remain in source code
 

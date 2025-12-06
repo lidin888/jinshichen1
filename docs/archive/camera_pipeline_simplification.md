@@ -8,7 +8,7 @@ Goal: keep each camera/perception daemon self-contained while trimming obvious d
 |------|------------|--------------|
 | `rightd` vs `leftd` | Copy/paste drift (wrong docstring, left VIPC stream, print-based logging). | Fix naming/streams, switch to logger for consistency, drop unused imports. |
 | Backend toggles | Hidden defaults; hard to see which backend is active. | Ensure each daemon logs the active backend at startup. |
-| Health flags | Some daemons never reset `EOP*Available` on failure paths. | Audit each process after code churn. |
+| Health flags | Some daemons never reset `EP*Available` on failure paths. | Audit each process after code churn. |
 
 ## Task Tracker
 
@@ -21,6 +21,6 @@ Goal: keep each camera/perception daemon self-contained while trimming obvious d
 | Replace stray `print` statements with structured logging in `leftd` | ✅ done | Runtime + test paths now use logger output; no stray stdout noise. |
 | Ensure leftd/rightd cleanup resets availability and log chosen backends | ✅ done | `run()` now wraps loop in `try/finally`, and both log YOLO/depth backend choices. |
 | Audit backend logging per daemon. | ✅ done | Stereo daemon now logs matcher/geometry + YOLO backend alongside side cameras. |
-| Verify availability flags drop on exit (leftd/rightd/stereod). | ✅ done | All three daemons call `cleanup()` via `finally`, which clears `EOP*Available`. |
+| Verify availability flags drop on exit (leftd/rightd/stereod). | ✅ done | All three daemons call `cleanup()` via `finally`, which clears `EP*Available`. |
 
 > Update this log whenever we touch the camera pipeline so we can see what changed and why.

@@ -42,7 +42,7 @@ This document outlines the systematic cleanup of legacy LQR code and the integra
 
 #### Step 1.2: Add New Parameter (if not exists)
 ```bash
-# Add the new parameter for the EOP_LQR_Controller:
+# Add the new parameter for the EP_LQR_Controller:
 echo 'Checking if EPLQREnabled exists...'
 grep -n "EPLQREnabled" common/params_keys.h || echo '{"EPLQREnabled", {PERSISTENT, BOOL, "0"}},' >> common/params_keys.h
 ```
@@ -83,7 +83,7 @@ sed -i '/lqrDEPRECATED/d' cereal/car.capnp
 # Find and remove around line 145:
 sed -i '/lqrStateDEPRECATED/d' cereal/log.capnp
 
-# Add new EOPLQRState if not exists
+# Add new EPLQRState if not exists
 echo 'Checking if EPLQRState exists...'
 grep -q "EPLQRState" cereal/log.capnp || cat >> cereal/log.capnp << 'EOF'
 
@@ -227,7 +227,7 @@ print('✅ System integration test passed')
 """End-to-end validation of EP_LQR_Controller integration"""
 
 from openpilot.common.params import Params
-from selfdrive.controls.lib.eop_lqr_controller import EOPLQRController
+from selfdrive.controls.lib.eop_lqr_controller import EPLQRController
 from cereal import car
 import time
 
@@ -354,4 +354,4 @@ if __name__ == '__main__':
 **Next Action**: Begin Phase 1 - Parameter system cleanup  
 **Estimated Timeline**: 2-3 weeks for complete cleanup and validation  
 
-*This cleanup plan ensures a safe, systematic transition from the deprecated LQR system to the new simplified EOP_LQR_Controller while maintaining all functionality and safety standards.*
+*This cleanup plan ensures a safe, systematic transition from the deprecated LQR system to the new simplified EP_LQR_Controller while maintaining all functionality and safety standards.*

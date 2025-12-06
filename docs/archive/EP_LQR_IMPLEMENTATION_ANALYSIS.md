@@ -50,7 +50,7 @@ From studying `ep_dec_controller.py` and `ep_red_controller.py`:
 2. ✅ Good: Pre-calculated gains for vehicle families
 3. ✅ Good: Basic safety limits
 4. ❌ Issue: Missing `calculate_health_score()` method (referenced but not implemented)
-5. ❌ Issue: Inconsistent class name (`EPLQRController` vs `EOPLQRController`)
+5. ❌ Issue: Inconsistent class name (`EPLQRController` vs `EPLQRController`)
 6. ❌ Issue: Implements full `LatControl` but docs suggest **add-on adjuster**
 7. ❌ Issue: No dual-mode operation (standalone vs add-on)
 

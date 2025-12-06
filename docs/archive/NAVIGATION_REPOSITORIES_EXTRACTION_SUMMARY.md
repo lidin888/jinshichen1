@@ -406,7 +406,7 @@ export function VectorTileLayer(props: VectorTileLayerProps) {
 ### Next Steps:
 
 1. Convert Java Position model to Python for EnhancedPilot
-2. Adapt React map components for the EOP UI framework
+2. Adapt React map components for the EP UI framework
 3. Implement position forwarding to Grafana/InfluxDB
 4. Set up OpenTelemetry collector for navigation metrics
 5. Create Docker containers for the navigation services

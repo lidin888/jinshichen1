@@ -154,7 +154,7 @@
    1. (✅ 2025-11-08) Plate zoom overlays now include speed/accel/openpilot/override text; metadata records accel_mps2/g.
    2. (✅ 2025-11-08) Snap event folders are marked `user.preserve` and copy the current route's raw segments (last few segments, copied asynchronously so the recorder thread stays responsive) into the evidence bundle.
    3. (✅ 2025-11-08) Manual snapshots now persist a `LastSnapEvent` summary (route/timestamp/segments path); the Body screen shows the latest snapshot timestamp + destination so drivers know evidence exists.
-   4. (✅ 2025-11-08) Recording settings panel added (off-road ➜ EOP) with controls for crashd/snapd pre/post buffers, IMU thresholds, and segment-preservation toggles (`CrashdCopySegments`, `SnapdCopySegments`) plus a global `RecordersEnabled` switch.
+   4. (✅ 2025-11-08) Recording settings panel added (off-road ➜ EP) with controls for crashd/snapd pre/post buffers, IMU thresholds, and segment-preservation toggles (`CrashdCopySegments`, `SnapdCopySegments`) plus a global `RecordersEnabled` switch.
    5. Next: surface manual snapshot metadata/off-road diagnostics and wire retention toggles into HUD badging if needed.
 - **All recorders – watchdog metrics (✅ 2025-11-08):** `recordersHealth` heartbeat added (loopd/crashd/snapd publish packet lag + recording state); Body screen now surfaces Loopd/Crashd/Snapd health + storage status with color-coded severity. Next: extend off-road diagnostics/HUD badges if needed.
 

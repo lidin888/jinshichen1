@@ -50,9 +50,9 @@ surfaceObjects: {
 ## Configuration
 
 ### Parameters
-- `EOPSurfaceEnabled`: Enable/disable surface evaluation
-- `EOPSurfaceAvailable`: System availability flag (auto-set)
-- `EOPPotholeModelPath`: Custom pothole model path
+- `EPSurfaceEnabled`: Enable/disable surface evaluation
+- `EPSurfaceAvailable`: System availability flag (auto-set)
+- `EPPotholeModelPath`: Custom pothole model path
 
 ### Environment Variables
 - `SURFACE_DEBUG`: Enable debug logging
@@ -150,8 +150,8 @@ export SURFACE_DEBUG=1
  cereal-monitoring surfaceObjects
 
 # Check system status
-echo "EOPSurfaceAvailable: $(params_get EOPSurfaceAvailable)"
-echo "EOPSurfaceEnabled: $(params_get EOPSurfaceEnabled)"
+echo "EPSurfaceAvailable: $(params_get EPSurfaceAvailable)"
+echo "EPSurfaceEnabled: $(params_get EPSurfaceEnabled)"
 ```
 
 ## Safety Considerations

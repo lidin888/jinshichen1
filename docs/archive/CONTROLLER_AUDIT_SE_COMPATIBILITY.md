@@ -23,12 +23,12 @@ Legacy `eop_mtsc` / `eop_vtsc` implementations were removed; upstream turn-speed
 
 | Parameter | Default | Used by |
 |-----------|---------|---------|
-| `EOPDecEnabled` | `0` | DEC toggle |
-| `EOPLatRoadEdgeDetection` | `0` | RED toggle |
+| `EPDecEnabled` | `0` | DEC toggle |
+| `EPLatRoadEdgeDetection` | `0` | RED toggle |
 | `eop_trip_*` | various | Trip statistics |
-| `EOPDeviceBeep` | `0` | External buzzer |
+| `EPDeviceBeep` | `0` | External buzzer |
 
-The off-road **EOP Panel** exposes these toggles for SE devices. No additional UI work is required.
+The off-road **EP Panel** exposes these toggles for SE devices. No additional UI work is required.
 
 ---
 
@@ -44,8 +44,8 @@ The off-road **EOP Panel** exposes these toggles for SE devices. No additional U
 
 ## Outstanding Items
 
-- Verify `EOPDecEnabled` / `EOPLatRoadEdgeDetection` defaults during factory reset flows.
-- Ensure the EOP panel strings are updated in all translations (Chinese, Thai, etc.).
+- Verify `EPDecEnabled` / `EPLatRoadEdgeDetection` defaults during factory reset flows.
+- Ensure the EP panel strings are updated in all translations (Chinese, Thai, etc.).
 - Review SOC helper usage when new stereo products are added.
 
 For historical context, see the archived roadmap at `docs/legacy/porting/archive_20250930/DRAGONPILOT_FEATURES_TO_PORT_EOP.md`.

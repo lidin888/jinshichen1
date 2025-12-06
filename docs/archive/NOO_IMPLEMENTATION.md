@@ -25,11 +25,11 @@ All navigation behaviour lives inside `pathd`, so `controlsd` continues reading 
 **Parameter:**
 ```cpp
 // In common/params_keys.h
-{"EOPNOOEnabled", {PERSISTENT, BOOL, "0"}}
+{"EPNOOEnabled", {PERSISTENT, BOOL, "0"}}
 ```
 
 **UI Toggle:**
-- Located in EOP Panel → Longitudinal Control section
+- Located in EP Panel → Longitudinal Control section
 - Label: "Navigation On Openpilot (NOO)"
 - Description: "Enable navigation-aware lane-change prompts and trajectory nudges (rule-based)."
 
@@ -39,7 +39,7 @@ All navigation behaviour lives inside `pathd`, so `controlsd` continues reading 
 Mapbox (navd) ──► navInstruction/navRoute/navigationData
                           │
                           ▼
-                 pathd.EOPNOOController (state + gating)
+                 pathd.EPNOOController (state + gating)
                           │
                  Navigation nudge logic in pathd
                           │
@@ -129,7 +129,7 @@ We intentionally omit navmodeld / ML-derived desire predictions to keep maintena
 ## Usage
 
 ### Enabling NOO
-1. Navigate to EOP Panel → Longitudinal Control
+1. Navigate to EP Panel → Longitudinal Control
 2. Enable "Navigation On Openpilot (NOO)" toggle
 3. Ensure navigation system is active and providing instructions
 
@@ -186,7 +186,7 @@ We intentionally omit navmodeld / ML-derived desire predictions to keep maintena
 
 **NOO Not Activating:**
 - Check navigation system is providing valid instructions
-- Verify `EOPNOOEnabled` parameter is set to true
+- Verify `EPNOOEnabled` parameter is set to true
 - Ensure pathd daemon is running and processing messages
 
 **Maneuver Detection Issues:**
@@ -210,7 +210,7 @@ We intentionally omit navmodeld / ML-derived desire predictions to keep maintena
 - Error conditions and recovery actions
 
 **Parameters:**
-- `EOPNOOEnabled` - Feature toggle
+- `EPNOOEnabled` - Feature toggle
 - Navigation system configuration
 - Pathd daemon status and performance
 

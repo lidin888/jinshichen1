@@ -1,6 +1,6 @@
 # EP MTSC Alignment Plan
 
-Our `selfdrive/controls/lib/ep_mtsc_controller.py` started as a lightweight Map Turn Speed Controller, but Sunnypilot’s `selfdrive/controls/lib/smart_cruise_control/map_controller.py` has matured with jerk-aware ramps, live OSM feeds, and safety fallbacks. This plan lays out the concrete steps to keep EOP’s MTSC parity with that proven implementation.
+Our `selfdrive/controls/lib/ep_mtsc_controller.py` started as a lightweight Map Turn Speed Controller, but Sunnypilot’s `selfdrive/controls/lib/smart_cruise_control/map_controller.py` has matured with jerk-aware ramps, live OSM feeds, and safety fallbacks. This plan lays out the concrete steps to keep EP’s MTSC parity with that proven implementation.
 
 ## References
 

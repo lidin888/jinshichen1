@@ -19,8 +19,8 @@ class EnhancedALCCController:
     
     def __init__(self):
         self.params = Params()
-        self.brake_mode = self.params.get_int("EOPALCCBrakeMode")  # 0-4
-        self.personality_profile = self.params.get_int("EOPPersonalityProfile")  # 0-3
+        self.brake_mode = self.params.get_int("EPALCCBrakeMode")  # 0-4
+        self.personality_profile = self.params.get_int("EPPersonalityProfile")  # 0-3
         
         # Enhanced brake mode configurations
         self.brake_configs = {
@@ -101,7 +101,7 @@ class LongitudinalPlanner:
         # ... existing update logic ...
         
         # Apply enhanced ALCC braking with RK3588 optimization
-        if self.enhanced_alcc.params.get_bool("EOPALCCEnabled"):
+        if self.enhanced_alcc.params.get_bool("EPALCCEnabled"):
             enhanced_brake = self.enhanced_alcc.calculate_brake_force(
                 v_ego, v_target, d_target
             )
@@ -124,10 +124,10 @@ class LongitudinalPlanner:
 
 ```cpp
 // Enhanced ALCC Controller Parameters
-{"EOPALCCBrakeMode", {PERSISTENT, INT, "1"}},                    // 0-4: Comfort, Normal, Sport, Aggressive, Custom
-{"EOPALCCPersonalityProfile", {PERSISTENT, INT, "2"}},          // 0-3: Eco, Comfort, Normal, Sport
-{"EOPALCCCustomAggressiveness", {PERSISTENT, FLOAT, "1.0"}},    // 0.5-2.0: Custom brake aggressiveness
-{"EOPALCCCustomSmoothFactor", {PERSISTENT, FLOAT, "0.6"}},     // 0.1-0.9: Custom smoothness factor
+{"EPALCCBrakeMode", {PERSISTENT, INT, "1"}},                    // 0-4: Comfort, Normal, Sport, Aggressive, Custom
+{"EPALCCPersonalityProfile", {PERSISTENT, INT, "2"}},          // 0-3: Eco, Comfort, Normal, Sport
+{"EPALCCCustomAggressiveness", {PERSISTENT, FLOAT, "1.0"}},    // 0.5-2.0: Custom brake aggressiveness
+{"EPALCCCustomSmoothFactor", {PERSISTENT, FLOAT, "0.6"}},     // 0.1-0.9: Custom smoothness factor
 ```
 
 ### **🎨 Add UI Controls**
@@ -139,7 +139,7 @@ class LongitudinalPlanner:
 void EopPanel::add_enhanced_alcc_toggles() {
   std::vector<std::tuple<QString, QString, QString>> toggle_defs{
     {
-      "EOPALCCPersonalityProfile",
+      "EPALCCPersonalityProfile",
       tr("Driving Personality"),
       tr("Select driving personality profile: Eco (conservative), Comfort (smooth), "
          "Normal (balanced), Sport (aggressive). Affects all driving characteristics."),
@@ -148,7 +148,7 @@ void EopPanel::add_enhanced_alcc_toggles() {
   
   // Add brake mode dropdown
   auto brake_mode_dropdown = new ParamComboBoxControl(
-      "EOPALCCBrakeMode",
+      "EPALCCBrakeMode",
       tr("Brake Mode:"),
       tr("Select braking characteristics: Comfort (smooth), Normal (balanced), "
          "Sport (aggressive), Aggressive (maximum), Custom (user-defined)."),
@@ -159,7 +159,7 @@ void EopPanel::add_enhanced_alcc_toggles() {
   
   // Add custom parameter sliders (visible only in Custom mode)
   auto custom_aggressiveness = new ParamDoubleSpinBoxControl(
-      "EOPALCCCustomAggressiveness",
+      "EPALCCCustomAggressiveness",
       tr("Custom Brake Aggressiveness:"),
       tr("Custom brake aggressiveness (0.5=gentle, 2.0=maximum)."),
       "", 0.5, 2.0, 0.1, "", ""
@@ -167,7 +167,7 @@ void EopPanel::add_enhanced_alcc_toggles() {
   addItem(custom_aggressiveness);
   
   auto custom_smoothness = new ParamDoubleSpinBoxControl(
-      "EOPALCCCustomSmoothFactor",
+      "EPALCCCustomSmoothFactor",
       tr("Custom Brake Smoothness:"),
       tr("Custom brake smoothness factor (0.1=rough, 0.9=very smooth)."),
       "", 0.1, 0.9, 0.1, "", ""
@@ -461,7 +461,7 @@ private:
 #endif // THEME_MANAGER_H
 ```
 
-### **🎨 Implementation in EOP Panel**
+### **🎨 Implementation in EP Panel**
 
 **Add to `/home/vcar/EnhancedPilot/selfdrive/ui/qt/offroad/ep_panel.cc`:**
 
@@ -473,18 +473,18 @@ void EopPanel::add_ui_toggles() {
   // Theme selection
   std::vector<std::tuple<QString, QString, QString>> theme_defs{
     {
-      "EOPUITheme",
+      "EPUITheme",
       tr("UI Theme"),
       tr("Select the user interface theme: Stock (original), Dark (modern dark theme), "
          "Light (clean light theme), Custom (user-defined colors)."),
     },
     {
-      "EOPUIAccentColor",
+      "EPUIAccentColor",
       tr("Accent Color"),
       tr("Primary accent color for UI elements like buttons and highlights."),
     },
     {
-      "EOPUIBackgroundOpacity",
+      "EPUIBackgroundOpacity",
       tr("Background Opacity"),
       tr("Opacity of UI background elements (transparency level)."),
     },
@@ -492,7 +492,7 @@ void EopPanel::add_ui_toggles() {
   
   // Add theme selection dropdown
   auto theme_dropdown = new ParamComboBoxControl(
-      "EOPUITheme",
+      "EPUITheme",
       tr("Interface Theme:"),
       tr("Choose your preferred interface appearance."),
       QStringList{"Stock", "Dark", "Light", "Custom"},
@@ -502,7 +502,7 @@ void EopPanel::add_ui_toggles() {
   
   // Add color picker for custom themes
   auto accent_color = new ParamColorControl(
-      "EOPUIAccentColor",
+      "EPUIAccentColor",
       tr("Accent Color:"),
       tr("Primary color for UI highlights and accents."),
       this
@@ -511,7 +511,7 @@ void EopPanel::add_ui_toggles() {
   
   // Add opacity slider
   auto opacity_slider = new ParamDoubleSpinBoxControl(
-      "EOPUIBackgroundOpacity",
+      "EPUIBackgroundOpacity",
       tr("Background Opacity:"),
       tr("UI background transparency level (0.1=very transparent, 1.0=opaque)."),
       "", 0.1, 1.0, 0.1, "", ""
@@ -1426,7 +1426,7 @@ class AdvancedModelManager:
         recommendations = []
         
         # Get user preferences
-        auto_download = self.params.get_bool("EOPAutoDownloadModels")
+        auto_download = self.params.get_bool("EPAutoDownloadModels")
         preferred_categories = self._get_preferred_categories()
         
         for model_info in self.model_registry.values():

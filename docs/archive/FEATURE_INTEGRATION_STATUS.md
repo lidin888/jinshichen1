@@ -83,27 +83,27 @@
 
 #### **✅ FIXED: 13 Critical Missing Parameters**
 **UI Toggles That Were Causing Crashes - NOW FIXED:**
-- `EOPMultiCameraFusionEnabled` - Multi-camera fusion system
-- `EOPStereoEnabled` - Stereo depth perception  
-- `EOPLeftCameraEnabled` - Left camera detection
-- `EOPRightCameraEnabled` - Right camera detection
-- `EOPTrackEnabled` - Object tracking system
-- `EOPPredictEnabled` - Trajectory prediction
-- `EOPGridEnabled` - Occupancy grid mapping
-- `EOPLCAControllerEnabled` - Lane change assist
-- `EOPSOCControllerEnabled` - Smart offset control
-- `EOPRedControllerEnabled` - Road edge detection
-- `EOPObjectSpeedControlEnabled` - Object-based speed control
-- `EOPSpeedBumpReductionEnabled` - Speed bump reduction
-- `EOPSmartOffsetEnabled` - Smart offset functionality
+- `EPMultiCameraFusionEnabled` - Multi-camera fusion system
+- `EPStereoEnabled` - Stereo depth perception  
+- `EPLeftCameraEnabled` - Left camera detection
+- `EPRightCameraEnabled` - Right camera detection
+- `EPTrackEnabled` - Object tracking system
+- `EPPredictEnabled` - Trajectory prediction
+- `EPGridEnabled` - Occupancy grid mapping
+- `EPLCAControllerEnabled` - Lane change assist
+- `EPSOCControllerEnabled` - Smart offset control
+- `EPRedControllerEnabled` - Road edge detection
+- `EPObjectSpeedControlEnabled` - Object-based speed control
+- `EPSpeedBumpReductionEnabled` - Speed bump reduction
+- `EPSmartOffsetEnabled` - Smart offset functionality
 
 #### **✅ ADDED: 5 Missing UI Controls**
 **Features That Existed But Had No UI - NOW ACCESSIBLE:**
-- `EOPAutoLaneChange` - Auto lane change toggle
-- `EOPLaneChangeDelay` - Lane change delay slider (0.5-5.0s)
-- `EOPMinimumLaneWidth` - Minimum lane width slider (2.0-4.0m)
-- `EOPOneLaneChange` - One lane change only safety toggle
-- `EOPUIDisplayMode` - UI display mode toggle
+- `EPAutoLaneChange` - Auto lane change toggle
+- `EPLaneChangeDelay` - Lane change delay slider (0.5-5.0s)
+- `EPMinimumLaneWidth` - Minimum lane width slider (2.0-4.0m)
+- `EPOneLaneChange` - One lane change only safety toggle
+- `EPUIDisplayMode` - UI display mode toggle
 
 ---
 
@@ -123,18 +123,18 @@
 
 #### **✅ FIXED: Core Safety Features Now Enabled by Default**
 **Changed from "0" to "1" (enabled by default):**
-- `EOPStereoEnabled` - **ENABLED** - Stereo depth perception
-- `EOPLeftCameraEnabled` - **ENABLED** - Left blind-spot monitoring  
-- `EOPRightCameraEnabled` - **ENABLED** - Right blind-spot monitoring
-- `EOPTrackEnabled` - **ENABLED** - Object tracking system
-- `EOPPredictEnabled` - **ENABLED** - Trajectory prediction
-- `EOPGridEnabled` - **ENABLED** - Spatial mapping
-- `EOPMultiCameraFusionEnabled` - **ENABLED** - 360° perception
+- `EPStereoEnabled` - **ENABLED** - Stereo depth perception
+- `EPLeftCameraEnabled` - **ENABLED** - Left blind-spot monitoring  
+- `EPRightCameraEnabled` - **ENABLED** - Right blind-spot monitoring
+- `EPTrackEnabled` - **ENABLED** - Object tracking system
+- `EPPredictEnabled` - **ENABLED** - Trajectory prediction
+- `EPGridEnabled` - **ENABLED** - Spatial mapping
+- `EPMultiCameraFusionEnabled` - **ENABLED** - 360° perception
 
 #### **✅ MAINTAINED: Optional Features Remain Disabled**
 **Kept as "0" (disabled by default) - appropriate:**
-- `EOPObjectSpeedControlEnabled` - **DISABLED** - Advanced speed management
-- `EOPSpeedBumpReductionEnabled` - **DISABLED** - Convenience feature
+- `EPObjectSpeedControlEnabled` - **DISABLED** - Advanced speed management
+- `EPSpeedBumpReductionEnabled` - **DISABLED** - Convenience feature
 
 ---
 
@@ -142,7 +142,7 @@
 
 ### **Architecture Integration"
 - ✅ **All 20+ enhanced features** fully implemented and working
-- ✅ **Complete UI integration** with 35+ toggle controls in EOP panel
+- ✅ **Complete UI integration** with 35+ toggle controls in EP panel
 - ✅ **Persistent parameter control** via get_bool() pattern
 - ✅ **Real-time state management** with ParamWatcher integration
 - ✅ **Camera pipeline memory fixes** implemented across all daemons

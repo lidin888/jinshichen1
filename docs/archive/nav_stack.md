@@ -46,7 +46,7 @@ modelV2 base trajectory ───────────────►        
   - `NavigationIntentProcessor` and `Navigation Nudge` live in `selfdrive/pathd/pathd.py`.
   - `NavIntentGate` reused across NOO, convoy, MTSC.
 - **Convoy**
-  - `EOPConvoyController` defines states, keeps the driver in the loop with lane-change hints (`requiresSignal`, `requiresTorque`, `convoyLaneChangeHint`), and overrides NOO offsets while active.
+  - `EPConvoyController` defines states, keeps the driver in the loop with lane-change hints (`requiresSignal`, `requiresTorque`, `convoyLaneChangeHint`), and overrides NOO offsets while active.
 - **MTSC**
   - Reads shared gate and mapd freshness, emits `mtsc.map_target_velocities_stale` when needed.
 - **Validation**

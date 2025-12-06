@@ -184,4 +184,4 @@ Sunnypilot's navigation implementation provides an excellent foundation for Enha
 4. **Offline-first architecture** for reliability
 5. **Voice-first interaction** for safety
 
-EnhancedPilot can build upon this foundation by leveraging its RK3588 hardware capabilities, multi-camera fusion system, and advanced AI processing to create an even more sophisticated navigation experience. The key is to maintain the proven patterns while adding enhanced capabilities that differentiate EOP in the market.
+EnhancedPilot can build upon this foundation by leveraging its RK3588 hardware capabilities, multi-camera fusion system, and advanced AI processing to create an even more sophisticated navigation experience. The key is to maintain the proven patterns while adding enhanced capabilities that differentiate EP in the market.

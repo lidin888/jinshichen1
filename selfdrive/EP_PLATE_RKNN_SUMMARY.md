@@ -1,8 +1,8 @@
-# EOP Plate Controller - RK3588 NPU Implementation Summary
+# EP Plate Controller - RK3588 NPU Implementation Summary
 
 ## 🎯 What We've Built
 
-**EOP Plate Controller** - A streamlined, single-source license plate detection system specifically designed for the RK3588 NPU. This implementation uses **RKNN for detection** and **RGA for hardware acceleration**, providing ultra-efficient license plate detection with minimal resource usage.
+**EP Plate Controller** - A streamlined, single-source license plate detection system specifically designed for the RK3588 NPU. This implementation uses **RKNN for detection** and **RGA for hardware acceleration**, providing ultra-efficient license plate detection with minimal resource usage.
 
 ### Key Achievement
 - **RK3588 NPU Optimization**: Direct RKNN inference, no external accelerators needed
@@ -22,7 +22,7 @@ RK3588 Camera Pipeline:
 
 ### Key Components
 
-1. **EOP Plate Controller** (`selfdrive/plated/controller.py`)
+1. **EP Plate Controller** (`selfdrive/plated/controller.py`)
    - Dedicated module under `selfdrive/plated/`
    - RKNN-based detection for RK3588 NPU
    - RGA hardware acceleration for overlays
@@ -145,14 +145,14 @@ for camera_id, client in camera_clients.items():
 ## ⚙️ Configuration
 
 ### Key Parameters
-- **EOPPlateEnabled**: Master on/off switch
-- **EOPPlateConfidenceThreshold**: Detection sensitivity (0.3-0.8)
-- **EOPPlateShowZoom**: Enable/disable zoom previews
-- **EOPPlateUseRearCameras**: Enable rear camera detection
-- **EOPPlateUseWideCamera**: Enable wide camera detection
-- **EOPPlateRoofRatio**: Controls how far above each car the confidence label floats (default 8.0)
-- **EOPPlateWindshieldBias**: Adds/subtracts a normalized vertical bias to compensate for windshield mounting
-- **EOPPlateFontScale**: Multiplier for label size on the overlay (0.5×–2×)
+- **EPPlateEnabled**: Master on/off switch
+- **EPPlateConfidenceThreshold**: Detection sensitivity (0.3-0.8)
+- **EPPlateShowZoom**: Enable/disable zoom previews
+- **EPPlateUseRearCameras**: Enable rear camera detection
+- **EPPlateUseWideCamera**: Enable wide camera detection
+- **EPPlateRoofRatio**: Controls how far above each car the confidence label floats (default 8.0)
+- **EPPlateWindshieldBias**: Adds/subtracts a normalized vertical bias to compensate for windshield mounting
+- **EPPlateFontScale**: Multiplier for label size on the overlay (0.5×–2×)
 
 ### Performance Tuning
 - **Processing FPS**: Adjustable frame rate (15-30)
@@ -345,7 +345,7 @@ scons -j$(nproc) selfdrive/plated
 
 ## 🎯 Conclusion
 
-**EOP Plate Controller** successfully delivers a streamlined, RK3588-optimized license plate detection system that:
+**EP Plate Controller** successfully delivers a streamlined, RK3588-optimized license plate detection system that:
 
 1. **Maximizes RK3588 Efficiency**: Direct RKNN inference, no external dependencies
 2. **Minimizes Complexity**: Single source file, simple integration

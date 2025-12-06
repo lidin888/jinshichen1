@@ -131,7 +131,7 @@ class NavigationManager:
         return None
 ```
 
-### Week 2: Integration with EOP
+### Week 2: Integration with EP
 
 #### 2.1 Cap'n Proto Message Definitions
 Create `navigation.capnp` in `/home/vcar/EnhancedPilot/cereal/`:
@@ -273,7 +273,7 @@ HTML_TEMPLATE = '''
 <!DOCTYPE html>
 <html>
 <head>
-    <title>EOP Navigation</title>
+    <title>EP Navigation</title>
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <style>
         body { font-family: Arial; margin: 20px; }
@@ -288,7 +288,7 @@ HTML_TEMPLATE = '''
 </head>
 <body>
     <div class="container">
-        <h1>EOP Navigation</h1>
+        <h1>EP Navigation</h1>
         
         <form id="navForm">
             <input type="text" id="destination" placeholder="Enter destination address" required>
@@ -501,12 +501,12 @@ from aws_cdk import (
 )
 from constructs import Construct
 
-class EOPNavigationStack(Stack):
+class EPNavigationStack(Stack):
     def __init__(self, scope: Construct, construct_id: str, **kwargs) -> None:
         super().__init__(scope, construct_id, **kwargs)
 
         # IoT Core for device connectivity
-        self.iot_policy = iot.CfnPolicy(self, "EOPNavigationPolicy",
+        self.iot_policy = iot.CfnPolicy(self, "EPNavigationPolicy",
             policy_document={
                 "Version": "2012-10-17",
                 "Statement": [{
@@ -515,7 +515,7 @@ class EOPNavigationStack(Stack):
                     "Resource": "*"
                 }]
             },
-            policy_name="EOPNavigationPolicy"
+            policy_name="EPNavigationPolicy"
         )
 
         # Kinesis stream for telemetry data
@@ -559,7 +559,7 @@ class EOPNavigationStack(Stack):
         )
 
         # Cognito user pool for mobile app
-        self.user_pool = cognito.UserPool(self, "EOPUserPool",
+        self.user_pool = cognito.UserPool(self, "EPUserPool",
             user_pool_name="eop-users",
             self_sign_up_enabled=True,
             sign_in_aliases=cognito.SignInAliases(
@@ -569,7 +569,7 @@ class EOPNavigationStack(Stack):
         )
 
         # AppSync API
-        self.api = appsync.GraphqlApi(self, "EOPNavigationAPI",
+        self.api = appsync.GraphqlApi(self, "EPNavigationAPI",
             name="eop-navigation-api",
             schema=appsync.SchemaFile.from_asset("schema.graphql"),
             authorization_config=appsync.AuthorizationConfig(
@@ -968,7 +968,7 @@ const App = () => {
     <SafeAreaView style={styles.container}>
       <ScrollView contentInsetAdjustmentBehavior="automatic">
         <View style={styles.header}>
-          <Text style={styles.title}>EOP Navigation</Text>
+          <Text style={styles.title}>EP Navigation</Text>
         </View>
 
         <View style={styles.inputContainer}>
@@ -1132,7 +1132,7 @@ Create `grafana/provisioning/dashboards/eop-navigation.json`:
 {
   "dashboard": {
     "id": null,
-    "title": "EOP Navigation Dashboard",
+    "title": "EP Navigation Dashboard",
     "tags": ["navigation", "eop"],
     "timezone": "browser",
     "panels": [
@@ -1222,7 +1222,7 @@ Create `grafana/provisioning/dashboards/eop-navigation.json`:
               "type": "cloudwatch",
               "uid": "cloudwatch-datasource"
             },
-            "namespace": "EOP/Navigation",
+            "namespace": "EP/Navigation",
             "metricName": "AverageRouteDistance",
             "statistic": "Average",
             "period": "300"
@@ -1261,7 +1261,7 @@ Create `grafana/provisioning/dashboards/eop-navigation.json`:
               "type": "cloudwatch",
               "uid": "cloudwatch-datasource"
             },
-            "namespace": "EOP/Navigation",
+            "namespace": "EP/Navigation",
             "metricName": "NavigationEvents",
             "statistic": "Sum",
             "period": "60"
@@ -1693,13 +1693,13 @@ EOF
     log_info "Mobile app built successfully"
 }
 
-# Deploy EOP device code
+# Deploy EP device code
 deploy_device_code() {
     log_info "Deploying device code..."
     
     # Update configuration with AWS endpoints
     cat > selfdrive/navigation/aws_config.py << EOF
-# AWS Configuration for EOP Navigation
+# AWS Configuration for EP Navigation
 AWS_REGION = "$AWS_REGION"
 IOT_ENDPOINT = "$IOT_ENDPOINT"
 API_ENDPOINT = "$API_ENDPOINT"
@@ -1726,7 +1726,7 @@ setup_monitoring() {
     
     # Configure CloudWatch alarms
     aws cloudwatch put-metric-alarm \
-        --alarm-name "EOPNavigation-HighErrorRate" \
+        --alarm-name "EPNavigation-HighErrorRate" \
         --alarm-description "High error rate in navigation API" \
         --metric-name "4XXError" \
         --namespace "AWS/ApiGateway" \
@@ -1735,7 +1735,7 @@ setup_monitoring() {
         --threshold 10 \
         --comparison-operator "GreaterThanThreshold" \
         --evaluation-periods 1 \
-        --alarm-actions "arn:aws:sns:us-west-2:123456789012:EOPAlerts"
+        --alarm-actions "arn:aws:sns:us-west-2:123456789012:EPAlerts"
     
     log_info "Monitoring setup completed"
 }
@@ -1752,7 +1752,7 @@ run_tests() {
 
 # Main deployment flow
 main() {
-    log_info "Starting EOP Navigation production deployment..."
+    log_info "Starting EP Navigation production deployment..."
     
     check_prerequisites
     deploy_infrastructure
@@ -1836,7 +1836,7 @@ aws logs tail /aws/lambda/eop-navigation-destination-handler --follow
 ```bash
 # Create billing alarm
 aws cloudwatch put-metric-alarm \
-    --alarm-name "EOPNavigation-MonthlyBudget" \
+    --alarm-name "EPNavigation-MonthlyBudget" \
     --alarm-description "Monthly cost budget alert" \
     --metric-name "EstimatedCharges" \
     --namespace "AWS/Billing" \
@@ -1845,7 +1845,7 @@ aws cloudwatch put-metric-alarm \
     --threshold 200 \
     --comparison-operator "GreaterThanThreshold" \
     --evaluation-periods 1 \
-    --alarm-actions "arn:aws:sns:us-west-2:123456789012:EOPBillingAlerts"
+    --alarm-actions "arn:aws:sns:us-west-2:123456789012:EPBillingAlerts"
 ```
 
 ## Scaling Considerations

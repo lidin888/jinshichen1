@@ -23,19 +23,19 @@ Added to `/home/vcar/EnhancedPilot/common/params_keys.h`:
 
 ```cpp
 // Enhanced Perception Parameters (CRITICAL - UI was referencing non-existent params)
-{"EOPMultiCameraFusionEnabled", {PERSISTENT, BOOL, "1"}},
-{"EOPStereoEnabled", {PERSISTENT, BOOL, "1"}},
-{"EOPLeftCameraEnabled", {PERSISTENT, BOOL, "1"}},
-{"EOPRightCameraEnabled", {PERSISTENT, BOOL, "1"}},
-{"EOPTrackEnabled", {PERSISTENT, BOOL, "1"}},
-{"EOPPredictEnabled", {PERSISTENT, BOOL, "1"}},
-{"EOPGridEnabled", {PERSISTENT, BOOL, "1"}},
-{"EOPLCAControllerEnabled", {PERSISTENT, BOOL, "0"}},
-{"EOPSOCControllerEnabled", {PERSISTENT, BOOL, "0"}},
-{"EOPRedControllerEnabled", {PERSISTENT, BOOL, "0"}},
-{"EOPObjectSpeedControlEnabled", {PERSISTENT, BOOL, "0"}},
-{"EOPSpeedBumpReductionEnabled", {PERSISTENT, BOOL, "0"}},
-{"EOPSmartOffsetEnabled", {PERSISTENT, BOOL, "0"}},
+{"EPMultiCameraFusionEnabled", {PERSISTENT, BOOL, "1"}},
+{"EPStereoEnabled", {PERSISTENT, BOOL, "1"}},
+{"EPLeftCameraEnabled", {PERSISTENT, BOOL, "1"}},
+{"EPRightCameraEnabled", {PERSISTENT, BOOL, "1"}},
+{"EPTrackEnabled", {PERSISTENT, BOOL, "1"}},
+{"EPPredictEnabled", {PERSISTENT, BOOL, "1"}},
+{"EPGridEnabled", {PERSISTENT, BOOL, "1"}},
+{"EPLCAControllerEnabled", {PERSISTENT, BOOL, "0"}},
+{"EPSOCControllerEnabled", {PERSISTENT, BOOL, "0"}},
+{"EPRedControllerEnabled", {PERSISTENT, BOOL, "0"}},
+{"EPObjectSpeedControlEnabled", {PERSISTENT, BOOL, "0"}},
+{"EPSpeedBumpReductionEnabled", {PERSISTENT, BOOL, "0"}},
+{"EPSmartOffsetEnabled", {PERSISTENT, BOOL, "0"}},
 ```
 
 ### **2. Added 5 Missing UI Controls**
@@ -46,27 +46,27 @@ Added to `/home/vcar/EnhancedPilot/selfdrive/ui/qt/offroad/eop_panel.cc`:
 ```cpp
 // Auto Lane Change (Critical Feature)
 {
-  "EOPAutoLaneChange",
+  "EPAutoLaneChange",
   tr("Auto Lane Change"),
   tr("Enable automatic lane changes when turn signal is activated."),
 },
 
 // Lane Change Configuration Sliders
 {
-  "EOPLaneChangeDelay",
+  "EPLaneChangeDelay",
   tr("Lane Change Delay"),
   tr("Delay before executing lane change after turn signal activation."),
 },
 
 {
-  "EOPMinimumLaneWidth",
+  "EPMinimumLaneWidth",
   tr("Minimum Lane Width"),
   tr("Minimum lane width required for lane change execution."),
 },
 
 // Safety Features
 {
-  "EOPOneLaneChange",
+  "EPOneLaneChange",
   tr("One Lane Change Only"),
   tr("Restrict to single lane change per turn signal activation."),
 },
@@ -76,7 +76,7 @@ Added to `/home/vcar/EnhancedPilot/selfdrive/ui/qt/offroad/eop_panel.cc`:
 ```cpp
 // Display Mode Toggle
 {
-  "EOPUIDisplayMode",
+  "EPUIDisplayMode",
   tr("UI Display Mode"),
   tr("Alternative UI display mode for enhanced visibility."),
 },
@@ -85,13 +85,13 @@ Added to `/home/vcar/EnhancedPilot/selfdrive/ui/qt/offroad/eop_panel.cc`:
 ### **3. Added Proper UI Implementation**
 
 **Boolean Toggles (ParamControl):**
-- `EOPAutoLaneChange` - Auto Lane Change toggle
-- `EOPOneLaneChange` - One Lane Change Only toggle  
-- `EOPUIDisplayMode` - UI Display Mode toggle
+- `EPAutoLaneChange` - Auto Lane Change toggle
+- `EPOneLaneChange` - One Lane Change Only toggle  
+- `EPUIDisplayMode` - UI Display Mode toggle
 
 **Float Sliders (ParamDoubleSpinBoxControl):**
-- `EOPLaneChangeDelay` - 0.5 to 5.0 seconds range
-- `EOPMinimumLaneWidth` - 2.0 to 4.0 meters range
+- `EPLaneChangeDelay` - 0.5 to 5.0 seconds range
+- `EPMinimumLaneWidth` - 2.0 to 4.0 meters range
 
 **Parameter Monitoring:**
 - Added all new parameters to `fs_watch` system
@@ -109,16 +109,16 @@ Added to `/home/vcar/EnhancedPilot/selfdrive/ui/qt/offroad/eop_panel.cc`:
 ### **Specific Verifications:**
 ```bash
 # Verify parameter definitions exist
-grep -c "EOPMultiCameraFusionEnabled" /home/vcar/EnhancedPilot/common/params_keys.h
+grep -c "EPMultiCameraFusionEnabled" /home/vcar/EnhancedPilot/common/params_keys.h
 # Result: 1 (✅ Found)
 
 # Verify UI controls exist  
-grep -c "EOPAutoLaneChange" /home/vcar/EnhancedPilot/selfdrive/ui/qt/offroad/eop_panel.cc
+grep -c "EPAutoLaneChange" /home/vcar/EnhancedPilot/selfdrive/ui/qt/offroad/eop_panel.cc
 # Result: 3 (✅ Found in toggle definition, implementation, and monitoring)
 
 # Verify parameter types match
-# BOOL parameters: EOPAutoLaneChange, EOPOneLaneChange, EOPUIDisplayMode
-# FLOAT parameters: EOPLaneChangeDelay, EOPMinimumLaneWidth
+# BOOL parameters: EPAutoLaneChange, EPOneLaneChange, EPUIDisplayMode
+# FLOAT parameters: EPLaneChangeDelay, EPMinimumLaneWidth
 # Result: ✅ All types correctly matched
 ```
 

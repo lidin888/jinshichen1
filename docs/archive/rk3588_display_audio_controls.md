@@ -5,16 +5,16 @@ Provide on-device controls for the LubanCat RK3588-based comma 3/3X build so use
 
 ## Background
 - The mini DSI0 LCD with Goodix GT911 touch controller already works in the LubanCat BSP, exposing a `pwm-backlight` node and `/dev/input/event*` instance.
-- Current EnhancedPilot RK3588 hardware shims (`system/hardware/rk3588/hardware.{h,py}`) stub out brightness setters.
+- Current EnhancedPilot RK3588 hardware shims (`common/hardware/rk3588/hardware.{h,py}`) stub out brightness setters.
 - `soundd` always plays alerts at full volume, unlike FrogPilot which uses a microphone-based auto volume routine we cannot copy (no mic on this hardware).
 
 ## Implementation Tasks
 - [x] **Brightness plumbing**
-  - Added persistent `EOPScreenBrightness` defaulting to 65% and load it into the UI filter at boot.
+  - Added persistent `EPScreenBrightness` defaulting to 65% and load it into the UI filter at boot.
   - Implemented `set_screen_brightness`/`get_screen_brightness` in both RK3588 hardware shims with dynamic `/sys/class/backlight` discovery.
   - Exposed a Device panel spin box that updates params and pushes changes through `Device::setOffroadBrightness`.
 - [x] **Alert loudness control**
-  - Added `EOPAlertVolumePercent` (default 70%) and taught `soundd` to clamp/scale PCM amplitude.
+  - Added `EPAlertVolumePercent` (default 70%) and taught `soundd` to clamp/scale PCM amplitude.
   - Added an offroad Device panel spin box for “Alert Volume”.
 - [x] **Touchscreen detection**
   - Added `Hardware.ensure_touchscreen_env()` to discover the GT911 input node, cache it in params, and export the necessary Qt/tslib env vars before the UI starts.

@@ -211,7 +211,7 @@ def _get_target_velocities(self) -> List[Dict]:
 
 **Current State** (`pathd.py:1-83`):
 - Lines 8-38: NOO disablement notice (documentation only)
-- Line 92: `from selfdrive.pathd.noo import EOPNOOController` - **REMOVE**
+- Line 92: `from selfdrive.pathd.noo import EPNOOController` - **REMOVE**
 - NOO controller is **already disabled** in code
 
 **Action Required**: Remove unused imports and dead code.
@@ -359,7 +359,7 @@ rm -rf selfdrive/navd/
 
 # 2. NOO controller (imported but unused in pathd)
 # Check if truly unused first:
-grep -r "EOPNOOController\|from.*noo import" selfdrive/ --include="*.py"
+grep -r "EPNOOController\|from.*noo import" selfdrive/ --include="*.py"
 # If only pathd.py imports it (and doesn't use it), safe to remove:
 rm selfdrive/pathd/noo.py
 
@@ -374,7 +374,7 @@ grep -r "from.*intent import\|nav_lane_change_offset" selfdrive/ --include="*.py
 1. **`selfdrive/pathd/pathd.py`**:
 ```python
 # Line 92 (REMOVE):
-from selfdrive.pathd.noo import EOPNOOController
+from selfdrive.pathd.noo import EPNOOController
 
 # Line 94 (REVIEW - may be used for other features):
 from selfdrive.pathd.intent import nav_lane_change_offset

@@ -60,8 +60,8 @@ PythonProcess("webcamd", "selfdrive.webcamd.webcamd", only_onroad, enabled=WEBCA
 ### **1. Parameter Integration** ✅
 ```python
 # Enhanced camera parameters
-self.webcam_available = self.params.get_bool(EOP_WEBCAM_AVAILABLE, False)
-self.steering_shake_decay = float(self.params.get(EOP_STEERING_SHAKE_DECAY, "0.95"))
+self.webcam_available = self.params.get_bool(EP_WEBCAM_AVAILABLE, False)
+self.steering_shake_decay = float(self.params.get(EP_STEERING_SHAKE_DECAY, "0.95"))
 
 # Camera-only monitoring
 result = self.process_steering_data_with_decay(enhanced_car_state)
@@ -75,7 +75,7 @@ combined_activity = (rate_activity * 0.3 + angle_activity * 0.3 + speed_factor *
 
 # Enhanced fallback detection
 if self.camera_unavailable_count > 15 and self.steering_fallback_enabled:
-    cloudlog.info("EOPDriverMonitor: Enhanced steering monitoring with shake decay")
+    cloudlog.info("EPDriverMonitor: Enhanced steering monitoring with shake decay")
 ```
 
 ### **3. Manager Integration** ✅

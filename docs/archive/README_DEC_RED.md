@@ -12,7 +12,7 @@ EnhancedPilot ships the Dynamic Experimental Controller (DEC) and the Road Edge 
   - `EopDecController`
   - `SmoothKalmanFilter`
   - `ModeTransitionManager`
-- **Parameter:** `EOPDecEnabled` (default `False`).
+- **Parameter:** `EPDecEnabled` (default `False`).
 
 ## RED – Road Edge Detection
 
@@ -21,7 +21,7 @@ EnhancedPilot ships the Dynamic Experimental Controller (DEC) and the Road Edge 
 - **Key pieces:**
   - `EopRedController`
   - `EdgeKalmanFilter`
-- **Parameter:** `EOPLatRoadEdgeDetection` (default `False`).
+- **Parameter:** `EPLatRoadEdgeDetection` (default `False`).
 
 ---
 
@@ -61,7 +61,7 @@ class Controls:
         pass  # custom handling
 ```
 
-`controlsd` broadcasts the engagement snapshot to the UI via the `eopControlsState` service, replacing the legacy `npControlsState`. The Qt layer reads this message to render ALCC/DLP indicators that now live under the `EOP_` naming.
+`controlsd` broadcasts the engagement snapshot to the UI via the `eopControlsState` service, replacing the legacy `npControlsState`. The Qt layer reads this message to render ALCC/DLP indicators that now live under the `EP_` naming.
 
 See the companion docs for deeper dives:
 
@@ -74,7 +74,7 @@ See the companion docs for deeper dives:
 
 | Param | Type | Purpose |
 |-------|------|---------|
-| `EOPDecEnabled` | bool | Toggle DEC controller |
-| `EOPLatRoadEdgeDetection` | bool | Toggle RED controller |
+| `EPDecEnabled` | bool | Toggle DEC controller |
+| `EPLatRoadEdgeDetection` | bool | Toggle RED controller |
 
-Enable/disable the features through the off-road panel (`EOP Panel` → Longitudinal / UI toggles).
+Enable/disable the features through the off-road panel (`EP Panel` → Longitudinal / UI toggles).

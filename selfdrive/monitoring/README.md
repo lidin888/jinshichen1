@@ -52,29 +52,29 @@ The driver monitoring system consists of two main components:
 
 ## Configuration Parameters
 
-### Core Parameters (EOP_* convention)
+### Core Parameters (EP_* convention)
 ```python
-EOP_DM_ENABLED = "EOPDriverMonitoringEnabled"
-EOP_DM_MODEL_SIZE = "EOPDMModelSize"
-EOP_DM_WARNING_INTERVAL = "EOPDMWarningInterval" 
-EOP_DM_CRITICAL_TIMEOUT = "EOPDMCriticalTimeout"
-EOP_DM_THERMAL_PROTECTION = "EOPDMThermalProtection"
-EOP_DM_STEERING_FALLBACK = "EOPDMSteeringFallback"
+EP_DM_ENABLED = "EPDriverMonitoringEnabled"
+EP_DM_MODEL_SIZE = "EPDMModelSize"
+EP_DM_WARNING_INTERVAL = "EPDMWarningInterval" 
+EP_DM_CRITICAL_TIMEOUT = "EPDMCriticalTimeout"
+EP_DM_THERMAL_PROTECTION = "EPDMThermalProtection"
+EP_DM_STEERING_FALLBACK = "EPDMSteeringFallback"
 ```
 
 ### Webcam Integration Parameters
 ```python
-EOP_WEBCAM_AVAILABLE = "EOPWebcamAvailable"
-EOP_STEERING_SHAKE_DECAY = "EOPSteeringShakeDecay"
-EOP_STEERING_SHAKE_ENABLED = "EOPSteeringShakeEnabled"
-EOP_STEERING_SHAKE_SENSITIVITY = "EOPSteeringShakeSensitivity"
+EP_WEBCAM_AVAILABLE = "EPWebcamAvailable"
+EP_STEERING_SHAKE_DECAY = "EPSteeringShakeDecay"
+EP_STEERING_SHAKE_ENABLED = "EPSteeringShakeEnabled"
+EP_STEERING_SHAKE_SENSITIVITY = "EPSteeringShakeSensitivity"
 ```
 
 ### Alert System Parameters
 ```python
-EOP_ALERT_SOUND_ENABLED = "EOPAlertSoundEnabled"
-EOP_ALERT_UI_ENABLED = "EOPAlertUIEnabled"
-EOP_ALERT_HAPTIC_ENABLED = "EOPAlertHapticEnabled"
+EP_ALERT_SOUND_ENABLED = "EPAlertSoundEnabled"
+EP_ALERT_UI_ENABLED = "EPAlertUIEnabled"
+EP_ALERT_HAPTIC_ENABLED = "EPAlertHapticEnabled"
 ```
 
 ## Message Interface
@@ -189,10 +189,10 @@ sudo apt-get install v4l-utils
 export USE_WEBCAM=1
 
 # Set webcam device (optional)
-export EOP_WEBCAM_DEVICE="/dev/video0"
+export EP_WEBCAM_DEVICE="/dev/video0"
 
 # Set thermal protection threshold (optional)
-export EOP_THERMAL_THRESHOLD="85"
+export EP_THERMAL_THRESHOLD="85"
 ```
 
 ### Testing

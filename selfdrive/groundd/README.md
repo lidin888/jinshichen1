@@ -83,15 +83,15 @@ wget https://example.com/pothole_metadata.pkl
 ### Parameters
 ```bash
 # Enable ground evaluation
-params_set EOPGroundEnabled true
+params_set EPGroundEnabled true
 
 # Set model paths
-params_set EOPPotholeModelPath /data/models/pothole_detection.rknn
-params_set EOPSurfaceModelPath /data/models/pp_liteseg.rknn
+params_set EPPotholeModelPath /data/models/pothole_detection.rknn
+params_set EPSurfaceModelPath /data/models/pp_liteseg.rknn
 
 # Configure detection sensitivity
-params_set EOPGroundSensitivity 0.7
-params_set EOPMinPotholeDepth 0.05  # 5cm minimum
+params_set EPGroundSensitivity 0.7
+params_set EPMinPotholeDepth 0.05  # 5cm minimum
 ```
 
 ### Environment Variables

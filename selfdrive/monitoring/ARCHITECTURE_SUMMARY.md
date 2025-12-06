@@ -9,7 +9,7 @@ selfdrive/monitoring/
 ├── monitoringd.py                      # ✅ Minimal daemon wrapper (4KB)
 ├── eop_driver_monitor.py               # ✅ Complete implementation (27KB)
 ├── eop_monitoring_base.py              # ✅ Base classes (3KB)
-└── EOP_PARAMETER_KEYS.md               # ✅ Documentation (7KB)
+└── EP_PARAMETER_KEYS.md               # ✅ Documentation (7KB)
 
 Total: ~41KB - Clean and consolidated!
 ```
@@ -18,7 +18,7 @@ Total: ~41KB - Clean and consolidated!
 
 ### **1. Follows Proven Fork Patterns**
 - **Research confirmed**: Major forks use similar `monitoringd` / `*d` naming
-- **FrogPilot convention**: EOP_* parameter prefix pattern
+- **FrogPilot convention**: EP_* parameter prefix pattern
 - **Standard integration**: Via `system/manager/process_config.py`
 - **Consistent messaging**: Standard PubMaster/SubMaster pattern
 
@@ -45,7 +45,7 @@ selfdrive/modeld/dmonitoringmodeld.py  # Original pattern
 ```python
 # Enhanced monitoring with community features
 # Uses dmonitoringmodeld but with extensive enhancements
-# EOP_* parameter convention ✅ (we follow this)
+# EP_* parameter convention ✅ (we follow this)
 ```
 
 ### **EnhancedPilot Final** (Our Implementation):
@@ -53,7 +53,7 @@ selfdrive/modeld/dmonitoringmodeld.py  # Original pattern
 # Follows proven patterns with RK3588 optimizations
 selfdrive/monitoring/monitoringd.py     # ✅ Standard daemon naming
 selfdrive/monitoring/eop_driver_monitor.py  # ✅ Complete implementation
-# EOP_* parameters ✅ (FrogPilot convention)
+# EP_* parameters ✅ (FrogPilot convention)
 # Thermal management ✅ (DragonPilot pattern)
 ```
 
@@ -91,16 +91,16 @@ PythonProcess("monitoringd", "selfdrive.monitoring.monitoringd", driverview, ena
 ### **FrogPilot-Style Convention**:
 ```python
 # Core monitoring control
-EOPDriverMonitoringEnabled     # Enable/disable system
-EOPDMModelSize                # Model selection
-EOPDMWarningInterval          # 90 seconds
-EOPDMCriticalTimeout          # 120 seconds
-EOPDMThermalProtection        # Thermal management
+EPDriverMonitoringEnabled     # Enable/disable system
+EPDMModelSize                # Model selection
+EPDMWarningInterval          # 90 seconds
+EPDMCriticalTimeout          # 120 seconds
+EPDMThermalProtection        # Thermal management
 
 # Alert system (FrogPilot pattern)
-EOPAlertSoundEnabled          # Sound notifications
-EOPAlertUIEnabled            # UI notifications
-EOPAlertAttentionInterval    # 45 seconds
+EPAlertSoundEnabled          # Sound notifications
+EPAlertUIEnabled            # UI notifications
+EPAlertAttentionInterval    # 45 seconds
 ```
 
 ## **Benefits of This Final Architecture** ✅

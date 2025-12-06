@@ -9,15 +9,15 @@ Comprehensive test to verify seamless webcamd integration with intelligent steer
 ### **Parameter Setup**
 ```python
 # Enable webcam driver monitoring
-export EOPWebcamAvailable=1
-export EOPWebcamFallbackEnabled=1
-export EOPSteeringShakeDecay=0.95
+export EPWebcamAvailable=1
+export EPWebcamFallbackEnabled=1
+export EPSteeringShakeDecay=0.95
 
 # Core monitoring parameters
-export EOPDriverMonitoringEnabled=1
-export EOPDMSteeringFallback=1
-export EOPDMWarningInterval=90
-export EOPDMCriticalTimeout=120
+export EPDriverMonitoringEnabled=1
+export EPDMSteeringFallback=1
+export EPDMWarningInterval=90
+export EPDMCriticalTimeout=120
 ```
 
 ## **Test Scenarios** ✅
@@ -25,7 +25,7 @@ export EOPDMCriticalTimeout=120
 ### **1. Webcam Available & Working** ✅
 ```bash
 # Simulate webcam connected and working
-export EOPWebcamAvailable=1
+export EPWebcamAvailable=1
 
 # Expected behavior:
 # - Uses camera-based monitoring
@@ -37,7 +37,7 @@ export EOPWebcamAvailable=1
 ### **2. Webcam Unavailable - Seamless Fallback** ✅
 ```bash
 # Simulate webcam disconnected
-export EOPWebcamAvailable=0
+export EPWebcamAvailable=0
 
 # Expected behavior:
 # - Automatically switches to steering monitoring
@@ -61,7 +61,7 @@ export EOPWebcamAvailable=0
 ### **4. Steering Shake Decay Enhancement** ✅
 ```bash
 # Test enhanced steering activity with shake decay
-export EOPSteeringShakeDecay=0.95
+export EPSteeringShakeDecay=0.95
 
 # Expected behavior:
 # - Accumulates steering shake over time
@@ -77,8 +77,8 @@ export EOPSteeringShakeDecay=0.95
 **Code Evidence:**
 ```python
 # In eop_driver_monitor.py
-self.webcam_available = self.params.get_bool(EOP_WEBCAM_AVAILABLE, False)
-self.steering_shake_decay = float(self.params.get(EOP_STEERING_SHAKE_DECAY, "0.95"))
+self.webcam_available = self.params.get_bool(EP_WEBCAM_AVAILABLE, False)
+self.steering_shake_decay = float(self.params.get(EP_STEERING_SHAKE_DECAY, "0.95"))
 
 # Enhanced webcam detection
 if self.webcamd_client and self.webcamd_client.is_connected() and self.ultralight_model and self.webcam_available:
@@ -86,7 +86,7 @@ if self.webcamd_client and self.webcamd_client.is_connected() and self.ultraligh
 ```
 
 **Features Verified:**
-- ✅ **Dynamic webcam detection**: Checks `EOPWebcamAvailable` parameter
+- ✅ **Dynamic webcam detection**: Checks `EPWebcamAvailable` parameter
 - ✅ **Connection monitoring**: Tracks `camera_unavailable_count`
 - ✅ **Intelligent fallback**: Switches within 15 seconds of disconnection
 - ✅ **Shake decay enhancement**: Uses `steering_shake_accumulator` for better detection
@@ -115,7 +115,7 @@ combined_activity = (rate_activity * 0.3 + angle_activity * 0.3 + speed_factor *
 ```python
 # Intelligent fallback detection
 if self.camera_unavailable_count > 15 and self.steering_fallback_enabled:
-    cloudlog.info("EOPDriverMonitor: Switching to steering monitoring due to camera unavailability")
+    cloudlog.info("EPDriverMonitor: Switching to steering monitoring due to camera unavailability")
 
 # Smooth transition handling
 self.handle_monitoring_fallback(capability)
@@ -132,18 +132,18 @@ self.handle_monitoring_fallback(capability)
 ### **1. Test Webcam Integration** ✅
 ```bash
 # Start monitoring with webcam
-export EOPWebcamAvailable=1
-export EOPSteeringShakeDecay=0.95
+export EPWebcamAvailable=1
+export EPSteeringShakeDecay=0.95
 python3 /home/vcar/EnhancedPilot/selfdrive/monitoring/monitoringd.py
 
 # Monitor logs for webcam integration
-journalctl -f | grep -E "(EOPDriverMonitor|MonitoringDaemon|webcam)"
+journalctl -f | grep -E "(EPDriverMonitor|MonitoringDaemon|webcam)"
 ```
 
 ### **2. Test Fallback Transition** ✅
 ```bash
 # Simulate webcam disconnection
-export EOPWebcamAvailable=0
+export EPWebcamAvailable=0
 pkill -f monitoringd
 python3 /home/vcar/EnhancedPilot/selfdrive/monitoring/monitoringd.py
 
@@ -154,7 +154,7 @@ journalctl -f | grep -E "(fallback|transition|steering)"
 ### **3. Test Shake Decay Enhancement** ✅
 ```bash
 # Test with different decay factors
-export EOPSteeringShakeDecay=0.85
+export EPSteeringShakeDecay=0.85
 python3 /home/vcar/EnhancedPilot/selfdrive/monitoring/monitoringd.py
 
 # Monitor shake detection
@@ -182,7 +182,7 @@ The implementation successfully provides:
 
 1. **✅ Seamless Webcam Integration**: Automatic detection and processing
 2. **✅ Intelligent Fallback**: Smooth transitions with shake decay enhancement
-3. **✅ Parameter Integration**: Proper EOP_* parameter key usage
+3. **✅ Parameter Integration**: Proper EP_* parameter key usage
 4. **✅ Thermal Efficiency**: Maintains <1.0 TOPS within constraints
 5. **✅ Proven Patterns**: Follows FrogPilot/DragonPilot conventions
 

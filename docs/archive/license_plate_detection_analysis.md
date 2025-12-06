@@ -122,8 +122,8 @@ ocr_input = rga_resize(cropped_plate, (94, 24), input_format="RGB")
 ### Overlay Placement Strategy
 - **Camera Calibration**: Uses FCAM/ECAM intrinsic matrices (f ≈ 2648 px for road cam, 567 px for wide cam)
 - **Depth Approximation**: Estimate per-plate range from pixel height vs. 150 mm real-world plate height
-- **Roof-Line Offset**: Multiply plate pixel height by a tunable ratio (`EOPPlateRoofRatio`, default ~8×) plus a windshield bias (`EOPPlateWindshieldBias`) so labels float above each car regardless of follow distance
-- **Adaptive Font Scaling**: Label size follows apparent plate width, scaled by `EOPPlateFontScale`, to keep text readable without covering the vehicle
+- **Roof-Line Offset**: Multiply plate pixel height by a tunable ratio (`EPPlateRoofRatio`, default ~8×) plus a windshield bias (`EPPlateWindshieldBias`) so labels float above each car regardless of follow distance
+- **Adaptive Font Scaling**: Label size follows apparent plate width, scaled by `EPPlateFontScale`, to keep text readable without covering the vehicle
 
 ## Recommended Implementation Strategy
 

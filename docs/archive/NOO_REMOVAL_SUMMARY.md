@@ -41,11 +41,11 @@ navigationDataDEPRECATED @149 :Void;  # was NavigationData
 
 ```python
 # Removed:
-from selfdrive.pathd.noo import EOPNOOController
+from selfdrive.pathd.noo import EPNOOController
 from selfdrive.pathd.intent import nav_lane_change_offset
 
 # Kept:
-from selfdrive.pathd.convoy import EOPConvoyController
+from selfdrive.pathd.convoy import EPConvoyController
 from selfdrive.pathd.lane_change import evaluate_lane_change_gate
 ```
 

@@ -63,7 +63,7 @@ EnhancedPilot/
 
 ### Key Components
 
-#### EOP-Specific Architecture
+#### EP-Specific Architecture
 - **socketd**: Direct SocketCAN daemon replacing pandad
 - **tc275_freertos**: External safety module isolation
 - **modeld**: RK3588 NPU-accelerated perception

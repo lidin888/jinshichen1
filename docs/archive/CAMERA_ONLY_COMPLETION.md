@@ -90,15 +90,15 @@ Camera-Only Focus:
 ### **✅ Parameter Integration** ✅
 ```python
 # Complete parameter system
-self.webcam_available = self.params.get_bool(EOP_WEBCAM_AVAILABLE, False)
-self.steering_shake_decay = float(self.params.get(EOP_STEERING_SHAKE_DECAY, "0.95"))
+self.webcam_available = self.params.get_bool(EP_WEBCAM_AVAILABLE, False)
+self.steering_shake_decay = float(self.params.get(EP_STEERING_SHAKE_DECAY, "0.95"))
 
 # Enhanced monitoring logic
 result = self.process_steering_data_with_decay(enhanced_car_state)
 ```
 
 ### **✅ Proven Patterns Followed** ✅
-- ✅ **EOP_* prefix**: Following FrogPilot proven convention
+- ✅ **EP_* prefix**: Following FrogPilot proven convention
 - ✅ **Minimal daemon**: Pure lifecycle management
 - ✅ **Single implementation**: All logic consolidated
 - ✅ **Thermal-conscious**: Within hardware constraints

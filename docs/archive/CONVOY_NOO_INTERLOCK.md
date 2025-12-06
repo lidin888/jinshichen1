@@ -5,22 +5,22 @@ This implementation log tracks the staged integration of convoy mode with Naviga
 ## Objectives
 - Stay compatible with upstream openpilot navigation (commit `97db26b6a` – the last revision before NOO removal) so navd/navInstruction wiring matches best‑in‑class behavior.
 - Adopt FrogPilot/DragonPilot rule-based overlays (no navmodeld dependency) to keep maintenance simple and avoid AI tuning.
-- Introduce a reusable `EOPNOOController` module that encapsulates NOO state, activation, and suppression flags.
+- Introduce a reusable `EPNOOController` module that encapsulates NOO state, activation, and suppression flags.
 - Provide a clean suppression hook so `eop_convoy_controller` can disable NOO overlays while convoy is active and restore them afterward.
 - Maintain current behavior for drivers who rely on NOO-only navigation guidance.
 - Source convoy trajectories from existing perception (`radarState`, `trackd`, `predictd`) to avoid adding path-generation logic inside `controlsd`.
 
 ## Migration Plan
 1. **Controller Extraction**
-   - Create `selfdrive/pathd/noo.py` with an `EOPNOOController` class.
+   - Create `selfdrive/pathd/noo.py` with an `EPNOOController` class.
    - Migrate NOO state tracking, param watching, and navigation message parsing into the class.
    - Ensure the public state includes `active`, `suppressed`, and `navigation_available`.
 2. **Pathd Refactor**
-   - Replace inline NOO state in `pathd.py` with an instance of `EOPNOOController`.
+   - Replace inline NOO state in `pathd.py` with an instance of `EPNOOController`.
    - Update trajectory generation to read from the controller’s public state.
    - Preserve all existing SOC, speed reduction, and safety logic (regression-free baseline).
 3. **Convoy Suppression Hook**
-   - Add `set_suppressed(True/False)` to `EOPNOOController`.
+   - Add `set_suppressed(True/False)` to `EPNOOController`.
    - Allow convoy mode to assert suppression when tracking a lead.
    - Surface suppression status in `convoyState` telemetry.
 4. **Integration & Validation**
@@ -38,7 +38,7 @@ This implementation log tracks the staged integration of convoy mode with Naviga
 
 ## Current Status
 - [x] Design doc (`docs/design/eop_convoy_controller.md`) for convoy architecture.
-- [x] `EOPNOOController` scaffold extracted.
+- [x] `EPNOOController` scaffold extracted.
 - [x] `pathd` refactored to use controller classes with rule-based overlays.
 - [x] `selfdrive/pathd/convoy.py` emitting convoy offsets/signal requirements.
 - [ ] UI / alert surfacing for convoy lane-change confirmation.

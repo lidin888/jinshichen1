@@ -995,9 +995,9 @@ curl http://localhost:8080/api/metrics/test-vehicle-1
 open http://localhost:3000
 ```
 
-## 🔧 EOP Integration
+## 🔧 EP Integration
 
-### GPS Data from EOP Messages
+### GPS Data from EP Messages
 ```python
 # eop_integration.py
 import cereal.messaging as messaging
@@ -1022,7 +1022,7 @@ def get_gps_from_eop():
     return None
 
 def publish_to_eop(position: GPSPosition):
-    """Publish navigation state to EOP messaging system"""
+    """Publish navigation state to EP messaging system"""
     pm = messaging.PubMaster(['navigationState'])
     msg = messaging.new_message('navigationState')
     

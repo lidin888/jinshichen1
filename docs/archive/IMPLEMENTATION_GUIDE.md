@@ -36,7 +36,7 @@ if self.enabled:
 ```cpp
 // Clean ParamWatcher pattern implementation
 fs_watch->addParam("EPVTSCEnabled");
-fs_watch->addParam("EOPObjectSpeedControlEnabled");
+fs_watch->addParam("EPObjectSpeedControlEnabled");
 ```
 
 ## 📊 **Performance Metrics**

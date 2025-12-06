@@ -7,13 +7,13 @@
 ## ✅ Completed Tasks
 
 ### Phase 1: Parameter System Cleanup ✅
-- [x] **Parameter naming fixed**: Changed `EOPLQR` to `EOPLQREnabled` in `common/params_keys.h`
+- [x] **Parameter naming fixed**: Changed `EPLQR` to `EPLQREnabled` in `common/params_keys.h`
 - [x] **Parameter consistency**: New parameter follows EP naming convention
 - [x] **Migration tool created**: `tools/lqr_migration.py` for parameter migration
 
 ### Phase 2: Cereal Definitions Cleanup ✅
 - [x] **Deprecated LQR structures removed**: Cleaned up `lqrDEPRECATED` from cereal files
-- [x] **New EOPLQRState added**: Added proper cereal message structure
+- [x] **New EPLQRState added**: Added proper cereal message structure
 - [x] **Ordinal issues resolved**: Used proper sequential ordinals
 
 ### Phase 3: Tools and Utilities Cleanup ✅
@@ -38,8 +38,8 @@
 
 ### Core Implementation: 100% Complete ✅
 - **Main Controller**: `eop_lqr_controller.py` (230 lines) - Fully functional
-- **Parameter System**: `EOPLQREnabled` parameter - Integrated
-- **Cereal Messaging**: `EOPLQRState` structure - Added
+- **Parameter System**: `EPLQREnabled` parameter - Integrated
+- **Cereal Messaging**: `EPLQRState` structure - Added
 - **Vehicle Support**: All major brands covered
 - **Safety Systems**: Multi-level protection validated
 
@@ -76,18 +76,18 @@ python3 /home/vcar/EnhancedPilot/tools/lqr_basic_test.py
 ### Parameter System ✅
 ```bash
 # Check parameter naming
-grep -n "EOPLQREnabled" common/params_keys.h
-# Result: Line 196: {"EOPLQREnabled", {PERSISTENT, BOOL, "0"}},
+grep -n "EPLQREnabled" common/params_keys.h
+# Result: Line 196: {"EPLQREnabled", {PERSISTENT, BOOL, "0"}},
 
 # Check old parameter removed
-grep -n "EOPLQR" common/params_keys.h | grep -v "EOPLQREnabled"
+grep -n "EPLQR" common/params_keys.h | grep -v "EPLQREnabled"
 # Result: None found (old parameter removed)
 ```
 
 ### Cereal Definitions ✅
 ```bash
 # Check new structure added
-grep -n "EOPLQRState" cereal/log.capnp
+grep -n "EPLQRState" cereal/log.capnp
 # Result: Found with proper ordinal
 
 # Check deprecated structures removed
@@ -105,8 +105,8 @@ grep -n "lqrStateDEPRECATED" tools/replay/ui.py
 ## 🚨 Critical Issues Resolved
 
 ### 1. Parameter Name Conflict ✅
-**Issue**: Old parameter `EOPLQR` vs new `EOPLQREnabled`
-**Solution**: Updated to use consistent `EOPLQREnabled` naming
+**Issue**: Old parameter `EPLQR` vs new `EPLQREnabled`
+**Solution**: Updated to use consistent `EPLQREnabled` naming
 **Status**: Resolved
 
 ### 2. Cereal Ordinal Issues ✅

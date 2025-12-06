@@ -13,7 +13,7 @@ Navigation On Openpilot (NOO) functionality has been temporarily disabled for te
 
 ### 2. Configuration Parameters
 **File:** `common/params_keys.h`
-- **EOPNOOEnabled** - Main NOO feature toggle parameter
+- **EPNOOEnabled** - Main NOO feature toggle parameter
 
 ### 3. User Interface
 **File:** `selfdrive/ui/qt/offroad/eop_panel.cc`
@@ -22,7 +22,7 @@ Navigation On Openpilot (NOO) functionality has been temporarily disabled for te
 ### 4. Path Planning Integration
 **File:** `selfdrive/pathd/pathd.py`
 - **Navigation message subscriptions** - navInstruction and navigationData
-- **NOO controller instantiation** - EOPNOOController creation and usage
+- **NOO controller instantiation** - EPNOOController creation and usage
 - **Navigation state management** - NOO state updates and processing
 - **Navigation-aware speed reduction** - Maneuver-based braking logic
 - **NOO lane change assistance** - Navigation-guided lane change hints
@@ -73,14 +73,14 @@ To restore NOO functionality, uncomment the following components in order:
 ### 1. Configuration Parameters
 ```cpp
 // In common/params_keys.h, uncomment:
-{"EOPNOOEnabled", {PERSISTENT, BOOL, "0"}},
+{"EPNOOEnabled", {PERSISTENT, BOOL, "0"}},
 ```
 
 ### 2. User Interface
 ```cpp
 // In selfdrive/ui/qt/offroad/eop_panel.cc, uncomment:
 {
-  "EOPNOOEnabled",
+  "EPNOOEnabled",
   tr("Navigation On Openpilot (NOO)"),
   tr("Enable navigation-guided driving..."),
 },
@@ -102,7 +102,7 @@ PythonProcess("mapd_manager", "selfdrive.mapd.mapd_manager", only_onroad),
 'navigationData',
 
 # 2. Uncomment NOO controller:
-self.noo_controller = EOPNOOController(self.params)
+self.noo_controller = EPNOOController(self.params)
 
 # 3. Uncomment NOO state management:
 self.noo_controller.refresh_params()

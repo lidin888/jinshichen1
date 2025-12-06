@@ -89,9 +89,9 @@ class USBWebcamDaemon:
 ### **Step 2: Create Clean Software Layer** ✅
 ```python
 # monitoring/monitoringd.py - Pure AI processing
-class EOPMonitoringDaemon:
+class EPMonitoringDaemon:
     def __init__(self):
-        self.monitor = EOPDriverMonitor()
+        self.monitor = EPDriverMonitor()
         
     def run(self):
         # Pure AI processing - no hardware management

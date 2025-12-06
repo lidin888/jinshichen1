@@ -1,4 +1,4 @@
-# EOP DEC & RED Completion Summary
+# EP DEC & RED Completion Summary
 
 Two controllers were migrated from the legacy SunnyPilot stack and now live in the main EnhancedPilot repo:
 
@@ -27,7 +27,7 @@ Both controllers are universal across the product line (EP2 SE → ProMax).
 | Stereo-aware enhancements | ✅ (auto-detects) | ✅ (n/a, modeld only) |
 | Kalman filtering | ✅ | ✅ |
 | Emergency override | ✅ | n/a |
-| Param toggle | `EOPDecEnabled` | `EOPLatRoadEdgeDetection` |
+| Param toggle | `EPDecEnabled` | `EPLatRoadEdgeDetection` |
 
 ---
 
@@ -52,12 +52,12 @@ class Controls:
       self.eop_red.update(md.roadEdgeStds, md.laneLineProbs)
 ```
 
-The UI receives controller status through the renamed `eopControlsState` topic, replacing the legacy `npControlsState`. The on-road overlays use the `EOP_` indicator constants to match the new naming scheme.
+The UI receives controller status through the renamed `eopControlsState` topic, replacing the legacy `npControlsState`. The on-road overlays use the `EP_` indicator constants to match the new naming scheme.
 
 ---
 
 ## Next Steps
 
 - Validate defaults: DEC and RED remain opt-in (`False`) after a factory reset.
-- Verify translations for the new EOP panel entries.
+- Verify translations for the new EP panel entries.
 - Continue regression testing across SE and stereo-capable hardware.

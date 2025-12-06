@@ -1035,8 +1035,8 @@ dragonpilot 0.7.7.3
 * Re-added Dev Mini UI. (Thanks to @Ninjaa)
 * 新增 (eop_reset_live_parameters_on_start) 每次發車重設 LiveParameters 值。(感謝 @eisenheim)
 * Added ability (eop_reset_live_param_on_start) to reset LiveParameters on each start. (Thanks @eisenheim)
-* 修正同時開啟 EOPToyotaZSS 和 EOPLQR 產生的錯誤。(感謝 @bobbydough)
-* Fixed error cuased by enabling both EOPToyotaZSS and EOPLQR at the same time. (Thanks to @bobbydough)
+* 修正同時開啟 EPToyotaZSS 和 EPLQR 產生的錯誤。(感謝 @bobbydough)
+* Fixed error cuased by enabling both EPToyotaZSS and EPLQR at the same time. (Thanks to @bobbydough)
 * 新增 (eop_gpxd) 將 GPS 軌跡導出至 GPX 格式 (/sdcard/gpx_logs/）的功能。 （感謝 @mageymoo1）
 * Added ability (eop_gpxd) to export GPS track into GPX files (/sdcard/gpx_logs/). (Thanks to @mageymoo1)
 * 使用德國的車道寬度估算值。 （感謝 @arne182）
@@ -1061,8 +1061,8 @@ dragonpilot 0.7.7.1
 * Added "Assisted Lane Change Min Engage Speed" and "Auto Lane Change Min Engage Speed" settings.
 * 加入回調校介面。(感謝 @Kent)
 * Re-added Dev UI. (Thanks to @Kent)
-* 加入 "EOPLQR" 設定來強制使用 RAV4 的 lqr 調校。(感謝 @eisenheim)
-* Added "EOPLQR" setting to force enable lqr tuning from RAV4. (Thanks to eisenheim)
+* 加入 "EPLQR" 設定來強制使用 RAV4 的 lqr 調校。(感謝 @eisenheim)
+* Added "EPLQR" setting to force enable lqr tuning from RAV4. (Thanks to eisenheim)
 
 dragonpilot 0.7.7.0
 ========================

@@ -9,7 +9,7 @@ Based on thorough analysis of the EnhancedPilot codebase, here are the specific 
 ### **1. Common Parameter Access Pattern (7 controllers)**
 ```python
 # Found in multiple controllers:
-self.enabled = self.params.get_bool("EOP*Enabled")
+self.enabled = self.params.get_bool("EP*Enabled")
 ```
 
 **Found in controllers:**
@@ -36,7 +36,7 @@ class Eop*Controller:
         # ... specific logic
 ```
 
-**Found in controllers:** All 11 EOP controllers follow this pattern
+**Found in controllers:** All 11 EP controllers follow this pattern
 
 ### **3. Common Parameter Refresh Pattern (3 controllers)**
 ```python
@@ -81,7 +81,7 @@ def _refresh_params(self, now: float) -> bool:
 - ✅ **Cleaner code**: Standardized parameter access
 
 ### **Low Priority: Common Patterns Standardization**
-**Target:** All EOP controllers with standard patterns
+**Target:** All EP controllers with standard patterns
 
 **Benefits:**
 - ✅ **Standardized structure**: Common patterns enforced

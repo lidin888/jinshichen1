@@ -7,8 +7,8 @@
 | Component | Role | Key Inputs | Key Outputs |
 |-----------|------|------------|--------------|
 | `pathd.py` (`StarD`) | Central orchestrator that fuses neural trajectory, convoy offsets, NOO hints, occupancy grids, and SOC lateral bias | `modelV2`, `trackedObjects`, `predictedObjects`, `occupancyGrid`, `carState`, params | `enhancedTrajectory` (base path, lateral & speed adjustments, metadata flags) |
-| `convoy.py` (`EOPConvoyController`) | Lead-follow controller triggered by a steering-wheel button; shadows current lead vehicle | CAN button events, tracked object lists, blinkers, torque, params | Convoy offset and gating flags (e.g. `suppressed_noo`, `convoyRequiresSignal`) |
-| `noo.py` (`EOPNOOController`) | Navigation On Openpilot state tracker; replays FrogPilot-style gating for navd maneuvers | `navInstruction`, params | Structured navigation state (turn direction, lane-change requirement, suppression flag) |
+| `convoy.py` (`EPConvoyController`) | Lead-follow controller triggered by a steering-wheel button; shadows current lead vehicle | CAN button events, tracked object lists, blinkers, torque, params | Convoy offset and gating flags (e.g. `suppressed_noo`, `convoyRequiresSignal`) |
+| `noo.py` (`EPNOOController`) | Navigation On Openpilot state tracker; replays FrogPilot-style gating for navd maneuvers | `navInstruction`, params | Structured navigation state (turn direction, lane-change requirement, suppression flag) |
 
 ### Message & Process Interactions
 
@@ -48,9 +48,9 @@ enhancedTrajectory metadata (convoy*, noo*, soc*, grid*) feeds:
 
 | Param | Purpose | Location |
 |-------|---------|----------|
-| `EOPConvoyEnabled` | Enables convoy button feature | `common/paramsd.py` |
-| `EOPNOOEnabled` | Toggles NOO gating | `selfdrive/pathd/noo.py` |
-| `EOPSOCEnabled` | Enables Smart Offset Controller lateral bias | `pathd.py` SOC block |
+| `EPConvoyEnabled` | Enables convoy button feature | `common/paramsd.py` |
+| `EPNOOEnabled` | Toggles NOO gating | `selfdrive/pathd/noo.py` |
+| `EPSOCEnabled` | Enables Smart Offset Controller lateral bias | `pathd.py` SOC block |
 
 ## Implementation Notes
 

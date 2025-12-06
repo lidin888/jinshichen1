@@ -1023,7 +1023,7 @@ export STEREO_YOLO_CONF="0.25"             # Confidence threshold
 export STEREO_YOLO_NMS="0.45"              # NMS threshold
 
 # Road Geometry Extraction (groundd)
-export EOP_GROUND_ENABLED="1"              # Enable groundd processing
+export EP_GROUND_ENABLED="1"              # Enable groundd processing
 
 # Corridor Fusion (pathd)
 # (No env vars yet - hardcoded thresholds in path_corridor_fusion.py)

@@ -1,4 +1,4 @@
-# EOP ALCC Best-in-Class Implementation Roadmap
+# EP ALCC Best-in-Class Implementation Roadmap
 
 ## 🎯 Executive Summary
 
@@ -16,7 +16,7 @@ This document outlines the comprehensive plan to elevate EnhancedPilot's ALCC (A
 ### ❌ Critical Gaps
 
 #### Visual Experience (High Priority)
-| Feature | EOP Current | FrogPilot | dragonpilot | Target |
+| Feature | EP Current | FrogPilot | dragonpilot | Target |
 |---------|-------------|-----------|-------------|---------|
 | Path Visualization | Basic rainbow | Edge colors + acceleration | Rainbow + borders | **Enhanced rainbow with state awareness** |
 | Status Indicators | Blue background only | Multi-color system | Border indicators | **Comprehensive visual feedback** |
@@ -24,7 +24,7 @@ This document outlines the comprehensive plan to elevate EnhancedPilot's ALCC (A
 | UI Personalization | None | Frog theming | Rainbow scheme | **Adaptive theming** |
 
 #### Feature Set (Medium Priority)
-| Capability | EOP Current | FrogPilot | dragonpilot | Target |
+| Capability | EP Current | FrogPilot | dragonpilot | Target |
 |------------|-------------|-----------|-------------|---------|
 | 360° Awareness | ❌ | ✅ Multi-camera | ✅ Enhanced BSM | **Full sensor fusion** |
 | Traffic Mode | ❌ | ✅ Speed patterns | ✅ Basic detection | **AI-enhanced patterns** |
@@ -32,7 +32,7 @@ This document outlines the comprehensive plan to elevate EnhancedPilot's ALCC (A
 | Contextual Engagement | Basic | ✅ Conditional | ✅ Speed-dependent | **Multi-factor analysis** |
 
 #### User Experience (Medium Priority)
-| Aspect | EOP Current | FrogPilot | dragonpilot | Target |
+| Aspect | EP Current | FrogPilot | dragonpilot | Target |
 |--------|-------------|-----------|-------------|---------|
 | Configuration | Basic toggles | Developer-focused | Consumer-friendly | **Intuitive + advanced** |
 | Visual Feedback | Minimal | Extensive HUD | Border system | **Immersive status** |
@@ -496,7 +496,7 @@ private:
     
     theme_selector = new QComboBox();
     theme_selector->addItems({
-      tr("EOP Classic (Cyan/Orange)"),
+      tr("EP Classic (Cyan/Orange)"),
       tr("FrogPilot Inspired"),
       tr("Dragonpilot Rainbow"),
       tr("High Contrast"),
@@ -838,7 +838,7 @@ class TestAlccController(unittest.TestCase):
 # File: tools/alcc_integration_test.sh
 #!/bin/bash
 
-echo "=== EOP ALCC Integration Test Suite ==="
+echo "=== EP ALCC Integration Test Suite ==="
 
 # Test visual rendering performance
 echo "Testing visual performance..."
@@ -988,7 +988,7 @@ public:
 
 ## 🎯 Conclusion
 
-This roadmap transforms EOP ALCC from a functional implementation to **best-in-class** through systematic enhancement of visual experience, intelligent engagement, and user experience. The phased approach ensures steady progress while maintaining safety and performance standards.
+This roadmap transforms EP ALCC from a functional implementation to **best-in-class** through systematic enhancement of visual experience, intelligent engagement, and user experience. The phased approach ensures steady progress while maintaining safety and performance standards.
 
 **Key Success Factors:**
 1. **Safety First**: All enhancements must improve or maintain current safety levels

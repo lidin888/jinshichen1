@@ -2,14 +2,14 @@
 
 ## 🎯 Project Overview
 
-We have successfully designed and implemented a **simplified LQR controller** that replaces the deprecated EOPLQR system with a dragonpilot-style approach. The implementation follows the proven patterns of existing EOP controllers (SOC, DEC, RED) while providing the lane centering benefits of optimal control theory.
+We have successfully designed and implemented a **simplified LQR controller** that replaces the deprecated EPLQR system with a dragonpilot-style approach. The implementation follows the proven patterns of existing EP controllers (SOC, DEC, RED) while providing the lane centering benefits of optimal control theory.
 
 ## ✅ What We've Accomplished
 
 ### 1. Complete Implementation
 - **Core Controller**: `/home/vcar/EnhancedPilot/selfdrive/controls/lib/eop_lqr_controller.py` (~230 lines)
 - **Pre-calculated Gains**: Vehicle-specific optimal gains (no runtime math)
-- **Simple Integration**: Single parameter `EOPLQREnabled` toggle
+- **Simple Integration**: Single parameter `EPLQREnabled` toggle
 - **Comprehensive Testing**: Unit tests, performance tests, safety validation
 
 ### 2. Documentation Suite
@@ -50,8 +50,8 @@ GENERIC_GAINS = {'ky': -0.8, 'kpsi': -0.4, 'kint': -0.3}
 
 ## 📊 Performance Comparison
 
-### vs Legacy EOPLQR
-| Metric | Legacy EOPLQR | New EP_LQR | Improvement |
+### vs Legacy EPLQR
+| Metric | Legacy EPLQR | New EP_LQR | Improvement |
 |--------|---------------|-------------|-------------|
 | **Code Lines** | 675+ | 230 | 66% reduction |
 | **Runtime Math** | Riccati solving | Simple multiply | 1000x faster |
@@ -92,21 +92,21 @@ GENERIC_GAINS = {'ky': -0.8, 'kpsi': -0.4, 'kint': -0.3}
 ### Simple Integration
 ```python
 # In controlsd.py - 3 lines of integration
-if self.params.get_bool("EOPLQREnabled"):
-    self.LaC = EOPLQRController(self.CP, self.CI)
-    cloudlog.info("Controlsd: Using EOP LQR Controller")
+if self.params.get_bool("EPLQREnabled"):
+    self.LaC = EPLQRController(self.CP, self.CI)
+    cloudlog.info("Controlsd: Using EP LQR Controller")
 ```
 
 ### Simple Parameter
 ```c
 // In params_keys.h - 1 line
-{"EOPLQREnabled", {PERSISTENT, BOOL, "0"}},
+{"EPLQREnabled", {PERSISTENT, BOOL, "0"}},
 ```
 
 ### Simple Cereal Message
 ```capnp
 # In log.capnp - 6 lines
-struct EOPLQRState {
+struct EPLQRState {
   enabled @0 :Bool;
   lateralError @1 :Float32;
   headingError @2 :Float32;
@@ -148,8 +148,8 @@ struct EOPLQRState {
 - ✅ **Documentation**: Complete technical documentation
 
 ### Next Steps
-1. **Parameter Addition**: Add `EOPLQREnabled` to params_keys.h
-2. **Cereal Message**: Add EOPLQRState to log.capnp  
+1. **Parameter Addition**: Add `EPLQREnabled` to params_keys.h
+2. **Cereal Message**: Add EPLQRState to log.capnp  
 3. **Controlsd Integration**: Add the 3-line integration code
 4. **System Testing**: Test with actual vehicle
 5. **Gradual Rollout**: Deploy to users incrementally
@@ -193,7 +193,7 @@ A **simplified yet powerful LQR controller** that:
 5. **Maintainability**: Easy to understand and modify
 
 ### The Bottom Line
-This implementation transforms the deprecated EOPLQR into a **modern, efficient, and reliable** lane centering controller that users will love for its smoothness and developers will appreciate for its simplicity.
+This implementation transforms the deprecated EPLQR into a **modern, efficient, and reliable** lane centering controller that users will love for its smoothness and developers will appreciate for its simplicity.
 
 **Ready for deployment!** 🚀
 

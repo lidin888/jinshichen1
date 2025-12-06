@@ -15,7 +15,7 @@ Total: ~46KB - Ultra-clean and consolidated!
 # Following proven fork patterns:
 # - monitoringd (like stereod, leftd, rightd) - minimal daemon wrapper
 # - Complete implementation in single file (like other monitoring systems)
-# - Clean parameter integration following EOP_* convention
+# - Clean parameter integration following EP_* convention
 # - Thermal-conscious within 80% NPU constraint
 ```
 
@@ -59,15 +59,15 @@ PythonProcess("monitoringd", "selfdrive.monitoring.monitoringd", driverview, ena
 ### **✅ Parameter Integration** ✅
 ```python
 # Complete parameter system
-self.webcam_available = self.params.get_bool(EOP_WEBCAM_AVAILABLE, False)
-self.steering_shake_decay = float(self.params.get(EOP_STEERING_SHAKE_DECAY, "0.95"))
+self.webcam_available = self.params.get_bool(EP_WEBCAM_AVAILABLE, False)
+self.steering_shake_decay = float(self.params.get(EP_STEERING_SHAKE_DECAY, "0.95"))
 
 # Enhanced monitoring logic
 result = self.process_monitoring(enhanced_car_state)
 ```
 
 ### **✅ Proven Patterns Followed** ✅
-- ✅ **EOP_* prefix**: Following FrogPilot proven convention
+- ✅ **EP_* prefix**: Following FrogPilot proven convention
 - ✅ **Minimal daemon**: Pure lifecycle management only
 - ✅ **Complete consolidation**: All logic in single file
 - ✅ **Thermal-conscious**: Within hardware constraints

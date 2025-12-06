@@ -2,7 +2,7 @@
 
 ## Executive Summary
 
-Based on comprehensive research of sunnypilot, FrogPilot, and AWS integration patterns, this document outlines a strategic approach for implementing advanced navigation capabilities in EnhancedPilot. The research reveals significant opportunities to create a superior navigation experience that leverages EOP's RK3588 hardware acceleration while building upon proven patterns from existing forks.
+Based on comprehensive research of sunnypilot, FrogPilot, and AWS integration patterns, this document outlines a strategic approach for implementing advanced navigation capabilities in EnhancedPilot. The research reveals significant opportunities to create a superior navigation experience that leverages EP's RK3588 hardware acceleration while building upon proven patterns from existing forks.
 
 ## Key Findings
 
@@ -32,7 +32,7 @@ Based on comprehensive research of sunnypilot, FrogPilot, and AWS integration pa
 ### Phase 1: Core Navigation Infrastructure
 ```
 ┌─────────────────┐    ┌─────────────────┐    ┌─────────────────┐
-│   Mobile App    │    │   AWS Cloud     │    │   EOP Device    │
+│   Mobile App    │    │   AWS Cloud     │    │   EP Device    │
 │                 │    │                 │    │                 │
 │ • Voice Input   │◄──►│ • Cognito Auth  │◄──►│ • RK3588 NPU    │
 │ • Map Selection │    │ • AppSync API   │    │ • Local Maps    │
@@ -57,7 +57,7 @@ Based on comprehensive research of sunnypilot, FrogPilot, and AWS integration pa
 ### 1. Navigation Service Architecture
 ```python
 # Core navigation service structure
-class EOPNavigationService:
+class EPNavigationService:
     def __init__(self):
         self.map_manager = MapboxManager()
         self.osm_provider = OpenStreetMapProvider()

@@ -2,19 +2,19 @@
 
 ## Executive Summary
 
-This comprehensive research analyzes webcamd implementation patterns across major openpilot forks to ensure our `EOPWebcamAvailable` parameter and webcam integration follows proven conventions. The analysis covers FrogPilot, DragonPilot, sunnypilot, comma.ai upstream, and hardware-specific implementations.
+This comprehensive research analyzes webcamd implementation patterns across major openpilot forks to ensure our `EPWebcamAvailable` parameter and webcam integration follows proven conventions. The analysis covers FrogPilot, DragonPilot, sunnypilot, comma.ai upstream, and hardware-specific implementations.
 
 ## Key Findings
 
 ### 1. **Parameter Naming Conventions**
 
 **Proven Pattern**: CamelCase with descriptive prefixes
-- **FrogPilot**: `EOPDriverMonitoringEnabled`, `EOPDMModelSize`, `EOPDMWarningInterval`
+- **FrogPilot**: `EPDriverMonitoringEnabled`, `EPDMModelSize`, `EPDMWarningInterval`
 - **DragonPilot**: `USE_WEBCAM=1` (environment variable), `NOSENSOR=1` 
 - **sunnypilot**: `HasDriverWebcam`, `BlindSpotMonitoringAvailable`
-- **EnhancedPilot**: ✅ `EOPWebcamAvailable` (follows FrogPilot convention)
+- **EnhancedPilot**: ✅ `EPWebcamAvailable` (follows FrogPilot convention)
 
-**Recommendation**: Our current `EOPWebcamAvailable` parameter follows the established FrogPilot pattern perfectly.
+**Recommendation**: Our current `EPWebcamAvailable` parameter follows the established FrogPilot pattern perfectly.
 
 ### 2. **Hardware Detection Patterns**
 
@@ -57,7 +57,7 @@ def _candidate_devices(self) -> List[str]:
 
 **FrogPilot/DragonPilot Convention**:
 - Environment variable flags: `USE_WEBCAM=1`, `NOSENSOR=1`
-- Parameter-based enablement: `EOPWebcamAvailable`
+- Parameter-based enablement: `EPWebcamAvailable`
 - Process conditional startup based on hardware detection
 
 **EnhancedPilot Current State**:
@@ -114,14 +114,14 @@ PARAM_KEY_VIDEO = "WebcamDriverReady"      # ✅ Standard pattern
 PARAM_KEY_AUDIO = "WebcamMicReady"         # ✅ Standard pattern
 
 # Parameter keys in monitoring
-EOP_WEBCAM_AVAILABLE = "EOPWebcamAvailable" # ✅ FrogPilot convention
+EP_WEBCAM_AVAILABLE = "EPWebcamAvailable" # ✅ FrogPilot convention
 ```
 
 ## Comparative Analysis
 
 ### **FrogPilot** (Most Feature-Rich)
 - **Strengths**: Comprehensive parameter management, extensive UI controls
-- **Pattern**: `EOP` prefix, camelCase, boolean parameters
+- **Pattern**: `EP` prefix, camelCase, boolean parameters
 - **Integration**: Direct parameter access in monitoring loops
 
 ### **DragonPilot** (Chinese Community)
@@ -142,7 +142,7 @@ EOP_WEBCAM_AVAILABLE = "EOPWebcamAvailable" # ✅ FrogPilot convention
 ## Recommendations for EnhancedPilot
 
 ### 1. **Parameter Integration** ✅ **ALREADY OPTIMAL**
-- `EOPWebcamAvailable` follows FrogPilot convention perfectly
+- `EPWebcamAvailable` follows FrogPilot convention perfectly
 - `WebcamDriverReady` follows standard upstream pattern
 - No changes needed
 
@@ -155,7 +155,7 @@ def update_webcam_availability(params: Params) -> None:
     
     # Update both parameter conventions
     params.put_bool("HasDriverWebcam", webcam_avail)           # sunnypilot pattern
-    params.put_bool("EOPWebcamAvailable", webcam_avail)        # FrogPilot pattern
+    params.put_bool("EPWebcamAvailable", webcam_avail)        # FrogPilot pattern
     params.put_bool("WebcamDriverReady", webcam_avail)         # upstream pattern
     
     # Log comprehensive status
@@ -167,9 +167,9 @@ def update_webcam_availability(params: Params) -> None:
 # Enhanced fallback in webcamd.py
 def _detect_and_configure_webcam(self) -> bool:
     """Enhanced webcam detection with comprehensive fallback."""
-    # 1. Check EOPWebcamAvailable parameter first
-    if not self.params.get_bool("EOPWebcamAvailable"):
-        cloudlog.warning("Webcam disabled by EOPWebcamAvailable parameter")
+    # 1. Check EPWebcamAvailable parameter first
+    if not self.params.get_bool("EPWebcamAvailable"):
+        cloudlog.warning("Webcam disabled by EPWebcamAvailable parameter")
         return False
     
     # 2. Try device detection with fallback chain
@@ -178,7 +178,7 @@ def _detect_and_configure_webcam(self) -> bool:
             return True
     
     # 3. Update parameters on failure
-    self.params.put_bool("EOPWebcamAvailable", False)
+    self.params.put_bool("EPWebcamAvailable", False)
     self.params.put_bool("WebcamDriverReady", False)
     return False
 ```
@@ -206,7 +206,7 @@ def detect_webcam_device() -> Optional[str]:
 ## Implementation Status Assessment
 
 ### ✅ **Already Implemented Correctly**
-1. **Parameter naming**: `EOPWebcamAvailable` follows FrogPilot convention
+1. **Parameter naming**: `EPWebcamAvailable` follows FrogPilot convention
 2. **Hardware detection**: File existence checking with fallback
 3. **Format negotiation**: Comprehensive V4L2 format support
 4. **Memory management**: RGA pool with fallback to software
@@ -228,7 +228,7 @@ def detect_webcam_device() -> Optional[str]:
 
 EnhancedPilot's current webcam implementation follows the most proven patterns from major forks:
 
-- **Parameter naming**: ✅ FrogPilot convention (`EOPWebcamAvailable`)
+- **Parameter naming**: ✅ FrogPilot convention (`EPWebcamAvailable`)
 - **Hardware detection**: ✅ DragonPilot pattern (file existence + fallback)
 - **Process integration**: ✅ sunnypilot approach (manager-level enablement)
 - **Fallback mechanisms**: ✅ Comprehensive device chain

@@ -35,7 +35,7 @@ Based on comprehensive analysis of FrogPilot, sunnypilot, and dragonpilot, Enhan
 - **Impact:** Suboptimal performance on RK3588 hardware
 
 #### **4. UI/UX Enhancement (MEDIUM PRIORITY)**
-- **Current:** Basic EOP panel with simple toggles
+- **Current:** Basic EP panel with simple toggles
 - **FrogPilot:** Comprehensive theming, 20+ color options, custom layouts
 - **Gap:** Limited customization, basic appearance
 - **Impact:** Reduced user satisfaction, basic interface

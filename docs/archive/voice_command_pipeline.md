@@ -8,7 +8,7 @@
 
 ## Existing Building Blocks
 - **Camera/Mic Daemon:** `selfdrive/webcamd/webcamd.py` handles VisionIPC publishing and PyAudio capture on RK3588 (`WEBCAM_*` env vars). Process launched by `system/manager/process_config.py` when `USE_WEBCAM` is set.
-- **RK3588 Hardware Hooks:** `system/hardware/rk3588/hardware.py` advertises webcam capability and sets up CPU/GPU/NPU governors for predictable performance.
+- **RK3588 Hardware Hooks:** `common/hardware/rk3588/hardware.py` advertises webcam capability and sets up CPU/GPU/NPU governors for predictable performance.
 - **Audio Dependencies:** `pyproject.toml` already lists `pyaudio`; `system/webrtc/device/audio.py` shows chunked capture patterns that run well on LubanCat.
 - **Reference Wake/ASR Samples:** LubanCat SenseVoice RKNN demo (`~/lubancat/lubancat_ai_manual_code/example/sense-voice/cpp`) includes end-to-end C++ code (`main.cc`) for multilingual speech; supports RKNN runtime and audio pre/post-processing tuned for RK3588.
 

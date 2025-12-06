@@ -2,20 +2,20 @@
 
 ## 🎯 Executive Summary
 
-This document outlines the **simplified** plan to replace the deprecated EOPLQR system with a dragonpilot-style EP_LQR_Controller. Based on analysis of existing EOP controllers (SOC, DEC, RED), we will implement a single-file, pre-calibrated LQR controller that follows proven dragonpilot patterns for simplicity and reliability.
+This document outlines the **simplified** plan to replace the deprecated EPLQR system with a dragonpilot-style EP_LQR_Controller. Based on analysis of existing EP controllers (SOC, DEC, RED), we will implement a single-file, pre-calibrated LQR controller that follows proven dragonpilot patterns for simplicity and reliability.
 
 ## 🔄 Philosophy Shift: From Complex to Simple
 
 ### What We Learned from Dragonpilot Controllers
 - **Single-file implementation** (~200-300 lines max)
 - **Pre-calculated parameters** (no runtime math)
-- **Simple enable/disable toggle** (`EOP*Enabled` pattern)
+- **Simple enable/disable toggle** (`EP*Enabled` pattern)
 - **Minimal state management** (basic error terms only)
 - **Conservative defaults** with simple fallbacks
 - **Vehicle-agnostic design** (adaptations via lookup tables)
 
 ### Why Simplify?
-The original EOPLQR was deprecated because it was **over-engineered**:
+The original EPLQR was deprecated because it was **over-engineered**:
 - Complex runtime Riccati equation solving
 - Multi-level personality systems
 - Heavy vehicle model dependencies
@@ -34,7 +34,7 @@ selfdrive/controls/lib/eop_lqr_controller.py  # ~200 lines max
 2. **Simple State Vector**: 3 error terms (lateral, heading, integral)
 3. **Basic Control Law**: u = -(K_lat*e_y + K_head*e_ψ + K_int*e_int)
 4. **Safety Limits**: Rate limiting and magnitude constraints
-5. **Enable/Disable Toggle**: Simple `EOPLQREnabled` parameter
+5. **Enable/Disable Toggle**: Simple `EPLQREnabled` parameter
 
 ### State Space (Simplified)
 ```
@@ -92,7 +92,7 @@ def get_vehicle_gains(self, car_fingerprint: str) -> Dict:
 ```python
 #!/usr/bin/env python3
 """
-EOP LQR Controller - Simplified Linear Quadratic Regulator
+EP LQR Controller - Simplified Linear Quadratic Regulator
 Dragonpilot-style implementation with pre-calculated gains
 """
 
@@ -101,7 +101,7 @@ from typing import Tuple, Dict
 from openpilot.common.params import Params
 from openpilot.selfdrive.controls.lib.latcontrol import LatControl
 
-class EOPLQRController(LatControl):
+class EPLQRController(LatControl):
     """Simplified LQR Controller following dragonpilot patterns"""
     
     def __init__(self, CP, CI):
@@ -109,7 +109,7 @@ class EOPLQRController(LatControl):
         self.params = Params()
         
         # Simple enable/disable toggle
-        self.enabled = self.params.get_bool("EOPLQREnabled", False)
+        self.enabled = self.params.get_bool("EPLQREnabled", False)
         
         # Pre-calculated gains for vehicle type
         self.gains = self.get_vehicle_gains(CP.carFingerprint)
@@ -150,7 +150,7 @@ class EOPLQRController(LatControl):
             return steer_angle, saturated
             
         except Exception as e:
-            cloudlog.error(f"EOP LQR: Control failed - {e}")
+            cloudlog.error(f"EP LQR: Control failed - {e}")
             return 0.0, False
     
     def get_vehicle_gains(self, car_fingerprint: str) -> Dict[str, float]:
@@ -233,13 +233,13 @@ class EOPLQRController(LatControl):
 #### Update Parameter System
 ```bash
 # Add to /home/vcar/EnhancedPilot/common/params_keys.h
-{"EOPLQREnabled", {PERSISTENT, BOOL, "0"}},
+{"EPLQREnabled", {PERSISTENT, BOOL, "0"}},
 ```
 
 #### Simple Cereal Message
 ```capnp
 # Add to cereal/log.capnp
-struct EOPLQRState @0xf8e7d6c5b4a39281 {
+struct EPLQRState @0xf8e7d6c5b4a39281 {
   enabled @0 :Bool;
   lateralError @1 :Float32;
   headingError @2 :Float32;
@@ -256,11 +256,11 @@ struct EOPLQRState @0xf8e7d6c5b4a39281 {
 # In /home/vcar/EnhancedPilot/selfdrive/controls/controlsd.py
 
 # Add import
-from openpilot.selfdrive.controls.lib.eop_lqr_controller import EOPLQRController
+from openpilot.selfdrive.controls.lib.eop_lqr_controller import EPLQRController
 
 # In controller initialization
-if self.params.get_bool("EOPLQREnabled"):
-    self.LaC = EOPLQRController(self.CP, self.CI)
+if self.params.get_bool("EPLQREnabled"):
+    self.LaC = EPLQRController(self.CP, self.CI)
 else:
     # Use existing controller selection logic
     self.LaC = self.select_standard_controller()
@@ -274,13 +274,13 @@ class TestEOPLQRController(unittest.TestCase):
     
     def test_initialization(self):
         """Test basic controller setup"""
-        controller = EOPLQRController(mock_cp, mock_ci)
+        controller = EPLQRController(mock_cp, mock_ci)
         self.assertFalse(controller.enabled)
         self.assertIsNotNone(controller.gains)
     
     def test_vehicle_gains(self):
         """Test vehicle-specific gain selection"""
-        controller = EOPLQRController(mock_cp, mock_ci)
+        controller = EPLQRController(mock_cp, mock_ci)
         
         # Test Toyota
         gains = controller.get_vehicle_gains("toyota_rav4")
@@ -292,7 +292,7 @@ class TestEOPLQRController(unittest.TestCase):
     
     def test_control_law(self):
         """Test basic control calculation"""
-        controller = EOPLQRController(mock_cp, mock_ci)
+        controller = EPLQRController(mock_cp, mock_ci)
         controller.lateral_error = 0.1
         controller.heading_error = 0.05
         controller.integral_error = 0.2
@@ -302,7 +302,7 @@ class TestEOPLQRController(unittest.TestCase):
     
     def test_safety_limits(self):
         """Test safety limit enforcement"""
-        controller = EOPLQRController(mock_cp, mock_ci)
+        controller = EPLQRController(mock_cp, mock_ci)
         controller.prev_steering = 0.5
         
         # Test rate limiting
@@ -375,20 +375,20 @@ All gain sets are pre-validated for:
 ### 1. Parameter Addition
 ```bash
 # Add single parameter to params_keys.h
-echo '{"EOPLQREnabled", {PERSISTENT, BOOL, "0"}},' >> common/params_keys.h
+echo '{"EPLQREnabled", {PERSISTENT, BOOL, "0"}},' >> common/params_keys.h
 ```
 
 ### 2. Controller Integration
 ```python
 # Simple integration in controlsd.py
-if self.params.get_bool("EOPLQREnabled"):
-    from selfdrive.controls.lib.eop_lqr_controller import EOPLQRController
-    self.LaC = EOPLQRController(self.CP, self.CI)
+if self.params.get_bool("EPLQREnabled"):
+    from selfdrive.controls.lib.eop_lqr_controller import EPLQRController
+    self.LaC = EPLQRController(self.CP, self.CI)
 ```
 
 ### 3. UI Toggle (Optional)
 ```python
-# Simple toggle in EOP settings
+# Simple toggle in EP settings
 lqr_enabled = new ToggleControl("Enable LQR Controller", 
                                "Use LQR for lane centering",
                                "")
@@ -400,20 +400,20 @@ lqr_enabled = new ToggleControl("Enable LQR Controller",
 ```python
 def test_controller_basics():
     """Test basic functionality"""
-    controller = EOPLQRController(mock_cp, mock_ci)
+    controller = EPLQRController(mock_cp, mock_ci)
     assert not controller.enabled
     assert controller.gains is not None
 
 def test_control_calculation():
     """Test control law"""
-    controller = EOPLQRController(mock_cp, mock_ci)
+    controller = EPLQRController(mock_cp, mock_ci)
     controller.lateral_error = 0.1
     steer = controller.calculate_control()
     assert steer != 0.0
 
 def test_safety_limits():
     """Test limit enforcement"""
-    controller = EOPLQRController(mock_cp, mock_ci)
+    controller = EPLQRController(mock_cp, mock_ci)
     limited = controller.apply_limits(1.0, mock_cs)
     assert abs(limited) <= controller.steer_max
 ```
@@ -447,7 +447,7 @@ def test_safety_limits():
 ### Phase 4: Deployment (Week 4)
 - [ ] Staged rollout
 - [ ] Performance monitoring
-- [ ] Legacy EOPLQR deprecation
+- [ ] Legacy EPLQR deprecation
 - [ ] Final documentation
 
 ## 📈 Success Metrics

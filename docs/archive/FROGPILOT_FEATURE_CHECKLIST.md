@@ -1,9 +1,9 @@
-# FrogPilot Feature Implementation Checklist for EOP
+# FrogPilot Feature Implementation Checklist for EP
 
 ## 📋 Systematic Implementation Roadmap
 
 ### Implementation Strategy: "Performance-First FrogPilot"
-**Philosophy**: Adapt FrogPilot's proven architecture while leveraging EOP's RK3588 hardware advantages for superior real-time performance and advanced perception capabilities.
+**Philosophy**: Adapt FrogPilot's proven architecture while leveraging EP's RK3588 hardware advantages for superior real-time performance and advanced perception capabilities.
 
 ## 🎯 Implementation Priorities
 
@@ -226,7 +226,7 @@
 - [ ] **Parallel Processing**: Multi-threaded operation optimization
 - [ ] **Hardware Acceleration**: GPU/NPU utilization for compute tasks
 
-## 🎯 EOP Differentiation Strategy
+## 🎯 EP Differentiation Strategy
 
 ### Hardware Advantages 🚀
 1. **RK3588 NPU Acceleration**: 6 TOPS for real-time ML processing
@@ -268,7 +268,7 @@
 
 ## 🏆 Conclusion
 
-This comprehensive feature checklist represents **18+ months of development effort** to match and exceed FrogPilot's capabilities while leveraging EOP's hardware advantages. The key to success is:
+This comprehensive feature checklist represents **18+ months of development effort** to match and exceed FrogPilot's capabilities while leveraging EP's hardware advantages. The key to success is:
 
 1. **Foundation First**: Build robust multi-level tuning and parameter management
 2. **Hardware Leverage**: Utilize RK3588 advantages for superior performance
@@ -276,7 +276,7 @@ This comprehensive feature checklist represents **18+ months of development effo
 4. **Performance Priority**: Optimize for real-time performance and accuracy
 5. **Gradual Implementation**: Phase-based rollout with continuous feedback
 
-**The path forward is clear**: EOP should focus on **hardware-accelerated performance** and **serious enthusiast features** rather than trying to replicate FrogPilot's general customization approach. Our RK3588 advantages give us the opportunity to **leapfrog** FrogPilot in performance-critical areas while they continue to dominate the general customization market.
+**The path forward is clear**: EP should focus on **hardware-accelerated performance** and **serious enthusiast features** rather than trying to replicate FrogPilot's general customization approach. Our RK3588 advantages give us the opportunity to **leapfrog** FrogPilot in performance-critical areas while they continue to dominate the general customization market.
 
 **Timeline**: 18+ months for full feature parity
 **Strategy**: Hardware advantages + performance optimization + serious user focus

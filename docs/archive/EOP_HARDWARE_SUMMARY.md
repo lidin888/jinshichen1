@@ -141,7 +141,7 @@ candump can0 | grep 0x7XX
 
 ## Performance Comparison
 
-| Metric | Traditional (panda) | EOP (RK3588) | Improvement |
+| Metric | Traditional (panda) | EP (RK3588) | Improvement |
 |--------|-------------------|--------------|-------------|
 | **CAN Latency** | 15-20ms | <1ms | **95% reduction** |
 | **Model Inference** | 80-120ms | 50-80ms | **33% faster** |
@@ -154,18 +154,18 @@ candump can0 | grep 0x7XX
 
 ### Core Architecture
 - **`selfdrive/socketd/socketd.py`**: Direct CAN implementation
-- **`system/hardware/rk3588/hardware.py`**: RK3588 hardware abstraction
+- **`common/hardware/rk3588/hardware.py`**: RK3588 hardware abstraction
 - **`~/tc275_freertos/`**: External safety module (separate repo)
 
 ### Configuration
 - **`AGENTS.md`**: Updated with RK3588-specific guidance
-- **`EOP_ARCHITECTURE_ANALYSIS.md`**: Comprehensive technical analysis
+- **`EP_ARCHITECTURE_ANALYSIS.md`**: Comprehensive technical analysis
 - **`docs/optimizations/rk3588_overview.md`**: Performance optimization details
 
 ### Development Tools
 - **`tools/cabana/`**: CAN analysis and debugging
 - **`tools/replay/`**: Route replay with hardware acceleration
-- **`system/hardware/rk3588/optimization.py`**: Runtime optimization
+- **`common/hardware/rk3588/optimization.py`**: Runtime optimization
 
 ## Safety Considerations
 
@@ -200,7 +200,7 @@ candump can0 | grep 0x7XX
 
 ## Next Steps
 
-1. **Review the comprehensive analysis**: `EOP_ARCHITECTURE_ANALYSIS.md`
+1. **Review the comprehensive analysis**: `EP_ARCHITECTURE_ANALYSIS.md`
 2. **Set up development environment**: Follow AGENTS.md guidance
 3. **Test hardware detection**: Verify RK3588 and CAN interfaces
 4. **Experiment with optimizations**: Start with CPU affinity and DDR scaling

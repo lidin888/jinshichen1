@@ -31,7 +31,7 @@ Successfully implemented a complete clean restructure of the driver monitoring s
 - **Multi-threaded architecture** - Separate capture/processing threads
 
 ### ✅ Proven Pattern Integration
-- **FrogPilot EOP_* parameter convention** - Consistent naming
+- **FrogPilot EP_* parameter convention** - Consistent naming
 - **DragonPilot thermal management** - NPU temperature monitoring
 - **Openpilot messaging patterns** - Standard PubMaster/SubMaster usage
 - **VisionIPC integration** - Zero-copy frame sharing
@@ -96,8 +96,8 @@ Hardware Layer (webcamd)          Software Layer (monitoringd)
 ### 1. Enhanced Webcam Integration
 ```python
 # Webcam availability tracking
-EOP_WEBCAM_AVAILABLE = "EOPWebcamAvailable"
-EOP_STEERING_SHAKE_DECAY = "EOPSteeringShakeDecay"
+EP_WEBCAM_AVAILABLE = "EPWebcamAvailable"
+EP_STEERING_SHAKE_DECAY = "EPSteeringShakeDecay"
 
 # Seamless camera ↔ steering transitions
 monitoring_type = self.get_monitoring_capability()
@@ -165,29 +165,29 @@ health = {
 
 ## Configuration Parameters
 
-### Core Parameters (EOP_* convention)
+### Core Parameters (EP_* convention)
 ```python
-EOP_DM_ENABLED = "EOPDriverMonitoringEnabled"
-EOP_DM_MODEL_SIZE = "EOPDMModelSize"
-EOP_DM_WARNING_INTERVAL = "EOPDMWarningInterval"
-EOP_DM_CRITICAL_TIMEOUT = "EOPDMCriticalTimeout"
-EOP_DM_THERMAL_PROTECTION = "EOPDMThermalProtection"
-EOP_DM_STEERING_FALLBACK = "EOPDMSteeringFallback"
+EP_DM_ENABLED = "EPDriverMonitoringEnabled"
+EP_DM_MODEL_SIZE = "EPDMModelSize"
+EP_DM_WARNING_INTERVAL = "EPDMWarningInterval"
+EP_DM_CRITICAL_TIMEOUT = "EPDMCriticalTimeout"
+EP_DM_THERMAL_PROTECTION = "EPDMThermalProtection"
+EP_DM_STEERING_FALLBACK = "EPDMSteeringFallback"
 ```
 
 ### Webcam Integration Parameters
 ```python
-EOP_WEBCAM_AVAILABLE = "EOPWebcamAvailable"
-EOP_STEERING_SHAKE_DECAY = "EOPSteeringShakeDecay"
-EOP_STEERING_SHAKE_ENABLED = "EOPSteeringShakeEnabled"
-EOP_STEERING_SHAKE_SENSITIVITY = "EOPSteeringShakeSensitivity"
+EP_WEBCAM_AVAILABLE = "EPWebcamAvailable"
+EP_STEERING_SHAKE_DECAY = "EPSteeringShakeDecay"
+EP_STEERING_SHAKE_ENABLED = "EPSteeringShakeEnabled"
+EP_STEERING_SHAKE_SENSITIVITY = "EPSteeringShakeSensitivity"
 ```
 
 ### Alert System Parameters
 ```python
-EOP_ALERT_SOUND_ENABLED = "EOPAlertSoundEnabled"
-EOP_ALERT_UI_ENABLED = "EOPAlertUIEnabled"
-EOP_ALERT_HAPTIC_ENABLED = "EOPAlertHapticEnabled"
+EP_ALERT_SOUND_ENABLED = "EPAlertSoundEnabled"
+EP_ALERT_UI_ENABLED = "EPAlertUIEnabled"
+EP_ALERT_HAPTIC_ENABLED = "EPAlertHapticEnabled"
 ```
 
 ## Performance Characteristics
