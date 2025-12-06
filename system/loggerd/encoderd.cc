@@ -159,7 +159,22 @@ int main(int argc, char* argv[]) {
     int ret;
     ret = util::set_realtime_priority(52);
     assert(ret == 0);
-    ret = util::set_core_affinity({3});
+    // Use little core by default; allow override via env
+    std::vector<int> enc_cores = {3};
+    if (const char *env = getenv("ENCODER_CORE_POOL")) {
+      enc_cores.clear();
+      std::stringstream ss(env);
+      std::string item;
+      while (std::getline(ss, item, ',')) {
+        try {
+          enc_cores.push_back(std::stoi(item));
+        } catch (...) {
+        }
+      }
+      if (enc_cores.empty()) enc_cores = {3};
+    }
+    LOGW("encoderd: applying core affinity to %s", util::join_vector(enc_cores).c_str());
+    ret = util::set_core_affinity(enc_cores);
     assert(ret == 0);
   }
   bool webcam_enabled = getenv("USE_WEBCAM") != nullptr;

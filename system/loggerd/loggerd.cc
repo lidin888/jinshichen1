@@ -299,7 +299,22 @@ void loggerd_thread() {
 int main(int argc, char** argv) {
   if (!Hardware::PC()) {
     int ret;
-    ret = util::set_core_affinity({0, 1, 2, 3});
+    // Allow override via env: LOGGERD_CORE_POOL="0,1,2,3"
+    std::vector<int> log_cores = {0, 1, 2, 3};
+    if (const char *env = getenv("LOGGERD_CORE_POOL")) {
+      log_cores.clear();
+      std::stringstream ss(env);
+      std::string item;
+      while (std::getline(ss, item, ',')) {
+        try {
+          log_cores.push_back(std::stoi(item));
+        } catch (...) {
+        }
+      }
+      if (log_cores.empty()) log_cores = {0, 1, 2, 3};
+    }
+    LOGW("loggerd: applying core affinity to %s", util::join_vector(log_cores).c_str());
+    ret = util::set_core_affinity(log_cores);
     assert(ret == 0);
     // TODO: why does this impact camerad timings?
     //ret = util::set_realtime_priority(1);
