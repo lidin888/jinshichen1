@@ -83,6 +83,36 @@ def detect_big_cores() -> list[int]:
   return _cores_by_freq(max) or BIG_CORES
 
 
+def resolve_core_pool(pool: str | None, default: str = "little") -> list[int]:
+  """
+  Map a pool name to a concrete core list. Supports:
+    - "little": detected LITTLE cluster
+    - "big": detected BIG cluster
+    - "all": all cores
+    - Comma-separated list of integers (e.g., "0,1,2")
+  """
+  name = (pool or default).strip().lower()
+  if name == "big":
+    return detect_big_cores()
+  if name == "all":
+    return ALL_CORES
+  try:
+    # Custom numeric list
+    if "," in name or name.isdigit():
+      cores = [int(x) for x in name.split(",") if x.strip().isdigit()]
+      return cores or detect_little_cores()
+  except Exception:
+    pass
+  # Default and "little"
+  return detect_little_cores()
+
+
+def select_core_pool(env_var: str | None = None, default: str = "little") -> list[int]:
+  """Resolve a core pool using an optional env var, with platform defaults."""
+  env_value = os.getenv(env_var) if env_var else None
+  return resolve_core_pool(env_value, default)
+
+
 def set_core_affinity(cores: list[int]) -> None:
   """Set CPU affinity to specified cores with automatic failover.
 
