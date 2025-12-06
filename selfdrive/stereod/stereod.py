@@ -40,6 +40,7 @@ from openpilot.selfdrive.stereod.calibration import (
   StereoVisionCalibrator,
   CalibratedDepthMap,
 )
+
 try:
   from selfdrive.modeld.vision.pp_liteseg_rknn import PPLiteSegRKNN
 except ImportError:
@@ -61,7 +62,8 @@ STEREO_YOLO_FORMAT = os.getenv("STEREO_YOLO_FORMAT", "yolov8")
 STEREO_YOLO_INPUT = tuple(int(v) for v in os.getenv("STEREO_YOLO_INPUT", "640x640").lower().replace(" ", "").split("x"))
 STEREO_YOLO_CONF = float(os.getenv("STEREO_YOLO_CONF", "0.25"))
 STEREO_YOLO_NMS = float(os.getenv("STEREO_YOLO_NMS", "0.45"))
-_DEFAULT_SEG_MODEL = Path(__file__).resolve().parent / "models" / "pp_liteseg_rk3588.rknn"
+from common.platform.model_paths import get_road_seg_rknn_path
+_DEFAULT_SEG_MODEL = get_road_seg_rknn_path()
 STEREO_SEG_MODEL = os.getenv("STEREO_SEG_MODEL", str(_DEFAULT_SEG_MODEL) if _DEFAULT_SEG_MODEL.exists() else "")
 STEREO_SEG_INPUT = tuple(int(v) for v in os.getenv("STEREO_SEG_INPUT", "512x512").lower().replace(" ", "").split("x"))
 STEREO_SEG_INTERVAL = max(1, int(os.getenv("STEREO_SEG_INTERVAL", "2")))
@@ -82,16 +84,13 @@ YOLO_LABEL_TO_OBSTACLE_TYPE = {
   "truck": log.CameraObject.ObstacleType.vehicle,
   "bus": log.CameraObject.ObstacleType.vehicle,
   "train": log.CameraObject.ObstacleType.vehicle,
-
   # Motorcycles/bicycles (gridd processes)
   "motorcycle": log.CameraObject.ObstacleType.motorcycle,
   "bicycle": log.CameraObject.ObstacleType.motorcycle,
   "motorbike": log.CameraObject.ObstacleType.motorcycle,
-
   # People (gridd processes)
   "person": log.CameraObject.ObstacleType.person,
   "pedestrian": log.CameraObject.ObstacleType.person,
-
   # Animals (gridd processes as dynamic)
   "dog": log.CameraObject.ObstacleType.animal,
   "cat": log.CameraObject.ObstacleType.animal,
@@ -101,16 +100,13 @@ YOLO_LABEL_TO_OBSTACLE_TYPE = {
   "elephant": log.CameraObject.ObstacleType.animal,
   "bird": log.CameraObject.ObstacleType.animal,
   "bear": log.CameraObject.ObstacleType.animal,
-
   # Static infrastructure (groundd processes these)
   "traffic light": log.CameraObject.ObstacleType.trafficLight,
   "stop sign": log.CameraObject.ObstacleType.trafficLight,  # Treat as static signage
-
   # Static road markers (groundd processes)
   "traffic cone": log.CameraObject.ObstacleType.cone,
   "cone": log.CameraObject.ObstacleType.cone,
   "barrier": log.CameraObject.ObstacleType.cone,
-
   # Potholes (groundd processes) - custom model class
   "pothole": log.CameraObject.ObstacleType.bump,  # Will be refined by geometry
 }
@@ -174,7 +170,7 @@ class StereoD:
     self.right_frame = 0
     self.depth_frame = 0
     self.xyz_frame = 0
-    
+
     # Frame ID persistence across daemon restarts
     self._load_persistent_frame_ids()
 
@@ -200,14 +196,21 @@ class StereoD:
         logger.warning("Failed to initialize stereo YOLO detector: %s", e)
         self.detector = None
 
-    logger.info("Stereo matcher: %s numDisp=%d block=%d downscale=%dx",
-                MATCHER_TYPE.upper(), self.num_disparities, self.matcher_block_size, self.downscale)
-    logger.info("Stereo geometry (%s): baseline=%.3f m fx=%.1f cx=%.1f cy=%.1f",
-                self.calibration_source, self.baseline_m, self.M1[0, 0], self.M1[0, 2], self.M1[1, 2])
+    logger.info("Stereo matcher: %s numDisp=%d block=%d downscale=%dx", MATCHER_TYPE.upper(), self.num_disparities, self.matcher_block_size, self.downscale)
+    logger.info(
+      "Stereo geometry (%s): baseline=%.3f m fx=%.1f cx=%.1f cy=%.1f", self.calibration_source, self.baseline_m, self.M1[0, 0], self.M1[0, 2], self.M1[1, 2]
+    )
     if self.detector is not None:
       model_name = Path(STEREO_YOLO_MODEL).name if STEREO_YOLO_MODEL else "unknown"
-      logger.info("Stereo YOLO: %s format=%s input=%dx%d conf=%.2f nms=%.2f",
-                  model_name, STEREO_YOLO_FORMAT, STEREO_YOLO_INPUT[0], STEREO_YOLO_INPUT[1], STEREO_YOLO_CONF, STEREO_YOLO_NMS)
+      logger.info(
+        "Stereo YOLO: %s format=%s input=%dx%d conf=%.2f nms=%.2f",
+        model_name,
+        STEREO_YOLO_FORMAT,
+        STEREO_YOLO_INPUT[0],
+        STEREO_YOLO_INPUT[1],
+        STEREO_YOLO_CONF,
+        STEREO_YOLO_NMS,
+      )
 
     self.seg_model: PPLiteSegRKNN | None = None
     self.seg_interval = STEREO_SEG_INTERVAL
@@ -222,15 +225,14 @@ class StereoD:
           self.seg_road_labels = {self.seg_model.ROAD_ID}
           if STEREO_SEG_INCLUDE_SIDEWALK:
             self.seg_road_labels.add(self.seg_model.SIDEWALK_ID)
-          logger.info("PP-LiteSeg enabled (%s), interval=%d, sidewalk=%s",
-                      seg_path.name, self.seg_interval, "on" if STEREO_SEG_INCLUDE_SIDEWALK else "off")
+          logger.info("PP-LiteSeg enabled (%s), interval=%d, sidewalk=%s", seg_path.name, self.seg_interval, "on" if STEREO_SEG_INCLUDE_SIDEWALK else "off")
         except Exception as e:
           logger.warning("Failed to initialize PP-LiteSeg model at %s: %s", seg_path, e)
           self.seg_model = None
       else:
         logger.warning("PP-LiteSeg model path missing: %s, segmentation disabled", seg_path)
     elif STEREO_SEG_MODEL and PPLiteSegRKNN is None:
-        logger.warning("PP-LiteSeg requested but rknnlite is unavailable; install rknn-toolkit-lite2 to enable segmentation")
+      logger.warning("PP-LiteSeg requested but rknnlite is unavailable; install rknn-toolkit-lite2 to enable segmentation")
 
     self.ratekeeper = Ratekeeper(self.left_cam.sensor_specs['fps'], warning=False)
 
@@ -281,14 +283,13 @@ class StereoD:
     """Load persistent frame IDs from params to maintain continuity across restarts."""
     try:
       left_frame_str = self.params.get("StereoLeftFrameId", "0")
-      right_frame_str = self.params.get("StereoRightFrameId", "0") 
+      right_frame_str = self.params.get("StereoRightFrameId", "0")
       depth_frame_str = self.params.get("StereoDepthFrameId", "0")
-      
+
       self.left_frame = max(0, int(left_frame_str))
       self.right_frame = max(0, int(right_frame_str))
       self.depth_frame = max(0, int(depth_frame_str))
-      logger.info("Loaded persistent frame IDs: left=%d right=%d depth=%d",
-                  self.left_frame, self.right_frame, self.depth_frame)
+      logger.info("Loaded persistent frame IDs: left=%d right=%d depth=%d", self.left_frame, self.right_frame, self.depth_frame)
     except Exception as e:
       logger.warning("Failed to load persistent frame IDs: %s", e)
       self.left_frame = self.right_frame = self.depth_frame = 0
@@ -307,24 +308,24 @@ class StereoD:
     current_time = time.time()
     if current_time - self._last_memory_check < self._memory_check_interval:
       return False  # Don't check too frequently
-    
+
     self._last_memory_check = current_time
-    
+
     try:
       # Read memory usage from /proc/meminfo
       with open('/proc/meminfo', 'r') as f:
         meminfo = f.read()
-      
+
       # Parse memory values
       mem_total = 0
       mem_available = 0
-      
+
       for line in meminfo.split('\n'):
         if line.startswith('MemTotal:'):
           mem_total = int(line.split()[1]) * 1024  # Convert to bytes
         elif line.startswith('MemAvailable:'):
           mem_available = int(line.split()[1]) * 1024  # Convert to bytes
-      
+
       if mem_total > 0:
         memory_usage = 1.0 - (mem_available / mem_total)
         if memory_usage > self._memory_pressure_threshold:
@@ -332,9 +333,9 @@ class StereoD:
           return True
     except Exception as e:
       logger.warning("Memory pressure check failed: %s", e)
-    
+
     return False
-  
+
   def _ensure_rga_handle(self) -> None:
     if self.left_cam is None:
       return
@@ -361,38 +362,39 @@ class StereoD:
   def _handle_memory_pressure(self):
     """Handle memory pressure by cleaning up resources."""
     logger.info("Handling memory pressure...")
-    
+
     # Clean up RGA resources
     self._cleanup_rga_resources()
-    
+
     # Force garbage collection
     import gc
+
     gc.collect()
-    
+
     # Clear any cached segmentation masks
     self._last_seg_mask = None
-    
+
     logger.info("Memory pressure handled")
 
   def cleanup(self):
     """Cleanup resources and save persistent state."""
     logger.info("StereoD cleanup...")
-    
+
     # Save persistent frame IDs
     self._save_persistent_frame_ids()
-    
+
     # Clean up RGA resources
     self._cleanup_rga_resources()
-    
+
     # Release cameras
     self._release_camera('left')
     self._release_camera('right')
-    
+
     # Update health states
     for side in self._health_keys:
       self._set_camera_health(side, False)
     self._set_available(False)
-    
+
     logger.info("StereoD cleanup complete")
 
   def _release_camera(self, side: str) -> None:
@@ -457,10 +459,8 @@ class StereoD:
       return
 
     self.R1, self.R2, self.P1, self.P2, self.Q = self._setup_rectification(self.left_cam.W, self.left_cam.H)
-    self.left_map1, self.left_map2 = cv2.initUndistortRectifyMap(
-      self.M1, self.dist1, self.R1, self.P1, (self.left_cam.W, self.left_cam.H), cv2.CV_32FC1)
-    self.right_map1, self.right_map2 = cv2.initUndistortRectifyMap(
-      self.M2, self.dist2, self.R2, self.P2, (self.right_cam.W, self.right_cam.H), cv2.CV_32FC1)
+    self.left_map1, self.left_map2 = cv2.initUndistortRectifyMap(self.M1, self.dist1, self.R1, self.P1, (self.left_cam.W, self.left_cam.H), cv2.CV_32FC1)
+    self.right_map1, self.right_map2 = cv2.initUndistortRectifyMap(self.M2, self.dist2, self.R2, self.P2, (self.right_cam.W, self.right_cam.H), cv2.CV_32FC1)
     self.Q = self.Q.astype(np.float32)
 
     self.ds_width = max(16, self.left_cam.W // self.downscale)
@@ -516,6 +516,231 @@ class StereoD:
     return value if value % 2 == 1 else value + 1
 
   def _load_calibration(self, width: int, height: int) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
+    """Load stereo calibration in priority order: factory -> runtime -> assumed."""
+
+    # Priority 1: Factory calibration (offline calibration from tools/factory_calibration)
+    factory_result = self._load_factory_calibration(width, height)
+    if factory_result is not None:
+      logger.info("✅ Using FACTORY calibration from /data/calibration/")
+      self.calibration_source = "factory:/data/calibration/"
+      return factory_result
+
+    # Priority 2: Runtime calibration (from StereoCalibrationParams)
+    params = Params()
+    calib_bytes = params.get("StereoCalibrationParams", block=False)
+
+    if calib_bytes is not None:
+      try:
+        import json
+
+        calib_dict = json.loads(calib_bytes)
+
+        M1 = np.array(calib_dict['M1'])
+        dist1 = np.array(calib_dict['dist1'])
+        M2 = np.array(calib_dict['M2'])
+        dist2 = np.array(calib_dict['dist2'])
+        R = np.array(calib_dict['R'])
+        T = np.array(calib_dict['T'])
+
+        self.baseline_m = np.linalg.norm(T)
+        logger.info(f"✅ Using RUNTIME calibration from StereoCalibrationParams")
+        self.calibration_source = "runtime:StereoCalibrationParams"
+        return M1, dist1, M2, dist2, R, T
+
+      except Exception as e:
+        logger.warning(f"Failed to parse StereoCalibrationParams: {e}")
+
+    # Priority 3: Load from file (legacy support)
+    calib_path = Path("/data/stereo_calibration.npz")
+    if calib_path.exists():
+      try:
+        data = np.load(calib_path)
+        M1, dist1 = data['M1'], data['dist1']
+        M2, dist2 = data['M2'], data['dist2']
+        R, T = data['R'], data['T']
+        self.baseline_m = np.linalg.norm(T)
+        logger.info(f"✅ Using calibration from file: {calib_path}")
+        self.calibration_source = f"file:{calib_path}"
+        return M1, dist1, M2, dist2, R, T
+
+      except Exception as e:
+        logger.warning(f"Failed to load stereo calibration ({calib_path}): {e}")
+
+    # Priority 4: ASSUMED calibration (hardware specs)
+    logger.warning("⚠️  Using ASSUMED calibration (no factory or runtime calibration found)")
+    self.calibration_source = "assumed"
+    return self._get_assumed_calibration(width, height)
+
+  def _load_factory_calibration(self, width: int, height: int) -> Optional[Tuple]:
+    """Load factory calibration from /data/calibration/ directory."""
+    try:
+      from pathlib import Path
+      import json
+
+      # Check for factory calibration files
+      calib_dir = Path("/data/calibration")
+      if not calib_dir.exists():
+        return None
+
+      left_intrinsic_path = calib_dir / "camera_intrinsics_video2.json"
+      right_intrinsic_path = calib_dir / "camera_intrinsics_video3.json"
+      stereo_path = calib_dir / "stereo_calibration.json"
+
+      # All three files must exist
+      if not (left_intrinsic_path.exists() and right_intrinsic_path.exists() and stereo_path.exists()):
+        return None
+
+      # Load left camera intrinsics
+      with open(left_intrinsic_path) as f:
+        left_calib = json.load(f)
+
+      M1 = np.array(
+        [
+          [left_calib['camera_matrix']['fx'], 0, left_calib['camera_matrix']['cx']],
+          [0, left_calib['camera_matrix']['fy'], left_calib['camera_matrix']['cy']],
+          [0, 0, 1],
+        ]
+      )
+
+      dist1 = np.array(
+        [
+          left_calib['distortion']['k1'],
+          left_calib['distortion']['k2'],
+          left_calib['distortion']['p1'],
+          left_calib['distortion']['p2'],
+          left_calib['distortion'].get('k3', 0.0),
+        ]
+      )
+
+      # Load right camera intrinsics
+      with open(right_intrinsic_path) as f:
+        right_calib = json.load(f)
+
+      M2 = np.array(
+        [
+          [right_calib['camera_matrix']['fx'], 0, right_calib['camera_matrix']['cx']],
+          [0, right_calib['camera_matrix']['fy'], right_calib['camera_matrix']['cy']],
+          [0, 0, 1],
+        ]
+      )
+
+      dist2 = np.array(
+        [
+          right_calib['distortion']['k1'],
+          right_calib['distortion']['k2'],
+          right_calib['distortion']['p1'],
+          right_calib['distortion']['p2'],
+          right_calib['distortion'].get('k3', 0.0),
+        ]
+      )
+
+      # Load stereo extrinsics
+      with open(stereo_path) as f:
+        stereo_calib = json.load(f)
+
+      R = np.array(stereo_calib['rotation_matrix'])
+      T = np.array(stereo_calib['translation_vector'])
+      self.baseline_m = stereo_calib['baseline_m']
+
+      # Quality validation
+      if (
+        left_calib['quality'].get('calibration_valid', False)
+        and right_calib['quality'].get('calibration_valid', False)
+        and stereo_calib['quality'].get('calibration_valid', False)
+      ):
+        logger.info(f"Factory calibration quality checks passed:")
+        logger.info(f"  Left reprojection error: {left_calib['quality']['reprojection_error_px']:.3f}px")
+        logger.info(f"  Right reprojection error: {right_calib['quality']['reprojection_error_px']:.3f}px")
+        logger.info(f"  Stereo baseline: {self.baseline_m * 1000:.2f}mm")
+        logger.info(f"  Stereo rotation: {stereo_calib['rotation_angle_deg']:.2f}°")
+      else:
+        logger.warning("Factory calibration exists but quality checks failed - using anyway")
+
+      return M1, dist1, M2, dist2, R, T
+
+    except Exception as e:
+      logger.warning(f"Failed to load factory calibration: {e}")
+      return None
+
+  def _check_calibration_divergence(self) -> None:
+    """Validate factory vs runtime calibration divergence."""
+    if self.calibration_source != "factory:/data/calibration/":
+      return  # No factory calibration to validate against
+
+    if not hasattr(self, 'vision_calibrator') or not self.vision_calibrator:
+      return
+
+    # Wait for runtime calibration to converge
+    if not self.vision_calibrator.is_calibrated():
+      return
+
+    try:
+      # Get factory baseline
+      factory_baseline_m = self.baseline_m
+
+      # Get runtime scale adjustment
+      runtime_params = self.vision_calibrator.get_calibration_params()
+      if not runtime_params:
+        return
+
+      lateral_scale = runtime_params.get('lateral_scale', 1.0)
+
+      # Compute effective baseline after runtime adjustment
+      effective_baseline_m = factory_baseline_m * lateral_scale
+
+      # Compute divergence percentage
+      divergence_pct = abs(effective_baseline_m - factory_baseline_m) / factory_baseline_m * 100.0
+
+      # Store divergence in params for UI
+      self.params.put("StereoDivergencePct", f"{divergence_pct:.1f}")
+
+      # Validation thresholds
+      if divergence_pct < 5.0:
+        # Normal - expected variation
+        status = "normal"
+        logger.debug(f"Calibration divergence: {divergence_pct:.1f}% (normal)")
+
+      elif divergence_pct < 10.0:
+        # Warning - moderate divergence
+        status = "warning"
+        logger.warning(f"⚠️  Moderate calibration divergence detected: {divergence_pct:.1f}%")
+        logger.warning(f"   Factory baseline: {factory_baseline_m * 1000:.2f}mm")
+        logger.warning(f"   Runtime suggests: {effective_baseline_m * 1000:.2f}mm")
+        logger.warning(f"   This may indicate camera mounting variation")
+
+      elif divergence_pct < 20.0:
+        # Error - significant divergence
+        status = "error"
+        logger.error(f"❌ Significant calibration divergence: {divergence_pct:.1f}%!")
+        logger.error(f"   Factory baseline: {factory_baseline_m * 1000:.2f}mm")
+        logger.error(f"   Runtime suggests: {effective_baseline_m * 1000:.2f}mm")
+        logger.error(f"   Possible causes:")
+        logger.error(f"   - Factory calibration incorrect")
+        logger.error(f"   - Camera hardware moved after calibration")
+        logger.error(f"   - Lens damage or thermal stress")
+        logger.error(f"   Recommendation: Recalibrate factory calibration")
+
+      else:
+        # Critical - massive divergence
+        status = "critical"
+        logger.critical(f"🚨 CRITICAL calibration divergence: {divergence_pct:.1f}%!")
+        logger.critical(f"   Factory baseline: {factory_baseline_m * 1000:.2f}mm")
+        logger.critical(f"   Runtime suggests: {effective_baseline_m * 1000:.2f}mm")
+        logger.critical(f"   IMMEDIATE ACTION REQUIRED:")
+        logger.critical(f"   1. Check if cameras physically moved")
+        logger.critical(f"   2. Recalibrate factory calibration")
+        logger.critical(f"   3. Verify hardware integrity")
+
+      # Store status for UI
+      self.params.put("StereoDivergenceStatus", status)
+      self.params.put("StereoFactoryBaseline", f"{factory_baseline_m * 1000:.2f}")
+      self.params.put("StereoRuntimeBaseline", f"{effective_baseline_m * 1000:.2f}")
+      self.params.put("StereoCalibrationSource", self.calibration_source)
+
+    except Exception as e:
+      logger.warning(f"Calibration divergence check failed: {e}")
+
+  def _get_assumed_calibration(self, width: int, height: int) -> Tuple:
     params = Params()
     calib_bytes = params.get("StereoCalibrationParams", block=False)
     if calib_bytes:
@@ -558,9 +783,7 @@ class StereoD:
     baseline = float(os.getenv("STEREO_BASELINE_M", str(self.baseline_m)))
     self.baseline_m = baseline
 
-    M1 = np.array([[fx, 0.0, cx],
-                   [0.0, fy, cy],
-                   [0.0, 0.0, 1.0]], dtype=np.float32)
+    M1 = np.array([[fx, 0.0, cx], [0.0, fy, cy], [0.0, 0.0, 1.0]], dtype=np.float32)
     M2 = M1.copy()
     dist = np.zeros((5,), dtype=np.float32)
     R = np.eye(3, dtype=np.float32)
@@ -569,11 +792,7 @@ class StereoD:
 
   def _setup_rectification(self, width: int, height: int) -> Tuple[np.ndarray, np.ndarray, np.ndarray, np.ndarray, np.ndarray]:
     flags = cv2.CALIB_ZERO_DISPARITY
-    R1, R2, P1, P2, Q, _, _ = cv2.stereoRectify(
-      self.M1, self.dist1, self.M2, self.dist2,
-      (width, height),
-      self.R, self.T,
-      flags=flags, alpha=0)
+    R1, R2, P1, P2, Q, _, _ = cv2.stereoRectify(self.M1, self.dist1, self.M2, self.dist2, (width, height), self.R, self.T, flags=flags, alpha=0)
     return R1.astype(np.float32), R2.astype(np.float32), P1.astype(np.float32), P2.astype(np.float32), Q.astype(np.float32)
 
   def _build_matcher(self):
@@ -587,8 +806,8 @@ class StereoD:
       matcher.setDisp12MaxDiff(1)
       return matcher
 
-    P1 = 8 * 1 * self.matcher_block_size ** 2
-    P2 = 32 * 1 * self.matcher_block_size ** 2
+    P1 = 8 * 1 * self.matcher_block_size**2
+    P2 = 32 * 1 * self.matcher_block_size**2
     matcher = cv2.StereoSGBM_create(
       minDisparity=0,
       numDisparities=self.num_disparities,
@@ -680,7 +899,9 @@ class StereoD:
     self.vipc.send(VisionStreamType.VISION_STREAM_STEREO_XYZ, xyz_bytes, self.xyz_frame, timestamp_ns, timestamp_ns)
     self.xyz_frame += 1
 
-  def _detections_to_camera_objects(self, detections: List[Detection], xyz_map: np.ndarray) -> Tuple[List[log.CameraObject], List[Tuple[Detection, log.CameraObject]]]:
+  def _detections_to_camera_objects(
+    self, detections: List[Detection], xyz_map: np.ndarray
+  ) -> Tuple[List[log.CameraObject], List[Tuple[Detection, log.CameraObject]]]:
     """
     Convert YOLO detections to 3D camera objects.
     Uses mask-based depth when available (YOLOv8-seg), falls back to bbox-based depth otherwise.
@@ -737,7 +958,7 @@ class StereoD:
         cx = 0.5
         cy = 0.5
         sigma = 0.25
-        weights = np.exp(-(((xx - cx) ** 2 + (yy - cy) ** 2) / (2 * sigma ** 2)))
+        weights = np.exp(-(((xx - cx) ** 2 + (yy - cy) ** 2) / (2 * sigma**2)))
         weights[~valid_mask] = 0.0
         weight_sum = float(np.sum(weights))
         if weight_sum < 1e-3:
@@ -914,10 +1135,7 @@ class StereoD:
       keep.append(current)
 
       # Remove overlapping detections
-      sorted_dets = [
-        det for det in sorted_dets
-        if StereoD._compute_iou(current.bbox, det.bbox) < nms_threshold
-      ]
+      sorted_dets = [det for det in sorted_dets if StereoD._compute_iou(current.bbox, det.bbox) < nms_threshold]
 
     return keep
 
@@ -926,12 +1144,14 @@ class StereoD:
     converted: List[Detection] = []
     for det in detections:
       x1, y1, x2, y2 = det.bbox
-      converted.append(Detection(
-        cls_id=int(det.class_id),
-        score=float(det.confidence),
-        bbox=(float(x1), float(y1), float(x2), float(y2)),
-        mask=det.mask,
-      ))
+      converted.append(
+        Detection(
+          cls_id=int(det.class_id),
+          score=float(det.confidence),
+          bbox=(float(x1), float(y1), float(x2), float(y2)),
+          mask=det.mask,
+        )
+      )
     return converted
 
   def publish_objects(self, camera_objects: List[log.CameraObject]) -> None:
@@ -970,7 +1190,7 @@ class StereoD:
       # Fallback: use lower 60% of frame as "road"
       H, W = xyz_map.shape[:2]
       road_mask = np.zeros((H, W), dtype=bool)
-      road_mask[int(H * 0.4):, :] = True
+      road_mask[int(H * 0.4) :, :] = True
 
     valid_mask = np.isfinite(xyz_map[:, :, 2]) & road_mask
     y_coords = xyz_map[:, :, 1][valid_mask]  # Y = height (up is positive)
@@ -1018,8 +1238,7 @@ class StereoD:
 
       if det.has_mask:
         # Use pixel-precise mask (best accuracy)
-        mask_resized = cv2.resize(det.mask.astype(np.uint8),
-                                  (W, H), interpolation=cv2.INTER_NEAREST).astype(bool)
+        mask_resized = cv2.resize(det.mask.astype(np.uint8), (W, H), interpolation=cv2.INTER_NEAREST).astype(bool)
         exclusion_mask |= mask_resized
       else:
         # Fallback: use bounding box
@@ -1030,8 +1249,9 @@ class StereoD:
 
     return exclusion_mask
 
-  def _compute_ground(self, xyz_map: np.ndarray, seg_mask: np.ndarray | None,
-                      yolo_detections: List[Detection], ground_plane_map: np.ndarray) -> Tuple[np.ndarray, dict]:
+  def _compute_ground(
+    self, xyz_map: np.ndarray, seg_mask: np.ndarray | None, yolo_detections: List[Detection], ground_plane_map: np.ndarray
+  ) -> Tuple[np.ndarray, dict]:
     """
     Compute ground (drivable surface) from stereo depth + segmentation + height analysis.
 
@@ -1049,10 +1269,10 @@ class StereoD:
         road_mask = np.isin(seg_mask, list(self.seg_road_labels))
       else:
         # Fallback assumption: class 0 corresponds to drivable road
-        road_mask = (seg_mask == 0)
+        road_mask = seg_mask == 0
     else:
       road_mask = np.zeros((H, W), dtype=bool)
-      road_mask[int(H * 0.4):, :] = True
+      road_mask[int(H * 0.4) :, :] = True
 
     # Component 2: Valid stereo depth (missing depth = pothole/hole)
     valid_depth = np.isfinite(xyz_map[:, :, 2]) & (xyz_map[:, :, 2] > 0.5) & (xyz_map[:, :, 2] < 50.0)
@@ -1073,8 +1293,7 @@ class StereoD:
 
     # Morphological cleanup
     kernel = cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (7, 7))
-    ground_mask = cv2.morphologyEx(ground_mask.astype(np.uint8),
-                                    cv2.MORPH_CLOSE, kernel).astype(bool)
+    ground_mask = cv2.morphologyEx(ground_mask.astype(np.uint8), cv2.MORPH_CLOSE, kernel).astype(bool)
 
     # Extract metadata
     metadata = self._extract_ground_metadata(ground_mask, xyz_map)
@@ -1086,13 +1305,7 @@ class StereoD:
     ground_points = xyz_map[ground_mask]
 
     if len(ground_points) == 0:
-      return {
-        'min_distance': 0.0,
-        'max_distance': 0.0,
-        'left_boundary': [0.0] * 7,
-        'right_boundary': [0.0] * 7,
-        'ground_width': 0.0
-      }
+      return {'min_distance': 0.0, 'max_distance': 0.0, 'left_boundary': [0.0] * 7, 'right_boundary': [0.0] * 7, 'ground_width': 0.0}
 
     min_distance = float(np.min(ground_points[:, 2]))
     max_distance = float(np.max(ground_points[:, 2]))
@@ -1120,7 +1333,7 @@ class StereoD:
       'max_distance': max_distance,
       'left_boundary': left_boundary,
       'right_boundary': right_boundary,
-      'ground_width': ground_width
+      'ground_width': ground_width,
     }
 
   def run(self) -> None:
@@ -1234,7 +1447,7 @@ class StereoD:
         ground_msg.stereoGround.groundWidth = metadata['ground_width']
         ground_msg.stereoGround.hasStereoDepth = True
         ground_msg.stereoGround.hasSegmentation = seg_mask is not None
-        ground_msg.stereoGround.hasGroundPlane = (ground_height != 0.0)
+        ground_msg.stereoGround.hasGroundPlane = ground_height != 0.0
         # Note: confidenceMap omitted for now (adds overhead, implement when needed)
         ground_msg.stereoGround.confidenceMap = b''  # Empty for now
         ground_msg.stereoGround.confidenceMapShape = [0, 0]
@@ -1254,12 +1467,17 @@ class StereoD:
         if self.log_counter % 60 == 0:
           logger.info(
             "Stereo depth stats: min=%.2fm max=%.2fm mean=%.2fm YOLO_detections=%d",
-            stats['min_depth'], stats['max_depth'], stats['mean_depth'], len(camera_objects),
+            stats['min_depth'],
+            stats['max_depth'],
+            stats['mean_depth'],
+            len(camera_objects),
           )
           if metadata['ground_width'] > 0:
             logger.info(
               "Ground: width=%.1fm min=%.1fm max=%.1fm",
-              metadata['ground_width'], metadata['min_distance'], metadata['max_distance'],
+              metadata['ground_width'],
+              metadata['min_distance'],
+              metadata['max_distance'],
             )
 
           # Log calibration status
@@ -1284,6 +1502,7 @@ class StereoD:
 def main() -> None:
   # ASIL-B perception - stereo depth computation needs big cores
   from openpilot.common.realtime import config_realtime_process, BIG_CORES, Priority
+
   config_realtime_process(BIG_CORES[2:], Priority.CTRL_HIGH)  # Cores 6-7
 
   StereoD().run()

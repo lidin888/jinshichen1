@@ -190,7 +190,7 @@ EOF
 }
 
 enable_service() {
-    print_status "Enabling EOP Plate service..."
+    print_status "Enabling EP Plate service..."
     
     # Enable via parameters
     python3 -c "
@@ -209,7 +209,7 @@ print('EP Plate enabled in parameters')
     # Enable service (but don't start yet)
     systemctl enable ep-plate.service
     
-    print_success "EOP Plate service enabled"
+    print_success "EP Plate service enabled"
 }
 
 show_status() {

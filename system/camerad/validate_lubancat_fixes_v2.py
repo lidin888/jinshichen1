@@ -11,7 +11,7 @@ def test_v4l2_zero_copy_path():
     """Test that V4L2 zero-copy path is clean"""
     print("🔍 Validating V4L2 zero-copy path...")
     
-    v4l2_path = "/home/vcar/EnhancedPilot/selfdrive/camerad/v4l2.py"
+    v4l2_path = "/data/EnhancedPilot/selfdrive/camerad/v4l2.py"
     
     try:
         with open(v4l2_path, 'r') as f:
@@ -74,7 +74,7 @@ def test_camera_zero_copy_integration():
     """Test that camera properly integrates zero-copy"""
     print("🔍 Validating camera zero-copy integration...")
     
-    camera_path = "/home/vcar/EnhancedPilot/selfdrive/camerad/camera.py"
+    camera_path = "/data/EnhancedPilot/selfdrive/camerad/camera.py"
     
     try:
         with open(camera_path, 'r') as f:
@@ -175,15 +175,15 @@ def test_migration_completeness():
     print("🔍 Validating migration completeness...")
     
     required_files = [
-        "/home/vcar/EnhancedPilot/selfdrive/camerad/v4l2.py",
-        "/home/vcar/EnhancedPilot/selfdrive/camerad/camera.py",
-        "/home/vcar/EnhancedPilot/selfdrive/camerad/v4l2_fixed.py",  # Source file
-        "/home/vcar/EnhancedPilot/selfdrive/camerad/camera_fixed.py",  # Source file
+        "/data/EnhancedPilot/selfdrive/camerad/v4l2.py",
+        "/data/EnhancedPilot/selfdrive/camerad/camera.py",
+        "/data/EnhancedPilot/selfdrive/camerad/v4l2_fixed.py",  # Source file
+        "/data/EnhancedPilot/selfdrive/camerad/camera_fixed.py",  # Source file
     ]
     
     backup_files = [
-        "/home/vcar/EnhancedPilot/selfdrive/camerad/v4l2.py.backup",
-        "/home/vcar/EnhancedPilot/selfdrive/camerad/camera.py.backup"
+        "/data/EnhancedPilot/selfdrive/camerad/v4l2.py.backup",
+        "/data/EnhancedPilot/selfdrive/camerad/camera.py.backup"
     ]
     
     all_present = True

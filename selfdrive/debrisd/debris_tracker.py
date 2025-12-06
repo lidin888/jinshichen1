@@ -8,7 +8,6 @@ of debris-detected unknown obstacles. Assigns stable trackIds and estimates velo
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import List, Tuple
 import numpy as np
 
 
@@ -73,11 +72,11 @@ def centroid_distance(det: DebrisDetection, track: DebrisTrack) -> float:
 
 
 def associate_detections_to_tracks(
-  detections: List[DebrisDetection],
-  tracks: List[DebrisTrack],
+  detections: list[DebrisDetection],
+  tracks: list[DebrisTrack],
   iou_threshold: float = 0.1,
   max_distance: float = 5.0,
-) -> Tuple[List[Tuple[int, int]], List[int], List[int]]:
+) -> tuple[list[tuple[int, int]], list[int], list[int]]:
   """
   Match detections to tracks using 3D IOU + centroid distance.
 
@@ -168,11 +167,11 @@ class DebrisTracker:
     self.iou_threshold = iou_threshold
     self.max_distance = max_distance
 
-    self.tracks: List[DebrisTrack] = []
+    self.tracks: list[DebrisTrack] = []
     self.next_track_id = 1
     self.frame_count = 0
 
-  def update(self, detections: List[DebrisDetection], dt: float) -> List[DebrisTrack]:
+  def update(self, detections: list[DebrisDetection], dt: float) -> list[DebrisTrack]:
     """
     Update tracker with new detections.
 

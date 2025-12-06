@@ -33,8 +33,8 @@ from openpilot.common.inference import (
 )
 from selfdrive.modeld.vision.depth_anything_axcl import DepthAnythingAXCL
 import cv2
-from common.v4l2.usb import USBCamera
-from common.v4l2.exposure import ExposureController
+from common.hardware.rk3588.camera.usb import USBCamera
+from common.hardware.rk3588.camera.exposure import ExposureController
 
 EP_RIGHT_CAMERA_ENABLED = "EPRightCameraEnabled"
 EP_RIGHT_CAMERA_AVAILABLE = "EPRightCameraAvailable"

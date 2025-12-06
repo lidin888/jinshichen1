@@ -21,6 +21,7 @@ import cv2
 from cereal import log
 from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
+from common.platform.model_paths import get_road_seg_rknn_path
 
 # Optional imports for RKNN models
 try:
@@ -52,7 +53,7 @@ logger = logging.getLogger(__name__)
 # Model paths - following the pattern from plated and modeld
 POTHOLE_RKNN_PATH = Path(__file__).parent / "models" / "pothole_detection.rknn"
 POTHOLE_METADATA_PATH = Path(__file__).parent / "models" / "pothole_metadata.pkl"
-PP_LITESEG_RKNN_PATH = Path(__file__).parent / "models" / "pp_liteseg.rknn"
+PP_LITESEG_RKNN_PATH = get_road_seg_rknn_path()
 
 # Processing parameters
 DEFAULT_PROCESSING_FPS = 20.0

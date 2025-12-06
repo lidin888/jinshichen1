@@ -3,9 +3,9 @@ from __future__ import annotations
 
 """
 Path Trajectory Adjustment Daemon (pathd)
-Emergency collision avoidance + convoy mode using multi-camera fusion data.
+Emergency collision avoidance using multi-camera fusion data.
 
-ARCHITECTURE (2025-11-10):
+ARCHITECTURE:
 ===========================
 SOC (Smart Offset Controller) - MOVED TO CONTROLSD
   - Legacy pathd SOC code removed
@@ -21,13 +21,7 @@ CURRENT PATHD RESPONSIBILITIES:
    - Distance-based emergency braking
    - Handles ALL obstacles: people, animals, vehicles, unknown
 
-2. Convoy Mode (Lateral Offset for Lead Follow)
-   - Button-activated lead vehicle following
-   - Lane change safety gating (blind spot check)
-   - Safety boundaries from groundd (lane lines + drivable area)
-   - Passes convoy offset to desire_helper
-
-3. Occupancy Grid Fusion
+2. Occupancy Grid Fusion
    - Consumes gridd occupancyGrid
    - Grid-based threat detection
    - Adds speed reduction for grid obstacles
@@ -40,9 +34,7 @@ ARCHITECTURE (PURE STEREOD PIPELINE):
   groundd → groundObjects (road geometry) ──────► pathd
   gridd → gridObjects (occupancy grid) ─────────┘    ↓
                                               enhancedTrajectory
-                                              (lead trajectory OR
-                                               straight-ahead +
-                                               convoy offset +
+                                              (straight-ahead +
                                                speed adjustments)
                                                        ↓
                                                controlsd
@@ -52,16 +44,14 @@ ARCHITECTURE (PURE STEREOD PIPELINE):
 
 WHAT PATHD DOES:
 - Emergency braking for obstacles in path (all types: people, animals, vehicles)
-- Convoy follow mode (lateral offset with safety boundaries)
 - Grid-based obstacle detection
-- Lane change safety gating (turn signal + blind spot)
 
 WHAT PATHD DOES NOT DO:
 - Smart lateral offset from large vehicles (ep_soc_controller handles this)
-- Direct lateral control (only provides convoy offset to desire_helper)
+- Direct lateral control
+- Convoy Mode (Removed)
 
 ENABLE/DISABLE:
-  - Convoy mode: EPConvoyEnabled parameter
   - Emergency braking: Always active (safety critical)
   - SOC lateral offset: EPSOCEnabled (handled by controlsd, not pathd)
 """
@@ -74,7 +64,7 @@ import numpy as np
 import cereal.messaging as messaging
 from cereal import log
 
-from selfdrive.pathd.lane_change import evaluate_lane_change_gate
+from openpilot.selfdrive.pathd.lane_change import evaluate_lane_change_gate
 
 # Longitudinal control parameters
 MAX_SPEED_REDUCTION = 5.0  # m/s (~18 km/h max braking for city emergencies)
@@ -190,7 +180,7 @@ class OccupancyGridView:
   ) -> tuple[float, float, float] | None:
     if not distances or not laterals:
       return None
-    for dist, lat in zip(distances, laterals):
+    for dist, lat in zip(distances, laterals, strict=False):
       if not math.isfinite(dist) or not math.isfinite(lat):
         continue
       if dist < 0.0:
@@ -297,7 +287,7 @@ def compute_speed_reduction(tracked_objects, predicted_objects, ego_velocity, gr
     future_lateral = current_lateral
     if pred_obj and getattr(pred_obj, 'y', None):
       future_lateral = current_lateral
-      for t_val, y_val in zip(pred_obj.t, pred_obj.y):
+      for t_val, y_val in zip(pred_obj.t, pred_obj.y, strict=False):
         if t_val >= 0.0 and t_val <= SAFE_TTC_THRESHOLD and math.isfinite(y_val):
           future_lateral = y_val
           break
@@ -340,7 +330,7 @@ def compute_speed_reduction(tracked_objects, predicted_objects, ego_velocity, gr
     closing_speed = -obj.vRel  # Positive = closing by default
     if pred_obj and getattr(pred_obj, 'v', None):
       closing_speed = 0.0
-      for t_val, v_val in zip(pred_obj.t, pred_obj.v):
+      for t_val, v_val in zip(pred_obj.t, pred_obj.v, strict=False):
         if t_val >= 0.0:
           closing_speed = max(closing_speed, -v_val)
           break
@@ -354,7 +344,7 @@ def compute_speed_reduction(tracked_objects, predicted_objects, ego_velocity, gr
     # FIX Gap #2: Track ALL threats, not just closest
     predicted_ttc = None
     if pred_obj and getattr(pred_obj, 'x', None):
-      for t_val, x_val in zip(pred_obj.t, pred_obj.x):
+      for t_val, x_val in zip(pred_obj.t, pred_obj.x, strict=False):
         if not math.isfinite(t_val) or not math.isfinite(x_val):
           continue
         if t_val < 0.0:
@@ -596,7 +586,7 @@ class StarD:
     try:
       from openpilot.common.params import Params
     except ImportError:
-      from common.params import Params  # type: ignore
+      from openpilot.common.params import Params  # type: ignore
 
     self.params = Params()
     # Convoy functionality removed
@@ -806,13 +796,13 @@ class StarD:
       try:
         grid_msg = self.sm['gridObjects']
         self.grid_view = OccupancyGridView.from_message(grid_msg)
-        self._grid_last_time = time.time()
+        self._grid_last_time = time.monotonic()
       except Exception:
         self.grid_view = None
         self._grid_last_time = 0.0
 
     grid_view = None
-    if self.grid_view is not None and (time.time() - self._grid_last_time) < GRID_STALE_TIMEOUT:
+    if self.grid_view is not None and (time.monotonic() - self._grid_last_time) < GRID_STALE_TIMEOUT:
       grid_view = self.grid_view
 
     # PHASE 4: modelV2 update logic removed - pure stereod pipeline
@@ -825,7 +815,7 @@ class StarD:
     # Get ego vehicle state
     car_state = self.sm['carState']
     ego_velocity = car_state.vEgo if self.sm.updated['carState'] else 0.0
-    ego_acceleration = car_state.aEgo if self.sm.updated['carState'] else 0.0
+    # ego_acceleration = car_state.aEgo if self.sm.updated['carState'] else 0.0
 
     # Navigation data (future integration)
     nav_data = None

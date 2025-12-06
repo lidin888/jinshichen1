@@ -16,6 +16,7 @@ import numpy as np
 import cv2
 from pathlib import Path
 from rknnlite.api import RKNNLite
+from common.platform.model_paths import get_road_seg_rknn_path
 
 class PPLiteSegRKNN:
     """PP-LiteSeg semantic segmentation using RKNN Lite for RK3588."""
@@ -34,18 +35,19 @@ class PPLiteSegRKNN:
     PERSON_ID = 11
     CAR_ID = 13
 
-    def __init__(self, model_path: str, input_size: tuple = (512, 512), core_mask: int = RKNNLite.NPU_CORE_0):
+    def __init__(self, model_path: str | None = None, input_size: tuple = (512, 512), core_mask: int = RKNNLite.NPU_CORE_0):
         """
         Initialize PP-LiteSeg RKNN model.
 
         Args:
-            model_path: Path to .rknn model file
+            model_path: Path to .rknn model file. If None, uses platform default.
             input_size: (width, height) for model input
             core_mask: NPU core to use (0, 1, 2, or combination)
         """
-        self.model_path = Path(model_path)
+        resolved_path = Path(model_path) if model_path else get_road_seg_rknn_path()
+        self.model_path = resolved_path
         if not self.model_path.exists():
-            raise FileNotFoundError(f"RKNN model not found: {model_path}")
+            raise FileNotFoundError(f"RKNN model not found: {self.model_path}")
 
         self.input_size = input_size  # (W, H)
         self.core_mask = core_mask
@@ -153,11 +155,11 @@ if __name__ == '__main__':
 
     if len(sys.argv) < 2:
         print("Usage: python pp_liteseg_rknn.py <image_path>")
-        print("  Will use default model: /home/vcar/eop/selfdrive/stereod/models/pp_liteseg_rk3588.rknn")
+        print("  Will use default model: /data/models/pp_liteseg_rk3588.rknn")
         sys.exit(1)
 
     image_path = sys.argv[1]
-    model_path = "/home/vcar/eop/selfdrive/stereod/models/pp_liteseg_rk3588.rknn"
+    model_path = "/data/models/pp_liteseg_rk3588.rknn"
 
     # Load model
     seg = PPLiteSegRKNN(model_path)

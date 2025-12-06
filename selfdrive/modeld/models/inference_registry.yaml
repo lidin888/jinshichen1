@@ -130,3 +130,47 @@ models:
     metadata:
       num_classes: 19
       class_names: ["road", "sidewalk", "building", "wall", "fence", "pole", "traffic_light", "traffic_sign", "vegetation", "terrain", "sky", "person", "rider", "car", "truck", "bus", "train", "motorcycle", "bicycle"]
+
+  # Lidar processing models (HAILO - HAILO M8 PCIe accelerator)
+  - id: pointpillars
+    task: detection
+    backend: hailo
+    path: selfdrive/voxeld/models/pointpillars.hef
+    input_size: [512, 512, 64]  # [x, y, z] voxel grid
+    priority: 2
+    metadata:
+      model_type: pointpillars
+      num_classes: 3
+      class_names: ["car", "pedestrian", "cyclist"]
+      voxel_size: [0.16, 0.16, 4.0]
+      point_cloud_range: [0, -39.68, -3, 69.12, 39.68, 1]
+      max_points_per_voxel: 32
+      max_voxels: 16000
+
+  - id: voxelnet
+    task: detection
+    backend: hailo
+    path: selfdrive/voxeld/models/voxelnet.hef
+    input_size: [512, 512, 64]
+    priority: 3
+    metadata:
+      model_type: voxelnet
+      num_classes: 3
+      class_names: ["car", "pedestrian", "cyclist"]
+      voxel_size: [0.16, 0.16, 4.0]
+      point_cloud_range: [0, -39.68, -3, 69.12, 39.68, 1]
+      max_points_per_voxel: 35
+      max_voxels: 16000
+
+  - id: lidar_segmentation
+    task: segmentation
+    backend: hailo
+    path: selfdrive/voxeld/models/lidar_segmentation.hef
+    input_size: [512, 512, 64]
+    priority: 4
+    metadata:
+      model_type: lidar_segmentation
+      num_classes: 19
+      class_names: ["road", "sidewalk", "building", "wall", "fence", "pole", "traffic_light", "traffic_sign", "vegetation", "terrain", "sky", "person", "rider", "car", "truck", "bus", "train", "motorcycle", "bicycle"]
+      voxel_size: [0.20, 0.20, 4.0]
+      point_cloud_range: [0, -50.0, -3, 100.0, 50.0, 1]

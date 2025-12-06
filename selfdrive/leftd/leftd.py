@@ -34,8 +34,8 @@ from openpilot.common.inference import (
 )
 from selfdrive.modeld.vision.depth_anything_axcl import DepthAnythingAXCL
 import cv2  # used for color conversion fallback
-from common.v4l2.usb import USBCamera
-from common.v4l2.exposure import ExposureController
+from common.hardware.rk3588.camera.usb import USBCamera
+from common.hardware.rk3588.camera.exposure import ExposureController
 
 EP_LEFT_CAMERA_ENABLED = "EPLeftCameraEnabled"
 EP_LEFT_CAMERA_AVAILABLE = "EPLeftCameraAvailable"

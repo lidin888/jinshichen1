@@ -16,6 +16,7 @@ import numpy as np
 import cv2
 from pathlib import Path
 from pyaxengine import InferenceSession
+from common.platform.model_paths import get_road_seg_axcl_path
 
 class PPLiteSegAXCL:
     """PP-LiteSeg semantic segmentation using AXCL for AX-M1 PCIe."""
@@ -34,17 +35,18 @@ class PPLiteSegAXCL:
     PERSON_ID = 11
     CAR_ID = 13
 
-    def __init__(self, model_path: str, input_size: tuple = (512, 512)):
+    def __init__(self, model_path: str | None = None, input_size: tuple = (512, 512)):
         """
         Initialize PP-LiteSeg AXCL model.
 
         Args:
-            model_path: Path to .axmodel file
+            model_path: Path to .axmodel file. If None, uses platform default.
             input_size: (width, height) for model input
         """
-        self.model_path = Path(model_path)
+        resolved_path = Path(model_path) if model_path else get_road_seg_axcl_path()
+        self.model_path = resolved_path
         if not self.model_path.exists():
-            raise FileNotFoundError(f"AXCL model not found: {model_path}")
+            raise FileNotFoundError(f"AXCL model not found: {self.model_path}")
 
         self.input_size = input_size  # (W, H)
 
@@ -149,11 +151,11 @@ if __name__ == '__main__':
 
     if len(sys.argv) < 2:
         print("Usage: python pp_liteseg_axcl.py <image_path>")
-        print("  Will use default model: /home/vcar/eop/selfdrive/stereod/models/pp_liteseg_ax650.axmodel")
+        print("  Will use default model: /data/models/pp_liteseg_ax650.axmodel")
         sys.exit(1)
 
     image_path = sys.argv[1]
-    model_path = "/home/vcar/eop/selfdrive/stereod/models/pp_liteseg_ax650.axmodel"
+    model_path = "/data/models/pp_liteseg_ax650.axmodel"
 
     # Load model
     seg = PPLiteSegAXCL(model_path)

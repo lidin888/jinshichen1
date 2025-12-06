@@ -19,7 +19,7 @@ from __future__ import annotations
 import os
 import time
 import logging
-from typing import List, Optional, Tuple, Sequence
+from typing import Sequence
 from collections import defaultdict, deque
 from dataclasses import dataclass
 
@@ -52,7 +52,7 @@ DEBRIS_TRACKER_MAX_DISTANCE = float(os.getenv("DEBRIS_TRACKER_MAX_DISTANCE", "5.
 logger = logging.getLogger(__name__)
 
 
-def box_iou_2d(box_a: Tuple[float, float, float, float], box_b: Tuple[float, float, float, float]) -> float:
+def box_iou_2d(box_a: tuple[float, float, float, float], box_b: tuple[float, float, float, float]) -> float:
   """Compute 2D IOU between two pixel bounding boxes."""
   ax1, ay1, ax2, ay2 = box_a
   bx1, by1, bx2, by2 = box_b
@@ -113,7 +113,7 @@ class DebrisBoundingBox:
 
   centroid: np.ndarray  # (x, y, z) camera coordinates in metres
   extent: np.ndarray  # axis-aligned size along x/y/z in metres
-  pixel_bounds: Tuple[int, int, int, int]  # x_min, y_min, x_max, y_max in pixels
+  pixel_bounds: tuple[int, int, int, int]  # x_min, y_min, x_max, y_max in pixels
   num_points: int
 
 
@@ -135,7 +135,7 @@ def debris_obstacles(
   ground_y_max: float = 0.4,
   sky_y_min: float = -1.5,
   lateral_limit: float = 12.0,
-) -> List[DebrisBoundingBox]:
+) -> list[DebrisBoundingBox]:
   """Cluster depth points into coarse debris obstacles.
 
   Args:
@@ -185,14 +185,14 @@ def debris_obstacles(
   for idx, key in enumerate(map(tuple, voxel_coords)):
     occupied[key].append(idx)
 
-  clusters: List[DebrisBoundingBox] = []
+  clusters: list[DebrisBoundingBox] = []
   visited = set()
   for key in occupied.keys():
     if key in visited:
       continue
     queue = deque([key])
     visited.add(key)
-    cluster_indices: List[int] = []
+    cluster_indices: list[int] = []
 
     while queue:
       vk = queue.popleft()
@@ -263,7 +263,7 @@ class DebrisD:
     )
 
     # Setup VisionIPC for stereo XYZ point cloud
-    self.xyz_client: Optional[VisionIpcClient] = None
+    self.xyz_client: VisionIpcClient | None = None
     self._setup_vision_client()
 
     # Initialize tracker
@@ -307,7 +307,7 @@ class DebrisD:
     except Exception as e:
       logger.warning("VisionIPC setup failed: %s", e)
 
-  def _read_xyz_map(self) -> Optional[np.ndarray]:
+  def _read_xyz_map(self) -> np.ndarray | None:
     """Read XYZ point cloud from VisionIPC client.
 
     Returns:
@@ -329,7 +329,7 @@ class DebrisD:
       logger.warning("Failed to read XYZ map: %s", e)
       return None
 
-  def _get_yolo_boxes(self) -> List[Tuple[float, float, float, float]]:
+  def _get_yolo_boxes(self) -> list[tuple[float, float, float, float]]:
     """Extract YOLO bounding boxes for suppression."""
     if not self.sm.updated["stereoObjects"]:
       return []
@@ -347,9 +347,9 @@ class DebrisD:
 
   def _suppress_by_yolo(
     self,
-    clusters: List[DebrisBoundingBox],
-    yolo_boxes: List[Tuple[float, float, float, float]],
-  ) -> Tuple[List[DebrisBoundingBox], int]:
+    clusters: list[DebrisBoundingBox],
+    yolo_boxes: list[tuple[float, float, float, float]],
+  ) -> tuple[list[DebrisBoundingBox], int]:
     """
     Suppress voxel clusters that overlap with YOLO detections.
 
@@ -380,7 +380,7 @@ class DebrisD:
 
     return filtered, suppressed_count
 
-  def _clusters_to_detections(self, clusters: List[DebrisBoundingBox]) -> List[DebrisDetection]:
+  def _clusters_to_detections(self, clusters: list[DebrisBoundingBox]) -> list[DebrisDetection]:
     """Convert debris clusters to detection objects."""
     detections = []
 
@@ -399,13 +399,13 @@ class DebrisD:
 
   def _tracks_to_message(
     self,
-    tracks: List[DebrisTrack],
+    tracks: list[DebrisTrack],
     total_clusters: int,
     yolo_suppressed: int,
   ) -> messaging.messaging_pyx.Message:
     """Convert tracks to voxelObjects cereal message."""
     msg = messaging.new_message("voxelObjects")
-    msg.voxelObjects.timestamp = int(time.time() * 1e9)
+    msg.voxelObjects.timestamp = int(time.monotonic() * 1e9)
     msg.voxelObjects.totalClusters = total_clusters
     msg.voxelObjects.yoloSuppressed = yolo_suppressed
     msg.voxelObjects.tracked = len(tracks)
