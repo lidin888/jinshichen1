@@ -13,6 +13,7 @@ from .adapters import AXModelAdapter, RKNNYoloAdapter
 from .adapters.base import InferenceAdapter
 from .registry import ModelRegistry
 from .types import Backend, InferenceResult, ModelSpec, TaskType
+from openpilot.common.platform import get_platform_allocator
 
 logger = logging.getLogger(__name__)
 
@@ -22,12 +23,19 @@ class InferenceManager:
 
   The async scheduler + batching described in the design doc will layer on top of
   this base class. For now, it centralizes adapter creation and manifest loading.
+
+  Platform-specific inference allocation is applied before adapter creation,
+  allowing the same registry to work across different hardware platforms.
   """
 
   def __init__(self, registry: ModelRegistry) -> None:
     self.registry = registry
     self._adapters: Dict[str, InferenceAdapter] = {}
     self._lock = Lock()
+
+    # Get platform-specific allocator (RK3588, PC, etc.)
+    self.allocator = get_platform_allocator()
+    logger.info(f"InferenceManager initialized with allocator: {type(self.allocator).__name__}")
 
   def infer(self, model_id: str, frame: np.ndarray, **kwargs) -> InferenceResult:
     spec = self.registry.get(model_id)
@@ -39,6 +47,8 @@ class InferenceManager:
   def _ensure_adapter(self, spec: ModelSpec) -> InferenceAdapter:
     with self._lock:
       if spec.model_id not in self._adapters:
+        # Apply platform-specific allocation before building adapter
+        spec = self.allocator.apply_allocation(spec)
         self._adapters[spec.model_id] = self._build_adapter(spec)
       return self._adapters[spec.model_id]
 
@@ -49,4 +59,11 @@ class InferenceManager:
       raise ValueError(f"RKNN backend does not support task {spec.task}")
     if spec.backend == Backend.AXCL:
       return AXModelAdapter(spec)
+    if spec.backend == Backend.HAILO:
+      from openpilot.common.inference.adapters.hailo import HailoAdapter
+      adapter = HailoAdapter()
+      adapter.load(spec)
+      return adapter
+    if spec.backend == Backend.CPU:
+      raise NotImplementedError("CPU backend not yet implemented")
     raise ValueError(f"Unsupported backend {spec.backend} for model '{spec.model_id}'")

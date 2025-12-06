@@ -13,6 +13,7 @@ class Backend(Enum):
   """Available accelerator backends."""
   RKNN = "rknn"
   AXCL = "axcl"
+  HAILO = "hailo"
   CPU = "cpu"
 
 

@@ -9,8 +9,8 @@ from typing import Any
 from openpilot.common.mpp_pool import (
   MppEncoderConfig,
   MppEncoderHandle,
-  get_mpp_pool,
 )
+from common.platform.accel import get_mpp_pool
 
 from ..base import AccelerationTask, HardwareBackend, SessionHandle
 

@@ -7,7 +7,8 @@ from typing import Any, Tuple
 
 import numpy as np
 
-from openpilot.common.rga_interface import get_rga_pool, rga_resize, rga_resize_region, RgaSURF_FORMAT
+from common.platform.accel import get_rga_pool
+from openpilot.common.rga_interface import rga_resize, rga_resize_region, RgaSURF_FORMAT
 
 from ..base import AccelerationTask, HardwareBackend, SessionHandle
 
