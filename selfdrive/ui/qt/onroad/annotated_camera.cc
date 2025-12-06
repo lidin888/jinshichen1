@@ -11,29 +11,35 @@
 #include "selfdrive/ui/qt/util.h"
 
 // Window that shows camera view and variety of info drawn on top
-AnnotatedCameraWidget::AnnotatedCameraWidget(VisionStreamType type, QWidget *parent)
-    : fps_filter(UI_FREQ, 3, 1. / UI_FREQ), CameraWidget("camerad", type, parent) {
-  pm = std::make_unique<PubMaster>(std::vector<const char*>{"uiDebug"});
+AnnotatedCameraWidget::AnnotatedCameraWidget(VisionStreamType type,
+                                             QWidget *parent)
+    : fps_filter(UI_FREQ, 3, 1. / UI_FREQ),
+      CameraWidget("camerad", type, parent) {
+  pm = std::make_unique<PubMaster>(std::vector<const char *>{"uiDebug"});
 
   main_layout = new QVBoxLayout(this);
   main_layout->setMargin(UI_BORDER_SIZE);
   main_layout->setSpacing(0);
 
-  experimental_btn = new ExperimentalButton(this);
-  main_layout->addWidget(experimental_btn, 0, Qt::AlignTop | Qt::AlignRight);
+  main_layout = new QVBoxLayout(this);
+  main_layout->setMargin(UI_BORDER_SIZE);
+  main_layout->setSpacing(0);
 }
 
 void AnnotatedCameraWidget::updateState(const UIState &s) {
   // update engageability/experimental mode button
-  experimental_btn->updateState(s);
+  // update engageability
 }
 
 void AnnotatedCameraWidget::initializeGL() {
   CameraWidget::initializeGL();
-  qInfo() << "OpenGL version:" << QString((const char*)glGetString(GL_VERSION));
-  qInfo() << "OpenGL vendor:" << QString((const char*)glGetString(GL_VENDOR));
-  qInfo() << "OpenGL renderer:" << QString((const char*)glGetString(GL_RENDERER));
-  qInfo() << "OpenGL language version:" << QString((const char*)glGetString(GL_SHADING_LANGUAGE_VERSION));
+  qInfo() << "OpenGL version:"
+          << QString((const char *)glGetString(GL_VERSION));
+  qInfo() << "OpenGL vendor:" << QString((const char *)glGetString(GL_VENDOR));
+  qInfo() << "OpenGL renderer:"
+          << QString((const char *)glGetString(GL_RENDERER));
+  qInfo() << "OpenGL language version:"
+          << QString((const char *)glGetString(GL_SHADING_LANGUAGE_VERSION));
 
   prev_draw_t = millis_since_boot();
   setBackgroundColor(bg_colors[STATUS_DISENGAGED]);
@@ -48,10 +54,12 @@ mat4 AnnotatedCameraWidget::calcFrameMatrix() {
   // Select intrinsic matrix and calibration based on camera type
   auto *s = uiState();
   bool wide_cam = active_stream_type == VISION_STREAM_WIDE_ROAD;
-  const auto &intrinsic_matrix = wide_cam ? ECAM_INTRINSIC_MATRIX : FCAM_INTRINSIC_MATRIX;
-  const auto &calibration = wide_cam ? s->scene.view_from_wide_calib : s->scene.view_from_calib;
+  const auto &intrinsic_matrix =
+      wide_cam ? ECAM_INTRINSIC_MATRIX : FCAM_INTRINSIC_MATRIX;
+  const auto &calibration =
+      wide_cam ? s->scene.view_from_wide_calib : s->scene.view_from_calib;
 
-   // Compute the calibration transformation matrix
+  // Compute the calibration transformation matrix
   const auto calib_transform = intrinsic_matrix * calibration;
 
   float zoom = wide_cam ? 2.0 : 1.1;
@@ -64,27 +72,41 @@ mat4 AnnotatedCameraWidget::calcFrameMatrix() {
 
   float max_x_offset = center_x * zoom - w / 2 - 5;
   float max_y_offset = center_y * zoom - h / 2 - 5;
-  float x_offset = std::clamp<float>((Kep.x() / Kep.z() - center_x) * zoom, -max_x_offset, max_x_offset);
-  float y_offset = std::clamp<float>((Kep.y() / Kep.z() - center_y) * zoom, -max_y_offset, max_y_offset);
+  float x_offset = std::clamp<float>((Kep.x() / Kep.z() - center_x) * zoom,
+                                     -max_x_offset, max_x_offset);
+  float y_offset = std::clamp<float>((Kep.y() / Kep.z() - center_y) * zoom,
+                                     -max_y_offset, max_y_offset);
 
   // Apply transformation such that video pixel coordinates match video
   // 1) Put (0, 0) in the middle of the video
   // 2) Apply same scaling as video
   // 3) Put (0, 0) in top left corner of video
-  Eigen::Matrix3f video_transform =(Eigen::Matrix3f() <<
-    zoom, 0.0f, (w / 2 - x_offset) - (center_x * zoom),
-    0.0f, zoom, (h / 2 - y_offset) - (center_y * zoom),
-    0.0f, 0.0f, 1.0f).finished();
+  Eigen::Matrix3f video_transform =
+      (Eigen::Matrix3f() << zoom, 0.0f, (w / 2 - x_offset) - (center_x * zoom),
+       0.0f, zoom, (h / 2 - y_offset) - (center_y * zoom), 0.0f, 0.0f, 1.0f)
+          .finished();
 
   model.setTransform(video_transform * calib_transform);
 
   float zx = zoom * 2 * center_x / w;
   float zy = zoom * 2 * center_y / h;
   return mat4{{
-    zx, 0.0, 0.0, -x_offset / w * 2,
-    0.0, zy, 0.0, y_offset / h * 2,
-    0.0, 0.0, 1.0, 0.0,
-    0.0, 0.0, 0.0, 1.0,
+      zx,
+      0.0,
+      0.0,
+      -x_offset / w * 2,
+      0.0,
+      zy,
+      0.0,
+      y_offset / h * 2,
+      0.0,
+      0.0,
+      1.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      1.0,
   }};
 }
 
@@ -96,7 +118,8 @@ void AnnotatedCameraWidget::paintGL() {
   // draw camera frame
   {
     const VisionStreamType stream_type = getStreamType();
-    const bool is_rear_overlay = stream_type == VISION_STREAM_LEFT || stream_type == VISION_STREAM_RIGHT;
+    const bool is_rear_overlay =
+        stream_type == VISION_STREAM_LEFT || stream_type == VISION_STREAM_RIGHT;
     std::lock_guard lk(frame_lock);
 
     if (frames.empty()) {
@@ -122,9 +145,12 @@ void AnnotatedCameraWidget::paintGL() {
         } else if (v_ego > 15) {
           wide_cam_requested = false;
         }
-        wide_cam_requested = wide_cam_requested && sm["selfdriveState"].getSelfdriveState().getExperimentalMode();
+        wide_cam_requested =
+            wide_cam_requested &&
+            sm["selfdriveState"].getSelfdriveState().getExperimentalMode();
       }
-      CameraWidget::setStreamType(wide_cam_requested ? VISION_STREAM_WIDE_ROAD : VISION_STREAM_ROAD);
+      CameraWidget::setStreamType(wide_cam_requested ? VISION_STREAM_WIDE_ROAD
+                                                     : VISION_STREAM_ROAD);
     }
     CameraWidget::setFrameId(sm["modelV2"].getModelV2().getFrameId());
     CameraWidget::paintGL();
@@ -135,19 +161,17 @@ void AnnotatedCameraWidget::paintGL() {
   painter.setPen(Qt::NoPen);
 
   const VisionStreamType current_stream = getStreamType();
-  const bool showing_rear = current_stream == VISION_STREAM_LEFT || current_stream == VISION_STREAM_RIGHT;
+  const bool showing_rear = current_stream == VISION_STREAM_LEFT ||
+                            current_stream == VISION_STREAM_RIGHT;
   if (!showing_rear) {
     model.draw(painter, rect());
-    bool hide_hud = s->scene.EOPUIHideHudSpeedKph > 0 && sm["carState"].getCarState().getVEgo() > s->scene.EOPUIHideHudSpeedKph * 0.278;
+    bool hide_hud = s->scene.EOPUIHideHudSpeedKph > 0 &&
+                    sm["carState"].getCarState().getVEgo() >
+                        s->scene.EOPUIHideHudSpeedKph * 0.278;
     if (!hide_hud) {
       hud.updateState(*s);
       hud.draw(painter, rect());
-      experimental_btn->setVisible(true);
-    } else {
-      experimental_btn->setVisible(false);
     }
-  } else {
-    experimental_btn->setVisible(false);
   }
 
   drawPlateOverlay(painter);
@@ -181,13 +205,15 @@ constexpr float kMaxLabelYNorm = 0.95f;
 constexpr float kFontBasePointSize = 11.0f;
 constexpr float kFontScaleMin = 0.5f;
 constexpr float kFontScaleMax = 1.3f;
-}
+} // namespace
 
 void AnnotatedCameraWidget::drawPlateOverlay(QPainter &painter) {
   UIState *s = uiState();
-  if (s == nullptr) return;
+  if (s == nullptr)
+    return;
   const UIScene &scene = s->scene;
-  if (!scene.eopPlateFeatureEnabled || !scene.eopPlateOverlayActive || scene.eopPlateDetections.empty()) {
+  if (!scene.eopPlateFeatureEnabled || !scene.eopPlateOverlayActive ||
+      scene.eopPlateDetections.empty()) {
     return;
   }
 
@@ -209,12 +235,8 @@ void AnnotatedCameraWidget::drawPlateOverlay(QPainter &painter) {
     const float w = std::max(0.001f, x2 - x1);
     const float h = std::max(0.001f, y2 - y1);
 
-    QRectF bbox(
-      viewport.left() + x1 * width,
-      viewport.top() + y1 * height,
-      w * width,
-      h * height
-    );
+    QRectF bbox(viewport.left() + x1 * width, viewport.top() + y1 * height,
+                w * width, h * height);
 
     painter.drawRect(bbox);
     float frame_h = det.frame_height > 0 ? det.frame_height : 1.0f;
@@ -224,32 +246,38 @@ void AnnotatedCameraWidget::drawPlateOverlay(QPainter &painter) {
     const float plate_height_pixels = plate_height_norm * frame_h;
     const float plate_width_pixels = plate_width_norm * frame_w;
 
-    // Estimate roof-line offset using plate height ratio and apply windshield bias
+    // Estimate roof-line offset using plate height ratio and apply windshield
+    // bias
     const float roof_ratio = std::max(scene.eopPlateRoofRatio, 1.0f);
-    const float windshield_bias = std::clamp(scene.eopPlateWindshieldBias, 0.0f, 0.2f);
-    float offset_norm = (plate_height_pixels * roof_ratio) / frame_h + windshield_bias;
+    const float windshield_bias =
+        std::clamp(scene.eopPlateWindshieldBias, 0.0f, 0.2f);
+    float offset_norm =
+        (plate_height_pixels * roof_ratio) / frame_h + windshield_bias;
     offset_norm = std::min(offset_norm, 0.5f);
-    float label_y_norm = std::clamp(det.y1 - offset_norm, kMinLabelYNorm, kMaxLabelYNorm);
+    float label_y_norm =
+        std::clamp(det.y1 - offset_norm, kMinLabelYNorm, kMaxLabelYNorm);
     float label_x_norm = std::clamp((det.x1 + det.x2) * 0.5f, 0.0f, 1.0f);
     QPointF label_center(label_x_norm * width, label_y_norm * height);
 
     // Scale font relative to apparent plate width
     float width_ratio = plate_width_pixels / frame_w;
-    const float font_scale_multiplier = std::clamp(scene.eopPlateFontScale, 0.5f, 2.0f);
-    float font_scale = std::clamp(width_ratio * 4.0f * font_scale_multiplier, kFontScaleMin, kFontScaleMax);
+    const float font_scale_multiplier =
+        std::clamp(scene.eopPlateFontScale, 0.5f, 2.0f);
+    float font_scale = std::clamp(width_ratio * 4.0f * font_scale_multiplier,
+                                  kFontScaleMin, kFontScaleMax);
     QFont font = painter.font();
     font.setPointSizeF(kFontBasePointSize * font_scale);
     painter.setFont(font);
 
-    QString label = QString::number(det.confidence * 100.0f, 'f', 0) + QStringLiteral("%");
+    QString label =
+        QString::number(det.confidence * 100.0f, 'f', 0) + QStringLiteral("%");
     QFontMetrics fm(font);
     const int text_width = fm.horizontalAdvance(label);
     const int text_height = fm.height();
     const int padding = 6;
     QRect text_rect(label_center.x() - text_width / 2 - padding,
                     label_center.y() - text_height - padding,
-                    text_width + padding * 2,
-                    text_height + padding);
+                    text_width + padding * 2, text_height + padding);
     painter.fillRect(text_rect, QColor(0, 0, 0, 160));
     painter.drawText(text_rect, Qt::AlignCenter, label);
   }

@@ -1,11 +1,11 @@
 #pragma once
 
-#include <QVBoxLayout>
-#include <memory>
-#include "selfdrive/ui/qt/onroad/hud.h"
 #include "selfdrive/ui/qt/onroad/buttons.h"
+#include "selfdrive/ui/qt/onroad/hud.h"
 #include "selfdrive/ui/qt/onroad/model.h"
 #include "selfdrive/ui/qt/widgets/cameraview.h"
+#include <QVBoxLayout>
+#include <memory>
 
 class QPainter;
 
@@ -13,12 +13,12 @@ class AnnotatedCameraWidget : public CameraWidget {
   Q_OBJECT
 
 public:
-  explicit AnnotatedCameraWidget(VisionStreamType type, QWidget* parent = 0);
+  explicit AnnotatedCameraWidget(VisionStreamType type, QWidget *parent = 0);
   void updateState(const UIState &s);
 
 private:
   QVBoxLayout *main_layout;
-  ExperimentalButton *experimental_btn;
+
   HudRenderer hud;
   ModelRenderer model;
   std::unique_ptr<PubMaster> pm;
