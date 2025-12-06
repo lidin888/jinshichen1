@@ -1,8 +1,8 @@
 """
-SORT-based tracker for voxel clusters.
+SORT-based tracker for debris clusters.
 
 Implements Simple Online and Realtime Tracking (SORT) for temporal consistency
-of voxel-detected unknown obstacles. Assigns stable trackIds and estimates velocities.
+of debris-detected unknown obstacles. Assigns stable trackIds and estimates velocities.
 """
 
 from __future__ import annotations
@@ -13,33 +13,35 @@ import numpy as np
 
 
 @dataclass
-class VoxelDetection:
-  """Single-frame voxel cluster detection."""
+class DebrisDetection:
+  """Single-frame debris cluster detection."""
+
   centroid: np.ndarray  # (x, y, z) in camera frame (meters)
-  extent: np.ndarray    # (width_x, height_y, length_z) in meters
+  extent: np.ndarray  # (width_x, height_y, length_z) in meters
   pixel_bounds: Tuple[int, int, int, int]  # (x_min, y_min, x_max, y_max)
   num_points: int
   prob: float = 0.45
 
 
 @dataclass
-class VoxelTrack:
-  """Temporal track for a voxel cluster."""
+class DebrisTrack:
+  """Temporal track for a debris cluster."""
+
   track_id: int
   centroid: np.ndarray  # (x, y, z) current position
-  extent: np.ndarray    # (width_x, height_y, length_z)
+  extent: np.ndarray  # (width_x, height_y, length_z)
   velocity: np.ndarray  # (vx, vy, vz) m/s
   pixel_bounds: Tuple[int, int, int, int]
   prob: float
-  age: int              # Frames since first detection
-  hits: int             # Total successful matches
+  age: int  # Frames since first detection
+  hits: int  # Total successful matches
   time_since_update: float  # Seconds since last update
   num_points: int
 
 
-def iou_3d(det_a: VoxelDetection, det_b: VoxelDetection) -> float:
+def iou_3d(det_a: DebrisDetection, det_b: DebrisDetection) -> float:
   """
-  Compute 3D Intersection over Union for voxel clusters.
+  Compute 3D Intersection over Union for debris clusters.
   Uses axis-aligned bounding boxes in camera frame.
   """
   # Extract bounds
@@ -65,14 +67,14 @@ def iou_3d(det_a: VoxelDetection, det_b: VoxelDetection) -> float:
   return float(inter_volume / union_volume)
 
 
-def centroid_distance(det: VoxelDetection, track: VoxelTrack) -> float:
+def centroid_distance(det: DebrisDetection, track: DebrisTrack) -> float:
   """Compute Euclidean distance between detection and track centroids."""
   return float(np.linalg.norm(det.centroid - track.centroid))
 
 
 def associate_detections_to_tracks(
-  detections: List[VoxelDetection],
-  tracks: List[VoxelTrack],
+  detections: List[DebrisDetection],
+  tracks: List[DebrisTrack],
   iou_threshold: float = 0.1,
   max_distance: float = 5.0,
 ) -> Tuple[List[Tuple[int, int]], List[int], List[int]]:
@@ -96,13 +98,16 @@ def associate_detections_to_tracks(
   for d, det in enumerate(detections):
     for t, track in enumerate(tracks):
       # Use both IOU and centroid distance
-      iou = iou_3d(det, VoxelDetection(
-        centroid=track.centroid,
-        extent=track.extent,
-        pixel_bounds=track.pixel_bounds,
-        num_points=track.num_points,
-        prob=track.prob,
-      ))
+      iou = iou_3d(
+        det,
+        DebrisDetection(
+          centroid=track.centroid,
+          extent=track.extent,
+          pixel_bounds=track.pixel_bounds,
+          num_points=track.num_points,
+          prob=track.prob,
+        ),
+      )
       distance = centroid_distance(det, track)
 
       # Cost: prioritize IOU, penalize large distances
@@ -137,9 +142,9 @@ def associate_detections_to_tracks(
   return matches, unmatched_detections, unmatched_tracks
 
 
-class VoxelTracker:
+class DebrisTracker:
   """
-  SORT-based tracker for voxel clusters.
+  SORT-based tracker for debris clusters.
 
   Maintains temporal consistency across frames with stable track IDs.
   """
@@ -163,11 +168,11 @@ class VoxelTracker:
     self.iou_threshold = iou_threshold
     self.max_distance = max_distance
 
-    self.tracks: List[VoxelTrack] = []
+    self.tracks: List[DebrisTrack] = []
     self.next_track_id = 1
     self.frame_count = 0
 
-  def update(self, detections: List[VoxelDetection], dt: float) -> List[VoxelTrack]:
+  def update(self, detections: List[DebrisDetection], dt: float) -> List[DebrisTrack]:
     """
     Update tracker with new detections.
 
@@ -186,9 +191,7 @@ class VoxelTracker:
       track.time_since_update += dt
 
     # Match detections to tracks
-    matches, unmatched_dets, unmatched_tracks = associate_detections_to_tracks(
-      detections, self.tracks, self.iou_threshold, self.max_distance
-    )
+    matches, unmatched_dets, unmatched_tracks = associate_detections_to_tracks(detections, self.tracks, self.iou_threshold, self.max_distance)
 
     # Update matched tracks
     for det_idx, track_idx in matches:
@@ -213,18 +216,20 @@ class VoxelTracker:
     # Create new tracks for unmatched detections
     for det_idx in unmatched_dets:
       det = detections[det_idx]
-      self.tracks.append(VoxelTrack(
-        track_id=self.next_track_id,
-        centroid=det.centroid.copy(),
-        extent=det.extent.copy(),
-        velocity=np.zeros(3, dtype=np.float32),
-        pixel_bounds=det.pixel_bounds,
-        prob=det.prob,
-        age=1,
-        hits=1,
-        time_since_update=0.0,
-        num_points=det.num_points,
-      ))
+      self.tracks.append(
+        DebrisTrack(
+          track_id=self.next_track_id,
+          centroid=det.centroid.copy(),
+          extent=det.extent.copy(),
+          velocity=np.zeros(3, dtype=np.float32),
+          pixel_bounds=det.pixel_bounds,
+          prob=det.prob,
+          age=1,
+          hits=1,
+          time_since_update=0.0,
+          num_points=det.num_points,
+        )
+      )
       self.next_track_id += 1
 
     # Increment age for all tracks
@@ -232,10 +237,7 @@ class VoxelTracker:
       track.age += 1
 
     # Remove dead tracks (too old without update)
-    self.tracks = [
-      track for track in self.tracks
-      if track.time_since_update < self.max_age * dt or track.age < self.max_age
-    ]
+    self.tracks = [track for track in self.tracks if track.time_since_update < self.max_age * dt or track.age < self.max_age]
 
     # Return only confirmed tracks (enough hits to be reliable)
     confirmed = [track for track in self.tracks if track.hits >= self.min_hits]

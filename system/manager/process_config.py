@@ -12,21 +12,27 @@ RK3588_CAMERAS = RK3588 and not os.getenv("DISABLE_RK3588_CAMERAS")
 # Prefer the RK3588 UART7 port (ttyS7) but keep older fallbacks configurable.
 UBLOX_PORTS = [p.strip() for p in os.getenv("UBLOX_TTYS", "/dev/ttyS7,/dev/ttyS4,/dev/ttyS6,/dev/ttyHS0").split(',') if p.strip()]
 
+
 def driverview(started: bool, params: Params, CP: car.CarParams) -> bool:
   return started
+
 
 def notcar(started: bool, params: Params, CP: car.CarParams) -> bool:
   return started and CP.notCar
 
+
 def iscar(started: bool, params: Params, CP: car.CarParams) -> bool:
   return started and not CP.notCar
+
 
 def logging(started: bool, params: Params, CP: car.CarParams) -> bool:
   run = not params.get_bool("DisableLogging")
   return started and run
 
+
 def ublox_available() -> bool:
   return any(os.path.exists(port) for port in UBLOX_PORTS)
+
 
 def ublox(started: bool, params: Params, CP: car.CarParams) -> bool:
   available = ublox_available()
@@ -34,31 +40,42 @@ def ublox(started: bool, params: Params, CP: car.CarParams) -> bool:
     params.put_bool("UbloxAvailable", available)
   return started and available
 
+
 def joystick(started: bool, params: Params, CP: car.CarParams) -> bool:
   return started and params.get_bool("JoystickDebugMode")
+
 
 def not_joystick(started: bool, params: Params, CP: car.CarParams) -> bool:
   return started and not params.get_bool("JoystickDebugMode")
 
+
 def long_maneuver(started: bool, params: Params, CP: car.CarParams) -> bool:
   return started and params.get_bool("LongitudinalManeuverMode")
+
 
 def not_long_maneuver(started: bool, params: Params, CP: car.CarParams) -> bool:
   return started and not params.get_bool("LongitudinalManeuverMode")
 
+
 def always_run(started: bool, params: Params, CP: car.CarParams) -> bool:
   return True
+
 
 def only_onroad(started: bool, params: Params, CP: car.CarParams) -> bool:
   return started
 
+
 def only_offroad(started: bool, params: Params, CP: car.CarParams) -> bool:
   return not started
+
+
 def or_(*fns):
   return lambda *args: operator.or_(*(fn(*args) for fn in fns))
 
+
 def and_(*fns):
   return lambda *args: operator.and_(*(fn(*args) for fn in fns))
+
 
 def _param_enabled(params: Params, key: str, default: bool = True) -> bool:
   try:
@@ -66,26 +83,34 @@ def _param_enabled(params: Params, key: str, default: bool = True) -> bool:
   except Exception:
     return default
 
+
 def stereo_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
   return started and _param_enabled(params, "EPStereoEnabled")
+
 
 def left_camera_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
   return started and _param_enabled(params, "EPLeftCameraEnabled")
 
+
 def right_camera_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
   return started and _param_enabled(params, "EPRightCameraEnabled")
+
 
 def track_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
   return started and _param_enabled(params, "EPTrackEnabled")
 
+
 def predict_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
   return started and _param_enabled(params, "EPPredictEnabled")
+
 
 def grid_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
   return started and _param_enabled(params, "EPGridEnabled")
 
+
 def ground_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
   return started and _param_enabled(params, "EPGroundEnabled")
+
 
 def recorders_allowed(started: bool, params: Params, CP: car.CarParams) -> bool:
   storage_ok = True
@@ -100,6 +125,7 @@ def recorders_allowed(started: bool, params: Params, CP: car.CarParams) -> bool:
     recorders_on = True
   return started and storage_ok and recorders_on
 
+
 procs = [
   NativeProcess("loggerd", "system/loggerd", ["./loggerd"], logging),
   NativeProcess("encoderd", "system/loggerd", ["./encoderd"], only_onroad),
@@ -107,21 +133,16 @@ procs = [
   PythonProcess("packetd", "selfdrive.recording.packetd", only_onroad),
   PythonProcess("annotated_renderer", "selfdrive.recording.annotated_renderer", recorders_allowed),
   PythonProcess("logmessaged", "system.logmessaged", always_run),
-
   PythonProcess("camerad", "selfdrive.camerad.camerad", driverview, enabled=RK3588_CAMERAS or WEBCAM),
   NativeProcess("logcatd", "system/logcatd", ["./logcatd"], only_onroad, platform.system() != "Darwin"),
   NativeProcess("proclogd", "system/proclogd", ["./proclogd"], only_onroad, platform.system() != "Darwin"),
   PythonProcess("soundd", "selfdrive.ui.soundd", only_onroad, enabled=not os.getenv("LITE")),
   PythonProcess("micd", "system.micd", iscar),
   PythonProcess("timed", "system.timed", always_run),
-
   PythonProcess("modeld", "selfdrive.modeld.modeld", only_onroad),
-
   PythonProcess("sensord", "selfdrive.sensord.sensord", only_onroad),
-
   # UI processes - C++ UI (keep running for now)
   NativeProcess("ui", "selfdrive/ui", ["./ui"], always_run, watchdog_max_dt=5),
-
   # PyQt5 UI (Phase 5: Parallel testing)
   PythonProcess("locationd", "selfdrive.locationd.locationd", only_onroad),
   # REMOVED: Old STM32 pandad - replaced with SocketCAN
@@ -165,7 +186,7 @@ procs = [
   PythonProcess("tombstoned", "system.tombstoned", always_run),
   PythonProcess("updated", "system.updated.updated", only_offroad),
   PythonProcess("statsd", "system.statsd", always_run),
-
+  PythonProcess("debrisd", "selfdrive.debrisd.debrisd", only_onroad),
   # debug procs
   NativeProcess("bridge", "cereal/messaging", ["./bridge"], notcar),
   PythonProcess("webrtcd", "system.webrtc.webrtcd", notcar),

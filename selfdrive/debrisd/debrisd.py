@@ -19,7 +19,9 @@ from __future__ import annotations
 import os
 import time
 import logging
-from typing import List, Optional, Tuple
+from typing import List, Optional, Tuple, Sequence
+from collections import defaultdict, deque
+from dataclasses import dataclass
 
 import numpy as np
 import cereal.messaging as messaging
@@ -28,25 +30,24 @@ from msgq.visionipc import VisionIpcClient, VisionStreamType
 from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
 
-from .voxel import voxel_obstacles, VoxelBoundingBox
-from .voxel_tracker import VoxelDetection, VoxelTrack, VoxelTracker
+from .debris_tracker import DebrisDetection, DebrisTrack, DebrisTracker
 
 
 # Environment configuration
-EP_VOXEL_ENABLED = "EPVoxelEnabled"
-EP_VOXEL_AVAILABLE = "EPVoxelAvailable"
-VOXEL_SIZE = tuple(float(x) for x in os.getenv("VOXEL_SIZE", "0.4,0.4,0.4").replace("x", ",").split(","))
-VOXEL_MAX_DISTANCE = float(os.getenv("VOXEL_MAX_DISTANCE", "30.0"))
-VOXEL_MIN_POINTS = int(os.getenv("VOXEL_MIN_POINTS", "80"))
-VOXEL_GROUND_Y_MAX = float(os.getenv("VOXEL_GROUND_Y_MAX", "2.0"))
-VOXEL_SKY_Y_MIN = float(os.getenv("VOXEL_SKY_Y_MIN", "-0.2"))
-VOXEL_LATERAL_LIMIT = float(os.getenv("VOXEL_LATERAL_LIMIT", "12.0"))
-VOXEL_IOU_SUPPRESS = float(os.getenv("VOXEL_IOU_SUPPRESS", "0.2"))
-VOXEL_PROB = float(os.getenv("VOXEL_PROB", "0.45"))
-VOXEL_TRACKER_MAX_AGE = int(os.getenv("VOXEL_TRACKER_MAX_AGE", "5"))
-VOXEL_TRACKER_MIN_HITS = int(os.getenv("VOXEL_TRACKER_MIN_HITS", "3"))
-VOXEL_TRACKER_IOU_THRESHOLD = float(os.getenv("VOXEL_TRACKER_IOU_THRESHOLD", "0.1"))
-VOXEL_TRACKER_MAX_DISTANCE = float(os.getenv("VOXEL_TRACKER_MAX_DISTANCE", "5.0"))
+EP_DEBRIS_ENABLED = "EPDebrisEnabled"
+EP_DEBRIS_AVAILABLE = "EPDebrisAvailable"
+DEBRIS_SIZE = tuple(float(x) for x in os.getenv("DEBRIS_SIZE", "0.4,0.4,0.4").replace("x", ",").split(","))
+DEBRIS_MAX_DISTANCE = float(os.getenv("DEBRIS_MAX_DISTANCE", "30.0"))
+DEBRIS_MIN_POINTS = int(os.getenv("DEBRIS_MIN_POINTS", "80"))
+DEBRIS_GROUND_Y_MAX = float(os.getenv("DEBRIS_GROUND_Y_MAX", "2.0"))
+DEBRIS_SKY_Y_MIN = float(os.getenv("DEBRIS_SKY_Y_MIN", "-0.2"))
+DEBRIS_LATERAL_LIMIT = float(os.getenv("DEBRIS_LATERAL_LIMIT", "12.0"))
+DEBRIS_IOU_SUPPRESS = float(os.getenv("DEBRIS_IOU_SUPPRESS", "0.2"))
+DEBRIS_PROB = float(os.getenv("DEBRIS_PROB", "0.45"))
+DEBRIS_TRACKER_MAX_AGE = int(os.getenv("DEBRIS_TRACKER_MAX_AGE", "5"))
+DEBRIS_TRACKER_MIN_HITS = int(os.getenv("DEBRIS_TRACKER_MIN_HITS", "3"))
+DEBRIS_TRACKER_IOU_THRESHOLD = float(os.getenv("DEBRIS_TRACKER_IOU_THRESHOLD", "0.1"))
+DEBRIS_TRACKER_MAX_DISTANCE = float(os.getenv("DEBRIS_TRACKER_MAX_DISTANCE", "5.0"))
 
 logger = logging.getLogger(__name__)
 
@@ -106,34 +107,171 @@ def classify_voxel_cluster(centroid: np.ndarray, extent: np.ndarray) -> log.Came
   return log.CameraObject.ObstacleType.unknown
 
 
-class VoxelD:
-  """Voxel daemon for unknown obstacle detection and tracking."""
+@dataclass
+class DebrisBoundingBox:
+  """Container describing a clustered obstacle in camera space."""
+
+  centroid: np.ndarray  # (x, y, z) camera coordinates in metres
+  extent: np.ndarray  # axis-aligned size along x/y/z in metres
+  pixel_bounds: Tuple[int, int, int, int]  # x_min, y_min, x_max, y_max in pixels
+  num_points: int
+
+
+_NEIGHBOUR_OFFSETS = (
+  (1, 0, 0),
+  (-1, 0, 0),
+  (0, 1, 0),
+  (0, -1, 0),
+  (0, 0, 1),
+  (0, 0, -1),
+)
+
+
+def debris_obstacles(
+  xyz_map: np.ndarray,
+  voxel_size: Sequence[float] = (0.4, 0.4, 0.4),
+  max_distance: float = 30.0,
+  min_points: int = 80,
+  ground_y_max: float = 0.4,
+  sky_y_min: float = -1.5,
+  lateral_limit: float = 12.0,
+) -> List[DebrisBoundingBox]:
+  """Cluster depth points into coarse debris obstacles.
+
+  Args:
+    xyz_map: HxW float array of XYZ coordinates (metres) in camera frame.
+    voxel_size: Size of each voxel along x/y/z (metres).
+    max_distance: Ignore points further than this forward distance (z).
+    min_points: Minimum number of points inside a cluster to keep it.
+    ground_y_max: Maximum y height (in metres) to consider part of the ground plane.
+    sky_y_min: Minimum y height to ignore sky / roof points.
+    lateral_limit: Absolute x limit (metres) for candidate obstacles.
+
+  Returns:
+    A list of clustered bounding boxes sorted by increasing depth.
+  """
+
+  if xyz_map.ndim != 3 or xyz_map.shape[2] != 3:
+    raise ValueError("xyz_map must have shape (H, W, 3)")
+
+  H, W, _ = xyz_map.shape
+  points_flat = xyz_map.reshape(-1, 3)
+
+  valid_mask = np.isfinite(points_flat).all(axis=1)
+  valid_mask &= points_flat[:, 2] > 0.5  # in front of the camera
+  valid_mask &= points_flat[:, 2] <= max_distance
+  valid_mask &= np.abs(points_flat[:, 0]) <= lateral_limit
+  valid_mask &= points_flat[:, 1] <= ground_y_max
+  valid_mask &= points_flat[:, 1] >= sky_y_min
+
+  if not valid_mask.any():
+    return []
+
+  points = points_flat[valid_mask]
+  if points.shape[0] < min_points:
+    return []
+
+  voxel_size_arr = np.asarray(voxel_size, dtype=np.float32)
+  if np.any(voxel_size_arr <= 0):
+    raise ValueError("voxel_size entries must be positive")
+
+  xs_full = np.tile(np.arange(W, dtype=np.int32), H)
+  ys_full = np.repeat(np.arange(H, dtype=np.int32), W)
+  xs = xs_full[valid_mask]
+  ys = ys_full[valid_mask]
+
+  voxel_coords = np.floor(points / voxel_size_arr).astype(np.int32)
+  occupied = defaultdict(list)
+  for idx, key in enumerate(map(tuple, voxel_coords)):
+    occupied[key].append(idx)
+
+  clusters: List[DebrisBoundingBox] = []
+  visited = set()
+  for key in occupied.keys():
+    if key in visited:
+      continue
+    queue = deque([key])
+    visited.add(key)
+    cluster_indices: List[int] = []
+
+    while queue:
+      vk = queue.popleft()
+      cluster_indices.extend(occupied[vk])
+      for dx, dy, dz in _NEIGHBOUR_OFFSETS:
+        neighbour = (vk[0] + dx, vk[1] + dy, vk[2] + dz)
+        if neighbour in occupied and neighbour not in visited:
+          visited.add(neighbour)
+          queue.append(neighbour)
+
+    if len(cluster_indices) < min_points:
+      continue
+
+    cluster_points = points[cluster_indices]
+    if not np.isfinite(cluster_points).all():
+      cluster_points = cluster_points[np.isfinite(cluster_points).all(axis=1)]
+    if cluster_points.size == 0:
+      continue
+
+    centroid = np.mean(cluster_points, axis=0)
+    min_corner = np.min(cluster_points, axis=0)
+    max_corner = np.max(cluster_points, axis=0)
+    extent = np.maximum(max_corner - min_corner, 1e-2)
+
+    cluster_pixels_x = xs[cluster_indices]
+    cluster_pixels_y = ys[cluster_indices]
+    x_min = int(np.clip(cluster_pixels_x.min(), 0, W - 1))
+    x_max = int(np.clip(cluster_pixels_x.max(), 0, W - 1))
+    y_min = int(np.clip(cluster_pixels_y.min(), 0, H - 1))
+    y_max = int(np.clip(cluster_pixels_y.max(), 0, H - 1))
+
+    if x_max <= x_min:
+      x_max = min(W - 1, x_min + 1)
+    if y_max <= y_min:
+      y_max = min(H - 1, y_min + 1)
+
+    clusters.append(
+      DebrisBoundingBox(
+        centroid=centroid,
+        extent=extent,
+        pixel_bounds=(x_min, y_min, x_max, y_max),
+        num_points=len(cluster_indices),
+      )
+    )
+
+  clusters.sort(key=lambda c: c.centroid[2])
+  return clusters
+
+
+class DebrisD:
+  """Debris daemon for unknown obstacle detection and tracking."""
 
   def __init__(self) -> None:
     self.params = Params()
 
     # Check if enabled
     if not self._param_enabled():
-      logger.info("VoxelD: disabled via EPVoxelEnabled parameter")
+      logger.info("DebrisD: disabled via EPVoxelEnabled parameter")
       self._set_available(False)
       raise SystemExit(0)
 
     # Setup messaging
     self.pm = messaging.PubMaster(["voxelObjects"])
-    self.sm = messaging.SubMaster([
-      "stereoObjects",  # YOLO detections for suppression
-    ])
+    self.sm = messaging.SubMaster(
+      [
+        "stereoObjects",  # YOLO detections for suppression
+      ]
+    )
 
     # Setup VisionIPC for stereo XYZ point cloud
     self.xyz_client: Optional[VisionIpcClient] = None
     self._setup_vision_client()
 
     # Initialize tracker
-    self.tracker = VoxelTracker(
-      max_age=VOXEL_TRACKER_MAX_AGE,
-      min_hits=VOXEL_TRACKER_MIN_HITS,
-      iou_threshold=VOXEL_TRACKER_IOU_THRESHOLD,
-      max_distance=VOXEL_TRACKER_MAX_DISTANCE,
+    self.tracker = DebrisTracker(
+      max_age=DEBRIS_TRACKER_MAX_AGE,
+      min_hits=DEBRIS_TRACKER_MIN_HITS,
+      iou_threshold=DEBRIS_TRACKER_IOU_THRESHOLD,
+      max_distance=DEBRIS_TRACKER_MAX_DISTANCE,
     )
 
     self.frame_count = 0
@@ -141,20 +279,19 @@ class VoxelD:
     self.log_counter = 0
 
     self._set_available(True)
-    logger.info("VoxelD initialized: voxel_size=%s max_dist=%.1fm tracker_max_age=%d",
-                VOXEL_SIZE, VOXEL_MAX_DISTANCE, VOXEL_TRACKER_MAX_AGE)
+    logger.info("DebrisD initialized: debris_size=%s max_dist=%.1fm tracker_max_age=%d", DEBRIS_SIZE, DEBRIS_MAX_DISTANCE, DEBRIS_TRACKER_MAX_AGE)
 
   def _param_enabled(self) -> bool:
-    """Check if voxeld is enabled via params."""
+    """Check if debrisd is enabled via params."""
     try:
-      return self.params.get_bool(EP_VOXEL_ENABLED)
+      return self.params.get_bool(EP_DEBRIS_ENABLED)
     except Exception:
       return True  # Default enabled
 
   def _set_available(self, available: bool) -> None:
     """Set availability status in params."""
     try:
-      self.params.put_bool(EP_VOXEL_AVAILABLE, available)
+      self.params.put_bool(EP_DEBRIS_AVAILABLE, available)
     except Exception:
       pass
 
@@ -210,9 +347,9 @@ class VoxelD:
 
   def _suppress_by_yolo(
     self,
-    clusters: List[VoxelBoundingBox],
+    clusters: List[DebrisBoundingBox],
     yolo_boxes: List[Tuple[float, float, float, float]],
-  ) -> Tuple[List[VoxelBoundingBox], int]:
+  ) -> Tuple[List[DebrisBoundingBox], int]:
     """
     Suppress voxel clusters that overlap with YOLO detections.
 
@@ -234,10 +371,7 @@ class VoxelD:
       voxel_box = (float(x_min), float(y_min), float(x_max), float(y_max))
 
       # Check overlap with any YOLO box
-      overlaps = any(
-        box_iou_2d(voxel_box, yolo_box) > VOXEL_IOU_SUPPRESS
-        for yolo_box in yolo_boxes
-      )
+      overlaps = any(box_iou_2d(voxel_box, yolo_box) > DEBRIS_IOU_SUPPRESS for yolo_box in yolo_boxes)
 
       if overlaps:
         suppressed_count += 1
@@ -246,24 +380,26 @@ class VoxelD:
 
     return filtered, suppressed_count
 
-  def _clusters_to_detections(self, clusters: List[VoxelBoundingBox]) -> List[VoxelDetection]:
-    """Convert voxel clusters to detection objects."""
+  def _clusters_to_detections(self, clusters: List[DebrisBoundingBox]) -> List[DebrisDetection]:
+    """Convert debris clusters to detection objects."""
     detections = []
 
     for cluster in clusters:
-      detections.append(VoxelDetection(
-        centroid=cluster.centroid.copy(),
-        extent=cluster.extent.copy(),
-        pixel_bounds=cluster.pixel_bounds,
-        num_points=cluster.num_points,
-        prob=VOXEL_PROB,
-      ))
+      detections.append(
+        DebrisDetection(
+          centroid=cluster.centroid.copy(),
+          extent=cluster.extent.copy(),
+          pixel_bounds=cluster.pixel_bounds,
+          num_points=cluster.num_points,
+          prob=DEBRIS_PROB,
+        )
+      )
 
     return detections
 
   def _tracks_to_message(
     self,
-    tracks: List[VoxelTrack],
+    tracks: List[DebrisTrack],
     total_clusters: int,
     yolo_suppressed: int,
   ) -> messaging.messaging_pyx.Message:
@@ -319,14 +455,14 @@ class VoxelD:
     self.sm.update(0)
 
     # Spatial clustering
-    clusters = voxel_obstacles(
+    clusters = debris_obstacles(
       xyz_map,
-      voxel_size=VOXEL_SIZE,
-      max_distance=VOXEL_MAX_DISTANCE,
-      min_points=VOXEL_MIN_POINTS,
-      ground_y_max=VOXEL_GROUND_Y_MAX,
-      sky_y_min=VOXEL_SKY_Y_MIN,
-      lateral_limit=VOXEL_LATERAL_LIMIT,
+      voxel_size=DEBRIS_SIZE,
+      max_distance=DEBRIS_MAX_DISTANCE,
+      min_points=DEBRIS_MIN_POINTS,
+      ground_y_max=DEBRIS_GROUND_Y_MAX,
+      sky_y_min=DEBRIS_SKY_Y_MIN,
+      lateral_limit=DEBRIS_LATERAL_LIMIT,
     )
 
     total_clusters = len(clusters)
@@ -352,8 +488,7 @@ class VoxelD:
     # Logging
     if self.log_counter % 60 == 0:
       logger.info(
-        "VoxelD: clusters=%d yolo_suppressed=%d tracked=%d (total_tracks=%d)",
-        total_clusters, yolo_suppressed, len(tracks), len(self.tracker.tracks)
+        "DebrisD: clusters=%d yolo_suppressed=%d tracked=%d (total_tracks=%d)", total_clusters, yolo_suppressed, len(tracks), len(self.tracker.tracks)
       )
     self.log_counter += 1
     self.frame_count += 1
@@ -361,13 +496,13 @@ class VoxelD:
   def run(self) -> None:
     """Main loop."""
     rk = Ratekeeper(15, warning=False)  # 15 Hz
-    logger.info("VoxelD main loop starting...")
+    logger.info("DebrisD main loop starting...")
 
     try:
       while True:
         # Check if still enabled
         if not self._param_enabled():
-          logger.info("VoxelD disabled, exiting")
+          logger.info("DebrisD disabled, exiting")
           break
 
         # Read XYZ point cloud from stereod (VISION_STREAM_STEREO_XYZ)
@@ -382,7 +517,7 @@ class VoxelD:
         rk.keep_time()
 
     except KeyboardInterrupt:
-      logger.info("VoxelD interrupted by user")
+      logger.info("DebrisD interrupted by user")
     finally:
       self._set_available(False)
 
@@ -390,9 +525,10 @@ class VoxelD:
 def main() -> None:
   # ASIL-B unknown obstacle tracking - needs big cores for SORT tracking
   from openpilot.common.realtime import config_realtime_process, BIG_CORES, Priority
+
   config_realtime_process([BIG_CORES[0]], Priority.CTRL_LOW)  # Core 4 (shared with safety)
 
-  VoxelD().run()
+  DebrisD().run()
 
 
 if __name__ == "__main__":
