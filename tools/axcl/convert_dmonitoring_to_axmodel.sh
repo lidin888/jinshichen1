@@ -39,5 +39,5 @@ pulsar2 build \
 echo ""
 echo "✅ Driver monitoring converted successfully!"
 echo ""
-echo "Deploy: scp ${OUTPUT_DIR}/dmonitoring_ax650.axmodel vcar@device:/home/vcar/eop/selfdrive/driverd/models/"
+echo "Deploy: scp ${OUTPUT_DIR}/dmonitoring_ax650.axmodel user@device:/data/models/"
 echo ""

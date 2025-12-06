@@ -3,7 +3,13 @@
 Convert PP-LiteSeg ONNX to RKNN INT8 for RK3588
 """
 
+from pathlib import Path
 from rknn.api import RKNN
+
+from tools.rknn.scripts._paths import EXAMPLES_DIR, resolve_path
+
+DEFAULT_ONNX = resolve_path("PPLITESEG_ONNX", EXAMPLES_DIR / "pp_liteseg_cityscapes.onnx")
+DEFAULT_OUTPUT = resolve_path("PPLITESEG_RKNN_OUT", Path("/data/models/pp_liteseg_rk3588.rknn"))
 
 def convert_ppliteseg():
     rknn = RKNN(verbose=True)
@@ -23,7 +29,7 @@ def convert_ppliteseg():
 
     # Load ONNX model
     print("Loading PP-LiteSeg ONNX model...")
-    ret = rknn.load_onnx(model='/home/vcar/EnhancedPilot/tools/rknn/examples/pp_liteseg_cityscapes.onnx')
+    ret = rknn.load_onnx(model=str(DEFAULT_ONNX))
     if ret != 0:
         print('Load ONNX model failed!')
         exit(ret)
@@ -37,9 +43,9 @@ def convert_ppliteseg():
         exit(ret)
 
     # Export RKNN model
-    output_path = '/home/vcar/EnhancedPilot/selfdrive/modeld/models/pp_liteseg_rk3588.rknn'
+    output_path = DEFAULT_OUTPUT
     print(f"Exporting to {output_path}...")
-    ret = rknn.export_rknn(output_path)
+    ret = rknn.export_rknn(str(output_path))
     if ret != 0:
         print('Export RKNN model failed!')
         exit(ret)

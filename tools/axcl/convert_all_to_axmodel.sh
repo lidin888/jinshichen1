@@ -57,5 +57,5 @@ echo "Summary:"
 ls -lh "${SCRIPT_DIR}/axmodel_output/"*.axmodel
 echo ""
 echo "Deploy all to device:"
-echo "  scp ${SCRIPT_DIR}/axmodel_output/*.axmodel vcar@device:/home/vcar/eop/selfdrive/modeld/models/"
+echo "  scp ${SCRIPT_DIR}/axmodel_output/*.axmodel user@device:/data/models/"
 echo ""

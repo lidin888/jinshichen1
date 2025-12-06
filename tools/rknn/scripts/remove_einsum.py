@@ -15,6 +15,9 @@ Equivalent to:
 import onnx
 from onnx import helper, numpy_helper
 import numpy as np
+from pathlib import Path
+
+from tools.rknn.scripts._paths import EXAMPLES_DIR, resolve_path
 
 def replace_einsum_with_matmul(model_path, output_path):
     model = onnx.load(model_path)
@@ -241,7 +244,7 @@ def replace_einsum_with_matmul(model_path, output_path):
     print(f"   Added {total_new_nodes} replacement nodes")
 
 if __name__ == "__main__":
-    input_model = "/home/vcar/EnhancedPilot/tools/rknn/examples/yoloe-v8l-seg.onnx"
-    output_model = "/home/vcar/EnhancedPilot/tools/rknn/examples/yoloe-v8l-seg-no-einsum.onnx"
+    input_model = resolve_path("YOLOE_V8L_SEG_ONNX", EXAMPLES_DIR / "yoloe-v8l-seg.onnx")
+    output_model = resolve_path("YOLOE_V8L_SEG_OUT", EXAMPLES_DIR / "yoloe-v8l-seg-no-einsum.onnx")
 
-    replace_einsum_with_matmul(input_model, output_model)
+    replace_einsum_with_matmul(Path(input_model), Path(output_model))

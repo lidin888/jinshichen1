@@ -5,6 +5,7 @@ set -e
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ONNX_DIR="${SCRIPT_DIR}/onnx_models"
 OUTPUT_DIR="${SCRIPT_DIR}/axmodel_output"
+DEFAULT_OUTPUT_DEVICE="/data/models"
 
 echo "=================================================="
 echo "Converting Whisper to AXModel (AX650)"
@@ -47,3 +48,6 @@ fi
 echo ""
 echo "✅ Whisper models converted!"
 echo ""
+echo "Copy to device (example):"
+echo "  scp ${OUTPUT_DIR}/whisper_encoder_ax650.axmodel user@device:${DEFAULT_OUTPUT_DEVICE}/"
+echo "  scp ${OUTPUT_DIR}/whisper_decoder_ax650.axmodel user@device:${DEFAULT_OUTPUT_DEVICE}/"

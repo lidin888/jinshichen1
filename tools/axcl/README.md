@@ -52,7 +52,7 @@ cp /path/to/thai/road/images/*.jpg calibration_data/
 
 ### Step 4: Deploy to Device
 ```bash
-scp yolov8n_seg_ax650.axmodel vcar@device:/home/vcar/eop/selfdrive/modeld/models/blindspot/
+scp yolov8n_seg_ax650.axmodel user@device:/data/models/
 ```
 
 ## Alternative: Use Pre-converted Models
@@ -60,7 +60,7 @@ scp yolov8n_seg_ax650.axmodel vcar@device:/home/vcar/eop/selfdrive/modeld/models
 ### Depth-Anything-V2 (✅ Already Downloaded)
 ```bash
 # Already available at:
-# /home/vcar/eop/selfdrive/modeld/models/blindspot/depth_anything_v2_vits_ax650.axmodel
+# /data/models/depth_anything_v2_vits_ax650.axmodel
 ```
 
 ### YOLOv8 (Check AXERA-TECH)
@@ -73,7 +73,7 @@ scp yolov8n_seg_ax650.axmodel vcar@device:/home/vcar/eop/selfdrive/modeld/models
 
 | Model | ONNX Available | AXModel Status | Location |
 |-------|----------------|----------------|----------|
-| Depth-Anything-V2 ViT-S | N/A | ✅ Downloaded | `selfdrive/modeld/models/blindspot/` |
+| Depth-Anything-V2 ViT-S | N/A | ✅ Downloaded | `/data/models/` |
 | YOLOv8n-seg | ⏳ Exporting | ❌ Needs conversion | TBD |
 
 ## Next Steps
@@ -89,4 +89,4 @@ scp yolov8n_seg_ax650.axmodel vcar@device:/home/vcar/eop/selfdrive/modeld/models
 
 - Pulsar2 Docs: https://pulsar2-docs.readthedocs.io/
 - AXERA Models: https://huggingface.co/AXERA-TECH
-- Integration Guide: `/home/vcar/eop/docs/hardware/ax_m1.md`
+- Integration Guide: `/docs/hardware/ax_m1.md` (relocate models under `/data/models/`)

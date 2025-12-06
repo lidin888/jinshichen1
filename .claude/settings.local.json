@@ -137,7 +137,8 @@
       "Bash(./tools/rknn/scripts/convert_yoloe.sh:*)",
       "Bash(timeout 600 ./tools/rknn/scripts/convert_yoloe.sh:*)",
       "Bash(sort:*)",
-      "Bash(timeout 30 find:*)"
+      "Bash(timeout 30 find:*)",
+      "Bash(tree:*)"
     ],
     "deny": [],
     "ask": []

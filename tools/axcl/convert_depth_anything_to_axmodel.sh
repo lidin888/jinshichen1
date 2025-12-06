@@ -111,9 +111,9 @@ if [ -f "$OUTPUT_AXMODEL" ]; then
   echo ""
   echo "Next steps:"
   echo "  1. Copy model to device:"
-  echo "     scp $OUTPUT_AXMODEL vcar@device:/home/vcar/eop/selfdrive/modeld/models/blindspot/"
+  echo "     scp $OUTPUT_AXMODEL user@device:/data/models/"
   echo "  2. Set environment variable:"
-  echo "     export SIDE_DEPTH_MODEL=/home/vcar/eop/selfdrive/modeld/models/blindspot/$(basename "$OUTPUT_AXMODEL")"
+  echo "     export SIDE_DEPTH_MODEL=/data/models/$(basename "$OUTPUT_AXMODEL")"
   echo "  3. Test inference:"
   echo "     python3 -c 'from selfdrive.modeld.vision.depth_anything_axcl import DepthAnythingAXCL; d = DepthAnythingAXCL(\"$OUTPUT_AXMODEL\")'"
 else

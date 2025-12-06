@@ -5,11 +5,11 @@ Usage:
     # Basic health check
     python tools/test_ax_m1_integration.py --check
 
-    # Test inference with dummy data
-    python tools/test_ax_m1_integration.py --test-inference /data/models/yolov8s.axmodel
+    # Test inference with dummy data (uses platform defaults if not provided)
+    python tools/test_ax_m1_integration.py --test-inference
 
     # Benchmark performance
-    python tools/test_ax_m1_integration.py --benchmark /data/models/yolov8s.axmodel --iterations 100
+    python tools/test_ax_m1_integration.py --benchmark --iterations 100
 
     # Full integration test
     python tools/test_ax_m1_integration.py --full
@@ -19,6 +19,11 @@ import argparse
 import time
 import numpy as np
 from pathlib import Path
+
+from common.platform.model_paths import (
+    get_adjacent_yolo_path,
+    get_adjacent_depth_path,
+)
 
 def test_health_check():
     """Test AX-M1 availability and health."""
@@ -209,8 +214,8 @@ def test_hardware_capabilities():
 def main():
     parser = argparse.ArgumentParser(description="Test AX-M1 integration")
     parser.add_argument("--check", action="store_true", help="Run health check only")
-    parser.add_argument("--test-inference", metavar="MODEL", help="Test inference with model")
-    parser.add_argument("--benchmark", metavar="MODEL", help="Benchmark model performance")
+    parser.add_argument("--test-inference", nargs="?", const="default", metavar="MODEL", help="Test inference (uses platform default if omitted)")
+    parser.add_argument("--benchmark", nargs="?", const="default", metavar="MODEL", help="Benchmark model (uses platform default if omitted)")
     parser.add_argument("--iterations", type=int, default=100, help="Number of benchmark iterations")
     parser.add_argument("--full", action="store_true", help="Run full test suite")
 
@@ -224,16 +229,22 @@ def main():
     if args.full:
         results["runtime_init"] = test_runtime_init()
 
-    if args.test_inference:
-        results["model_loading"] = test_model_loading(args.test_inference)
-        results["inference"] = test_inference(args.test_inference, iterations=10)
+    if args.test_inference is not None:
+        model = args.test_inference
+        if model == "default":
+            model = str(get_adjacent_yolo_path())
+        results["model_loading"] = test_model_loading(model)
+        results["inference"] = test_inference(model, iterations=10)
 
-    if args.benchmark:
-        results["benchmark"] = test_inference(args.benchmark, iterations=args.iterations)
+    if args.benchmark is not None:
+        model = args.benchmark
+        if model == "default":
+            model = str(get_adjacent_depth_path())
+        results["benchmark"] = test_inference(model, iterations=args.iterations)
 
     if args.full:
         # Test with example model if available
-        example_model = "/data/models/yolov8s_blindspot.axmodel"
+        example_model = str(get_adjacent_yolo_path())
         if Path(example_model).exists():
             results["model_loading"] = test_model_loading(example_model)
             results["inference"] = test_inference(example_model, iterations=50)

@@ -101,7 +101,7 @@ if [ -f "$OUTPUT_PATH" ]; then
     echo "Size:   $SIZE"
     echo ""
     echo "Next steps:"
-    echo "1. Copy to device: scp $OUTPUT_PATH vcar@device:/home/vcar/EnhancedPilot/selfdrive/modeld/models/"
+    echo "1. Copy to device: scp $OUTPUT_PATH user@device:/data/models/"
     echo "2. Test inference with frontd daemon"
     echo "3. Validate detection accuracy"
 else

@@ -48,13 +48,13 @@ fi
 
 # Backup current models
 echo "Backing up current models..."
-if [ -f "../../selfdrive/modeld/models/driving_vision.rknn" ]; then
-    cp ../../selfdrive/modeld/models/driving_vision.rknn ../../selfdrive/modeld/models/driving_vision.rknn.fp16_backup
+if [ -f "/data/models/driving_vision.rknn" ]; then
+    cp /data/models/driving_vision.rknn /data/models/driving_vision.rknn.fp16_backup
     echo "  ✓ Backed up driving_vision.rknn"
 fi
 
-if [ -f "../../selfdrive/modeld/models/driving_policy.rknn" ]; then
-    cp ../../selfdrive/modeld/models/driving_policy.rknn ../../selfdrive/modeld/models/driving_policy.rknn.fp16_backup
+if [ -f "/data/models/driving_policy.rknn" ]; then
+    cp /data/models/driving_policy.rknn /data/models/driving_policy.rknn.fp16_backup
     echo "  ✓ Backed up driving_policy.rknn"
 fi
 
@@ -65,7 +65,7 @@ echo "========================================"
 echo "Using FP32 ONNX for proper INT8 quantization..."
 python3 scripts/convert_all.py \
     examples/driving_vision_fp32.onnx \
-    ../../selfdrive/modeld/models/driving_vision.rknn \
+    /data/models/driving_vision.rknn \
     --type vision \
     --dataset dataset/vision_dataset.txt
 
@@ -76,7 +76,7 @@ echo "========================================"
 echo "Using FP32 ONNX for proper INT8 quantization..."
 python3 scripts/convert_all.py \
     examples/driving_policy_fp32.onnx \
-    ../../selfdrive/modeld/models/driving_policy.rknn \
+    /data/models/driving_policy.rknn \
     --type policy \
     --dataset dataset/policy_dataset.txt
 
@@ -87,8 +87,8 @@ echo "========================================"
 echo ""
 
 # Check sizes
-VISION_SIZE=$(stat -c%s "../../selfdrive/modeld/models/driving_vision.rknn" 2>/dev/null || stat -f%z "../../selfdrive/modeld/models/driving_vision.rknn" 2>/dev/null)
-POLICY_SIZE=$(stat -c%s "../../selfdrive/modeld/models/driving_policy.rknn" 2>/dev/null || stat -f%z "../../selfdrive/modeld/models/driving_policy.rknn" 2>/dev/null)
+VISION_SIZE=$(stat -c%s "/data/models/driving_vision.rknn" 2>/dev/null || stat -f%z "/data/models/driving_vision.rknn" 2>/dev/null)
+POLICY_SIZE=$(stat -c%s "/data/models/driving_policy.rknn" 2>/dev/null || stat -f%z "/data/models/driving_policy.rknn" 2>/dev/null)
 
 VISION_MB=$(echo "scale=1; $VISION_SIZE / 1048576" | bc)
 POLICY_MB=$(echo "scale=1; $POLICY_SIZE / 1048576" | bc)
@@ -127,11 +127,11 @@ else
     echo "Check conversion logs above for errors."
     echo ""
     echo "To restore original models:"
-    echo "  cp ../../selfdrive/modeld/models/driving_*.rknn.fp16_backup ../../selfdrive/modeld/models/"
+    echo "  cp /data/models/driving_*.rknn.fp16_backup /data/models/"
 fi
 
 echo ""
 echo "Backup files:"
-echo "  ../../selfdrive/modeld/models/driving_vision.rknn.fp16_backup"
-echo "  ../../selfdrive/modeld/models/driving_policy.rknn.fp16_backup"
+echo "  /data/models/driving_vision.rknn.fp16_backup"
+echo "  /data/models/driving_policy.rknn.fp16_backup"
 echo ""

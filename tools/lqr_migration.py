@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 EP_LQR Migration Helper
-Migrates from legacy EOPLQR to new EPLQREnabled parameter
+Migrates from legacy EPLQR to new EPLQREnabled parameter
 """
 
 import sys
@@ -14,7 +14,7 @@ from common.swaglog import cloudlog
 
 
 def migrate_lqr_parameters():
-    """Migrate from legacy EOPLQR to new EPLQREnabled parameter"""
+    """Migrate from legacy EPLQR to new EPLQREnabled parameter"""
     
     params = Params()
     
@@ -79,7 +79,7 @@ def main():
     has_legacy = check_migration_status()
     
     if has_legacy:
-        print("\n⚠️ Legacy EOPLQR parameter found - migration needed")
+        print("\n⚠️ Legacy EPLQR parameter found - migration needed")
         response = input("Proceed with migration? (y/N): ")
         
         if response.lower() == 'y':

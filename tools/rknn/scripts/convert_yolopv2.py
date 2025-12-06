@@ -1,16 +1,16 @@
 #!/usr/bin/env python3
 """Convert YOLOPv2 ONNX to INT8 RKNN"""
 import sys
-sys.path.insert(0, '/home/vcar/EnhancedPilot')
-
 from pathlib import Path
+
 from rknnlite.api import RKNNLite
-import numpy as np
+
+from tools.rknn.scripts._paths import EXAMPLES_DIR, DATASET_DIR, resolve_path
 
 # Paths
-onnx_model = Path('/home/vcar/EnhancedPilot/tools/rknn/examples/YOLOPv2.onnx')
-output_rknn = Path('/home/vcar/EnhancedPilot/selfdrive/stereod/models/yolopv2_rk3588.rknn')
-dataset_file = Path('/home/vcar/EnhancedPilot/tools/rknn/dataset/yolo_int8_dataset_abs.txt')
+onnx_model = resolve_path("YOLOPV2_ONNX", EXAMPLES_DIR / "YOLOPv2.onnx")
+output_rknn = resolve_path("YOLOPV2_RKNN_OUT", Path("/data/models/yolopv2_rk3588.rknn"))
+dataset_file = resolve_path("YOLOPV2_DATASET", DATASET_DIR / "yolo_int8_dataset_abs.txt")
 
 print(f"Converting {onnx_model.name} to INT8 RKNN...")
 print(f"Using dataset: {dataset_file}")

@@ -33,5 +33,5 @@ pulsar2 build \
 echo ""
 echo "✅ LPRNet converted successfully!"
 echo ""
-echo "Deploy: scp ${OUTPUT_DIR}/lprnet_ax650.axmodel vcar@device:/home/vcar/eop/selfdrive/lprd/models/"
+echo "Deploy: scp ${OUTPUT_DIR}/lprnet_ax650.axmodel user@device:/data/models/"
 echo ""

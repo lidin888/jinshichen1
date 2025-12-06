@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Basic test for EOP LQR Controller gain calculation logic"""
+"""Basic test for EP LQR Controller gain calculation logic"""
 
 import numpy as np
 
@@ -27,7 +27,7 @@ def test_gain_calculation():
         {'vehicle': 'generic', 'ey': 0.12, 'epsi': 0.06, 'eint': 0.25}
     ]
     
-    print("🧪 Testing EOP LQR Controller Logic")
+    print("🧪 Testing EP LQR Controller Logic")
     print("=" * 50)
     
     for test_case in test_cases:
@@ -148,7 +148,7 @@ def test_safety_limits():
 
 
 if __name__ == '__main__':
-    print("🧪 EOP LQR Controller Basic Logic Tests")
+    print("🧪 EP LQR Controller Basic Logic Tests")
     print("=" * 50)
     
     success = True
@@ -158,7 +158,7 @@ if __name__ == '__main__':
     
     if success:
         print("\n🎉 All basic logic tests passed!")
-        print("The EOP LQR Controller logic is working correctly.")
+        print("The EP LQR Controller logic is working correctly.")
     else:
         print("\n❌ Some tests failed!")
         exit(1)

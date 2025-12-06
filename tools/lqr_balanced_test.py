@@ -7,7 +7,7 @@ from selfdrive.controls.lib.ep_lqr_controller import EPLQRController
 
 
 def test_balanced_enhancements():
-    """Test the balanced enhancements to EOP LQR Controller"""
+    """Test the balanced enhancements to EP LQR Controller"""
     
     print("🧪 Testing EP LQR Controller Balanced Enhancements")
     print("=" * 60)
