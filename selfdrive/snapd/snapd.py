@@ -15,12 +15,12 @@ from msgq.visionipc import VisionIpcClient, VisionStreamType
 from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.plated.rga import PlateRGAInterface
-from openpilot.selfdrive.recording.encode_buffer import EncodePacketBuffer, EncodePacket
+from openpilot.selfdrive.loopd.encode_buffer import EncodePacketBuffer, EncodePacket
 from openpilot.system.loggerd import deleter
 from openpilot.system.loggerd.xattr_cache import setxattr
 from openpilot.system.hardware.hw import Paths
-from openpilot.selfdrive.recording.health import RecorderHeartbeat
-from openpilot.selfdrive.recording.overlay import generate_overlay_image
+from openpilot.selfdrive.loopd.health import RecorderHeartbeat
+from openpilot.selfdrive.loopd.overlay import generate_overlay_image
 
 try:
   import cv2
@@ -70,6 +70,7 @@ class SnapRecorder:
 
   def _external_root(self) -> str:
     from openpilot.system.hardware.hw import Paths
+
     return Paths.external_record_root()
 
   def _get_float_param(self, key: str, default: float) -> float:
@@ -80,8 +81,7 @@ class SnapRecorder:
       return default
 
   def run(self) -> None:
-    cloudlog.info("snapd armed (pre-buffer=%.1fs post-buffer=%.1fs)",
-                  self.packet_buffer.max_duration_ns / 1e9, self.post_window_s)
+    cloudlog.info("snapd armed (pre-buffer=%.1fs post-buffer=%.1fs)", self.packet_buffer.max_duration_ns / 1e9, self.post_window_s)
     while True:
       self.poller.update(100)
       self._update_plate_overlay()
@@ -166,7 +166,7 @@ class SnapRecorder:
       stride = buf.stride
       frame = np.frombuffer(buf.data, dtype=np.uint8, count=int(stride * height * 3 / 2))
       frame = frame.reshape((-1, stride))
-      frame = frame[:height * 3 // 2, :width]
+      frame = frame[: height * 3 // 2, :width]
       return cv2.cvtColor(frame, cv2.COLOR_YUV2BGR_NV12)
     except Exception:
       return None
@@ -208,8 +208,7 @@ class SnapRecorder:
     EncodePacketBuffer.write_clip(packets, clip_path)
     return str(clip_path)
 
-  def _write_metadata(self, event_dir: Path, event: SnapEvent, plate_path: Optional[str],
-                      clip_path: Optional[str], segments_dir: Optional[str]) -> None:
+  def _write_metadata(self, event_dir: Path, event: SnapEvent, plate_path: Optional[str], clip_path: Optional[str], segments_dir: Optional[str]) -> None:
     carstate = self.last_carstate
     sdstate = self.last_sdstate
     gas_val = float(getattr(carstate, "gas", getattr(self.last_carstate, "gas", 0.0)) or 0.0)
@@ -408,4 +407,3 @@ def main() -> None:
 
 if __name__ == "__main__":
   main()
-      "segments_dir": segments_dir,

@@ -21,9 +21,9 @@ from openpilot.system.hardware.hw import Paths
 from openpilot.system.loggerd import deleter
 from openpilot.system.loggerd.xattr_cache import setxattr
 from openpilot.selfdrive.plated.rga import PlateRGAInterface
-from openpilot.selfdrive.recording.encode_buffer import EncodePacketBuffer, EncodePacket
-from openpilot.selfdrive.recording.overlay import generate_overlay_image
-from openpilot.selfdrive.recording.health import RecorderHeartbeat
+from openpilot.selfdrive.loopd.encode_buffer import EncodePacketBuffer, EncodePacket
+from openpilot.selfdrive.loopd.overlay import generate_overlay_image
+from openpilot.selfdrive.loopd.health import RecorderHeartbeat
 
 try:
   import cv2
@@ -50,6 +50,7 @@ class CrashEvent:
   peak_g: float
   peak_jerk: float
   v_ego: float
+
 
 class CrashDetector:
   def __init__(self, accel_threshold_g: float, jerk_threshold_g: float, min_speed_mps: float):
@@ -200,7 +201,7 @@ class CrashRecorder:
       stride = buf.stride
       frame = np.frombuffer(buf.data, dtype=np.uint8, count=int(stride * height * 3 / 2))
       frame = frame.reshape((-1, stride))
-      frame = frame[:height * 3 // 2, :width]
+      frame = frame[: height * 3 // 2, :width]
       bgr = cv2.cvtColor(frame, cv2.COLOR_YUV2BGR_NV12)
       return bgr
     except Exception:
@@ -241,8 +242,7 @@ class CrashRecorder:
     EncodePacketBuffer.write_clip(packets, clip_path)
     return str(clip_path)
 
-  def _write_metadata(self, event_dir: Path, event: CrashEvent, plate_path: Optional[str],
-                      clip_path: Optional[str], segments_dir: Optional[str]) -> dict:
+  def _write_metadata(self, event_dir: Path, event: CrashEvent, plate_path: Optional[str], clip_path: Optional[str], segments_dir: Optional[str]) -> dict:
     sdstate = self.last_sdstate
     carstate = self.poller['carState'].carState if self.poller.recv_frame['carState'] > 0 else None
     gas_val = float(getattr(carstate, "gas", getattr(self.last_carstate, "gas", 0.0)) or 0.0)
@@ -287,8 +287,7 @@ class CrashRecorder:
 
   def run(self) -> None:
     pre_window = self.packet_buffer.max_duration_ns / 1e9
-    cloudlog.info("crashd armed (pre-buffer=%.1fs post-buffer=%.1fs)",
-                  pre_window, self.post_window_s)
+    cloudlog.info("crashd armed (pre-buffer=%.1fs post-buffer=%.1fs)", pre_window, self.post_window_s)
 
     while True:
       self.poller.update(100)

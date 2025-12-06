@@ -11,10 +11,11 @@ import cereal.messaging as messaging
 from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
 from openpilot.common.realtime import configure_recorder_process
-from openpilot.common.hwaccel import MPPEncoderBackend, MppNotAvailable, SessionHandle
+from openpilot.common.hardware.base import SessionHandle, MppNotAvailable
+from openpilot.common.hardware.rk3588.accel import MPPEncoderBackend
 from openpilot.system.hardware.hw import Paths
-from openpilot.selfdrive.recording.encode_buffer import EncodePacketBuffer, EncodePacket
-from openpilot.selfdrive.recording.health import RecorderHeartbeat
+from openpilot.selfdrive.loopd.encode_buffer import EncodePacketBuffer, EncodePacket
+from openpilot.selfdrive.loopd.health import RecorderHeartbeat
 
 SERVICE_WIDE = 'recordingWidePackets'
 SERVICE_ROAD = 'recordingRoadPackets'
@@ -31,7 +32,7 @@ class LoopSegmentWriter:
   def __init__(self, root: Path, duration_s: float, max_storage_gb: float) -> None:
     self.root = root
     self.duration_ns = int(duration_s * 1e9)
-    self.max_bytes = int(max_storage_gb * (1024 ** 3))
+    self.max_bytes = int(max_storage_gb * (1024**3))
     self.root.mkdir(parents=True, exist_ok=True)
     self.current_path: Optional[Path] = None
     self.current_file: Optional[object] = None
@@ -210,8 +211,8 @@ class LoopDaemon:
     else:
       state.segmentAgeSec = 0.0
     usage_bytes = self.writer.storage_usage_bytes()
-    state.storageUsageGb = usage_bytes / (1024 ** 3)
-    state.storageCapGb = self.writer.max_bytes / (1024 ** 3)
+    state.storageUsageGb = usage_bytes / (1024**3)
+    state.storageCapGb = self.writer.max_bytes / (1024**3)
     state.error = "" if enabled else "Recording disabled"
     state.segmentCount = min(65535, self.writer.segment_count())
     state.lastDeletionAgoSec = self.writer.last_deletion_age()
@@ -252,8 +253,7 @@ class LoopDaemon:
       )
       reservation = self.encoder_session.metadata.get("reservation")
       encoder_id = reservation.encoder_id if reservation is not None else -1
-      cloudlog.info('loopd reserved MPP encoder handle %s (%dx%d@%dfps)',
-                    encoder_id, width, height, framerate)
+      cloudlog.info('loopd reserved MPP encoder handle %s (%dx%d@%dfps)', encoder_id, width, height, framerate)
     except MppNotAvailable:
       if not self.mpp_warned:
         cloudlog.warning('loopd failed to reserve MPP encoder handle')
