@@ -19,11 +19,9 @@ from openpilot.system.hardware import HARDWARE
 from openpilot.common.params import Params
 
 # NEW: Import unified camera HAL instead of scattered V4L2 code
-from common.hardware.rk3588.camera import (
-    OX03C10Camera, CSICameraConfig, V4L2PixelFormat,
-    AutoExposure, ExposureController
-)
-from openpilot.common.hwaccel import RGABackend, AccelerationTask, SessionHandle
+from openpilot.common.hardware.rk3588.camera import OX03C10Camera, CSICameraConfig, V4L2PixelFormat, AutoExposure, ExposureController
+from openpilot.common.hardware.base import SessionHandle, AccelerationTask
+from openpilot.common.hardware.rk3588.accel import RGABackend
 
 # RK3588 dual OX03C10 camera configuration
 CameraType = namedtuple("CameraType", ["msg_name", "stream_type", "device_path", "cam_id"])
@@ -157,12 +155,12 @@ class RK3588CameradMigrated:
         pixel_format=V4L2PixelFormat.NV12,  # Optimal for hardware processing
         fps=20,  # OX03C10 standard frame rate
         sensor_type="ox03c10",  # ✅ KEY: Hardware-specific optimization
-        lane_config="4lane",    # Maximum MIPI bandwidth
-        mipi_freq=1500000000,   # 1.5 GHz MIPI frequency
-        memory_type="dmabuf",   # ✅ KEY: Zero-copy operation
-        buffer_count=4,         # Standard buffer count
-        exposure_auto=True,     # Auto exposure enabled
-        exposure_value=156,     # Default exposure value
+        lane_config="4lane",  # Maximum MIPI bandwidth
+        mipi_freq=1500000000,  # 1.5 GHz MIPI frequency
+        memory_type="dmabuf",  # ✅ KEY: Zero-copy operation
+        buffer_count=4,  # Standard buffer count
+        exposure_auto=True,  # Auto exposure enabled
+        exposure_value=156,  # Default exposure value
       )
 
       # NEW: Create OX03C10 camera with hardware optimization
@@ -219,7 +217,7 @@ class RK3588CameradMigrated:
     try:
       # NEW: Get frame from unified HAL capture loop
       frame = next(state.generator)
-      
+
       # NEW: Process frame with scene-aware exposure control
       if state.auto_exposure is not None:
         # Create test frame for exposure analysis (would be actual frame data)
@@ -227,7 +225,7 @@ class RK3588CameradMigrated:
         adjusted, result = state.auto_exposure.process_frame(None)  # Placeholder
         if adjusted:
           print(f"🎯 {state.config.cam_id}: Exposure adjusted - {result['exposure_params']['exposure_time']:.1f}ms")
-      
+
       self._set_health(state, True)
       return frame
     except StopIteration:
@@ -248,7 +246,7 @@ class RK3588CameradMigrated:
         print(f"🧹 {state.config.cam_id}: Released unified camera HAL resources")
       except Exception as e:
         print(f"⚠️ {state.config.cam_id}: Error releasing unified camera HAL: {e}")
-    
+
     state.camera = None
     state.generator = None
     state.auto_exposure = None
@@ -323,7 +321,7 @@ class RK3588CameradMigrated:
     cs_cs.timestampEof = timestamp_ns
     cs_cs.frameLength = len(nv12_data)
     cs_cs.integLines = 1080  # OX03C10 integration lines
-    cs_cs.globalGain = 1.0   # Global gain (would be from exposure controller)
+    cs_cs.globalGain = 1.0  # Global gain (would be from exposure controller)
     cs_cs.frameExposure = 10.0  # Exposure time in ms
     cs_cs.sensitivity = 100.0  # ISO sensitivity
 

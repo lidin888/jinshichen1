@@ -18,13 +18,20 @@ import subprocess
 from pathlib import Path
 from typing import Dict, Tuple
 
-from common.platform.model_paths import (
-    get_adjacent_depth_path,
-    get_adjacent_yolo_path,
-    get_wake_word_path,
-    get_whisper_path,
-)
 from openpilot.common.params import Params
+
+# Default model paths (previously in common.platform.model_paths)
+def get_adjacent_depth_path() -> Path:
+    return Path("/data/models/depth_anything_v2_ax650n.axmodel")
+
+def get_adjacent_yolo_path() -> Path:
+    return Path("/data/models/yolov8n_ax650n.axmodel")
+
+def get_wake_word_path() -> Path:
+    return Path("/data/models/wake_word.onnx")
+
+def get_whisper_path() -> Path:
+    return Path("/data/models/whisper_tiny.onnx")
 
 
 class HardwareCapabilities:

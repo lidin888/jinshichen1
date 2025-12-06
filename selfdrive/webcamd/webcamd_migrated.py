@@ -20,11 +20,9 @@ from openpilot.common.swaglog import cloudlog
 from msgq.visionipc import VisionIpcServer, VisionStreamType
 
 # NEW: Import unified camera HAL instead of scattered V4L2 code
-from common.hardware.rk3588.camera import (
-    UVCCamera, USBCameraConfig, V4L2PixelFormat,
-    AutoExposure, ExposureController
-)
-from openpilot.common.hwaccel import RGABackend, AccelerationTask, SessionHandle
+from common.hardware.rk3588.camera import UVCCamera, USBCameraConfig, V4L2PixelFormat, AutoExposure, ExposureController
+from openpilot.common.hardware.base import SessionHandle, AccelerationTask
+from openpilot.common.hardware.rk3588.accel import RGABackend
 
 try:
   import pyaudio  # type: ignore
@@ -110,6 +108,7 @@ class WebcamAudioRecorder:
     """Audio capture loop"""
     try:
       import pyaudio
+
       self.pa = pyaudio.PyAudio()
       # Audio capture implementation
     except Exception as e:

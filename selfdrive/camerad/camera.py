@@ -20,11 +20,12 @@ sys.path.insert(0, '/data/EnhancedPilot/selfdrive/camerad')
 from v4l2_fixed import LubancatV4L2CameraFixed, V4L2Camera
 
 # Import hardware acceleration
-from openpilot.common.hwaccel import RGABackend, AccelerationTask, SessionHandle
+from openpilot.common.hardware.base import SessionHandle, AccelerationTask
+from openpilot.common.hardware.rk3588.accel import RGABackend
 from msgq.visionipc import VisionStreamType
 
 # Import auto exposure controller
-from common.hardware.rk3588.camera.exposure import ExposureController
+from openpilot.common.hardware.rk3588.camera.exposure import ExposureController
 
 # V4L2 constants for direct implementation
 V4L2_BUF_TYPE_VIDEO_CAPTURE = 1

@@ -29,7 +29,8 @@ from cereal import log
 from msgq.visionipc import VisionIpcServer, VisionStreamType
 from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
-from openpilot.common.hwaccel import RGABackend, AccelerationTask, SessionHandle
+from openpilot.common.hardware.base import SessionHandle, AccelerationTask
+from openpilot.common.hardware.rk3588.accel import RGABackend
 from openpilot.common.inference import get_inference_client, InferenceClient
 from openpilot.common.inference.types import Detection as ManagerDetection
 from openpilot.system.hardware import HARDWARE
@@ -62,8 +63,9 @@ STEREO_YOLO_FORMAT = os.getenv("STEREO_YOLO_FORMAT", "yolov8")
 STEREO_YOLO_INPUT = tuple(int(v) for v in os.getenv("STEREO_YOLO_INPUT", "640x640").lower().replace(" ", "").split("x"))
 STEREO_YOLO_CONF = float(os.getenv("STEREO_YOLO_CONF", "0.25"))
 STEREO_YOLO_NMS = float(os.getenv("STEREO_YOLO_NMS", "0.45"))
-from common.platform.model_paths import get_road_seg_rknn_path
-_DEFAULT_SEG_MODEL = get_road_seg_rknn_path()
+
+# Default model path for road segmentation (PP-LiteSeg)
+_DEFAULT_SEG_MODEL = Path("/data/models/pp_liteseg_rk3588.rknn")
 STEREO_SEG_MODEL = os.getenv("STEREO_SEG_MODEL", str(_DEFAULT_SEG_MODEL) if _DEFAULT_SEG_MODEL.exists() else "")
 STEREO_SEG_INPUT = tuple(int(v) for v in os.getenv("STEREO_SEG_INPUT", "512x512").lower().replace(" ", "").split("x"))
 STEREO_SEG_INTERVAL = max(1, int(os.getenv("STEREO_SEG_INTERVAL", "2")))

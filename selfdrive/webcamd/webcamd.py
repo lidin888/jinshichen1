@@ -15,14 +15,14 @@ from collections import deque
 
 import numpy as np
 import cereal.messaging as messaging
-from common.platform.registry import get_platform
+# Platform detection no longer needed - hardware auto-detected
 from openpilot.common.realtime import config_realtime_process, Ratekeeper
 from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
 from msgq.visionipc import VisionIpcServer, VisionStreamType
-from common.hardware.rk3588.camera.v4l2 import V4L2_PIX_FMT_YUYV, V4L2_PIX_FMT_NV12, yuyv_to_nv12
-from common.hardware.rk3588.camera.usb import USBCamera
-from common.hardware.rk3588.camera.exposure import ExposureController
+from openpilot.common.hardware.rk3588.camera.v4l2 import V4L2_PIX_FMT_YUYV, V4L2_PIX_FMT_NV12, yuyv_to_nv12
+from openpilot.common.hardware.rk3588.camera.usb import USBCamera
+from openpilot.common.hardware.rk3588.camera.exposure import ExposureController
 
 try:
   import pyaudio  # type: ignore

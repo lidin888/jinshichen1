@@ -16,7 +16,10 @@ import numpy as np
 import cv2
 from pathlib import Path
 from pyaxengine import InferenceSession
-from common.platform.model_paths import get_road_seg_axcl_path
+
+# Default model path for AXCL road segmentation
+def get_road_seg_axcl_path() -> Path:
+    return Path("/data/models/pp_liteseg_ax650n.axmodel")
 
 class PPLiteSegAXCL:
     """PP-LiteSeg semantic segmentation using AXCL for AX-M1 PCIe."""

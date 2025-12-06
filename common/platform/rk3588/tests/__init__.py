@@ -1,1 +1,0 @@
-"""Tests for RK3588 platform configuration."""

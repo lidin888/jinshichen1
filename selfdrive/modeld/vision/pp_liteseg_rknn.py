@@ -16,7 +16,10 @@ import numpy as np
 import cv2
 from pathlib import Path
 from rknnlite.api import RKNNLite
-from common.platform.model_paths import get_road_seg_rknn_path
+
+# Default model path for RKNN road segmentation
+def get_road_seg_rknn_path() -> Path:
+    return Path("/data/models/pp_liteseg_rk3588.rknn")
 
 class PPLiteSegRKNN:
     """PP-LiteSeg semantic segmentation using RKNN Lite for RK3588."""

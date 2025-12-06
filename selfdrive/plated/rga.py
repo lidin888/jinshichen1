@@ -8,7 +8,8 @@ from typing import Tuple
 import cv2
 import numpy as np
 
-from openpilot.common.hwaccel import RGABackend, AccelerationTask, SessionHandle
+from openpilot.common.hardware.base import SessionHandle, AccelerationTask
+from openpilot.common.hardware.rk3588.accel import RGABackend
 
 __all__ = ["PlateRGAInterface"]
 
@@ -37,8 +38,7 @@ class PlateRGAInterface:
       self._handle_cache[key] = self._backend.open(width, height)
     return self._handle_cache[key]
 
-  def crop_and_resize(self, frame: np.ndarray, bbox: Tuple[int, int, int, int],
-                      dst_size: Tuple[int, int]) -> np.ndarray:
+  def crop_and_resize(self, frame: np.ndarray, bbox: Tuple[int, int, int, int], dst_size: Tuple[int, int]) -> np.ndarray:
     if self.hw_available:
       try:
         handle = self._get_handle(frame.shape[1], frame.shape[0])
@@ -76,8 +76,7 @@ class PlateRGAInterface:
         self.hw_available = False
     return cv2.resize(frame, dst_size, interpolation=cv2.INTER_LINEAR)
 
-  def create_zoom_overlay(self, frame: np.ndarray, bbox: Tuple[int, int, int, int],
-                          zoom_factor: float = 2.0) -> np.ndarray:
+  def create_zoom_overlay(self, frame: np.ndarray, bbox: Tuple[int, int, int, int], zoom_factor: float = 2.0) -> np.ndarray:
     annotated = frame.copy()
     x1, y1, x2, y2 = bbox
     padding = int(min(x2 - x1, y2 - y1) * 0.15)
@@ -98,11 +97,10 @@ class PlateRGAInterface:
     if oy + overlay_h > frame.shape[0]:
       oy = max(0, frame.shape[0] - overlay_h)
 
-    target = annotated[oy:oy + overlay_h, ox:ox + overlay_w]
+    target = annotated[oy : oy + overlay_h, ox : ox + overlay_w]
     alpha = 0.85
     blended = cv2.addWeighted(target, 1 - alpha, crop, alpha, 0)
-    annotated[oy:oy + overlay_h, ox:ox + overlay_w] = blended
+    annotated[oy : oy + overlay_h, ox : ox + overlay_w] = blended
     cv2.rectangle(annotated, (ox, oy), (ox + overlay_w, oy + overlay_h), (255, 255, 255), 2)
-    cv2.putText(annotated, f"{zoom_factor:.1f}x", (ox + 6, oy + 20),
-                cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
+    cv2.putText(annotated, f"{zoom_factor:.1f}x", (ox + 6, oy + 20), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (255, 255, 255), 2)
     return annotated

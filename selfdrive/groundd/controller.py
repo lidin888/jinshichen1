@@ -21,7 +21,10 @@ import cv2
 from cereal import log
 from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
-from common.platform.model_paths import get_road_seg_rknn_path
+# Default model path for road segmentation
+from pathlib import Path as _Path
+def get_road_seg_rknn_path() -> _Path:
+    return _Path("/data/models/pp_liteseg_rk3588.rknn")
 
 # Optional imports for RKNN models
 try:
