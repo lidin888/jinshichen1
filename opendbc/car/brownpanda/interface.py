@@ -678,9 +678,9 @@ class CarInterface(CarInterfaceBase):
         # Handle ALCC enable/disable with altButton1
         elif button_type == ButtonType.altButton1:
             # Toggle ALCC state
-            current_alcc_state = self.params.get_bool("EOPLatALCC")
+            current_alcc_state = self.params.get_bool("EPLatALCC")
             new_alcc_state = not current_alcc_state
-            self.params.put_bool("EOPLatALCC", new_alcc_state)
+            self.params.put_bool("EPLatALCC", new_alcc_state)
             print(f"🐼 BrownPanda altButton1 pressed: ALCC {'enabled' if new_alcc_state else 'disabled'}")
             
         # Handle CONVOY mode enable/disable with altButton2
