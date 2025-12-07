@@ -575,7 +575,7 @@ class StarD:
     # PHASE 4: Pure stereod pipeline - NO modelV2 subscription
     self.sm = messaging.SubMaster(
       [
-        'trackedObjects',  # Multi-camera object tracking (stereod + leftd + rightd → trackd)
+        'trackedObjects',  # Multi-camera object tracking (stereod + sided → trackd)
         'predictedObjects',  # Trajectory predictions (trackd → predictd)
         'carState',  # Vehicle state
         'gridObjects',  # Gridd fused occupancy/cost map
