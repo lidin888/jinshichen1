@@ -96,6 +96,13 @@ def right_camera_enabled(started: bool, params: Params, CP: car.CarParams) -> bo
   return started and _param_enabled(params, "EPRightCameraEnabled")
 
 
+def sided_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
+  """Enable sided daemon if either left or right camera is enabled."""
+  left = _param_enabled(params, "EPLeftCameraEnabled")
+  right = _param_enabled(params, "EPRightCameraEnabled")
+  return started and (left or right)
+
+
 def track_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
   return started and _param_enabled(params, "EPTrackEnabled")
 
@@ -163,8 +170,7 @@ procs = [
   PythonProcess("maneuversd", "tools.longitudinal_maneuvers.maneuversd", long_maneuver),
   PythonProcess("radard", "selfdrive.controls.radard", only_onroad),
   PythonProcess("stereod", "selfdrive.stereod.stereod", only_onroad, enabled=stereo_enabled),
-  PythonProcess("leftd", "selfdrive.leftd", only_onroad, enabled=left_camera_enabled),
-  PythonProcess("rightd", "selfdrive.rightd", only_onroad, enabled=right_camera_enabled),
+  PythonProcess("sided", "selfdrive.sided", only_onroad, enabled=sided_enabled),
   PythonProcess("gridd", "selfdrive.gridd.gridd", only_onroad, enabled=grid_enabled),
   PythonProcess("groundd", "selfdrive.groundd.groundd", only_onroad, enabled=ground_enabled),
   # Map data daemon - provides OSM road geometry for TSC curve speed control
