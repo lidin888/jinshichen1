@@ -7,40 +7,26 @@ With automatic exposure control for optimal image quality
 """
 
 import os
+import time
 import numpy as np
 from typing import Generator, Optional, Union
 import fcntl
-import ctypes
-import struct
 
-# Import the fixed V4L2 implementation
-import sys
-
-sys.path.insert(0, '/data/EnhancedPilot/selfdrive/camerad')
-from v4l2_fixed import LubancatV4L2CameraFixed, V4L2Camera
+# Import unified V4L2 implementation
+from openpilot.common.hardware.rk3588.camera.v4l2 import V4L2Camera, V4L2Config, V4L2PixelFormat, V4L2Buffer
 
 # Import hardware acceleration
-# RGA now stateless - removed session imports
-from openpilot.common.hardware.rk3588.rga import resize as rga_resize
+# from openpilot.common.hardware.rk3588.rga import RGA
 from msgq.visionipc import VisionStreamType
 
 # Import auto exposure controller
 from openpilot.common.hardware.rk3588.camera.exposure import ExposureController
 
-# V4L2 constants for direct implementation
-V4L2_BUF_TYPE_VIDEO_CAPTURE = 1
-V4L2_MEMORY_DMABUF = 4
-V4L2_PIX_FMT_NV12 = 0x3231564E  # 'NV12'
-V4L2_PIX_FMT_YUYV = 0x56595559  # 'YUYV'
-V4L2_PIX_FMT_MJPEG = 0x47504A4D  # 'MJPG'
-V4L2_PIX_FMT_RGB24 = 0x33424752  # 'RGB3'
-
 
 class LubancatRK3588Camera:
   """
   Zero-copy RK3588 camera implementation for OX03C10 sensors
-  Replaces OpenCV dependency with direct V4L2 DMA-BUF
-  With automatic exposure control for optimal image quality
+  Uses unified V4L2Camera with DMA-BUF support
   """
 
   def __init__(self, cam_type_state: str, stream_type, device_path: str, cam_id: str):
@@ -49,101 +35,81 @@ class LubancatRK3588Camera:
     self.device_path = device_path
     self.cam_id = cam_id
     self.cur_frame_id = 0
+    self.current_v4l2_buf: Optional[V4L2Buffer] = None
 
-    # OX03C10 sensor specifications (from sensors/ox03c10.cc)
-    self.sensor_specs = {
-      'frame_width': 1928,
-      'frame_height': 1208,
-      'bits_per_pixel': 12,
-      'fps': 20,
-      'pixel_size_mm': 0.003,
-      'mclk_frequency': 24000000,  # 24MHz
-      'mipi_format': 'RAW12',
-      'bayer_pattern': 'GRGR',  # CAM_ISP_PATTERN_BAYER_GRGRGR
-    }
+    # OX03C10 sensor specifications
+    self.width = 1928
+    self.height = 1208
+    self.fps = 20
 
     print(f"🎬 Initializing {cam_id} camera: {device_path}")
 
-    # Initialize with zero-copy V4L2 implementation
-    self._init_zero_copy_v4l2()
-    self._configure_ox03c10_sensor()
-
-    # Get actual configured resolution
-    self.W = self.camera.width
-    self.H = self.camera.height
-    self.actual_fps = self.camera.frame_rate
-
-    # Initialize RGA hardware acceleration (BGR → NV12)
-    self._rga_backend = RGABackend()
-    self._rga_handle: SessionHandle | None = self._rga_backend.open(self.W, self.H, stream_type)
-    self._rga_task = AccelerationTask(name=f"{cam_id}_nv12", priority=5)
+    # Initialize with unified V4L2 implementation
+    self._init_v4l2()
 
     # Initialize auto exposure controller
-    self.exposure_controller = ExposureController(device_path=self.device_path, width=self.W, height=self.H)
+    self.exposure_controller = ExposureController(device_path=self.device_path, width=self.width, height=self.height)
     self.avg_luma = 0.0
 
-    print(f"✅ {cam_id} configured: {self.W}x{self.H} @ {self.actual_fps}fps")
-    print(f"   Zero-copy mode: {'ENABLED' if self.camera.is_zero_copy else 'DISABLED'}")
-    print(f"   Auto exposure: ENABLED")
+    print(f"✅ {cam_id} configured: {self.width}x{self.height} @ {self.fps}fps")
+    print(f"   Zero-copy mode: ENABLED (DMA-BUF)")
 
-  def _init_zero_copy_v4l2(self):
-    """Initialize zero-copy V4L2 capture with DMA-BUF support"""
-    print(f"🔧 Initializing zero-copy V4L2 for {self.cam_id}")
+  def _init_v4l2(self):
+    """Initialize V4L2 capture with DMA-BUF support"""
+    print(f"🔧 Initializing V4L2 for {self.cam_id}")
 
-    # Use the fixed V4L2 implementation with DMA-BUF support
-    self.camera = LubancatV4L2CameraFixed(
+    config = V4L2Config(
       device_path=self.device_path,
-      width=self.sensor_specs['frame_width'],
-      height=self.sensor_specs['frame_height'],
-      fps=self.sensor_specs['fps'],
-      use_dmabuf=True,  # ✅ KEY: Enable zero-copy DMA-BUF mode
+      width=self.width,
+      height=self.height,
+      pixel_format=V4L2PixelFormat.NV12,  # Optimal for RGA
+      fps=self.fps,
+      buffer_count=4,
+      memory_type="dmabuf",  # Zero-copy
     )
 
-    if not self.camera.open():
-      raise IOError(f"❌ Cannot open RK3588 CSI camera: {self.device_path}")
+    self.camera = V4L2Camera(config)
 
-    print(f"✅ Zero-copy V4L2 initialized for {self.cam_id}")
+    if not self.camera.open_device():
+      raise IOError(f"❌ Cannot open camera device: {self.device_path}")
 
-  def _configure_ox03c10_sensor(self):
-    """Configure OX03C10 sensor with optimal settings for RK3588"""
-    print(f"🔧 Configuring {self.cam_id} sensor settings...")
+    # Configure sequence
+    if not self.camera.set_format():
+      raise IOError(f"❌ Failed to set format for {self.cam_id}")
 
-    # The fixed V4L2 implementation already handles format negotiation
-    # It uses NV12 format which is optimal for hardware processing
+    if not self.camera.request_buffers():
+      raise IOError(f"❌ Failed to request buffers for {self.cam_id}")
 
-    # Verify we got a good format
-    if self.camera.width > 0 and self.camera.height > 0:
-      print(f"✅ {self.cam_id} sensor configured: {self.camera.width}x{self.camera.height}")
-    else:
-      print(f"⚠️ {self.cam_id}: Using driver-default format")
+    if not self.camera.setup_buffers():
+      raise IOError(f"❌ Failed to setup buffers for {self.cam_id}")
 
-    # Note: The fixed implementation automatically negotiates the best format
-    # including NV12 for zero-copy hardware acceleration
+    if not self.camera.start_streaming():
+      raise IOError(f"❌ Failed to start streaming for {self.cam_id}")
+
+    print(f"✅ V4L2 initialized for {self.cam_id}")
 
   def capture_frame(self) -> Optional[np.ndarray]:
-    """
-    Capture frame - legacy compatibility method
-    Note: In zero-copy mode, this returns None. Use get_frame_dmabuf() instead.
-    """
-    frame_data = self.camera.capture_frame()
-    if frame_data is not None:
-      self.cur_frame_id += 1
-    return frame_data
+    """Legacy compatibility - returns None in zero-copy mode"""
+    return None
 
   def get_frame_dmabuf(self) -> Optional[int]:
     """
     Get frame as DMA-BUF file descriptor (zero-copy)
-    This is the preferred method for zero-copy operation
-
-    Returns:
-        int: DMA-BUF file descriptor for zero-copy processing
-        None: If no frame available
+    Implements Queue-on-Next pattern to ensure consumer is done.
     """
-    dmabuf_fd = self.camera.get_frame_dmabuf()
-    if dmabuf_fd is not None:
+    # 1. Queue back previous buffer if it exists
+    if self.current_v4l2_buf is not None:
+      self.camera.queue_buffer(self.current_v4l2_buf)
+      self.current_v4l2_buf = None
+
+    # 2. Dequeue new buffer
+    buf = self.camera.capture_frame()
+    if buf is not None:
       self.cur_frame_id += 1
-      print(f"📸 {self.cam_id} frame {self.cur_frame_id}: DMA-BUF fd={dmabuf_fd}")
-    return dmabuf_fd
+      self.current_v4l2_buf = buf
+      return buf.dmabuf_fd
+
+    return None
 
   def process_frame_zero_copy(self, dmabuf_fd: int) -> Optional[np.ndarray]:
     """
@@ -161,23 +127,29 @@ class LubancatRK3588Camera:
       return None
 
     try:
-      # Use RGA hardware acceleration for format conversion if needed
-      if self._rga_handle:
-        # The RGA backend can process DMA-BUF fds directly
-        self._rga_task.set_input_dmabuf(dmabuf_fd, self.W, self.H)
-        result = self._rga_backend.process(self._rga_task, self._rga_handle)
+      # Map the DMA-BUF fd to update exposure
+      # We need to read the Y plane to calculate luma
+      import mmap
 
-        if result and result.data:
-          # Update auto exposure from NV12 Y-plane
-          self.avg_luma = self.exposure_controller.update_from_nv12(result.data, self.W, self.H)
-          return result.data
+      size = self.width * self.height * 3 // 2
 
-      # If RGA processing fails or not available, return None
-      # The caller should handle the DMA-BUF fd appropriately
-      return None
+      # Note: This mapping is only for exposure calculation.
+      # The actual frame data is passed via FD to VisionIPC (zero-copy).
+      with mmap.mmap(dmabuf_fd, size, flags=mmap.MAP_SHARED, prot=mmap.PROT_READ) as mm:
+        # Create numpy view of the Y plane (first W*H bytes)
+        y_plane = np.frombuffer(mm, dtype=np.uint8, count=self.width * self.height).reshape(self.height, self.width)
+
+        # Update auto exposure
+        self.avg_luma = self.exposure_controller.update_from_luma(y_plane)
+
+        # We don't need to return the data if we are just doing exposure
+        # But for compatibility, we can return the mapped data if needed
+        # For now, return None to indicate "processed but no new data buffer created"
+        # The caller should use the FD.
+        return None
 
     except Exception as e:
-      print(f"❌ {self.cam_id} RGA processing failed: {e}")
+      print(f"❌ {self.cam_id} processing failed: {e}")
       return None
 
   def stream_frames(self) -> Generator[Union[np.ndarray, int], None, None]:
@@ -268,6 +240,10 @@ class RK3588Camera:
     """Stream frames with zero-copy support"""
     return self._impl.stream_frames()
 
+  def read_frames(self) -> Generator[Union[np.ndarray, int], None, None]:
+    """Alias for stream_frames (legacy compatibility)"""
+    return self.stream_frames()
+
   def get_camera_info(self) -> dict:
     """Get camera information"""
     return self._impl.get_camera_info()
@@ -322,37 +298,108 @@ class DMABufUtils:
       return -1
 
 
+# Import VisionIPC
+from msgq.visionipc import VisionIpcServer
+
+
+class CameraDaemon:
+  """
+  Main Camera Daemon for RK3588
+  Handles both Road (CSI0 Lanes 2-3) and Wide (CSI0 Lanes 0-1) cameras
+  """
+
+  def __init__(self):
+    self.running = False
+    self.road_cam: Optional[RK3588Camera] = None
+    self.wide_cam: Optional[RK3588Camera] = None
+
+    # Configuration
+    self.road_dev = os.getenv("ROAD_CAM_DEV", "/dev/video0")
+    self.wide_dev = os.getenv("WIDE_CAM_DEV", "/dev/video1")
+
+    # VisionIPC Server
+    self.vipc_server = VisionIpcServer("camerad")
+
+  def start(self):
+    print("🚀 Starting Dual-Stream Camera Daemon (Road + Wide)")
+
+    try:
+      # Initialize Road Camera
+      print(f"   Initializing Road Camera on {self.road_dev}...")
+      self.road_cam = RK3588Camera(
+        cam_type_state="roadCameraState", stream_type=VisionStreamType.VISION_STREAM_ROAD, device_path=self.road_dev, cam_id="road_camera"
+      )
+      self.vipc_server.create_buffers(VisionStreamType.VISION_STREAM_ROAD, 4, False, self.road_cam.W, self.road_cam.H)
+
+      # Initialize Wide Camera
+      print(f"   Initializing Wide Camera on {self.wide_dev}...")
+      self.wide_cam = RK3588Camera(
+        cam_type_state="wideRoadCameraState", stream_type=VisionStreamType.VISION_STREAM_WIDE_ROAD, device_path=self.wide_dev, cam_id="wide_camera"
+      )
+      self.vipc_server.create_buffers(VisionStreamType.VISION_STREAM_WIDE_ROAD, 4, False, self.wide_cam.W, self.wide_cam.H)
+
+      self.vipc_server.start_listener()
+      self.running = True
+      self.run_loop()
+
+    except Exception as e:
+      print(f"❌ Fatal error initializing cameras: {e}")
+      self.cleanup()
+      raise
+
+  def run_loop(self):
+    """Main capture loop for both cameras"""
+    print("🎥 Cameras initialized. Starting capture loop...")
+
+    while self.running:
+      try:
+        # 1. Process Road Camera
+        if self.road_cam:
+          dmabuf_fd = self.road_cam.get_frame_dmabuf()
+          if dmabuf_fd is not None:
+            # Update AE (Zero-Copy)
+            self.road_cam._impl.process_frame_zero_copy(dmabuf_fd)
+            # Send to VisionIPC
+            self.vipc_server.send(VisionStreamType.VISION_STREAM_ROAD, dmabuf_fd, self.road_cam.cur_frame_id, self.road_cam._impl.current_v4l2_buf.timestamp, 0)
+
+        # 2. Process Wide Camera
+        if self.wide_cam:
+          dmabuf_fd = self.wide_cam.get_frame_dmabuf()
+          if dmabuf_fd is not None:
+            # Update AE (Zero-Copy)
+            self.wide_cam._impl.process_frame_zero_copy(dmabuf_fd)
+            # Send to VisionIPC
+            self.vipc_server.send(
+              VisionStreamType.VISION_STREAM_WIDE_ROAD, dmabuf_fd, self.wide_cam.cur_frame_id, self.wide_cam._impl.current_v4l2_buf.timestamp, 0
+            )
+
+        # Small sleep to prevent busy loop if no frames
+        # Ideally we would use select() on the FDs
+        # time.sleep(0.001)
+
+      except KeyboardInterrupt:
+        print("🛑 Stopping daemon...")
+        self.running = False
+      except Exception as e:
+        print(f"⚠️ Error in capture loop: {e}")
+        time.sleep(1)
+
+  def cleanup(self):
+    print("🧹 Cleaning up resources...")
+    if self.road_cam:
+      self.road_cam.close()
+    if self.wide_cam:
+      self.wide_cam.close()
+    # self.vipc_server.kill() # VisionIpcServer doesn't have kill/stop in python binding usually, just destructor
+
+
 if __name__ == "__main__":
-  # Test the fixed implementation
-  import sys
+  import time
 
-  if len(sys.argv) > 1:
-    device_path = sys.argv[1]
-  else:
-    device_path = "/dev/video0"
-
-  print(f"Testing FIXED RK3588 camera on {device_path}")
-
-  # Test with camera ID
-  camera = RK3588Camera(cam_type_state="main", stream_type=VisionStreamType.VISION_STREAM_ROAD, device_path=device_path, cam_id="road_camera")
-
-  print(f"Camera info: {camera.get_camera_info()}")
-
-  # Test zero-copy operation
-  dmabuf_fd = camera.get_frame_dmabuf()
-  if dmabuf_fd is not None:
-    print(f"✅ Got frame as DMA-BUF fd: {dmabuf_fd}")
-    print("✅ Zero-copy operation verified!")
-
-    # Validate the DMA-BUF fd
-    if DMABufUtils.validate_dmabuf_fd(dmabuf_fd):
-      size = DMABufUtils.get_dmabuf_size(dmabuf_fd)
-      print(f"   DMA-BUF size: {size} bytes")
-      print("   DMA-BUF validation passed!")
-    else:
-      print("⚠️  DMA-BUF validation failed")
-  else:
-    print("⚠️  No frame available (camera might not be streaming)")
-
-  camera.close()
-  print("✅ Fixed RK3588 camera test completed!")
+  daemon = CameraDaemon()
+  try:
+    daemon.start()
+  except KeyboardInterrupt:
+    pass
+  finally:
+    daemon.cleanup()

@@ -4,7 +4,7 @@
 
 This project is **EnhancedPilot**, a specialized fork of the open-source driver-assistance system, **openpilot**. It is designed to run on **RK3588-based hardware** (e.g., Orange Pi 5, Khadas Edge 2) and integrates with the **BrownPanda** Chinese EV framework.
 
-The primary goal of EnhancedPilot is to provide advanced driver-assistance features for a specific set of vehicles, with a focus on Chinese electric vehicles and Teslas.
+The primary goal of EnhancedPilot is to provide advanced driver-assistance features for a specific set of vehicles, with a focus on Chinese electric vehicles and Teslas. It features a robust **6-camera vision pipeline** optimized for the RK3588 NPU.
 
 The software is written in a combination of Python and C++, and uses the SCons build system.
 

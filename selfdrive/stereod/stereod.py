@@ -29,7 +29,7 @@ from cereal import log
 from msgq.visionipc import VisionIpcServer, VisionStreamType
 from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
-from openpilot.common.hardware.rk3588.rga import resize as rga_resize
+from openpilot.common.realtime import Ratekeeper
 from openpilot.common.inference import get_inference_client, InferenceClient
 from openpilot.common.inference.types import Detection as ManagerDetection
 from openpilot.system.hardware import HARDWARE
@@ -335,36 +335,8 @@ class StereoD:
 
     return False
 
-  def _cleanup_rga_resources(self):
-    """Clean up RGA resources — now no-op with stateless pattern."""
-    pass  # Stateless RGA - no cleanup needed
-
-  def _handle_memory_pressure(self):
-    """Handle memory pressure by cleaning up resources."""
-    logger.info("Handling memory pressure...")
-
-    # Clean up RGA resources
-    self._cleanup_rga_resources()
-
-    # Force garbage collection
-    import gc
-
-    gc.collect()
-
-    # Clear any cached segmentation masks
-    self._last_seg_mask = None
-
-    logger.info("Memory pressure handled")
-
-  def cleanup(self):
-    """Cleanup resources and save persistent state."""
-    logger.info("StereoD cleanup...")
-
     # Save persistent frame IDs
     self._save_persistent_frame_ids()
-
-    # Clean up RGA resources
-    self._cleanup_rga_resources()
 
     # Release cameras
     self._release_camera('left')
@@ -1385,7 +1357,9 @@ class StereoD:
         if left_bgr_rect is not None and (self.detector is not None or self._inference_client is not None):
           try:
             # Use RGA for YOLO preprocessing (stateless pattern)
-            yolo_input = rga_resize(left_bgr_rect, STEREO_YOLO_INPUT[0], STEREO_YOLO_INPUT[1])
+            from openpilot.common.hardware.rk3588.rga import RGA
+
+            yolo_input = RGA.resize(left_bgr_rect, STEREO_YOLO_INPUT[0], STEREO_YOLO_INPUT[1])
 
             # Validate RGA output before feeding to detector
             if yolo_input is None or (isinstance(yolo_input, np.ndarray) and yolo_input.size == 0):

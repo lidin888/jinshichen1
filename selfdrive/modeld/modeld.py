@@ -20,6 +20,7 @@ from openpilot.selfdrive.modeld.parse_model_outputs import Parser
 from openpilot.selfdrive.modeld.fill_model_msg import fill_model_msg, fill_pose_msg, PublishState
 from openpilot.selfdrive.modeld.constants import ModelConstants, Plan
 from openpilot.selfdrive.controls.lib.ep_red_controller import EpRedController
+
 # RGA now stateless - removed session imports
 from openpilot.common.hardware.rk3588.rga import resize as rga_resize
 from openpilot.common.inference import get_inference_client, InferenceClient
@@ -110,10 +111,9 @@ class ModelState:
 
     self.prev_desire = np.zeros(ModelConstants.DESIRE_LEN, dtype=np.float32)
 
-    # RGA hardware acceleration
-    self._rga_backend: RGABackend | None = None
-    self._rga_handle: SessionHandle | None = None
-    self._rga_task = AccelerationTask(name="vision_rga_preprocess", priority=10)
+    # RGA hardware acceleration (Stateless fallback)
+    self._rga_backend = None  # Placeholder for future hardware RGA
+    self._rga_handle = None
 
     # InferenceManager telemetry
     self._inference_client: InferenceClient | None = None
@@ -148,20 +148,12 @@ class ModelState:
     self.parser = Parser()
 
   def _ensure_rga_handle(self, width: int, height: int, stream_type) -> None:
-    """Ensure RGA handle is initialized (consistent with stereod pattern)."""
-    if self._rga_backend is None:
-      self._rga_backend = RGABackend()
-    if self._rga_handle is None:
-      self._rga_handle = self._rga_backend.open(width, height, stream_type)
+    """Ensure RGA handle is initialized (No-op for stateless CPU resize)."""
+    pass
 
   def _release_rga_handle(self) -> None:
-    """Release RGA resources."""
-    if self._rga_backend is not None and self._rga_handle is not None:
-      try:
-        self._rga_backend.close(self._rga_handle)
-      except Exception:
-        pass
-      self._rga_handle = None
+    """Release RGA resources (No-op for stateless CPU resize)."""
+    pass
 
   def __del__(self):
     """Cleanup RKNN and RGA resources to prevent leaks"""
@@ -204,18 +196,24 @@ class ModelState:
       buf = bufs[name]
       target_h, target_w = 128, 256
 
-      # RGA resize current frame
-      frame_yuv = np.frombuffer(buf.buf, dtype=np.uint8).reshape((buf.height * 3 // 2, buf.stride))[: buf.height, : buf.width]
-      resized_yuv = self._rga_backend.process(
-        self._rga_handle, self._rga_task, frame=frame_yuv, target_size=(target_w, target_h), operation="nv12"
-      )  # Shape: (3, 128, 256) - Y, U, V planes
+      # RGA resize current frame (Optimized CPU/NEON)
+      # Avoids BGR conversion by resizing Y and UV planes directly
+      from openpilot.common.hardware.rk3588.rga import RGA
+
+      # Extract raw NV12 buffer
+      nv12_data = np.frombuffer(buf.buf, dtype=np.uint8)
+
+      # Resize directly to planar Y, U, V (4:4:4)
+      y, u, v = RGA.resize_nv12(nv12_data, buf.width, buf.height, target_w, target_h)
+
+      # Stack into (3, 128, 256) array
+      resized_yuv = np.stack([y, u, v], axis=0)
 
       # Temporal stacking: Shift buffer (FIFO) and add new frame
       self.yuv_frame_buffer[name][:-1] = self.yuv_frame_buffer[name][1:]  # Shift left
       self.yuv_frame_buffer[name][-1] = resized_yuv  # Add newest frame
 
       # Stack all 4 frames: (4, 3, 128, 256) → (1, 12, 128, 256)
-      # 4 frames × 3 YUV planes = 12 channels
       vision_inputs_np[name] = self.yuv_frame_buffer[name].reshape(1, 12, 128, 256)
 
     # RKNN inference with telemetry

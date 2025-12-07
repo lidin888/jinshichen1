@@ -16,7 +16,6 @@ from __future__ import annotations
 
 import os
 import time
-from pathlib import Path
 from typing import Any
 
 import cv2
@@ -26,7 +25,6 @@ import cereal.messaging as messaging
 from msgq.visionipc import VisionIpcServer, VisionStreamType
 from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
-from openpilot.common.hardware.rk3588.rga import resize as rga_resize
 from openpilot.common.inference import (
   Backend,
   InferenceClient,
@@ -34,8 +32,10 @@ from openpilot.common.inference import (
   get_inference_client,
 )
 from openpilot.selfdrive.modeld.vision.depth_anything_axcl import DepthAnythingAXCL
-from openpilot.common.hardware.rk3588.camera.usb import USBCamera
+from openpilot.common.hardware.rk3588.camera.usb import USBCamera, USBCameraConfig
+from openpilot.common.hardware.rk3588.camera.v4l2 import V4L2PixelFormat
 from openpilot.common.hardware.rk3588.camera.exposure import ExposureController
+from selfdrive.camerad.camera import RK3588Camera
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
@@ -292,20 +292,35 @@ class SideD:
       except Exception:
         pass
       self.cameras[side] = None
-    if self.caps[side]:
-      try:
-        self.caps[side].release()
-      except Exception:
-        pass
-      self.caps[side] = None
-
-    # Try USB V4L2
+    # Try zero-copy RK3588 camera first
     try:
-      cam = USBCamera(device, self.width, self.height, self.fps)
-      cam.open()
-      self.cameras[side] = cam
+      self.cameras[side] = RK3588Camera(
+        cam_type_state=f"{side}CameraState",
+        stream_type=VisionStreamType.VISION_STREAM_LEFT if side == "left" else VisionStreamType.VISION_STREAM_RIGHT,
+        device_path=device,
+        cam_id=f"side_{side}",
+      )
+      self.backends[side] = "rk3588"
+      logger.info("SideD (%s): Initialized RK3588 zero-copy camera", side)
+      self._set_camera_health(side, True)
+      return True
+    except Exception as e:
+      logger.warning("SideD (%s): RK3588 camera failed (%s), falling back to USBCamera", side, e)
+
+    # USBCamera fallback
+    try:
+      config = USBCameraConfig(
+        device_path=device,
+        width=self.width,
+        height=self.height,
+        fps=self.fps,
+        pixel_format=V4L2PixelFormat.NV12,  # Prefer NV12
+      )
+      self.cameras[side] = USBCamera(config)
+      if not self.cameras[side].full_initialize():
+        raise RuntimeError("USBCamera init failed")
       self.backends[side] = "usb_v4l2"
-      logger.info("SideD (%s): USB V4L2 opened %s", side, device)
+      logger.info("SideD (%s): USBCamera opened %s", side, device)
       self._set_camera_health(side, True)
       return True
     except Exception as e:
@@ -331,20 +346,39 @@ class SideD:
 
   def _capture_frame(self, side: str) -> np.ndarray | None:
     try:
-      if self.backends[side] == "usb_v4l2" and self.cameras[side]:
+      if self.backends[side] == "rk3588" and self.cameras[side]:
+        # Zero-copy path: get DMA-BUF fd and process with RGA
+        dmabuf_fd = self.cameras[side].get_frame_dmabuf()
+        if dmabuf_fd is not None:
+          # Use RGA to get NV12 frame (hardware accelerated copy)
+          nv12 = self.cameras[side].process_frame_zero_copy(dmabuf_fd)
+          if nv12 is not None:
+            return nv12
+        return None
+
+      elif self.backends[side] == "usb_v4l2" and self.cameras[side]:
         nv12 = self.cameras[side].capture_frame()
         if nv12 is None:
           raise RuntimeError("USB capture failed")
         self.avg_luma[side] = self.exposure_controllers[side].update_from_nv12(nv12, self.width, self.height)
-        yuv = nv12.reshape((self.height * 3 // 2, self.width))
-        return cv2.cvtColor(yuv, cv2.COLOR_YUV2BGR_NV12)
+        # Return NV12 directly (don't convert to BGR here)
+        return nv12
+
       elif self.backends[side] == "opencv" and self.caps[side]:
         ret, frame = self.caps[side].read()
         if not ret or frame is None:
           raise RuntimeError("OpenCV capture failed")
-        y = cv2.cvtColor(frame, cv2.COLOR_BGR2YUV)[:, :, 0]
-        self.avg_luma[side] = self.exposure_controllers[side].update_from_luma(y)
-        return frame
+
+        from openpilot.common.hardware.rk3588.rga import RGA
+
+        nv12 = RGA.bgr_to_nv12(frame, self.width, self.height)
+
+        # Update exposure (requires Y plane)
+        # nv12 is flat, Y is first H*W bytes
+        y_plane = nv12[: self.width * self.height].reshape(self.height, self.width)
+        self.avg_luma[side] = self.exposure_controllers[side].update_from_luma(y_plane)
+
+        return nv12
       return None
     except Exception as e:
       logger.warning("SideD (%s): capture error: %s", side, e)
@@ -435,7 +469,7 @@ class SideD:
         objects_topic,
         {
           "objects": result["objects"],
-          "timestamp": time.time(),
+          "timestamp": int(time.monotonic() * 1e9),
           "frameId": frame_id,
           "detectionCount": result["detection_count"],
         },
@@ -448,7 +482,7 @@ class SideD:
         state_topic,
         {
           "frameId": frame_id,
-          "timestamp": time.time(),
+          "timestamp": int(time.monotonic() * 1e9),
           "cameraReady": self._camera_health[side],
           "processingTime": result["processing_time_ms"] / 1000.0,
         },

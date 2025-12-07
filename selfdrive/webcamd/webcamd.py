@@ -15,12 +15,13 @@ from collections import deque
 
 import numpy as np
 import cereal.messaging as messaging
+
 # Platform detection no longer needed - hardware auto-detected
 from openpilot.common.realtime import config_realtime_process, Ratekeeper
 from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
 from msgq.visionipc import VisionIpcServer, VisionStreamType
-from openpilot.common.hardware.rk3588.camera.v4l2 import V4L2_PIX_FMT_YUYV, V4L2_PIX_FMT_NV12, yuyv_to_nv12
+from openpilot.common.hardware.rk3588.camera.v4l2 import V4L2_PIX_FMT_YUYV, V4L2_PIX_FMT_NV12, yuyv_to_nv12, V4L2Buffer
 from openpilot.common.hardware.rk3588.camera.usb import USBCamera
 from openpilot.common.hardware.rk3588.camera.exposure import ExposureController
 
@@ -591,8 +592,8 @@ class WebcamManager:
       cloudlog.error(f"WebcamManager: RGA initialization error: {e}")
       return False
 
-  def capture_frame(self) -> tuple[Optional['np.ndarray'], str]:
-    """Capture frame from camera - returns data and format label ('nv12' or 'bgr')."""
+  def capture_frame(self) -> tuple[Any, str]:
+    """Capture frame from camera - returns data (array or V4L2Buffer) and format label."""
     try:
       if not self.camera:
         self.missed_frame_count += 1
@@ -601,10 +602,15 @@ class WebcamManager:
         return None, "unknown"
 
       if self.camera_backend == "usb_v4l2":
-        frame = self.camera.capture_frame()
-        if frame is None:
+        # USBCamera returns V4L2Buffer (with DMA-BUF support)
+        buf = self.camera.capture_frame()
+        if buf is None:
           raise RuntimeError("USB capture returned empty frame")
+
+        # Return the buffer object directly to support zero-copy
+        # The process_frame method will handle extracting data/fd
         fmt = "nv12" if self.camera_native_nv12 else "yuyv"
+        frame = buf
       else:
         ret, bgr = self.camera.read()
         if not ret or bgr is None:
@@ -626,7 +632,7 @@ class WebcamManager:
         self._update_available(False)
       return None, "unknown"
 
-  def process_frame(self, frame: 'np.ndarray', fmt: str) -> Optional['np.ndarray']:
+  def process_frame(self, frame: Any, fmt: str) -> Optional['np.ndarray']:
     """Process frame with RGA acceleration - FrogPilot pattern"""
     try:
       if frame is None:
@@ -634,12 +640,26 @@ class WebcamManager:
 
       start_time = time.time()
 
-      if fmt == "nv12":
+      # Handle V4L2Buffer (zero-copy path)
+      if hasattr(frame, 'memory_type'):  # V4L2Buffer
+        # For now, we map the buffer to send via VisionIPC
+        # In the future, we could pass the FD directly if VisionIPC supports it
+        if self.camera and hasattr(self.camera, 'get_frame_data'):
+          frame_data = self.camera.get_frame_data(frame)
+          if frame_data is None:
+            return None
+          processed_frame = frame_data
+        else:
+          return None
+      elif fmt == "nv12":
         processed_frame = frame
       elif fmt == "yuyv":
-        processed_frame = yuyv_to_nv12(frame, self.frame_width, self.frame_height)
+        from openpilot.common.hardware.rk3588.rga import RGA
+
+        processed_frame = RGA.yuyv_to_nv12(frame, self.frame_width, self.frame_height)
       else:
         processed_frame = self._convert_to_nv12(frame)
+
       if processed_frame is None:
         return None
 

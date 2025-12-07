@@ -4,7 +4,10 @@
 
 ## Supported Hardware
 *   **Compute**: RK3588 / RK3588S platforms (Orange Pi 5, Khadas Edge 2, Indiedroid Nova).
-*   **Cameras**: 2x IMX462 (Road/Wide) + 1x OV2311 (Driver).
+*   **Cameras (6-Cam Topology)**:
+    *   **CSI0**: Road + Wide (OX03C10)
+    *   **CSI1**: Zoom Stereo (OX03C10 25mm) - *Reserved*
+    *   **DSI/CSI**: Standard Stereo (IMX415)
 *   **Peripheral**: BrownPanda Safety Module.
 
 ## Supported Cars
