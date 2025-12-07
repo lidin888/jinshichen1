@@ -8,8 +8,8 @@ from typing import Tuple
 import cv2
 import numpy as np
 
-from openpilot.common.hardware.base import SessionHandle, AccelerationTask
-from openpilot.common.hardware.rk3588.accel import RGABackend
+# RGA now stateless - removed session imports
+from openpilot.common.hardware.rk3588.rga import resize as rga_resize
 
 __all__ = ["PlateRGAInterface"]
 

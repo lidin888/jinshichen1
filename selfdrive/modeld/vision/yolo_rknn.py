@@ -23,7 +23,7 @@ except ImportError:
   RKNNLite = None
   RKNN_AVAILABLE = False
 
-from openpilot.common.hardware.rk3588.rknn import parse_core_mask
+from openpilot.common.hardware.rk3588.npu import parse_core_mask
 
 
 COCO_CLASSES = (

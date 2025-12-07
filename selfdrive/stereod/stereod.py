@@ -29,8 +29,7 @@ from cereal import log
 from msgq.visionipc import VisionIpcServer, VisionStreamType
 from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
-from openpilot.common.hardware.base import SessionHandle, AccelerationTask
-from openpilot.common.hardware.rk3588.accel import RGABackend
+from openpilot.common.hardware.rk3588.rga import resize as rga_resize
 from openpilot.common.inference import get_inference_client, InferenceClient
 from openpilot.common.inference.types import Detection as ManagerDetection
 from openpilot.system.hardware import HARDWARE
@@ -238,9 +237,7 @@ class StereoD:
 
     self.ratekeeper = Ratekeeper(self.left_cam.sensor_specs['fps'], warning=False)
 
-    self._rga_backend: RGABackend | None = None
-    self._rga_handle: SessionHandle | None = None  # need import SessionHandle? not yet.
-    self._rga_resize_task = AccelerationTask(name="stereo_rga_resize", priority=5)
+    # RGA resize now stateless - no handles needed
 
     self._inference_client: InferenceClient | None = None
     self._inference_model_id = STEREO_INFERENCE_MODEL_ID if STEREO_INFERENCE_MODEL_ID else None
@@ -338,28 +335,9 @@ class StereoD:
 
     return False
 
-  def _ensure_rga_handle(self) -> None:
-    if self.left_cam is None:
-      return
-    if self._rga_backend is None:
-      self._rga_backend = RGABackend()
-    if self._rga_handle is None:
-      self._rga_handle = self._rga_backend.open(self.left_cam.W, self.left_cam.H, VisionStreamType.VISION_STREAM_STEREO_LEFT)
-
-  def _release_rga_handle(self) -> None:
-    if self._rga_backend is not None and self._rga_handle is not None:
-      try:
-        self._rga_backend.close(self._rga_handle)
-      except Exception as e:
-        logger.debug("RGA handle close failed: %s", e)
-      self._rga_handle = None
-
   def _cleanup_rga_resources(self):
-    """Clean up RGA pool resources in error conditions."""
-    try:
-      self._release_rga_handle()
-    except Exception as e:
-      logger.warning("RGA cleanup failed: %s", e)
+    """Clean up RGA resources — now no-op with stateless pattern."""
+    pass  # Stateless RGA - no cleanup needed
 
   def _handle_memory_pressure(self):
     """Handle memory pressure by cleaning up resources."""
@@ -474,10 +452,7 @@ class StereoD:
     self.matcher_block_size = self._sanitize_block_size(base_block)
     self.stereo_matcher = self._build_matcher()
 
-    try:
-      self._ensure_rga_handle()
-    except Exception as e:
-      logger.warning("Failed to initialize stereo RGA backend: %s", e)
+    # RGA now stateless - no init needed
 
   def _get_frame(self, side: str) -> Optional[bytes]:
     attempts = 0
@@ -1409,17 +1384,8 @@ class StereoD:
         detection_pairs: List[Tuple[Detection, log.CameraObject]] = []
         if left_bgr_rect is not None and (self.detector is not None or self._inference_client is not None):
           try:
-            # Use RGA hardware preprocessing for YOLO when available
-            self._ensure_rga_handle()
-            if self._rga_backend is not None and self._rga_handle is not None:
-              yolo_input = self._rga_backend.process(
-                self._rga_handle,
-                self._rga_resize_task,
-                frame=left_bgr_rect,
-                target_size=(STEREO_YOLO_INPUT[0], STEREO_YOLO_INPUT[1]),
-              )
-            else:
-              yolo_input = cv2.resize(left_bgr_rect, (STEREO_YOLO_INPUT[0], STEREO_YOLO_INPUT[1]))
+            # Use RGA for YOLO preprocessing (stateless pattern)
+            yolo_input = rga_resize(left_bgr_rect, STEREO_YOLO_INPUT[0], STEREO_YOLO_INPUT[1])
 
             # Validate RGA output before feeding to detector
             if yolo_input is None or (isinstance(yolo_input, np.ndarray) and yolo_input.size == 0):

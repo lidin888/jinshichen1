@@ -138,7 +138,8 @@
       "Bash(timeout 600 ./tools/rknn/scripts/convert_yoloe.sh:*)",
       "Bash(sort:*)",
       "Bash(timeout 30 find:*)",
-      "Bash(tree:*)"
+      "Bash(tree:*)",
+      "Bash(git -C /home/vcar/enhancedpilot diff --stat)"
     ],
     "deny": [],
     "ask": []

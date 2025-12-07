@@ -1,4 +1,4 @@
-"""RKNN Runtime - Simple wrapper following lubancat proven pattern.
+"""RK3588 NPU Runtime — Simple RKNN wrapper following lubancat pattern.
 
 This module provides a clean Python interface to RKNNLite following the
 proven patterns from lubancat reference examples.
@@ -10,9 +10,11 @@ Key principles (from lubancat):
 4. No complex pooling, scheduling, or task queuing
 
 Usage:
-  >>> runtime = RKNNRuntime("/path/to/model.rknn", cores="0,1")
-  >>> outputs = runtime.infer(image_array)
-  >>> runtime.release()
+  from openpilot.common.hardware.rk3588.npu import RKNNRuntime
+
+  runtime = RKNNRuntime("/path/to/model.rknn", cores="0,1")
+  outputs = runtime.infer(image_array)
+  runtime.release()
 
 Reference:
   ~/lubancat/lubancat_ai_manual_code/dev_env/rknn_toolkit_lite2/examples/
@@ -86,18 +88,16 @@ def detect_platform() -> str:
 # Based on RK3588 architecture: 3 NPU cores @ 2 TOPS each = 6 TOPS total
 CORE_MASK_MAP = {
   # Single cores
-  "0": 1,     # RKNNLite.NPU_CORE_0 = 1
-  "1": 2,     # RKNNLite.NPU_CORE_1 = 2
-  "2": 4,     # RKNNLite.NPU_CORE_2 = 4
-
+  "0": 1,  # RKNNLite.NPU_CORE_0 = 1
+  "1": 2,  # RKNNLite.NPU_CORE_1 = 2
+  "2": 4,  # RKNNLite.NPU_CORE_2 = 4
   # Dual cores
-  "0,1": 3,   # RKNNLite.NPU_CORE_0_1 = 3
-  "0,2": 5,   # RKNNLite.NPU_CORE_0_2 = 5
-  "1,2": 6,   # RKNNLite.NPU_CORE_1_2 = 6
-
+  "0,1": 3,  # RKNNLite.NPU_CORE_0_1 = 3
+  "0,2": 5,  # RKNNLite.NPU_CORE_0_2 = 5
+  "1,2": 6,  # RKNNLite.NPU_CORE_1_2 = 6
   # Triple cores
   "0,1,2": 7,  # RKNNLite.NPU_CORE_0_1_2 = 7
-  "all": 7,    # RKNNLite.NPU_CORE_ALL = 7
+  "all": 7,  # RKNNLite.NPU_CORE_ALL = 7
 }
 
 
@@ -161,10 +161,7 @@ class RKNNRuntime:
       FileNotFoundError: If model file not found
     """
     if not RKNN_AVAILABLE:
-      raise RuntimeError(
-        "RKNNLite not available. Install rknn-toolkit-lite2:\n"
-        "  pip install rknn-toolkit-lite2"
-      )
+      raise RuntimeError("RKNNLite not available. Install rknn-toolkit-lite2:\n  pip install rknn-toolkit-lite2")
 
     self.model_path = Path(model_path)
     if not self.model_path.exists():
@@ -184,10 +181,7 @@ class RKNNRuntime:
     # Init runtime (lubancat pattern step 3)
     self._init_runtime()
 
-    logger.info(
-      f"✅ RKNN runtime initialized: {self.model_path.name} "
-      f"(platform={self.platform}, cores={self.cores})"
-    )
+    logger.info(f"✅ RKNN runtime initialized: {self.model_path.name} (platform={self.platform}, cores={self.cores})")
 
   def _init_runtime(self) -> None:
     """Initialize RKNN runtime environment.

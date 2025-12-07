@@ -20,8 +20,8 @@ from openpilot.selfdrive.modeld.parse_model_outputs import Parser
 from openpilot.selfdrive.modeld.fill_model_msg import fill_model_msg, fill_pose_msg, PublishState
 from openpilot.selfdrive.modeld.constants import ModelConstants, Plan
 from openpilot.selfdrive.controls.lib.ep_red_controller import EpRedController
-from openpilot.common.hardware.base import SessionHandle, AccelerationTask
-from openpilot.common.hardware.rk3588.accel import RGABackend
+# RGA now stateless - removed session imports
+from openpilot.common.hardware.rk3588.rga import resize as rga_resize
 from openpilot.common.inference import get_inference_client, InferenceClient
 from openpilot.selfdrive.modeld.vision.driving_vision_rknn import DrivingVisionRKNN
 from openpilot.selfdrive.modeld.vision.driving_policy_rknn import DrivingPolicyRKNN

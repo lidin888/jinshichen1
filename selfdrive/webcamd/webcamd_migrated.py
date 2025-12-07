@@ -21,8 +21,8 @@ from msgq.visionipc import VisionIpcServer, VisionStreamType
 
 # NEW: Import unified camera HAL instead of scattered V4L2 code
 from common.hardware.rk3588.camera import UVCCamera, USBCameraConfig, V4L2PixelFormat, AutoExposure, ExposureController
-from openpilot.common.hardware.base import SessionHandle, AccelerationTask
-from openpilot.common.hardware.rk3588.accel import RGABackend
+# RGA now stateless - removed session imports
+from openpilot.common.hardware.rk3588.rga import resize as rga_resize
 
 try:
   import pyaudio  # type: ignore

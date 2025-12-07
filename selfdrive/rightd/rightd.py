@@ -24,8 +24,8 @@ from cereal import log
 from msgq.visionipc import VisionIpcServer, VisionStreamType
 from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
-from openpilot.common.hardware.base import SessionHandle, AccelerationTask
-from openpilot.common.hardware.rk3588.accel import RGABackend
+# RGA now stateless - removed session imports
+from openpilot.common.hardware.rk3588.rga import resize as rga_resize
 from openpilot.common.inference import (
   Backend,
   InferenceClient,

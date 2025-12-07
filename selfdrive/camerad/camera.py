@@ -20,8 +20,8 @@ sys.path.insert(0, '/data/EnhancedPilot/selfdrive/camerad')
 from v4l2_fixed import LubancatV4L2CameraFixed, V4L2Camera
 
 # Import hardware acceleration
-from openpilot.common.hardware.base import SessionHandle, AccelerationTask
-from openpilot.common.hardware.rk3588.accel import RGABackend
+# RGA now stateless - removed session imports
+from openpilot.common.hardware.rk3588.rga import resize as rga_resize
 from msgq.visionipc import VisionStreamType
 
 # Import auto exposure controller

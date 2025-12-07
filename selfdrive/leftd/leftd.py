@@ -25,8 +25,7 @@ from cereal import log
 from msgq.visionipc import VisionIpcServer, VisionStreamType
 from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
-from openpilot.common.hardware.base import SessionHandle, AccelerationTask
-from openpilot.common.hardware.rk3588.accel import RGABackend
+from openpilot.common.hardware.rk3588.rga import resize as rga_resize
 from openpilot.common.inference import (
   Backend,
   InferenceClient,
@@ -227,9 +226,7 @@ class LeftDFinal:
     self.depth_max = float(os.getenv("LEFT_DEPTH_MAX", "80.0"))
 
     # Hardware acceleration handles
-    self._rga_backend: RGABackend | None = None
-    self._rga_handle: SessionHandle | None = None
-    self._rga_task = AccelerationTask(name="leftd_rga_resize", priority=5)
+    # RGA resize now stateless - no handles needed
 
     # Performance tracking
     self._inference_count = 0
@@ -338,26 +335,9 @@ class LeftDFinal:
 
     return False
 
-  def _ensure_rga_handle(self) -> None:
-    if self._rga_backend is None:
-      self._rga_backend = RGABackend()
-    if self._rga_handle is None:
-      self._rga_handle = self._rga_backend.open(self.width, self.height, VisionStreamType.VISION_STREAM_LEFT)
-
-  def _release_rga_handle(self) -> None:
-    if self._rga_backend is not None and self._rga_handle is not None:
-      try:
-        self._rga_backend.close(self._rga_handle)
-      except Exception as e:
-        logger.debug("RGA handle close failed: %s", e)
-      self._rga_handle = None
-
   def _cleanup_rga_resources(self):
-    """Clean up RGA pool resources in error conditions."""
-    try:
-      self._release_rga_handle()
-    except Exception as e:
-      logger.warning("RGA cleanup failed: %s", e)
+    """Clean up RGA resources — now no-op with stateless pattern."""
+    pass  # Stateless RGA - no cleanup needed
 
   def _handle_memory_pressure(self):
     """Handle memory pressure by cleaning up resources."""
@@ -788,10 +768,7 @@ if __name__ == "__main__":
 
   try:
     test_frame = np.random.randint(0, 255, (720, 1280, 3), dtype=np.uint8)
-    backend = RGABackend()
-    handle = backend.open(1280, 720)
-    resized = backend.process(handle, AccelerationTask(name="leftd_test"), frame=test_frame, target_size=(640, 640))
-    backend.close(handle)
+    resized = rga_resize(test_frame, 640, 640)
     logger.info("RGA backend test: %s → %s", test_frame.shape, resized.shape)
   except Exception as e:
     logger.warning("RGA backend test fallback: %s", e)

@@ -20,8 +20,8 @@ from openpilot.common.params import Params
 
 # NEW: Import unified camera HAL instead of scattered V4L2 code
 from openpilot.common.hardware.rk3588.camera import OX03C10Camera, CSICameraConfig, V4L2PixelFormat, AutoExposure, ExposureController
-from openpilot.common.hardware.base import SessionHandle, AccelerationTask
-from openpilot.common.hardware.rk3588.accel import RGABackend
+# RGA now stateless - removed session imports
+from openpilot.common.hardware.rk3588.rga import resize as rga_resize
 
 # RK3588 dual OX03C10 camera configuration
 CameraType = namedtuple("CameraType", ["msg_name", "stream_type", "device_path", "cam_id"])
