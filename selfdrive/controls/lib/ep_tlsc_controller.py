@@ -30,10 +30,10 @@ from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
 
 # Unified line detector (shared stop + lane line detection)
-from openpilot.selfdrive.controls.lib.unified_line_detector import (
+from openpilot.selfdrive.groundd.line_detector import (
   UnifiedLineDetector,
   LineType,
-  DetectedLine
+  DetectedLine,
 )
 
 

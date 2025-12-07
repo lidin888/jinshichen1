@@ -369,9 +369,7 @@ class SideD:
         if not ret or frame is None:
           raise RuntimeError("OpenCV capture failed")
 
-        from openpilot.common.hardware.rk3588.rga import RGA
-
-        nv12 = RGA.bgr_to_nv12(frame, self.width, self.height)
+        nv12 = self._bgr_to_nv12(frame)
 
         # Update exposure (requires Y plane)
         # nv12 is flat, Y is first H*W bytes
@@ -383,6 +381,23 @@ class SideD:
     except Exception as e:
       logger.warning("SideD (%s): capture error: %s", side, e)
       return None
+
+  def _bgr_to_nv12(self, frame: np.ndarray) -> np.ndarray:
+    """CPU BGR->NV12 conversion (host-safe fallback)."""
+    import cv2
+
+    h, w = frame.shape[:2]
+    yuv = cv2.cvtColor(frame, cv2.COLOR_BGR2YUV_I420)
+    y = yuv[: h * w].reshape((h, w))
+    uv_planar = yuv[h * w :]
+    u = uv_planar[: (h * w) // 4].reshape((h // 2, w // 2))
+    v = uv_planar[(h * w) // 4 :].reshape((h // 2, w // 2))
+
+    uv_interleaved = np.empty((h // 2, w), dtype=np.uint8)
+    uv_interleaved[:, 0::2] = u
+    uv_interleaved[:, 1::2] = v
+
+    return np.concatenate([y.reshape(-1), uv_interleaved.reshape(-1)])
 
   def _init_models(self) -> None:
     try:

@@ -26,20 +26,19 @@ REFERENCE_SPL = 2e-5  # newtons/m^2
 SAMPLE_RATE = 16000
 SAMPLE_BUFFER = 800  # 50 ms
 VOICE_CHUNK_TIMEOUT_S = 1.5  # fall back to direct capture if no webcam audio
-USE_VOICE_AUDIO = os.getenv("MICD_USE_VOICE_CHUNKS", "1") != "0"
+USE_VOICE_AUDIO = os.getenv("MICD_USE_VOICE_CHUNKS", "0") != "0"  # Default to direct ALSA capture
 REQUIRE_VOICE_AUDIO = os.getenv("MICD_REQUIRE_VOICE_CHUNKS", "0") != "0"
 
 
 @cache
 def get_a_weighting_filter():
   freqs = np.fft.fftfreq(FFT_SAMPLES, d=1 / SAMPLE_RATE)
-  A = 12194 ** 2 * freqs ** 4 / ((freqs ** 2 + 20.6 ** 2) * (freqs ** 2 + 12194 ** 2) *
-                                 np.sqrt((freqs ** 2 + 107.7 ** 2) * (freqs ** 2 + 737.9 ** 2)))
+  A = 12194**2 * freqs**4 / ((freqs**2 + 20.6**2) * (freqs**2 + 12194**2) * np.sqrt((freqs**2 + 107.7**2) * (freqs**2 + 737.9**2)))
   return A / np.max(A)
 
 
 def calculate_spl(measurements: np.ndarray) -> tuple[float, float]:
-  sound_pressure = float(np.sqrt(np.mean(measurements ** 2)))
+  sound_pressure = float(np.sqrt(np.mean(measurements**2)))
   if sound_pressure > 0:
     sound_pressure_level = float(20 * np.log10(sound_pressure / REFERENCE_SPL))
   else:
@@ -132,8 +131,7 @@ class Mic:
   def get_stream(self, sd):
     sd._terminate()
     sd._initialize()
-    return sd.InputStream(channels=1, samplerate=SAMPLE_RATE, dtype='int16',
-                          callback=self.callback, blocksize=SAMPLE_BUFFER)
+    return sd.InputStream(channels=1, samplerate=SAMPLE_RATE, dtype='int16', callback=self.callback, blocksize=SAMPLE_BUFFER)
 
   def run_from_voice_audio(self) -> bool:
     """Consume webcam audio (voiceAudioChunk) to avoid double-opening the mic device."""
@@ -180,8 +178,10 @@ class Mic:
     import sounddevice as sd
 
     with self.get_stream(sd) as stream:
-      cloudlog.info(f"micd stream started: samplerate={stream.samplerate} channels={stream.channels} "
-                    f"dtype={stream.dtype} device={stream.device}, blocksize={stream.blocksize}")
+      cloudlog.info(
+        f"micd stream started: samplerate={stream.samplerate} channels={stream.channels} "
+        f"dtype={stream.dtype} device={stream.device}, blocksize={stream.blocksize}"
+      )
       while True:
         self.update()
 

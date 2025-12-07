@@ -22,7 +22,6 @@ from openpilot.selfdrive.modeld.constants import ModelConstants, Plan
 from openpilot.selfdrive.controls.lib.ep_red_controller import EpRedController
 
 # RGA now stateless - removed session imports
-from openpilot.common.hardware.rk3588.rga import resize as rga_resize
 from openpilot.common.inference import get_inference_client, InferenceClient
 from openpilot.selfdrive.modeld.vision.driving_vision_rknn import DrivingVisionRKNN
 from openpilot.selfdrive.modeld.vision.driving_policy_rknn import DrivingPolicyRKNN
@@ -111,10 +110,6 @@ class ModelState:
 
     self.prev_desire = np.zeros(ModelConstants.DESIRE_LEN, dtype=np.float32)
 
-    # RGA hardware acceleration (Stateless fallback)
-    self._rga_backend = None  # Placeholder for future hardware RGA
-    self._rga_handle = None
-
     # InferenceManager telemetry
     self._inference_client: InferenceClient | None = None
     try:
@@ -147,14 +142,6 @@ class ModelState:
     self.policy_output = np.zeros(policy_output_size, dtype=np.float32)
     self.parser = Parser()
 
-  def _ensure_rga_handle(self, width: int, height: int, stream_type) -> None:
-    """Ensure RGA handle is initialized (No-op for stateless CPU resize)."""
-    pass
-
-  def _release_rga_handle(self) -> None:
-    """Release RGA resources (No-op for stateless CPU resize)."""
-    pass
-
   def __del__(self):
     """Cleanup RKNN and RGA resources to prevent leaks"""
     try:
@@ -162,7 +149,6 @@ class ModelState:
         self.vision_model.close()
       if hasattr(self, 'policy_model'):
         self.policy_model.close()
-      self._release_rga_handle()
     except Exception:
       pass  # Best effort cleanup
 
@@ -188,26 +174,29 @@ class ModelState:
     if prepare_only:
       return None
 
-    # RGA hardware preprocessing + temporal stacking
-    self._ensure_rga_handle(width, height, stream_type)
-
     vision_inputs_np = {}
     for name in self.vision_input_names:
       buf = bufs[name]
       target_h, target_w = 128, 256
 
-      # RGA resize current frame (Optimized CPU/NEON)
-      # Avoids BGR conversion by resizing Y and UV planes directly
-      from openpilot.common.hardware.rk3588.rga import RGA
+      # CPU resize current frame (NV12 -> BGR -> YUV) to keep host-safe
+      import cv2
 
-      # Extract raw NV12 buffer
       nv12_data = np.frombuffer(buf.buf, dtype=np.uint8)
+      y_size = buf.width * buf.height
+      uv_size = y_size // 2
+      if nv12_data.size < y_size + uv_size:
+        raise RuntimeError("NV12 buffer too small for expected size")
 
-      # Resize directly to planar Y, U, V (4:4:4)
-      y, u, v = RGA.resize_nv12(nv12_data, buf.width, buf.height, target_w, target_h)
+      y_plane = nv12_data[:y_size].reshape((buf.height, buf.width))
+      uv_plane = nv12_data[y_size:y_size + uv_size].reshape((buf.height // 2, buf.width))
 
-      # Stack into (3, 128, 256) array
-      resized_yuv = np.stack([y, u, v], axis=0)
+      bgr = cv2.cvtColorTwoPlane(y_plane, uv_plane, cv2.COLOR_YUV2BGR_NV12)
+      bgr_resized = cv2.resize(bgr, (target_w, target_h), interpolation=cv2.INTER_LINEAR)
+      yuv_resized = cv2.cvtColor(bgr_resized, cv2.COLOR_BGR2YUV)
+      y_channel, u_channel, v_channel = cv2.split(yuv_resized)
+
+      resized_yuv = np.stack([y_channel, u_channel, v_channel], axis=0)
 
       # Temporal stacking: Shift buffer (FIFO) and add new frame
       self.yuv_frame_buffer[name][:-1] = self.yuv_frame_buffer[name][1:]  # Shift left

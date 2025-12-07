@@ -7,22 +7,18 @@ DEPRECATED: Import directly from the specific modules instead:
 This file re-exports from the new module structure for backward compatibility.
 """
 
-from openpilot.common.hardware.rk3588.rga import (
-  resize as rga_resize,
-  resize_letterbox,
-  crop_and_resize as rga_resize_region,
-)
+from openpilot.common.hardware.rk3588 import rga
 
 
 # Deprecated wrappers for removed functions
 def rga_resize_for_yolo(src, size=640):
   """DEPRECATED: Use resize_letterbox directly."""
-  return resize_letterbox(src, size, size)
+  return rga.resize_letterbox(src, size, size)
 
 
 def rga_resize_for_depth(src, size=(518, 518)):
   """DEPRECATED: Use resize directly."""
-  return rga_resize(src, size[0], size[1])
+  return rga.resize(src, size[0], size[1])
 
 
 def RGABackend():
@@ -33,7 +29,9 @@ def RGABackend():
       resized = resize(image, 640, 640)
   """
   raise NotImplementedError(
-    "RGABackend class removed. Use stateless functions instead:\n  from openpilot.common.hardware.rk3588.rga import resize\n  resized = resize(image, 640, 640)"
+    "RGABackend class removed. Use stateless functions instead:\n"
+    "  from openpilot.common.hardware.rk3588 import rga\n"
+    "  resized = rga.resize(image, 640, 640)"
   )
 
 
@@ -50,10 +48,9 @@ class MppNotAvailable(Exception):
 
 
 __all__ = [
-  'rga_resize',
   'rga_resize_for_yolo',
   'rga_resize_for_depth',
-  'rga_resize_region',
+  'rga',  # expose module for direct helpers: rga.resize, rga.resize_letterbox
   'RGABackend',
   'MPPEncoderBackend',
   'MppNotAvailable',

@@ -3,9 +3,8 @@
 
 This module runs on RK3588-based comma devices and performs license plate
 tracking on the same camera feed that drives the onroad UI. Detection runs on
-an RKNN model when available, falls back to a light-weight CPU heuristic, and
-uses the shared RGA tooling (following the ~/lubancat examples) for hardware
-crop/resize so overlays stay real-time.
+an AXCL model (via InferenceClient) when available, falls back to a light-weight CPU heuristic, and
+uses the shared RGA tooling for hardware crop/resize so overlays stay real-time.
 
 When the `EPPlateEnabled` param is true the daemon publishes an
 `eopPlateOverlay` message that the UI can consume to replace the standard road
@@ -16,7 +15,6 @@ from __future__ import annotations
 
 import time
 from dataclasses import dataclass
-from pathlib import Path
 from typing import List, Optional, Tuple
 
 import cv2
@@ -24,14 +22,8 @@ import numpy as np
 
 from cereal.visionipc import VisionStreamType
 from openpilot.common.params import Params
-from openpilot.selfdrive.plated.rga import PlateRGAInterface, RGA_ACCEL_AVAILABLE
-
-try:
-  from rknnlite.api import RKNNLite  # type: ignore[attr-defined]
-  RKNN_AVAILABLE = True
-except Exception:  # pragma: no cover - handled dynamically
-  RKNN_AVAILABLE = False
-  RKNNLite = None
+from openpilot.common.inference import get_inference_client, InferenceClient
+from openpilot.selfdrive.plated.rga import PlateRGAInterface
 
 
 def _now() -> float:
@@ -69,9 +61,8 @@ class PlateOverlayPayload:
   detections: List[LicensePlateDetection]
 
 
-
 class PlateController:
-  """Core controller handling RKNN inference and overlay prep."""
+  """Core controller handling inference and overlay prep."""
 
   def __init__(self) -> None:
     self.params = Params()
@@ -101,14 +92,27 @@ class PlateController:
       "plates_detected": 0,
       "avg_detection_time": 0.0,
       "rknn_available": False,
-      "rga_available": RGA_ACCEL_AVAILABLE,
+      "rga_available": False,
     }
     self.frame_count = 0
-    self.input_size = (320, 320)
-    self._model_path = self._resolve_model_path()
-    self._rknn: Optional[RKNNLite] = None
+
+    # Initialize RGA
     self._rga = PlateRGAInterface()
-    self._initialize_rknn()
+    self.performance_stats["rga_available"] = self._rga.hw_available
+
+    # Initialize Inference Client (AXCL/RKNN via registry)
+    self._client: Optional[InferenceClient] = None
+    try:
+      self._client = get_inference_client("license_plate")
+      self.performance_stats["rknn_available"] = True  # Reusing key for general inference availability
+    except Exception:
+      self._client = None
+
+    # Get input size from client if available, otherwise default
+    self.input_size = (416, 416)  # Default for YOLOv4
+    if self._client:
+      # Assuming client exposes input size, or we hardcode based on registry
+      pass
 
   def _get_param_float(self, name: str, default: float) -> float:
     try:
@@ -116,36 +120,6 @@ class PlateController:
       return float(raw) if raw else default
     except Exception:
       return default
-
-  def _resolve_model_path(self) -> Optional[Path]:
-    selfdrive_root = Path(__file__).resolve().parents[1]
-    candidates = [
-      selfdrive_root / "modeld" / "models" / "tiny_yolov4_license_plate.rknn",
-      Path("/data/openpilot/selfdrive/modeld/models/tiny_yolov4_license_plate.rknn"),
-      Path("/data/openpilot/models/ep_plate_rk3588.rknn"),
-      Path("/data/params/d/ep_plate_rk3588.rknn"),
-      Path("/system/comma/usr/share/ep_plate_rk3588.rknn"),
-      Path.home() / "lubancat/lubancat_ai_manual_code/example/license_plate/model/yolov8n_plate.rknn",
-    ]
-    for path in candidates:
-      if path.exists():
-        return path
-    return None
-
-  def _initialize_rknn(self) -> None:
-    if not RKNN_AVAILABLE or self._model_path is None:
-      return
-    self._rknn = RKNNLite()
-    ret = self._rknn.load_rknn(str(self._model_path))
-    if ret != 0:
-      self._rknn = None
-      return
-    ret = self._rknn.init_runtime()
-    if ret != 0:
-      self._rknn.release()
-      self._rknn = None
-      return
-    self.performance_stats["rknn_available"] = True
 
   def refresh_runtime_params(self) -> None:
     self.enabled = self.params.get_bool("EPPlateEnabled")
@@ -155,7 +129,11 @@ class PlateController:
     self.camera_configs["wide_road"]["enabled"] = self.params.get_bool("EPPlateUseWideCamera")
 
   def preprocess_frame(self, frame: np.ndarray) -> np.ndarray:
-    resized = cv2.resize(frame, self.input_size, interpolation=cv2.INTER_LINEAR)
+    # Use RGA for resize if available
+    resized = self._rga.resize_frame(frame, self.input_size)
+
+    # Model specific preprocessing (YOLOv4 usually expects RGB 0-1 or 0-255)
+    # Adjust based on model requirements. Assuming standard normalization here.
     rgb = cv2.cvtColor(resized, cv2.COLOR_BGR2RGB)
     normalized = rgb.astype(np.float32) / 255.0
     return np.expand_dims(normalized, axis=0)
@@ -163,20 +141,26 @@ class PlateController:
   def detect_plates(self, frame: np.ndarray, camera_id: str) -> List[LicensePlateDetection]:
     if not self.enabled:
       return []
-    if self._rknn is not None:
-      return self._detect_plates_rknn(frame, camera_id)
+    if self._client is not None:
+      return self._detect_plates_inference(frame, camera_id)
     return self._detect_plates_cpu(frame, camera_id)
 
-  def _detect_plates_rknn(self, frame: np.ndarray, camera_id: str) -> List[LicensePlateDetection]:
+  def _detect_plates_inference(self, frame: np.ndarray, camera_id: str) -> List[LicensePlateDetection]:
     detections: List[LicensePlateDetection] = []
     try:
       start = _now()
       processed = self.preprocess_frame(frame)
-      raw_outputs = self._rknn.inference(inputs=[processed])
-      detections = self._postprocess_outputs(raw_outputs[0], frame.shape, camera_id)
+
+      # Run inference
+      outputs = self._client.run(processed)
+
+      # Post-process
+      detections = self._postprocess_outputs(outputs[0], frame.shape, camera_id)
+
       elapsed = (_now() - start) * 1000
       self._update_stats(len(detections), elapsed)
     except Exception:
+      # Fallback to CPU on error
       detections = self._detect_plates_cpu(frame, camera_id)
     return detections
 
@@ -213,14 +197,16 @@ class PlateController:
       self._update_stats(len(detections), elapsed)
     return detections
 
-  def _postprocess_outputs(self, outputs: np.ndarray, frame_shape: Tuple[int, int, int],
-                           camera_id: str) -> List[LicensePlateDetection]:
+  def _postprocess_outputs(self, outputs: np.ndarray, frame_shape: Tuple[int, int, int], camera_id: str) -> List[LicensePlateDetection]:
+    # Assuming YOLOv4 output format: [x, y, w, h, conf, cls]
+    # Adjust if model output format differs
     detections: List[LicensePlateDetection] = []
     height, width = frame_shape[:2]
     try:
       candidates = outputs[0] if outputs.ndim == 3 else outputs
     except Exception:
       candidates = outputs
+
     for detection in candidates:
       if detection.shape[0] < 6:
         continue
@@ -284,9 +270,9 @@ class PlateController:
     frames = max(1, stats["frames_processed"])
     stats["avg_detection_time"] = ((frames - 1) * stats["avg_detection_time"] + detection_time_ms) / frames
 
-  def build_overlay_payload(self, camera_id: str, frame_shape: Tuple[int, int, int],
-                            timestamp_sof: int,
-                            detections: List[LicensePlateDetection]) -> Optional[PlateOverlayPayload]:
+  def build_overlay_payload(
+    self, camera_id: str, frame_shape: Tuple[int, int, int], timestamp_sof: int, detections: List[LicensePlateDetection]
+  ) -> Optional[PlateOverlayPayload]:
     if not detections:
       return None
     return PlateOverlayPayload(

@@ -169,7 +169,7 @@ def demonstrate_migration_steps():
 # OLD - Multiple imports from different locations
 from selfdrive.camerad.v4l2 import V4L2Camera, V4L2Config
 from common.hardware.rk3588.camera.exposure import ExposureController
-from common.hardware.rk3588.rga_backend import RGABackend
+from common.hardware.rk3588 import rga
             """,
       "new_code": """
 # NEW - Single unified import

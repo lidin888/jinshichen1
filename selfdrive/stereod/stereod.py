@@ -1356,14 +1356,11 @@ class StereoD:
         detection_pairs: List[Tuple[Detection, log.CameraObject]] = []
         if left_bgr_rect is not None and (self.detector is not None or self._inference_client is not None):
           try:
-            # Use RGA for YOLO preprocessing (stateless pattern)
-            from openpilot.common.hardware.rk3588.rga import RGA
+            # Use simple resize (cv2); RGA path can be added later if DMA FDs are available.
+            yolo_input = cv2.resize(left_bgr_rect, STEREO_YOLO_INPUT, interpolation=cv2.INTER_LINEAR)
 
-            yolo_input = RGA.resize(left_bgr_rect, STEREO_YOLO_INPUT[0], STEREO_YOLO_INPUT[1])
-
-            # Validate RGA output before feeding to detector
-            if yolo_input is None or (isinstance(yolo_input, np.ndarray) and yolo_input.size == 0):
-              logger.warning("RGA preprocessing failed, skipping YOLO inference")
+            if yolo_input is None or yolo_input.size == 0:
+              logger.warning("YOLO preprocessing failed, skipping YOLO inference")
               camera_objects = []
             else:
               yolo_detections = self._run_yolo_inference(yolo_input)

@@ -3,60 +3,47 @@
 
 from __future__ import annotations
 
-from typing import Tuple
+from typing import Tuple, Optional
 
 import cv2
 import numpy as np
 
-# RGA now stateless - removed session imports
-from openpilot.common.hardware.rk3588.rga import resize as rga_resize
+from openpilot.common.hardware.rk3588.rga import HardwareTransform
 
 __all__ = ["PlateRGAInterface"]
 
 
 class PlateRGAInterface:
-  """Provides hardware-accelerated crop + resize patterned after lubancat samples."""
+  """Provides hardware-accelerated crop + resize using HardwareTransform."""
 
   def __init__(self) -> None:
-    self.hw_available = True
-    self._backend = RGABackend()
-    self._handle_cache: dict[Tuple[int, int], SessionHandle] = {}
-    self._resize_task = AccelerationTask(name="plated_resize", priority=5)
-    self._roi_task = AccelerationTask(name="plated_roi", priority=5)
-
-  def close(self) -> None:
-    for handle in self._handle_cache.values():
-      try:
-        self._backend.close(handle)
-      except Exception:
-        pass
-    self._handle_cache.clear()
-
-  def _get_handle(self, width: int, height: int) -> SessionHandle:
-    key = (width, height)
-    if key not in self._handle_cache:
-      self._handle_cache[key] = self._backend.open(width, height)
-    return self._handle_cache[key]
+    self.rga = HardwareTransform()
+    self.hw_available = self.rga.available
 
   def crop_and_resize(self, frame: np.ndarray, bbox: Tuple[int, int, int, int], dst_size: Tuple[int, int]) -> np.ndarray:
-    if self.hw_available:
-      try:
-        handle = self._get_handle(frame.shape[1], frame.shape[0])
-        return self._backend.process(
-          handle,
-          self._roi_task,
-          frame=frame,
-          target_size=dst_size,
-          bbox=bbox,
-        )
-      except Exception:
-        self.hw_available = False
-
+    """
+    Crop and resize using RGA if available, otherwise fallback to cv2.
+    Note: RGA requires DMA-BUF input for zero-copy. If frame is numpy array,
+    HardwareTransform will handle copy-to-buffer internally (less efficient but works).
+    """
     x1, y1, x2, y2 = bbox
     x1 = max(0, min(x1, frame.shape[1] - 1))
     y1 = max(0, min(y1, frame.shape[0] - 1))
     x2 = max(x1 + 1, min(x2, frame.shape[1]))
     y2 = max(y1 + 1, min(y2, frame.shape[0]))
+
+    # RGA expects x, y, w, h
+    src_box = (x1, y1, x2 - x1, y2 - y1)
+
+    # Try hardware path
+    if self.hw_available:
+      # HardwareTransform.transform handles crop (src_box) and resize (dst_size)
+      # It returns a numpy view of the result
+      res = self.rga.transform(frame, src_box, dst_size)
+      if res is not None:
+        return res
+
+    # Fallback to CPU
     crop = frame[y1:y2, x1:x2]
     if crop.size == 0:
       return np.zeros((dst_size[1], dst_size[0], 3), dtype=np.uint8)
@@ -64,16 +51,9 @@ class PlateRGAInterface:
 
   def resize_frame(self, frame: np.ndarray, dst_size: Tuple[int, int]) -> np.ndarray:
     if self.hw_available:
-      try:
-        handle = self._get_handle(frame.shape[1], frame.shape[0])
-        return self._backend.process(
-          handle,
-          self._resize_task,
-          frame=frame,
-          target_size=dst_size,
-        )
-      except Exception:
-        self.hw_available = False
+      res = self.rga.transform(frame, (0, 0, frame.shape[1], frame.shape[0]), dst_size)
+      if res is not None:
+        return res
     return cv2.resize(frame, dst_size, interpolation=cv2.INTER_LINEAR)
 
   def create_zoom_overlay(self, frame: np.ndarray, bbox: Tuple[int, int, int, int], zoom_factor: float = 2.0) -> np.ndarray:
@@ -86,7 +66,10 @@ class PlateRGAInterface:
       min(frame.shape[1], x2 + padding),
       min(frame.shape[0], y2 + padding),
     )
+
+    # Use our accelerated crop_and_resize
     crop = self.crop_and_resize(frame, padded, (240, 120))
+
     overlay_w = crop.shape[1]
     overlay_h = crop.shape[0]
     margin = 24
@@ -99,6 +82,10 @@ class PlateRGAInterface:
 
     target = annotated[oy : oy + overlay_h, ox : ox + overlay_w]
     alpha = 0.85
+    # Ensure crop matches target size (in case of edge cases)
+    if crop.shape != target.shape:
+      crop = cv2.resize(crop, (target.shape[1], target.shape[0]))
+
     blended = cv2.addWeighted(target, 1 - alpha, crop, alpha, 0)
     annotated[oy : oy + overlay_h, ox : ox + overlay_w] = blended
     cv2.rectangle(annotated, (ox, oy), (ox + overlay_w, oy + overlay_h), (255, 255, 255), 2)

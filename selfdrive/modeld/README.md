@@ -26,8 +26,7 @@ This directory contains all neural network models for EnhancedPilot, optimized f
 │ stereod:   YOLOv11m (redundant)     (~1.5 TOPS)            │
 │ stereod:   Pothole detection        (~0.3 TOPS)            │
 │ gridd:     License plate (all cams) (~0.6 TOPS)            │
-│ leftd:     YOLOv11m + Depth + Seg + Pothole (~4.3 TOPS)    │
-│ rightd:    YOLOv11m + Depth + Seg + Pothole (~4.3 TOPS)    │
+│ sided:     YOLOv11m + Depth + Seg + Pothole (~4.3 TOPS)    │
 │ Total:                              ~11.0 TOPS ✅           │
 │ (61% utilization - good headroom)                          │
 └─────────────────────────────────────────────────────────────┘
@@ -53,11 +52,11 @@ This directory contains all neural network models for EnhancedPilot, optimized f
 
 | Model File | Size | Used By | Task | Est. TOPS |
 |------------|------|---------|------|-----------|
-| **ZiaPratama_Yolov8_Pothole.axmodel** | 3.2 MB | stereod/leftd/rightd | Pothole detection (all cams) | 0.3×3 |
+| **ZiaPratama_Yolov8_Pothole.axmodel** | 3.2 MB | stereod/sided | Pothole detection (all cams) | 0.3×3 |
 | **tiny_yolov4_license_plate_ax650n.axmodel** | 5.8 MB | gridd | License plate per vehicle | 0.6 |
-| **yolov8n_ax650n.axmodel** | 3.4 MB | leftd/rightd | Blindspot vehicle detection (bbox) | 0.3 (each) |
-| **depth_anything_v2_vits_ax650.axmodel** | 27 MB | leftd/rightd | Monocular depth estimation | 1.5 (each) |
-| **pp_liteseg_ax650n.axmodel** | 8.0 MB | leftd/rightd | Road segmentation | 0.5 (each) |
+| **yolov8n_ax650n.axmodel** | 3.4 MB | sided | Blindspot vehicle detection (bbox) | 0.3 (each) |
+| **depth_anything_v2_vits_ax650.axmodel** | 27 MB | sided | Monocular depth estimation | 1.5 (each) |
+| **pp_liteseg_ax650n.axmodel** | 8.0 MB | sided | Road segmentation | 0.5 (each) |
 | **Total AXModel** | **48 MB** | | | **~5.5** |
 
 ---
@@ -98,7 +97,7 @@ All models are registered in `inference_registry.yaml`:
   runs_on_vehicle_crops: true
 ```
 
-### Blindspot Cameras (leftd/rightd)
+### Blindspot Cameras (sided)
 ```yaml
 - id: blindspot_yolo        # AX650N PCIe
   backend: axcl
@@ -203,7 +202,7 @@ selfdrive/stereod/models/
 - [ ] YOLOv8n bbox detection accuracy (stereod)
 - [ ] Pothole detection latency (target: <50ms)
 - [ ] Blindspot camera FPS stability (target: 20 Hz)
-- [ ] Depth estimation quality (leftd/rightd)
+- [ ] Depth estimation quality (sided)
 - [ ] Fallback switching works (yolov8n → yolov8s)
 - [ ] Memory usage stable over 1 hour
 

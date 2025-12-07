@@ -10,6 +10,7 @@ import os
 import time
 import threading
 import subprocess
+import mmap
 from typing import Optional, Dict, Any
 from collections import deque
 
@@ -21,7 +22,7 @@ from openpilot.common.realtime import config_realtime_process, Ratekeeper
 from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
 from msgq.visionipc import VisionIpcServer, VisionStreamType
-from openpilot.common.hardware.rk3588.camera.v4l2 import V4L2_PIX_FMT_YUYV, V4L2_PIX_FMT_NV12, yuyv_to_nv12, V4L2Buffer
+from openpilot.common.hardware.rk3588.camera.v4l2 import V4L2_PIX_FMT_YUYV, V4L2_PIX_FMT_NV12, yuyv_to_nv12, V4L2Buffer, DMABufManager
 from openpilot.common.hardware.rk3588.camera.usb import USBCamera
 from openpilot.common.hardware.rk3588.camera.exposure import ExposureController
 
@@ -207,6 +208,9 @@ class WebcamManager:
     self.frame_interval = 1.0 / self.fps if self.fps > 0 else 1.0 / PUBLISH_RATE
     self.frame_bytes = self.frame_width * self.frame_height * 3 // 2
     self.avg_luma = 0.0
+    self._rga_dmabuf_mgr: Optional[DMABufManager] = None
+    self._rga_dmabuf_fd: Optional[int] = None
+    self._rga_dmabuf_map: Optional[mmap.mmap] = None
 
     # Core components
     self.camera = None
@@ -215,7 +219,7 @@ class WebcamManager:
     self.rga_processor = None
     self.vision_server = None
     self.exposure_controller = ExposureController(self.device_path, self.frame_width, self.frame_height)
-    self.audio_enabled = os.getenv("USE_WEBCAM_AUDIO", "1") != "0"
+    self.audio_enabled = os.getenv("USE_WEBCAM_AUDIO", "0") != "0"  # Default to disabled (micd handles it)
     self.audio_sample_rate = int(os.getenv("WEBCAM_AUDIO_RATE", "16000"))
     self.audio_packet_time_ms = int(os.getenv("WEBCAM_AUDIO_PACKET_TIME", "20"))
     self.audio_device_hint = os.getenv("WEBCAM_AUDIO_DEVICE") or getattr(self.platform.audio, "default_capture_hint", None)
@@ -640,23 +644,26 @@ class WebcamManager:
 
       start_time = time.time()
 
+      src_buf = frame if hasattr(frame, 'memory_type') else None
+
       # Handle V4L2Buffer (zero-copy path)
-      if hasattr(frame, 'memory_type'):  # V4L2Buffer
-        # For now, we map the buffer to send via VisionIPC
-        # In the future, we could pass the FD directly if VisionIPC supports it
-        if self.camera and hasattr(self.camera, 'get_frame_data'):
-          frame_data = self.camera.get_frame_data(frame)
-          if frame_data is None:
+      if src_buf is not None:  # V4L2Buffer
+        # Try hardware conversion first; fall back to mapping.
+        processed_frame = self._apply_rga_acceleration(src_buf)
+        if processed_frame is None:
+          if self.camera and hasattr(self.camera, 'get_frame_data'):
+            frame_data = self.camera.get_frame_data(src_buf)
+            if frame_data is None:
+              return None
+            processed_frame = frame_data
+          else:
             return None
-          processed_frame = frame_data
-        else:
-          return None
       elif fmt == "nv12":
         processed_frame = frame
       elif fmt == "yuyv":
-        from openpilot.common.hardware.rk3588.rga import RGA
+        from openpilot.common.hardware.rk3588 import rga
 
-        processed_frame = RGA.yuyv_to_nv12(frame, self.frame_width, self.frame_height)
+        processed_frame = rga.yuyv_to_nv12(frame, self.frame_width, self.frame_height)
       else:
         processed_frame = self._convert_to_nv12(frame)
 
@@ -703,16 +710,57 @@ class WebcamManager:
       cloudlog.error(f"WebcamManager: NV12 conversion error: {e}")
       return None
 
-  def _apply_rga_acceleration(self, frame: 'np.ndarray') -> 'np.ndarray':
+  def _apply_rga_acceleration(self, frame: Any) -> Optional['np.ndarray']:
     """Apply RGA acceleration for LubanCat"""
     try:
-      # For now, just return the frame
-      # In a full implementation, this would use RGA hardware acceleration
-      return frame
+      # Host-safe: only attempt hardware path if librga is present
+      from openpilot.common.hardware.rk3588 import rga
+      if not rga.is_available():
+        return None
+
+      # Only handle V4L2Buffer with DMA-BUF; otherwise let caller fall back.
+      if not hasattr(frame, "memory_type") or getattr(frame, "dmabuf_fd", None) is None:
+        return None
+
+      # Lazy-init DMA-BUF output buffer sized for NV12.
+      if self._rga_dmabuf_mgr is None:
+        mgr = DMABufManager()
+        if not mgr.open_heap():
+          return None
+        self._rga_dmabuf_mgr = mgr
+
+      if self._rga_dmabuf_fd is None:
+        out_fd = self._rga_dmabuf_mgr.allocate_buffer(self.frame_bytes)
+        if out_fd is None:
+          return None
+        self._rga_dmabuf_fd = out_fd
+        try:
+          self._rga_dmabuf_map = mmap.mmap(out_fd, self.frame_bytes, mmap.PROT_READ, mmap.MAP_SHARED)
+        except Exception:
+          self._rga_dmabuf_fd = None
+          return None
+
+      # Perform hardware convert/copy YUYV/NV12 -> NV12.
+      src_fmt = "nv12" if self.camera_native_nv12 else "yuyv"
+      ok = rga.rga_blit(
+        frame.dmabuf_fd,
+        self.frame_width,
+        self.frame_height,
+        src_fmt,
+        self._rga_dmabuf_fd,
+        self.frame_width,
+        self.frame_height,
+        "nv12",
+      )
+      if not ok or self._rga_dmabuf_map is None:
+        return None
+
+      # Return numpy view of the output DMA-BUF.
+      return np.frombuffer(self._rga_dmabuf_map, dtype=np.uint8, count=self.frame_bytes)
 
     except Exception as e:
       cloudlog.error(f"WebcamManager: RGA acceleration error: {e}")
-      return frame
+      return None
 
   def _update_luma_stats(self, nv12_frame: 'np.ndarray') -> None:
     if nv12_frame is None or self.exposure_controller is None:

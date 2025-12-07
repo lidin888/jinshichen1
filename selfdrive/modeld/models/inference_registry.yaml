@@ -83,7 +83,7 @@ models:
       nms_threshold: 0.45
       classes: ["license_plate"]
       runs_on_vehicle_crops: true
-      subscribed_streams: ["stereodObjects", "leftdObjects", "rightdObjects"]
+      subscribed_streams: ["stereodObjects", "leftObjects", "rightObjects"]
       publishes: "griddObjects"
 
   - id: traffic_light
@@ -98,7 +98,7 @@ models:
       obj_threshold: 0.2
       nms_threshold: 0.45
 
-  # Blindspot camera models (AXCL - AX650N PCIe accelerator)
+  # Blindspot camera models (AXCL - AX650N PCIe accelerator) - managed by sided
   - id: blindspot_yolo
     task: detection
     backend: axcl

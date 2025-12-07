@@ -197,11 +197,6 @@ class LubancatRK3588Camera:
     """Close camera and cleanup resources"""
     print(f"🛑 Closing {self.cam_id} camera...")
 
-    # Close RGA session
-    if self._rga_handle:
-      self._rga_backend.close(self._rga_handle)
-      self._rga_handle = None
-
     # Close camera
     self.camera.close()
 
