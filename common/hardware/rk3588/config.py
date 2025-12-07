@@ -3,7 +3,7 @@ from __future__ import annotations
 from typing import Any
 
 # Delegate core management to hardware layer
-from openpilot.common.hardware.rk3588.cores import get_core_manager
+from openpilot.common.hardware.rk3588.core import get_core_manager
 
 
 class RK3588PlatformConfig:
