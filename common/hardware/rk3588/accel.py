@@ -9,11 +9,20 @@ This file re-exports from the new module structure for backward compatibility.
 
 from openpilot.common.hardware.rk3588.rga import (
   resize as rga_resize,
-  resize_for_yolo as rga_resize_for_yolo,
-  resize_for_depth as rga_resize_for_depth,
+  resize_letterbox,
   crop_and_resize as rga_resize_region,
-  is_hardware_available,
 )
+
+
+# Deprecated wrappers for removed functions
+def rga_resize_for_yolo(src, size=640):
+  """DEPRECATED: Use resize_letterbox directly."""
+  return resize_letterbox(src, size, size)
+
+
+def rga_resize_for_depth(src, size=(518, 518)):
+  """DEPRECATED: Use resize directly."""
+  return rga_resize(src, size[0], size[1])
 
 
 def RGABackend():
@@ -33,17 +42,11 @@ def MPPEncoderBackend():
 
   Future: Will be available in openpilot.common.hardware.rk3588.mpp
   """
-  raise NotImplementedError("MPPEncoderBackend not yet implemented. Use ffmpeg-rockchip or MPP directly for now.")
+  raise NotImplementedError("MPPEncoderBackend not yet implemented. Use ffmpeg-rockchim or MPP directly for now.")
 
 
 class MppNotAvailable(Exception):
-  """Raised when MPP encoder hardware is not available.
-
-  This can happen when:
-  - Running on non-RK3588 platform
-  - MPP drivers not loaded
-  - All encoder slots already reserved
-  """
+  """Raised when MPP encoder hardware is not available."""
 
 
 __all__ = [
@@ -51,7 +54,6 @@ __all__ = [
   'rga_resize_for_yolo',
   'rga_resize_for_depth',
   'rga_resize_region',
-  'is_hardware_available',
   'RGABackend',
   'MPPEncoderBackend',
   'MppNotAvailable',

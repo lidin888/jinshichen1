@@ -139,7 +139,10 @@
       "Bash(sort:*)",
       "Bash(timeout 30 find:*)",
       "Bash(tree:*)",
-      "Bash(git -C /home/vcar/enhancedpilot diff --stat)"
+      "Bash(git -C /home/vcar/enhancedpilot diff --stat)",
+      "Bash(git rm:*)",
+      "Bash(ldconfig:*)",
+      "Bash(git -C /home/vcar/enhancedpilot status --short)"
     ],
     "deny": [],
     "ask": []
