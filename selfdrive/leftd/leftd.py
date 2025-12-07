@@ -151,8 +151,8 @@ COCO_CLASSES = [
 BLINDSPOT_RELEVANT_CLASSES = {0, 1, 2, 3, 4, 5, 7}  # person, bicycle, car, motorcycle, airplane, bus, truck
 
 
-class LeftDFinal:
-  """Left blind-spot camera daemon with working AXCL integration."""
+class LeftD:
+  """Left blind-spot camera daemon with AXCL integration."""
 
   def _param_enabled(self) -> bool:
     try:
@@ -749,9 +749,9 @@ This implementation provides a working solution that:
 """
 
 if __name__ == "__main__":
-  logger.info("=== LeftD Working AXCL Test ===")
+  logger.info("=== LeftD Test ===")
   try:
-    leftd = LeftDFinal()
+    leftd = LeftD()
     logger.info("LeftD initialized successfully")
     test_frame = np.random.randint(0, 255, (720, 1280, 3), dtype=np.uint8)
     result = leftd._process_frame_axcl(test_frame)

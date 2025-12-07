@@ -24,6 +24,7 @@ from cereal import log
 from msgq.visionipc import VisionIpcServer, VisionStreamType
 from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
+
 # RGA now stateless - removed session imports
 from openpilot.common.hardware.rk3588.rga import resize as rga_resize
 from openpilot.common.inference import (
@@ -151,8 +152,8 @@ COCO_CLASSES = [
 BLINDSPOT_RELEVANT_CLASSES = {0, 1, 2, 3, 4, 5, 7}  # person, bicycle, car, motorcycle, airplane, bus, truck
 
 
-class RightDFinal:
-  """Right blind-spot camera daemon with working AXCL integration."""
+class RightD:
+  """Right blind-spot camera daemon with AXCL integration."""
 
   def _param_enabled(self) -> bool:
     try:
@@ -223,10 +224,7 @@ class RightDFinal:
     self.depth_min = float(os.getenv("RIGHT_DEPTH_MIN", "0.1"))
     self.depth_max = float(os.getenv("RIGHT_DEPTH_MAX", "80.0"))
 
-    # Hardware acceleration handles
-    self._rga_backend: RGABackend | None = None
-    self._rga_handle: SessionHandle | None = None
-    self._rga_task = AccelerationTask(name="rightd_rga_resize", priority=5)
+    # RGA is now stateless - no handle management needed
 
     # Performance tracking
     self._inference_count = 0
@@ -459,69 +457,23 @@ class RightDFinal:
       self._depth_runner = None
       return np.zeros(frame.shape[:2], dtype=np.float32)
 
-  def _ensure_rga_handle(self) -> None:
-    if self._rga_backend is None:
-      self._rga_backend = RGABackend()
-    if self._rga_handle is None:
-      self._rga_handle = self._rga_backend.open(self.width, self.height, VisionStreamType.VISION_STREAM_RIGHT)
+  def _preprocess_frame(self, frame: np.ndarray, target_size: tuple[int, int], fmt: str = "RGB") -> np.ndarray:
+    """Preprocess frame with RGA hardware acceleration."""
+    if fmt == "RGB" and len(frame.shape) == 3:
+      frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+    else:
+      frame_rgb = frame
 
-  def _release_rga_handle(self) -> None:
-    if self._rga_backend is not None and self._rga_handle is not None:
-      try:
-        self._rga_backend.close(self._rga_handle)
-      except Exception as e:
-        logger.debug("RGA handle close failed: %s", e)
-      self._rga_handle = None
+    # Use stateless RGA resize
+    resized = rga_resize(frame_rgb, target_size[0], target_size[1])
 
-  def _cleanup_rga_resources(self) -> None:
-    try:
-      self._release_rga_handle()
-    except Exception as e:
-      logger.warning("RGA cleanup failed: %s", e)
-
-  def _preprocess_frame(self, frame: np.ndarray, target_size: Tuple[int, int], format: str = "RGB") -> np.ndarray:
-    """Preprocess frame with hardware acceleration when available."""
-    try:
-      if format == "RGB" and len(frame.shape) == 3:
-        frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-      else:
-        frame_rgb = frame
-
-      self._ensure_rga_handle()
-      if self._rga_backend is not None and self._rga_handle is not None:
-        resized = self._rga_backend.process(
-          self._rga_handle,
-          self._rga_task,
-          frame=frame_rgb,
-          target_size=target_size,
-        )
-      else:
-        resized = cv2.resize(frame_rgb, target_size, interpolation=cv2.INTER_LINEAR)
-
-      normalized = resized.astype(np.float32) / 255.0
-
-      if len(normalized.shape) == 3:
-        tensor = np.transpose(normalized, (2, 0, 1))
-        tensor = np.expand_dims(tensor, axis=0)
-      else:
-        tensor = normalized
-      return tensor
-
-    except Exception as e:
-      logger.error(f"Preprocessing failed: {e}, using CPU fallback")
-      if format == "RGB" and len(frame.shape) == 3:
-        frame_rgb = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-      else:
-        frame_rgb = frame
-      resized = cv2.resize(frame_rgb, target_size, interpolation=cv2.INTER_LINEAR)
-      normalized = resized.astype(np.float32) / 255.0
-
-      if len(normalized.shape) == 3:
-        tensor = np.transpose(normalized, (2, 0, 1))
-        tensor = np.expand_dims(tensor, axis=0)
-      else:
-        tensor = normalized
-      return tensor
+    normalized = resized.astype(np.float32) / 255.0
+    if len(normalized.shape) == 3:
+      tensor = np.transpose(normalized, (2, 0, 1))
+      tensor = np.expand_dims(tensor, axis=0)
+    else:
+      tensor = normalized
+    return tensor
 
   def _run_yolo_inference(self, input_tensor: np.ndarray) -> List[np.ndarray]:
     """Run YOLO inference with current backend."""
@@ -861,7 +813,6 @@ class RightDFinal:
   def cleanup(self) -> None:
     """Cleanup resources."""
     logger.info("RightD cleanup...")
-    self._cleanup_rga_resources()
 
     if self.cap:
       self.cap.release()
@@ -919,10 +870,10 @@ This implementation provides a working solution that:
 
 if __name__ == "__main__":
   # Direct execution test
-  print("=== RightD Working AXCL Test ===")
+  print("=== RightD Test ===")
 
   try:
-    rightd = RightDFinal()
+    rightd = RightD()
     print("✅ RightD initialized successfully")
 
     # Test with dummy frame
@@ -938,14 +889,12 @@ if __name__ == "__main__":
 
     traceback.print_exc()
 
-  print("=== Test completed ===")
-
+  # Test stateless RGA resize
   try:
     test_frame = np.random.randint(0, 255, (720, 1280, 3), dtype=np.uint8)
-    backend = RGABackend()
-    handle = backend.open(1280, 720, VisionStreamType.VISION_STREAM_RIGHT)
-    resized = backend.process(handle, AccelerationTask(name="rightd_test"), frame=test_frame, target_size=(640, 640))
-    backend.close(handle)
-    print(f"✅ RGA backend test: {test_frame.shape} → {resized.shape}")
+    resized = rga_resize(test_frame, 640, 640)
+    print(f"✅ RGA resize test: {test_frame.shape} → {resized.shape}")
   except Exception as e:
-    print(f"⚠️ RGA backend test fallback: {e}")
+    print(f"⚠️ RGA resize test: {e}")
+
+  print("=== Test completed ===")
