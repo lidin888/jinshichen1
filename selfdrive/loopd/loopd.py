@@ -11,8 +11,9 @@ import cereal.messaging as messaging
 from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
 from openpilot.common.realtime import configure_recorder_process
-from openpilot.common.hardware.base import SessionHandle, MppNotAvailable
-from openpilot.common.hardware.rk3588.accel import MPPEncoderBackend
+
+# RGA now stateless - removed session imports
+from openpilot.common.hardware.rk3588.accel import MPPEncoderBackend, MppNotAvailable
 from openpilot.system.hardware.hw import Paths
 from openpilot.selfdrive.loopd.encode_buffer import EncodePacketBuffer, EncodePacket
 from openpilot.selfdrive.loopd.health import RecorderHeartbeat
@@ -149,7 +150,7 @@ class LoopDaemon:
     self.last_state_time = 0.0
     self.recorders_enabled = self.params.get_bool('RecordersEnabled')
     self.encoder_backend = MPPEncoderBackend()
-    self.encoder_session: Optional[SessionHandle] = None
+    self.encoder_session: object | None = None  # MPP not yet implemented
     self.encoder_fps = int(self._get_float_param('LoopdEncoderFps', 20.0))
     self.encoder_bitrate = int(self._get_float_param('LoopdEncoderBitrate', 8_000_000))
     self.encoder_gop = int(self._get_float_param('LoopdEncoderGopFrames', max(1, self.encoder_fps * 2)))

@@ -1,180 +1,202 @@
 # EnhancedPilot HAL Layer — Best-in-Class Refactoring Plan
 
-**Date**: 2025-12-07
-**Status**: Design Complete
-**Approach**: Clean-slate, no backward compatibility required
-**Proven References**: openpilot upstream, rknn-toolkit2 official, librga im2d, lubancat examples
+**Date**: 2025-12-07 (Updated after lubancat review)
+**Status**: In Progress
+**Approach**: Ruthless minimalism matching lubancat examples
+**Primary Reference**: **lubancat examples** (rknn_model_zoo, lubancat_ai_manual_code)
+**Secondary Reference**: openpilot upstream patterns
 
 ---
 
 ## Design Philosophy
 
-### What Best-in-Class Means for Aftermarket ADAS
+### Lubancat Reality Check
 
-| Principle | Implementation |
-|-----------|----------------|
-| **Direct SDK calls** | No wrappers around wrappers — call RKNN, RGA, MPP directly |
-| **Simple lifecycle** | load → init → process → release (no pooling, no scheduling) |
-| **Single source of truth** | One location for each concern, no duplication |
-| **Platform detection** | `/proc/device-tree/compatible` for hardware ID |
-| **Hardware-specific, not abstracted** | RK3588 code stays RK3588, don't force false generics |
-| **Upstream alignment** | Follow openpilot's HardwareBase pattern for device HAL |
+**CRITICAL FINDING**: After reviewing actual lubancat examples:
+
+| Component | Lubancat Pattern | Lines | Our Target |
+|-----------|------------------|-------|------------|
+| **NPU Runtime** | Inline `RKNNLite()` calls | 15 lines | ~40 line class wrapper |
+| **Image Resize** | `cv2.resize()` everywhere | 1 line | cv2-only (no RGA bindings) |
+| **Platform Detect** | Inline `/proc/device-tree/compatible` | 10 lines | 15 line function |
+| **Postprocessing** | Inline NumPy in same file | 100 lines | Keep separate (reused) |
+
+**Key Insight**: Lubancat uses **zero abstraction**. A complete YOLOv5 inference script is ~200 lines including postprocessing.
+
+### Design Principles
+
+| Principle | Implementation | Lubancat Evidence |
+|-----------|----------------|-------------------|
+| **Ruthless minimalism** | Only wrap what's reused across 3+ daemons | resnet18 example: 50 lines total |
+| **Direct SDK calls** | `RKNNLite()` → `load_rknn()` → `inference()` | No wrappers in examples |
+| **cv2 for preprocessing** | Use `cv2.resize()`, not librga bindings | All examples use cv2, librga unused |
+| **Fail fast** | Check `ret != 0`, raise immediately | `if ret != 0: exit(ret)` |
+| **Platform detection** | Read `/proc/device-tree/compatible` inline | 10 line `get_host()` function |
+| **Shared code only** | Keep in `common/` only if used by 3+ daemons | NPU, allocation used by 4+ daemons |
 
 ---
 
-## Reference Architecture
+## Reference Architecture Analysis
 
-### 1. Upstream openpilot Pattern (proven, battle-tested)
+### 1. openpilot Pattern: Device HAL vs Accelerators
 
+**Device HAL** (`system/hardware/`):
 ```python
-# system/hardware/__init__.py (openpilot)
-from openpilot.system.hardware.base import HardwareBase
-from openpilot.system.hardware.tici.hardware import Tici
-from openpilot.system.hardware.pc.hardware import Pc
-
+# system/hardware/__init__.py
 TICI = os.path.isfile('/TICI')
-PC = not TICI
-
 HARDWARE = Tici() if TICI else Pc()
 ```
 
-**Key insight**: Hardware detection is simple file check. Platform-specific code lives in separate modules, not abstracted into generic interfaces.
+**Accelerators** (embedded in daemons):
+```python
+# selfdrive/modeld/modeld.py - NO separate abstraction layer!
+from tinygrad.tensor import Tensor
+# Direct tinygrad usage in modeld, no "common/hardware/gpu/" layer
+```
 
-### 2. Rockchip Official Pattern (rknn-toolkit2)
+**Key insight**: openpilot has NO `system/hardware/tici/npu.py` or `common/hardware/snpe/`. Accelerator code lives in the daemon that uses it.
+
+**Our difference**: We share NPU across 4+ daemons (modeld, stereod, leftd, rightd), so `common/hardware/rk3588/npu.py` makes sense.
+
+### 2. Lubancat Pattern: Inline Everything
 
 ```python
-# From airockchip/rknn-toolkit2 examples
+# ~/lubancat/.../yolov5_inference/test.py (complete script ~200 lines)
 from rknnlite.api import RKNNLite
+import cv2
 
 rknn = RKNNLite()
-rknn.load_rknn('model.rknn')
-rknn.init_runtime(core_mask=RKNNLite.NPU_CORE_0_1)
+ret = rknn.load_rknn('yolov5s_for_rk3588.rknn')
+if ret != 0:
+    print('Load failed')
+    exit(ret)
+
+ret = rknn.init_runtime()
+if ret != 0:
+    exit(ret)
+
+img = cv2.imread('bus.jpg')
+img = cv2.resize(img, (640, 640))  # ← cv2, NOT RGA!
 outputs = rknn.inference(inputs=[img])
+# ... postprocessing inline ...
 rknn.release()
 ```
 
-**Key insight**: No abstraction layer. Direct SDK calls, check return codes, lifecycle is simple.
+**Key insights**:
+- **No RGA from Python** - all examples use `cv2.resize()`
+- **No wrapper classes** - direct `RKNNLite()` instantiation
+- **Platform detection inline** - 10 line function in same file
+- **Total abstraction layers**: 0
 
-### 3. Rockchip Official Pattern (librga im2d)
+### 3. Lubancat RGA Reality
 
-```c
-// From airockchip/librga docs
-#include "im2d.hpp"
+**Finding**: After searching all lubancat Python examples - **ZERO usage of librga from Python**.
 
-rga_buffer_t src = wrapbuffer_virtualaddr(src_buf, width, height, RK_FORMAT_BGR_888);
-rga_buffer_t dst = wrapbuffer_virtualaddr(dst_buf, dst_w, dst_h, RK_FORMAT_BGR_888);
-imresize(src, dst);
-```
+- Image preprocessing: `cv2.resize()`
+- Format conversion: `cv2.cvtColor()`
+- Letterbox padding: NumPy array operations
 
-**Key insight**: RGA is C/C++ library. Python bindings don't exist officially — need pybind11 wrapper or subprocess to ffmpeg-rockchip.
+**Conclusion**: Building Python RGA bindings is **NOT** best-in-class. It's over-engineering.
 
 ---
 
-## Proposed Directory Structure
+## Corrected Directory Structure
+
+**Architecture Decision**: Keep accelerators in `common/` because they're shared across multiple daemons (modeld, stereod, leftd, rightd). This differs from openpilot because they use tinygrad only in modeld.
 
 ```
-system/hardware/                    # DEVICE HAL (openpilot pattern)
-├── __init__.py                     # Platform detection, exports HARDWARE
-├── base.py                         # HardwareBase ABC (upstream compatible)
-├── rk3588.py                       # RK3588Hardware(HardwareBase) ← MOVE HERE
+system/hardware/                    # DEVICE HAL ONLY (openpilot pattern)
+├── __init__.py                     # Exports HARDWARE singleton
+├── base.py                         # HardwareBase ABC (upstream)
+├── rk3588.py                       # RK3588Hardware - thermal, power, reboot
 └── pc.py                           # PC fallback
 
-common/hardware/                    # ACCELERATOR BACKENDS (RK3588-specific)
+common/hardware/                    # SHARED ACCELERATORS (multi-daemon)
 ├── __init__.py                     # Exports Backend, AllocationStrategy
 ├── allocation.py                   # Model → backend/core mapping (KEEP)
-├── rk3588/                         # RK3588 accelerator implementations
-│   ├── __init__.py                 # Exports npu, rga, gpio, gps
-│   ├── npu.py                      # RKNN runtime (rename from rknn.py)
-│   ├── rga.py                      # RGA resize (Python + native bindings)
-│   ├── mpp.py                      # MPP H.265 encoder (future)
-│   ├── gpio.py                     # GPIO control (KEEP)
-│   ├── gps.py                      # GPS/RTK (UART7/UART2) ← EXPAND
-│   ├── core.py                     # CPU core management (KEEP)
-│   ├── config.py                   # Platform config (KEEP)
-│   └── storage.py                  # SD card detection (KEEP)
+├── rk3588/                         # RK3588 shared infrastructure
+│   ├── __init__.py                 # Exports npu, rga modules
+│   ├── npu.py                      # RKNN runtime (minimal wrapper)
+│   ├── rga.py                      # cv2-based resize (NO native bindings)
+│   ├── gps.py                      # GPS/RTK UART interface
+│   ├── gpio.py                     # GPIO control (KEEP as-is)
+│   ├── core.py                     # CPU affinity (KEEP as-is)
+│   ├── config.py                   # Platform detection (KEEP as-is)
+│   └── camera/                     # Camera interfaces (KEEP as-is)
 └── pcie/                           # PCIe accelerators
     ├── axcl.py                     # AX650N (KEEP)
     └── hailo.py                    # Hailo M8 (KEEP)
 ```
 
-### What Changes
+### What Changes (Corrected)
 
-| Current | Proposed | Reason |
-|---------|----------|--------|
-| `common/hardware/rk3588/hardware.py` | `system/hardware/rk3588.py` | Device HAL belongs in system/ |
-| `common/hardware/rk3588/rknn.py` | `common/hardware/rk3588/npu.py` | Clearer name |
-| `common/hardware/rk3588/accel.py` | `common/hardware/rk3588/rga.py` | Direct RGA, not "acceleration" |
-| `common/hardware/rk3588/gps.py` (stub) | Expanded with UART7/UART2 | RTK support |
-| `common/hardware/rk3588/pool.py` | **DELETE** | 3220 lines of dead code |
-| `common/hardware/rk3588/inference/` | **DELETE** | Over-abstraction, merge into npu.py |
-| `common/hardware/base.py` | **DELETE** | Not needed, use system/hardware/base.py |
+| Current | New | Reason |
+|---------|-----|--------|
+| `common/hardware/rk3588/rknn.py` | `npu.py` (rename only) | Clearer name, stays in common/ |
+| `common/hardware/rk3588/accel.py` | Deprecation shim | Backward compat exports |
+| `common/hardware/rk3588/rga.py` | cv2-only (drop native bindings plan) | Lubancat uses cv2, not librga |
+| `common/hardware/rk3588/gps.py` | Expand UART7/UART2 | ✅ Already done |
+| `common/hardware/rk3588/pool.py` | **DELETE** | 3220 lines dead code |
+| `common/hardware/rk3588/inference/` | **DELETE** | Over-abstraction |
+| `common/hardware/base.py` | **DELETE** | Unused duplicate |
+| `system/hardware/rk3588.py` | **STAY IN COMMON** | Device HAL not needed yet
 
 ---
 
-## Component Designs
+## Component Designs (Lubancat-Aligned)
 
 ### 1. NPU Runtime (`common/hardware/rk3588/npu.py`)
 
-**Pattern**: Direct rknnlite calls, no abstraction
+**Status**: ✅ Current implementation acceptable, simplify slightly
 
+**Lubancat comparison**:
+- Lubancat: 15 lines inline
+- Our current: ~200 lines with logging, error handling, context managers
+- Our target: ~60 lines (minimal wrapper for reuse)
+
+**Simplification needed**:
 ```python
-"""RK3588 NPU Runtime — Direct RKNN SDK wrapper.
-
-Follows Rockchip official rknn-toolkit2 pattern exactly.
-No pooling, no scheduling, no complex abstraction.
-
-Lifecycle:
-  runtime = NPURuntime("model.rknn", cores="0,1")
-  outputs = runtime.infer(image)
-  runtime.release()
-"""
-
+"""Minimal RKNN wrapper matching lubancat pattern."""
 from rknnlite.api import RKNNLite
 
-# Core mask mapping (from RKNNLite constants)
-CORE_MASK = {
-    "0": RKNNLite.NPU_CORE_0,
-    "1": RKNNLite.NPU_CORE_1,
-    "2": RKNNLite.NPU_CORE_2,
-    "0,1": RKNNLite.NPU_CORE_0_1,
-    "0,1,2": RKNNLite.NPU_CORE_0_1_2,
-    "all": RKNNLite.NPU_CORE_ALL,
+CORE_MASK_MAP = {
+    "0": 1, "1": 2, "2": 4,
+    "0,1": 3, "0,2": 5, "1,2": 6,
+    "0,1,2": 7, "all": 7
 }
 
-class NPURuntime:
-    """Direct RKNN runtime — no abstraction."""
+class RKNNRuntime:
+    """Minimal RKNNLite wrapper - matches lubancat resnet18 pattern."""
 
     def __init__(self, model_path: str, cores: str = "0,1"):
-        self._rknn = RKNNLite()
+        self.rknn = RKNNLite()
 
-        ret = self._rknn.load_rknn(model_path)
+        ret = self.rknn.load_rknn(model_path)
         if ret != 0:
-            raise RuntimeError(f"Failed to load RKNN model: {ret}")
+            raise RuntimeError(f"load_rknn failed: {ret}")
 
-        core_mask = CORE_MASK.get(cores, RKNNLite.NPU_CORE_ALL)
-        ret = self._rknn.init_runtime(core_mask=core_mask)
+        core_mask = CORE_MASK_MAP.get(cores, 7)
+        ret = self.rknn.init_runtime(core_mask=core_mask)
         if ret != 0:
-            raise RuntimeError(f"Failed to init RKNN runtime: {ret}")
+            raise RuntimeError(f"init_runtime failed: {ret}")
 
     def infer(self, inputs):
-        """Run inference. inputs: single ndarray or list of ndarrays."""
+        """Run inference."""
         if not isinstance(inputs, list):
             inputs = [inputs]
-        return self._rknn.inference(inputs=inputs)
+        return self.rknn.inference(inputs=inputs)
 
     def release(self):
-        if self._rknn:
-            self._rknn.release()
-            self._rknn = None
-
-    def __enter__(self):
-        return self
-
-    def __exit__(self, *args):
-        self.release()
+        self.rknn.release()
 ```
 
-**Lines of code**: ~50 (vs 308 current rknn.py, vs 3220 deprecated pool.py)
+**Target**: ~40 lines (vs current 200, vs lubancat inline 15)
+
+**Action**: Simplify current `npu.py` to remove:
+- Extensive logging
+- Platform detection (move to config.py)
+- Complex error recovery
+- Unused helper methods
 
 ---
 

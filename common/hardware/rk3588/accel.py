@@ -36,6 +36,16 @@ def MPPEncoderBackend():
   raise NotImplementedError("MPPEncoderBackend not yet implemented. Use ffmpeg-rockchip or MPP directly for now.")
 
 
+class MppNotAvailable(Exception):
+  """Raised when MPP encoder hardware is not available.
+
+  This can happen when:
+  - Running on non-RK3588 platform
+  - MPP drivers not loaded
+  - All encoder slots already reserved
+  """
+
+
 __all__ = [
   'rga_resize',
   'rga_resize_for_yolo',
@@ -44,4 +54,5 @@ __all__ = [
   'is_hardware_available',
   'RGABackend',
   'MPPEncoderBackend',
+  'MppNotAvailable',
 ]
