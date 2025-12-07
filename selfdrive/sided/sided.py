@@ -45,6 +45,7 @@ EP_SIDED_ENABLED = "EPSidedEnabled"
 EP_SIDED_AVAILABLE = "EPSidedAvailable"
 EP_LEFT_CAMERA_DEVICE_PATH = "EPLeftCameraDevicePath"
 EP_RIGHT_CAMERA_DEVICE_PATH = "EPRightCameraDevicePath"
+EP_SIDE_CAMERAS_SWAPPED = "EPSideCamerasSwapped"  # Swap L/R if installation is reversed
 
 # Environment configuration
 LEFT_CAMERA_DEFAULT = os.getenv("LEFT_CAMERA", "/dev/video2")
@@ -170,11 +171,17 @@ class SideD:
     self.height = SIDE_CAMERA_HEIGHT
     self.fps = SIDE_CAMERA_FPS
 
-    # Device paths
-    self.device_paths = {
-      "left": self._load_device_path("left"),
-      "right": self._load_device_path("right"),
-    }
+    # Check if cameras are swapped (installation correction)
+    self.cameras_swapped = self._get_cameras_swapped()
+    if self.cameras_swapped:
+      logger.info("SideD: cameras swapped mode enabled (EPSideCamerasSwapped=true)")
+
+    # Device paths (swap if needed)
+    left_path = self._load_device_path("left")
+    right_path = self._load_device_path("right")
+    if self.cameras_swapped:
+      left_path, right_path = right_path, left_path
+    self.device_paths = {"left": left_path, "right": right_path}
 
     # Camera instances
     self.cameras: dict[str, USBCamera | None] = {"left": None, "right": None}
@@ -242,6 +249,13 @@ class SideD:
       self.params.put_bool(EP_SIDED_AVAILABLE, available)
     except Exception:
       pass
+
+  def _get_cameras_swapped(self) -> bool:
+    """Check if cameras should be swapped (for reversed installations)."""
+    try:
+      return self.params.get_bool(EP_SIDE_CAMERAS_SWAPPED)
+    except Exception:
+      return False
 
   def _load_device_path(self, side: str) -> str:
     env_key = f"{side.upper()}_CAMERA"
