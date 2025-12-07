@@ -99,7 +99,7 @@ class ModelState:
       self.policy_output_slices = policy_metadata['output_slices']
       policy_output_size = policy_metadata['output_shapes']['outputs'][1]
 
-    # Initialize RKNN models (consistent with stereod/leftd/rightd pattern)
+    # Initialize RKNN models (consistent with stereod/sided pattern)
     try:
       self.vision_model = DrivingVisionRKNN(model_path=str(VISION_RKNN_PATH), use_npu_cores="all")
       self.policy_model = DrivingPolicyRKNN(model_path=str(POLICY_RKNN_PATH), use_npu_cores="all")

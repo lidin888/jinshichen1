@@ -27,7 +27,7 @@ CURRENT PATHD RESPONSIBILITIES:
    - Adds speed reduction for grid obstacles
 
 ARCHITECTURE (PURE STEREOD PIPELINE):
-  Multi-camera (stereod/leftd/rightd) → trackd → trackedObjects
+  Multi-camera (stereod/sided) → trackd → trackedObjects
                                                        ↓
                                         predictd → predictedObjects
                                                        ↓
