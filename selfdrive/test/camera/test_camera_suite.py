@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """
 Comprehensive test suite for all migrated camera daemons.
-Tests camerad, webcamd, leftd, and rightd with unified Camera HAL.
+Tests camerad, webcamd, and sided with unified Camera HAL.
 """
 
 import os
@@ -22,8 +22,7 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), '../../..'))
 # Import migrated camera daemons
 from selfdrive.camerad.camerad_migrated import CameraDaemon
 from selfdrive.webcamd.webcamd_migrated import WebcamDaemon
-from selfdrive.leftd.leftd import LeftDFinal
-from selfdrive.rightd.rightd import RightDFinal
+from selfdrive.sided.sided import SideD
 
 # Import test utilities
 from cereal import messaging
@@ -90,18 +89,10 @@ class TestCameraHALIntegration(unittest.TestCase):
         'height': 480,
         'fps': 15,
       },
-      'leftd': {
-        'daemon_class': LeftDFinal,
+      'sided': {
+        'daemon_class': SideD,
         'stream_type': VisionStreamType.VISION_STREAM_LEFT,
         'device_path': '/dev/video2',
-        'width': 1280,
-        'height': 720,
-        'fps': 20,
-      },
-      'rightd': {
-        'daemon_class': RightDFinal,
-        'stream_type': VisionStreamType.VISION_STREAM_RIGHT,
-        'device_path': '/dev/video3',
         'width': 1280,
         'height': 720,
         'fps': 20,
@@ -167,8 +158,7 @@ class TestCameraHALIntegration(unittest.TestCase):
     expected_mappings = {
       'camerad': VisionStreamType.VISION_STREAM_ROAD,
       'webcamd': VisionStreamType.VISION_STREAM_DRIVER,
-      'leftd': VisionStreamType.VISION_STREAM_LEFT,
-      'rightd': VisionStreamType.VISION_STREAM_RIGHT,
+      'sided': VisionStreamType.VISION_STREAM_LEFT,
     }
 
     for daemon_name, expected_stream in expected_mappings.items():
@@ -322,8 +312,7 @@ class TestCameraDaemonIntegration(unittest.TestCase):
     daemon_configs = [
       {'name': 'camerad', 'class': CameraDaemon},
       {'name': 'webcamd', 'class': WebcamDaemon},
-      {'name': 'leftd', 'class': LeftDFinal},
-      {'name': 'rightd', 'class': RightDFinal},
+      {'name': 'sided', 'class': SideD},
     ]
 
     for config in daemon_configs:
@@ -381,8 +370,7 @@ class TestPerformanceBenchmarks(unittest.TestCase):
     self.performance_targets = {
       'camerad': {'fps': 20, 'latency_ms': 50, 'memory_mb': 512},
       'webcamd': {'fps': 15, 'latency_ms': 66, 'memory_mb': 256},
-      'leftd': {'fps': 20, 'latency_ms': 50, 'memory_mb': 384},
-      'rightd': {'fps': 20, 'latency_ms': 50, 'memory_mb': 384},
+      'sided': {'fps': 20, 'latency_ms': 50, 'memory_mb': 512},
     }
 
   def test_performance_targets(self):
