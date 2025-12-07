@@ -170,6 +170,12 @@ void EpPanel::add_enhanced_perception_toggles() {
              "when available."),
       },
       {
+          "EPSideCamerasSwapped",
+          tr("Swap Left/Right Cameras"),
+          tr("Enable if side cameras are physically installed swapped.\n"
+             "This corrects the data output without rewiring."),
+      },
+      {
           "EPTrackEnabled",
           tr("Object Tracking (trackd)"),
           tr("Enable unlimited object tracking with persistent IDs.\nProvides "
@@ -532,6 +538,7 @@ void EpPanel::updateStates() {
   fs_watch->addParam("EPStereoEnabled");
   fs_watch->addParam("EPLeftCameraEnabled");
   fs_watch->addParam("EPRightCameraEnabled");
+  fs_watch->addParam("EPSideCamerasSwapped");
   fs_watch->addParam("EPTrackEnabled");
   fs_watch->addParam("EPPredictEnabled");
   fs_watch->addParam("EPGridEnabled");
