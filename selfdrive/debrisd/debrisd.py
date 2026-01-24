@@ -128,57 +128,32 @@ _NEIGHBOUR_OFFSETS = (
 
 
 def debris_obstacles(
-  xyz_map: np.ndarray,
+  points: np.ndarray,
+  pixel_coords: np.ndarray,
+  W: int,
+  H: int,
   voxel_size: Sequence[float] = (0.4, 0.4, 0.4),
-  max_distance: float = 30.0,
   min_points: int = 80,
-  ground_y_max: float = 0.4,
-  sky_y_min: float = -1.5,
-  lateral_limit: float = 12.0,
 ) -> list[DebrisBoundingBox]:
-  """Cluster depth points into coarse debris obstacles.
+  """Cluster sparse 3D points into coarse debris obstacles.
 
   Args:
-    xyz_map: HxW float array of XYZ coordinates (metres) in camera frame.
+    points: Nx3 float array of XYZ coordinates (metres).
+    pixel_coords: Nx2 int array of (x, y) coordinates.
+    W, H: Width and height of the (possibly downsampled) frame.
     voxel_size: Size of each voxel along x/y/z (metres).
-    max_distance: Ignore points further than this forward distance (z).
     min_points: Minimum number of points inside a cluster to keep it.
-    ground_y_max: Maximum y height (in metres) to consider part of the ground plane.
-    sky_y_min: Minimum y height to ignore sky / roof points.
-    lateral_limit: Absolute x limit (metres) for candidate obstacles.
 
   Returns:
     A list of clustered bounding boxes sorted by increasing depth.
   """
 
-  if xyz_map.ndim != 3 or xyz_map.shape[2] != 3:
-    raise ValueError("xyz_map must have shape (H, W, 3)")
-
-  H, W, _ = xyz_map.shape
-  points_flat = xyz_map.reshape(-1, 3)
-
-  valid_mask = np.isfinite(points_flat).all(axis=1)
-  valid_mask &= points_flat[:, 2] > 0.5  # in front of the camera
-  valid_mask &= points_flat[:, 2] <= max_distance
-  valid_mask &= np.abs(points_flat[:, 0]) <= lateral_limit
-  valid_mask &= points_flat[:, 1] <= ground_y_max
-  valid_mask &= points_flat[:, 1] >= sky_y_min
-
-  if not valid_mask.any():
-    return []
-
-  points = points_flat[valid_mask]
   if points.shape[0] < min_points:
     return []
 
   voxel_size_arr = np.asarray(voxel_size, dtype=np.float32)
-  if np.any(voxel_size_arr <= 0):
-    raise ValueError("voxel_size entries must be positive")
-
-  xs_full = np.tile(np.arange(W, dtype=np.int32), H)
-  ys_full = np.repeat(np.arange(H, dtype=np.int32), W)
-  xs = xs_full[valid_mask]
-  ys = ys_full[valid_mask]
+  xs = pixel_coords[:, 0]
+  ys = pixel_coords[:, 1]
 
   voxel_coords = np.floor(points / voxel_size_arr).astype(np.int32)
   occupied = defaultdict(list)
@@ -262,9 +237,16 @@ class DebrisD:
       ]
     )
 
-    # Setup VisionIPC for stereo XYZ point cloud
-    self.xyz_client: VisionIpcClient | None = None
+    # Setup VisionIPC for stereo depth map
+    self.depth_client: VisionIpcClient | None = None
     self._setup_vision_client()
+
+    # Camera constants for lazy projection (RK3588 Stereo specs)
+    self.focal_px = float(os.getenv("STEREO_FOCAL_PX", "1400.0"))  # Fallback
+    self.baseline_m = float(os.getenv("STEREO_BASELINE_M", "0.08"))
+    self.cx = 960.0
+    self.cy = 600.0
+    self._load_camera_params()
 
     # Initialize tracker
     self.tracker = DebrisTracker(
@@ -296,38 +278,70 @@ class DebrisD:
       pass
 
   def _setup_vision_client(self) -> None:
-    """Initialize VisionIPC client for stereo XYZ point cloud."""
+    """Initialize VisionIPC client for stereo depth map."""
     try:
-      client = VisionIpcClient("stereod", VisionStreamType.VISION_STREAM_STEREO_XYZ, True, None)
+      client = VisionIpcClient("stereod", VisionStreamType.VISION_STREAM_STEREO_DEPTH, True, None)
       if client.connect(False):
-        self.xyz_client = client
-        logger.info("Connected to stereo XYZ stream")
+        self.depth_client = client
+        logger.info("Connected to stereo depth stream")
       else:
-        logger.warning("Failed to connect to stereo XYZ stream")
+        logger.warning("Failed to connect to stereo depth stream")
     except Exception as e:
       logger.warning("VisionIPC setup failed: %s", e)
 
-  def _read_xyz_map(self) -> np.ndarray | None:
-    """Read XYZ point cloud from VisionIPC client.
+  def _load_camera_params(self) -> None:
+    """Load stereo camera parameters from Params."""
+    try:
+      calib_bytes = self.params.get("StereoCalibrationParams")
+      if calib_bytes:
+        import json
 
+        data = json.loads(calib_bytes)
+        # M1 = [[fx, 0, cx], [0, fy, cy], [0, 0, 1]]
+        self.focal_px = data['M1'][0][0]
+        self.cx = data['M1'][0][2]
+        self.cy = data['M1'][1][2]
+        self.baseline_m = np.linalg.norm(data['T'])
+        logger.info("Loaded camera params from Params: f=%.1f px, B=%.3f m", self.focal_px, self.baseline_m)
+    except Exception as e:
+      logger.warning("Failed to load camera params: %s", e)
+
+  def _read_depth_map(self) -> np.ndarray | None:
+    """Read Depth map from VisionIPC client.
+
+    In stereod, depth map is published as NV12 where Y-channel is depth.
     Returns:
-      (H, W, 3) float32 array with X, Y, Z coordinates in meters, or None if unavailable
+      (H, W) float32 array with Z (forward distance) in meters, or None if unavailable
     """
-    if self.xyz_client is None:
+    if self.depth_client is None:
       return None
 
-    buf = self.xyz_client.recv()
+    buf = self.depth_client.recv()
     if buf is None:
       return None
 
     try:
-      # XYZ is stored as float32 with 3 channels (X, Y, Z)
-      xyz_data = np.frombuffer(buf.data, dtype=np.float32)
-      xyz_map = xyz_data.reshape((buf.height, buf.width, 3))
-      return xyz_map
+      # Depth is stored in Y-plane of NV12 frame
+      # depth_val = (1.0 - z/MAX_DEPTH) * 255
+      MAX_DEPTH = 60.0
+      frame_data = np.frombuffer(buf.data, dtype=np.uint8, count=buf.width * buf.height)
+      depth_map_y = frame_data.reshape((buf.height, buf.width)).astype(np.float32)
+
+      # Back-calculate Z in meters
+      # z = MAX_DEPTH * (1.0 - depth_val / 255.0)
+      z_map = MAX_DEPTH * (1.0 - depth_map_y / 255.0)
+      # Mask values where depth_val was 0 (min depth or invalid)
+      z_map[depth_map_y >= 254] = np.nan
+      return z_map
     except Exception as e:
-      logger.warning("Failed to read XYZ map: %s", e)
+      logger.warning("Failed to read depth map: %s", e)
       return None
+
+  def _project_sparse_depth(self, z_values: np.ndarray, u_coords: np.ndarray, v_coords: np.ndarray) -> np.ndarray:
+    """Project only selected pixels to XYZ."""
+    x_values = (u_coords - self.cx) * z_values / self.focal_px
+    y_values = (v_coords - self.cy) * z_values / self.focal_px
+    return np.stack([x_values, y_values, z_values], axis=-1).astype(np.float32)
 
   def _get_yolo_boxes(self) -> list[tuple[float, float, float, float]]:
     """Extract YOLO bounding boxes for suppression."""
@@ -444,25 +458,21 @@ class DebrisD:
     msg.voxelObjects.objects = voxel_objs
     return msg
 
-  def process_frame(self, xyz_map: np.ndarray) -> None:
+  def process_frame_sparse(self, points: np.ndarray, pixel_coords: np.ndarray, W: int, H: int) -> None:
     """
-    Process single frame: cluster → suppress → track → publish.
-
-    Args:
-      xyz_map: H×W×3 array of XYZ coordinates (meters)
+    Process single frame using sparse point cloud: cluster → suppress → track → publish.
     """
     # Update messaging
     self.sm.update(0)
 
-    # Spatial clustering
+    # Spatial clustering on sparse points
     clusters = debris_obstacles(
-      xyz_map,
+      points,
+      pixel_coords,
+      W,
+      H,
       voxel_size=DEBRIS_SIZE,
-      max_distance=DEBRIS_MAX_DISTANCE,
       min_points=DEBRIS_MIN_POINTS,
-      ground_y_max=DEBRIS_GROUND_Y_MAX,
-      sky_y_min=DEBRIS_SKY_Y_MIN,
-      lateral_limit=DEBRIS_LATERAL_LIMIT,
     )
 
     total_clusters = len(clusters)
@@ -505,11 +515,73 @@ class DebrisD:
           logger.info("DebrisD disabled, exiting")
           break
 
-        # Read XYZ point cloud from stereod (VISION_STREAM_STEREO_XYZ)
-        xyz_map = self._read_xyz_map()
+        # Read depth map from stereod (VISION_STREAM_STEREO_DEPTH)
+        z_map = self._read_depth_map()
 
-        if xyz_map is not None:
-          self.process_frame(xyz_map)
+        if z_map is not None:
+          # Lazy projection: Downsample Z map
+          DOWNSCALE = 4
+          z_map_ds = z_map[::DOWNSCALE, ::DOWNSCALE]
+          H_ds, W_ds = z_map_ds.shape
+
+          # TRULY LAZY: Filter pixels based on depth and lateral estimate BEFORE full 3D math
+          # Estimate lateral limit in pixel space: x_px = X * f / Z + cx
+          # If np.abs(X) < 12m and 2m < Z < dynamic_max_dist
+          v_ds, u_ds = np.indices((H_ds, W_ds))
+
+          # Subscribe to speed for dynamic horizon
+          self.sm.update(0)
+          speed_m_s = self.sm['carState'].vEgo if self.sm.updated['carState'] else 0.0
+          dynamic_max_dist = np.clip(speed_m_s * 2.5, 20.0, 40.0)
+
+          # Flatten for sparse processing
+          z_flat = z_map_ds.ravel()
+          u_flat = u_ds.ravel()
+          v_flat = v_ds.ravel()
+
+          # Pre-filter mask
+          mask = np.isfinite(z_flat)
+          mask &= (z_flat > 1.5) & (z_flat <= dynamic_max_dist)
+
+          # Fast lateral pre-filter using estimated focal
+          # abs(X) = abs(u - cx) * Z / f < lateral_limit
+          f_ds = self.focal_px / DOWNSCALE
+          cx_ds = self.cx / DOWNSCALE
+          mask &= (np.abs(u_flat - cx_ds) * z_flat / f_ds) <= DEBRIS_LATERAL_LIMIT
+
+          if mask.any():
+            z_valid = z_flat[mask]
+            u_valid = u_flat[mask]
+            v_valid = v_flat[mask]
+
+            # Reconstruct full-res parameters for the downsampled grid
+            orig_focal = self.focal_px
+            orig_cx, orig_cy = self.cx, self.cy
+
+            self.focal_px /= DOWNSCALE
+            self.cx /= DOWNSCALE
+            self.cy /= DOWNSCALE
+
+            # PROJECT ONLY VALID POINTS (Extreme Efficiency)
+            points_sparse = self._project_sparse_depth(z_valid, u_valid, v_valid)
+
+            # Post-filter for ground/sky (since we now have Y)
+            # mask_y: points_sparse[:, 1] <= DEBRIS_GROUND_Y_MAX and >= DEBRIS_SKY_Y_MIN
+            mask_y = (points_sparse[:, 1] <= DEBRIS_GROUND_Y_MAX) & (points_sparse[:, 1] >= DEBRIS_SKY_Y_MIN)
+
+            if mask_y.any():
+              points_final = points_sparse[mask_y]
+              pixel_coords_final = np.stack([u_valid[mask_y], v_valid[mask_y]], axis=-1)
+
+              # Restore focal/cx for next frame calculation
+              self.focal_px = orig_focal
+              self.cx, self.cy = orig_cx, orig_cy
+
+              # process_frame now takes sparse data
+              self.process_frame_sparse(points_final, pixel_coords_final, W_ds, H_ds)
+            else:
+              self.focal_px = orig_focal
+              self.cx, self.cy = orig_cx, orig_cy
         else:
           # No depth data available yet
           time.sleep(0.01)

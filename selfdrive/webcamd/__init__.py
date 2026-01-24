@@ -1,1 +1,0 @@
-# EnhancedPilot Webcam Daemon Package

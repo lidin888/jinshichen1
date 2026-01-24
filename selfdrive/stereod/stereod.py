@@ -160,17 +160,14 @@ class StereoD:
     self.pm = messaging.PubMaster(['stereoObjects', 'stereoGround'])
     self.sm = messaging.SubMaster(['liveCalibration'])  # Subscribe for pitch correction
     self.vipc = VisionIpcServer("stereod")
-    self.vipc.create_buffers(VisionStreamType.VISION_STREAM_STEREO_LEFT, 20, self.left_cam.W, self.left_cam.H)
-    self.vipc.create_buffers(VisionStreamType.VISION_STREAM_STEREO_RIGHT, 20, self.right_cam.W, self.right_cam.H)
-    self.vipc.create_buffers(VisionStreamType.VISION_STREAM_STEREO_DEPTH, 20, self.left_cam.W, self.left_cam.H)
-    # XYZ point cloud stream: 3 channels (X, Y, Z) of float32 = 12 bytes/pixel
-    self.vipc.create_buffers(VisionStreamType.VISION_STREAM_STEREO_XYZ, 20, self.left_cam.W, self.left_cam.H)
+    self.vipc.create_buffers(VisionStreamType.VISION_STREAM_STEREO_LEFT, 8, self.left_cam.W, self.left_cam.H)
+    self.vipc.create_buffers(VisionStreamType.VISION_STREAM_STEREO_RIGHT, 8, self.right_cam.W, self.right_cam.H)
+    self.vipc.create_buffers(VisionStreamType.VISION_STREAM_STEREO_DEPTH, 8, self.left_cam.W, self.left_cam.H)
     self.vipc.start_listener()
 
     self.left_frame = 0
     self.right_frame = 0
     self.depth_frame = 0
-    self.xyz_frame = 0
 
     # Frame ID persistence across daemon restarts
     self._load_persistent_frame_ids()
@@ -802,14 +799,27 @@ class StereoD:
     return disparity
 
   def _disparity_to_depth(self, disparity: np.ndarray) -> Tuple[np.ndarray, dict]:
-    disparity_valid = np.isfinite(disparity) & (disparity > 0.0)
-    disparity_for_reproj = disparity.copy()
-    disparity_for_reproj[~disparity_valid] = 0.0
+    """Calculate depth map directly from disparity using Q matrix parameters."""
+    # Q matrix form:
+    # [ 1  0   0    -cx ]
+    # [ 0  1   0    -cy ]
+    # [ 0  0   0     f  ]
+    # [ 0  0 -1/B (cx-cx')/B ]
+    # For common case: depth = f*B / disparity
 
-    xyz = cv2.reprojectImageTo3D(disparity_for_reproj, self.Q)
-    xyz[~disparity_valid] = np.nan
+    # Extract f and B from Q matrix for efficiency
+    f = self.Q[2, 3]
+    inv_B = -self.Q[3, 2]
+    B = 1.0 / inv_B if inv_B != 0 else self.baseline_m
 
-    depth = xyz[:, :, 2]
+    disparity_valid = np.isfinite(disparity) & (disparity > 0.1)
+
+    # Calculate depth: Z = f*B / disparity
+    # Note: disparity is from OpenCV, already corrected/scaled
+    depth = np.full_like(disparity, np.nan)
+    depth[disparity_valid] = (f * B) / disparity[disparity_valid]
+
+    # Stats for logging
     if np.isfinite(depth).any():
       depth_min = float(np.nanmin(depth))
       depth_max = float(np.nanmax(depth))
@@ -818,9 +828,8 @@ class StereoD:
       depth_min = depth_max = depth_mean = float('nan')
 
     depth = np.clip(depth, 0.0, MAX_DEPTH_METERS)
-    xyz[:, :, 2] = depth
     stats = {"min_depth": depth_min, "max_depth": depth_max, "mean_depth": depth_mean}
-    return xyz, stats
+    return depth, stats
 
   def _depth_to_nv12(self, depth_m: np.ndarray) -> bytes:
     depth_norm = np.clip(depth_m / MAX_DEPTH_METERS, 0.0, 1.0)
@@ -835,18 +844,6 @@ class StereoD:
     # Save persistent frame IDs periodically
     if self.depth_frame % 100 == 0:  # Every 100 depth frames
       self._save_persistent_frame_ids()
-
-  def publish_xyz(self, xyz_map: np.ndarray, timestamp_ns: int) -> None:
-    """Publish XYZ point cloud for voxeld consumption.
-
-    Args:
-      xyz_map: (H, W, 3) float32 array with X, Y, Z coordinates in meters
-      timestamp_ns: Timestamp in nanoseconds
-    """
-    # Convert to bytes (already float32, just flatten)
-    xyz_bytes = xyz_map.astype(np.float32).tobytes()
-    self.vipc.send(VisionStreamType.VISION_STREAM_STEREO_XYZ, xyz_bytes, self.xyz_frame, timestamp_ns, timestamp_ns)
-    self.xyz_frame += 1
 
   def _detections_to_camera_objects(
     self, detections: List[Detection], xyz_map: np.ndarray
@@ -1318,17 +1315,17 @@ class StereoD:
         left_gray_rect = cv2.remap(left_gray, self.left_map1, self.left_map2, cv2.INTER_LINEAR)
         right_gray_rect = cv2.remap(right_gray, self.right_map1, self.right_map2, cv2.INTER_LINEAR)
         disparity = self._compute_disparity(left_gray_rect, right_gray_rect)
-        xyz_map_raw, stats = self._disparity_to_depth(disparity)
+        depth_raw, stats = self._disparity_to_depth(disparity)
 
         # Apply stereo calibration (pitch correction + vision calibration)
-        # Extract raw depth for calibration
-        depth_raw = xyz_map_raw[:, :, 1]  # Y is forward distance in device frame
+        # xyz_map will now be HxWx3 (X, Y, Z in device frame)
+        # depth_raw is Z in camera frame
         xyz_map = self.calibrated_depth.depth_to_point_cloud(depth_raw, apply_calibration=True)
 
-        depth_nv12 = self._depth_to_nv12(xyz_map[:, :, 1])  # Y is forward distance
+        depth_device = xyz_map[:, :, 0]  # X is forward in device frame
+        depth_nv12 = self._depth_to_nv12(depth_device)
         ts_depth = int(time.time() * 1e9)
         self.publish_depth(depth_nv12, ts_depth)
-        self.publish_xyz(xyz_map, ts_depth)  # Publish calibrated XYZ for voxeld
 
         left_bgr: np.ndarray | None = None
         left_bgr_rect: np.ndarray | None = None

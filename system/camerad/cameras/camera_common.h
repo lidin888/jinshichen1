@@ -9,7 +9,7 @@
 #include "cereal/visionipc/visionipc_server.h"
 #include "common/queue.h"
 
-const int YUV_BUFFER_COUNT = 20;
+const int YUV_BUFFER_COUNT = 8;
 
 enum CameraType {
   RoadCam = 0,

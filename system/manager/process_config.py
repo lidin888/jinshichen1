@@ -7,7 +7,6 @@ from openpilot.common.params import Params
 from openpilot.system.hardware import RK3588
 from openpilot.system.manager.process import PythonProcess, NativeProcess
 
-WEBCAM = os.getenv("USE_WEBCAM") is not None
 RK3588_CAMERAS = RK3588 and not os.getenv("DISABLE_RK3588_CAMERAS")
 # Prefer the RK3588 UART7 port (ttyS7) but keep older fallbacks configurable.
 UBLOX_PORTS = [p.strip() for p in os.getenv("UBLOX_TTYS", "/dev/ttyS7,/dev/ttyS4,/dev/ttyS6,/dev/ttyHS0").split(',') if p.strip()]
@@ -140,11 +139,10 @@ procs = [
   PythonProcess("packetd", "selfdrive.recording.packetd", only_onroad),
   PythonProcess("annotated_renderer", "selfdrive.recording.annotated_renderer", recorders_allowed),
   PythonProcess("logmessaged", "system.logmessaged", always_run),
-  PythonProcess("camerad", "selfdrive.camerad.camerad", driverview, enabled=RK3588_CAMERAS or WEBCAM),
+  PythonProcess("camerad", "selfdrive.camerad.camerad", driverview, enabled=RK3588_CAMERAS),
   NativeProcess("logcatd", "system/logcatd", ["./logcatd"], only_onroad, platform.system() != "Darwin"),
   NativeProcess("proclogd", "system/proclogd", ["./proclogd"], only_onroad, platform.system() != "Darwin"),
   PythonProcess("soundd", "selfdrive.ui.soundd", only_onroad, enabled=not os.getenv("LITE")),
-  PythonProcess("micd", "system.micd", iscar),
   PythonProcess("timed", "system.timed", always_run),
   PythonProcess("modeld", "selfdrive.modeld.modeld", only_onroad),
   PythonProcess("sensord", "selfdrive.sensord.sensord", only_onroad),
@@ -179,9 +177,6 @@ procs = [
   # Auto-downloads/updates mapd binary when ethernet connected
   PythonProcess("mapd_manager", "selfdrive.mapd.mapd_manager", only_onroad),
   PythonProcess("mapd", "selfdrive.mapd.mapd", only_onroad),
-  PythonProcess("webcamd", "selfdrive.webcamd.webcamd", only_onroad, enabled=WEBCAM),
-  PythonProcess("voiced", "selfdrive.voiced.voiced", only_onroad, enabled=WEBCAM),
-  PythonProcess("monitoringd", "selfdrive.monitoring.monitoringd", driverview, enabled=WEBCAM),
   PythonProcess("trackd", "selfdrive.trackd.trackd", only_onroad, enabled=track_enabled),
   PythonProcess("predictd", "selfdrive.predictd.predictd", only_onroad, enabled=predict_enabled),
   PythonProcess("loopd", "selfdrive.loopd.loopd", recorders_allowed),
