@@ -162,6 +162,8 @@ procs = [
   PythonProcess("card", "selfdrive.car.card", only_onroad),
   PythonProcess("deleter", "system.loggerd.deleter", always_run),
   PythonProcess("socketd", "selfdrive.socketd.socketd", always_run),
+  PythonProcess("bluetoothd", "system.bluetoothd.bluetoothd", always_run),  # Multi-purpose BLE manager (ELM327 + Nav)
+  PythonProcess("elm327d", "selfdrive.elm327d.elm327d", always_run),  # WiFi ELM327 bridge
   NativeProcess("ubloxd", "system/ubloxd", ["./ubloxd"], ublox),
   PythonProcess("pigeond", "system.ubloxd.pigeond", ublox),
   PythonProcess("paramsd", "selfdrive.locationd.paramsd", only_onroad),
