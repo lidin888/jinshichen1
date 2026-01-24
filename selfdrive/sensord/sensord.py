@@ -1,4 +1,5 @@
 #!/usr/bin/env python3
+# import os
 import time
 import threading
 
@@ -43,18 +44,21 @@ def polling_loop(sensor: Sensor, service: str, event: threading.Event) -> None:
       cloudlog.exception(f"Error in {service} polling loop")
     rk.keep_time()
 
+
 def main() -> None:
   # Run on little cores (A55) for IMU polling - support function, energy efficient
   config_realtime_process(LITTLE_CORES, 1)
 
-  # RK3588 hardware with I2C0 polling sensors - dedicated configuration
+  # RK3588 hardware with I2C0 polling sensors
+  # Always use LSM6DS3 default IMU configuration
   sensors_cfg = [
-    (LSM6DS3_Accel_Poll(I2C_BUS_SENSORS), "accelerometer", False),  # LSM6DS3 accelerometer polling
-    (LSM6DS3_Gyro_Poll(I2C_BUS_SENSORS), "gyroscope", False),       # LSM6DS3 gyroscope polling
-    (RK3588_Temp(I2C_BUS_SENSORS), "temperatureSensor", False),     # RK3588 SoC temperature
-    (BMM150_Magn(I2C_BUS_SENSORS), "magnetometer", False),          # BMM150 magnetometer polling
-    (BH1750_Light(I2C_BUS_SENSORS), "lightSensor", False),          # BH1750 ambient light sensor polling
+    (LSM6DS3_Accel_Poll(I2C_BUS_SENSORS), "accelerometer", False),
+    (LSM6DS3_Gyro_Poll(I2C_BUS_SENSORS), "gyroscope", False),
+    (RK3588_Temp(I2C_BUS_SENSORS), "temperatureSensor", False),
+    (BMM150_Magn(I2C_BUS_SENSORS), "magnetometer", False),
+    (BH1750_Light(I2C_BUS_SENSORS), "lightSensor", False),
   ]
+  cloudlog.info("RK3588 using LSM6DS3 default IMU")
 
   # Initialize RTC separately for time synchronization (no service publication needed)
   try:
@@ -63,8 +67,6 @@ def main() -> None:
     cloudlog.info("BM8563 RTC initialized for time synchronization")
   except Exception as e:
     cloudlog.warning(f"RTC initialization failed: {e}")
-
-  cloudlog.info("RK3588 polling sensors initialized: LSM6DS3_Accel_Poll, LSM6DS3_Gyro_Poll, BMM150_Magn, RK3588_Temp")
 
   # Reset sensors
   for sensor, _, _ in sensors_cfg:
@@ -81,11 +83,7 @@ def main() -> None:
     try:
       sensor.init()
       # All RK3588 sensors are polling-mode (interrupt=False)
-      threads.append(threading.Thread(
-        target=polling_loop,
-        args=(sensor, service, exit_event),
-        daemon=True
-      ))
+      threads.append(threading.Thread(target=polling_loop, args=(sensor, service, exit_event), daemon=True))
     except Exception:
       cloudlog.exception(f"Error initializing {service} sensor")
 
@@ -107,6 +105,7 @@ def main() -> None:
         sensor.shutdown()
       except Exception:
         cloudlog.exception("Error shutting down sensor")
+
 
 if __name__ == "__main__":
   main()

@@ -28,23 +28,24 @@ from openpilot.system.version import terms_version, training_version
 ThermalStatus = log.DeviceState.ThermalStatus
 NetworkType = log.DeviceState.NetworkType
 NetworkStrength = log.DeviceState.NetworkStrength
-CURRENT_TAU = 15.   # 15s time constant
-TEMP_TAU = 5.   # 5s time constant
+CURRENT_TAU = 15.0  # 15s time constant
+TEMP_TAU = 5.0  # 5s time constant
 ONROAD_CYCLE_TIME = 1  # seconds to wait offroad after requesting an onroad cycle
 WEBCAM_SPINUP_TIME_S = 3.0
 
 ThermalBand = namedtuple("ThermalBand", ['min_temp', 'max_temp'])
-HardwareState = namedtuple("HardwareState", ['network_type', 'network_info', 'network_strength', 'network_stats',
-                                             'network_metered', 'modem_temps'])
+HardwareState = namedtuple("HardwareState", ['network_type', 'network_info', 'network_strength', 'network_stats', 'network_metered', 'modem_temps'])
 
 # List of thermal bands. We will stay within this region as long as we are within the bounds.
 # When exiting the bounds, we'll jump to the lower or higher band. Bands are ordered in the dict.
-THERMAL_BANDS = OrderedDict({
-  ThermalStatus.green: ThermalBand(None, 80.0),
-  ThermalStatus.yellow: ThermalBand(75.0, 96.0),
-  ThermalStatus.red: ThermalBand(88.0, 107.),
-  ThermalStatus.danger: ThermalBand(94.0, None),
-})
+THERMAL_BANDS = OrderedDict(
+  {
+    ThermalStatus.green: ThermalBand(None, 80.0),
+    ThermalStatus.yellow: ThermalBand(75.0, 96.0),
+    ThermalStatus.red: ThermalBand(88.0, 107.0),
+    ThermalStatus.danger: ThermalBand(94.0, None),
+  }
+)
 
 # Override to highest thermal band when offroad and above this temp
 OFFROAD_DANGER_TEMP = 75
@@ -56,12 +57,12 @@ WEBCAM_DEFAULT_DEVICE = Path(os.path.expanduser(os.getenv("WEBCAM_DRIVER_DEVICE"
 prev_offroad_states: dict[str, tuple[bool, str | None]] = {}
 
 
-
-def set_offroad_alert_if_changed(offroad_alert: str, show_alert: bool, extra_text: str | None=None):
+def set_offroad_alert_if_changed(offroad_alert: str, show_alert: bool, extra_text: str | None = None):
   if prev_offroad_states.get(offroad_alert, None) == (show_alert, extra_text):
     return
   prev_offroad_states[offroad_alert] = (show_alert, extra_text)
   set_offroad_alert(offroad_alert, show_alert, extra_text)
+
 
 def webcam_ready(params: Params, started_ts: float | None) -> tuple[bool, str]:
   """Returns webcam readiness and a brief reason when unavailable."""
@@ -91,17 +92,13 @@ def webcam_ready(params: Params, started_ts: float | None) -> tuple[bool, str]:
   webcam_available_flag = params.get_bool(EP_WEBCAM_AVAILABLE)
   spinup_active = started_ts is not None and (time.monotonic() - started_ts) < WEBCAM_SPINUP_TIME_S
 
-  ready = (
-    webcam_available_flag or (
-      present_path is not None and
-      (started_ts is None or spinup_active)
-    )
-  )
+  ready = webcam_available_flag or (present_path is not None and (started_ts is None or spinup_active))
   if ready:
     return True, ""
 
   reason = f"Missing webcam device ({device_override_path})" if present_path is None else "Waiting for webcamd"
   return False, reason
+
 
 def hw_state_thread(end_event, hw_queue):
   """Handles non critical hardware state, and sends over queue"""
@@ -112,7 +109,7 @@ def hw_state_thread(end_event, hw_queue):
 
   while not end_event.is_set():
     # these are expensive calls. update every 10s
-    if (count % int(10. / DT_HW)) == 0:
+    if (count % int(10.0 / DT_HW)) == 0:
       try:
         network_type = HARDWARE.get_network_type()
         modem_temps = HARDWARE.get_modem_temperatures()
@@ -179,8 +176,8 @@ def hardware_thread(end_event, hw_queue) -> None:
     modem_temps=[],
   )
 
-  all_temp_filter = FirstOrderFilter(0., TEMP_TAU, DT_HW, initialized=False)
-  offroad_temp_filter = FirstOrderFilter(0., TEMP_TAU, DT_HW, initialized=False)
+  all_temp_filter = FirstOrderFilter(0.0, TEMP_TAU, DT_HW, initialized=False)
+  offroad_temp_filter = FirstOrderFilter(0.0, TEMP_TAU, DT_HW, initialized=False)
   should_start_prev = False
   in_car = False
   engaged_prev = False
@@ -211,8 +208,7 @@ def hardware_thread(end_event, hw_queue) -> None:
       offroad_cycle_count = sm.frame
     onroad_conditions["not_onroad_cycle"] = (sm.frame - offroad_cycle_count) >= ONROAD_CYCLE_TIME * SERVICE_LIST['peripheralState'].frequency
 
-    ignition_signal = peripheralState.ignitionLine or peripheralState.ignitionCan or \
-                      sm['selfdriveState'].getSelfdriveState().getEnabled()
+    ignition_signal = peripheralState.ignitionLine or peripheralState.ignitionCan or sm['selfdriveState'].getSelfdriveState().getEnabled()
     onroad_conditions["ignition"] = bool(ignition_signal)
 
     in_car = peripheralState.pandaType != log.PandaState.PandaType.unknown
@@ -235,7 +231,9 @@ def hardware_thread(end_event, hw_queue) -> None:
     msg.deviceState.memoryUsagePercent = int(round(psutil.virtual_memory().percent))
     msg.deviceState.gpuUsagePercent = int(round(HARDWARE.get_gpu_usage_percent()))
     online_cpu_usage = [int(round(n)) for n in psutil.cpu_percent(percpu=True)]
-    offline_cpu_usage = [0., ] * (len(msg.deviceState.cpuTempC) - len(online_cpu_usage))
+    offline_cpu_usage = [
+      0.0,
+    ] * (len(msg.deviceState.cpuTempC) - len(online_cpu_usage))
     msg.deviceState.cpuUsagePercent = online_cpu_usage + offline_cpu_usage
 
     storage_status = get_external_storage_status()
@@ -260,17 +258,18 @@ def hardware_thread(end_event, hw_queue) -> None:
     # this subset is only used for offroad
     temp_sources = [
       msg.deviceState.memoryTempC,
-      max(msg.deviceState.cpuTempC, default=0.),
-      max(msg.deviceState.gpuTempC, default=0.),
+      max(msg.deviceState.cpuTempC, default=0.0),
+      max(msg.deviceState.gpuTempC, default=0.0),
     ]
     offroad_comp_temp = offroad_temp_filter.update(max(temp_sources))
 
     # this drives the thermal status while onroad
-    temp_sources.append(max(msg.deviceState.pmicTempC, default=0.))
+    temp_sources.append(max(msg.deviceState.pmicTempC, default=0.0))
     all_comp_temp = all_temp_filter.update(max(temp_sources))
     msg.deviceState.maxTempC = all_comp_temp
 
-    msg.deviceState.fanSpeedPercentDesired = 0.
+    # Calculate fan speed based on thermal status (will be set later)
+    fan_speed_percent = 0.0
 
     is_offroad_for_5_min = (started_ts is None) and ((not started_seen) or (off_ts is None) or (time.monotonic() - off_ts > 60 * 5))
     if is_offroad_for_5_min and offroad_comp_temp > OFFROAD_DANGER_TEMP:
@@ -284,6 +283,43 @@ def hardware_thread(end_event, hw_queue) -> None:
         thermal_status = list(THERMAL_BANDS.keys())[band_idx - 1]
       elif current_band.max_temp is not None and all_comp_temp > current_band.max_temp:
         thermal_status = list(THERMAL_BANDS.keys())[band_idx + 1]
+
+    # Calculate fan speed based on thermal status and temperature
+    if thermal_status == ThermalStatus.green:
+      # No cooling needed
+      fan_speed_percent = 0.0
+    elif thermal_status == ThermalStatus.yellow:
+      # Light cooling: 30-50% proportional to position in yellow band
+      yellow_band = THERMAL_BANDS[ThermalStatus.yellow]
+      if yellow_band.min_temp is not None and yellow_band.max_temp is not None:
+        temp_range = yellow_band.max_temp - yellow_band.min_temp
+        temp_pos = (all_comp_temp - yellow_band.min_temp) / temp_range if temp_range > 0 else 0.5
+        fan_speed_percent = 30.0 + (temp_pos * 20.0)  # 30-50%
+      else:
+        fan_speed_percent = 40.0
+    elif thermal_status == ThermalStatus.red:
+      # Heavy cooling: 50-80% proportional to position in red band
+      red_band = THERMAL_BANDS[ThermalStatus.red]
+      if red_band.min_temp is not None and red_band.max_temp is not None:
+        temp_range = red_band.max_temp - red_band.min_temp
+        temp_pos = (all_comp_temp - red_band.min_temp) / temp_range if temp_range > 0 else 0.5
+        fan_speed_percent = 50.0 + (temp_pos * 30.0)  # 50-80%
+      else:
+        fan_speed_percent = 65.0
+    else:  # ThermalStatus.danger
+      # Maximum cooling
+      fan_speed_percent = 100.0
+
+    # Clamp and set fan speed
+    fan_speed_percent = max(0.0, min(100.0, fan_speed_percent))
+    msg.deviceState.fanSpeedPercentDesired = fan_speed_percent
+
+    # Command the actual fan hardware
+    try:
+      HARDWARE.set_fan_power(fan_speed_percent)
+    except Exception as e:
+      # Don't let fan control errors crash hardwared
+      cloudlog.warning(f"Fan control error: {e}")
 
     # **** starting logic ****
 
@@ -317,9 +353,9 @@ def hardware_thread(end_event, hw_queue) -> None:
 
     # *** registration check ***
     # if not PC:
-      # we enforce this for our software, but you are welcome
-      # to make a different decision in your software
-      # startup_conditions["registered_device"] = True
+    # we enforce this for our software, but you are welcome
+    # to make a different decision in your software
+    # startup_conditions["registered_device"] = True
 
     # Handle offroad/onroad transition
     if count % 6 == 0:
@@ -351,9 +387,14 @@ def hardware_thread(end_event, hw_queue) -> None:
         started_ts = time.monotonic()
         started_seen = True
         if startup_blocked_ts is not None:
-          cloudlog.event("Startup after block", block_duration=(time.monotonic() - startup_blocked_ts),
-                         startup_conditions=startup_conditions, onroad_conditions=onroad_conditions,
-                         startup_conditions_prev=startup_conditions_prev, error=True)
+          cloudlog.event(
+            "Startup after block",
+            block_duration=(time.monotonic() - startup_blocked_ts),
+            startup_conditions=startup_conditions,
+            onroad_conditions=onroad_conditions,
+            startup_conditions_prev=startup_conditions_prev,
+            error=True,
+          )
       startup_blocked_ts = None
     else:
       if onroad_conditions["ignition"] and (startup_conditions != startup_conditions_prev):
@@ -384,7 +425,7 @@ def hardware_thread(end_event, hw_queue) -> None:
       params.put_bool("DoShutdown", True)
 
     msg.deviceState.started = started_ts is not None
-    msg.deviceState.startedMonoTime = int(1e9*(started_ts or 0))
+    msg.deviceState.startedMonoTime = int(1e9 * (started_ts or 0))
 
     last_ping = params.get("LastAthenaPingTime")
     if last_ping is not None:
@@ -413,12 +454,12 @@ def hardware_thread(end_event, hw_queue) -> None:
 
     # report to server once every 10 minutes
     rising_edge_started = should_start and not should_start_prev
-    if rising_edge_started or (count % int(600. / DT_HW)) == 0:
+    if rising_edge_started or (count % int(600.0 / DT_HW)) == 0:
       dat = {
         'count': count,
         'peripheralState': strip_deprecated_keys(peripheralState.to_dict()),
         'location': (strip_deprecated_keys(sm["gpsLocationExternal"].to_dict()) if sm.alive["gpsLocationExternal"] else None),
-        'deviceState': strip_deprecated_keys(msg.to_dict())
+        'deviceState': strip_deprecated_keys(msg.to_dict()),
       }
       cloudlog.event("STATUS_PACKET", **dat)
 
@@ -438,7 +479,7 @@ def hardware_thread(end_event, hw_queue) -> None:
       uptime_onroad += now_ts - max(last_uptime_ts, started_ts)
     last_uptime_ts = now_ts
 
-    if (count % int(60. / DT_HW)) == 0:
+    if (count % int(60.0 / DT_HW)) == 0:
       params.put("UptimeOffroad", uptime_offroad)
       params.put("UptimeOnroad", uptime_onroad)
 

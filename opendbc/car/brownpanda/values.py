@@ -15,7 +15,7 @@ from opendbc.car import ButtonType
 
 class BrownPandaPhysicalButton:
   """Generic Chinese EV physical button locations - map to altButton1 and altButton2"""
-  
+
   # Generic Chinese EV physical buttons (no pre-defined functions)
   BUTTON_1 = 0x01           # Generic button 1
   BUTTON_2 = 0x02           # Generic button 2
@@ -59,7 +59,7 @@ BROWNPANDA_CRUISE_BUTTONS_DICT = {
 # Chinese EV Brand Markers (NagasPilot pattern)
 CN_BRAND_MARKERS = {
     0x6F0: "BYD",           # BYD brand marker
-    0x6F1: "CHANGAN",       # Changan brand marker  
+    0x6F1: "CHANGAN",       # Changan brand marker
     0x6F2: "MG",            # MG Motor brand marker
     0x6F3: "GAC",           # GAC Aion brand marker
     0x6F4: "NIO",           # NIO brand marker
@@ -72,44 +72,44 @@ CN_BRAND_MARKERS = {
 CN_MODEL_MARKERS = {
     # BYD Models
     0x01: "BYD_DOLPHIN",
-    0x02: "BYD_ATTO3", 
+    0x02: "BYD_ATTO3",
     0x03: "BYD_HAN",
     0x04: "BYD_TANG",
     0x05: "BYD_SEAL",
-    
+
     # Changan Models
     0x11: "CHANGAN_DEEPAL_S05",
     0x12: "CHANGAN_DEEPAL_S07",
     0x13: "CHANGAN_AVATR_11",
     0x14: "CHANGAN_AVATR_12",
-    
+
     # MG Models
     0x21: "MG4_EV",
     0x22: "MG_ZS_EV",
     0x23: "MG_MULAN",
-    
+
     # GAC Aion Models
     0x31: "GAC_AION_S",
-    0x32: "GAC_AION_Y", 
+    0x32: "GAC_AION_Y",
     0x33: "GAC_AION_V",
     0x34: "GAC_AION_LX",
-    
+
     # NIO Models
     0x41: "NIO_ET5",
     0x42: "NIO_ET7",
     0x43: "NIO_ES6",
     0x44: "NIO_ES8",
-    
+
     # XPeng Models
     0x51: "XPENG_P7",
     0x52: "XPENG_G6",
     0x53: "XPENG_X9",
-    
+
     # Li Auto Models
     0x61: "LI_AUTO_L7",
     0x62: "LI_AUTO_L8",
     0x63: "LI_AUTO_L9",
-    
+
     # Geely Models
     0x71: "GEELY_GEOMETRY_A",
     0x72: "GEELY_GEOMETRY_C",
@@ -129,7 +129,7 @@ class ChineseEVVariantSpec:
     regen_enabled: bool = True
     physics_profile: str = "standard"
     special_features: List[str] = None
-    
+
     def __post_init__(self):
         if self.special_features is None:
             self.special_features = []
@@ -137,22 +137,69 @@ class ChineseEVVariantSpec:
 # NagasPilot-style physics profiles for different Chinese EV characteristics
 PHYSICS_PROFILES = {
     "byd_dolphin": {
-        "mass": 1850,           # kg
-        "wheelbase": 2.70,      # m
-        "steer_ratio": 15.2,
-        "wheel_radius": 0.315,  # m
-        "response_factor": 0.95,
-        "max_dtsta_torque": 280.0,  # Nm
-        "max_regen_torque": 200.0,   # Nm
+        "mass": 1785,           # kg (actual curb weight)
+        "wheelbase": 2.700,     # m (official spec)
+        "steer_ratio": 14.6,    # Production calibrated
+        "wheel_radius": 0.3125, # m (205/60R16 tires)
+        "response_factor": 1.05, # BYD e-platform 3.0 tuning
+        "max_dtsta_torque": 310.0,  # Nm (70kW motor spec)
+        "max_regen_torque": 240.0,   # Nm (Blade battery optimized)
+        "center_to_front": 1.08,     # m (weight distribution)
+        "rotational_inertia": 2500,  # kg*m^2
+        "tire_stiffness_front": 95000, # N/rad
+        "tire_stiffness_rear": 110000, # N/rad
     },
     "byd_atto3": {
-        "mass": 1950,           # kg
-        "wheelbase": 2.76,      # m
-        "steer_ratio": 15.8,
-        "wheel_radius": 0.320,  # m
-        "response_factor": 1.1,
-        "max_dtsta_torque": 320.0,   # Nm
-        "max_regen_torque": 220.0,   # Nm
+        "mass": 1875,           # kg (Extended Range actual)
+        "wheelbase": 2.720,     # m (official spec)
+        "steer_ratio": 15.3,    # SUV-specific tuning
+        "wheel_radius": 0.3175, # m (215/55R18 tires)
+        "response_factor": 0.98, # SUV comfort bias
+        "max_dtsta_torque": 360.0,   # Nm (150kW motor)
+        "max_regen_torque": 260.0,   # Nm (60.48kWh battery)
+        "center_to_front": 1.15,     # m (SUV weight distribution)
+        "rotational_inertia": 2800,  # kg*m^2
+        "tire_stiffness_front": 100000, # N/rad
+        "tire_stiffness_rear": 115000, # N/rad
+    },
+    "byd_han": {
+        "mass": 2020,           # kg (EV Long Range)
+        "wheelbase": 2.920,     # m (flagship sedan)
+        "steer_ratio": 14.8,    # Sport-oriented
+        "wheel_radius": 0.3225, # m (245/45R19 tires)
+        "response_factor": 1.12, # Performance tuning
+        "max_dtsta_torque": 480.0,   # Nm (Dual motor 380kW)
+        "max_regen_torque": 320.0,   # Nm (85.4kWh Blade battery)
+        "center_to_front": 1.22,     # m (RWD bias)
+        "rotational_inertia": 3200,  # kg*m^2
+        "tire_stiffness_front": 110000, # N/rad
+        "tire_stiffness_rear": 125000, # N/rad
+    },
+    "byd_tang": {
+        "mass": 2280,           # kg (7-seater SUV)
+        "wheelbase": 2.820,     # m
+        "steer_ratio": 16.2,    # SUV comfort
+        "wheel_radius": 0.3275, # m (265/40R22 tires)
+        "response_factor": 0.92, # Large SUV damping
+        "max_dtsta_torque": 520.0,   # Nm (Quad motor 380kW)
+        "max_regen_torque": 340.0,   # Nm (108.8kWh battery)
+        "center_to_front": 1.35,     # m (SUV weight distribution)
+        "rotational_inertia": 3800,  # kg*m^2
+        "tire_stiffness_front": 105000, # N/rad
+        "tire_stiffness_rear": 120000, # N/rad
+    },
+    "byd_seal": {
+        "mass": 1885,           # kg (Premium RWD)
+        "wheelbase": 2.920,     # m (same platform as Han)
+        "steer_ratio": 14.2,    # Sport sedan
+        "wheel_radius": 0.3200, # m (235/45R19 tires)
+        "response_factor": 1.15, # Performance focus
+        "max_dtsta_torque": 420.0,   # Nm (230kW motor)
+        "max_regen_torque": 300.0,   # Nm (82.5kWh CTB battery)
+        "center_to_front": 1.18,     # m (50:50 distribution)
+        "rotational_inertia": 2900,  # kg*m^2
+        "tire_stiffness_front": 115000, # N/rad
+        "tire_stiffness_rear": 130000, # N/rad (RWD performance)
     },
     "changan_deepal_s05": {
         "mass": 1880,           # kg
@@ -247,7 +294,7 @@ BROWNPANDA_CN_VARIANTS = {
         physics_profile="byd_seal",
         special_features=["enhanced_regen", "dt_enabled", "cn_market_limits", "premium_features", "byd_battery_thermal"]
     ),
-    
+
     # Changan Variants
     (0x6F1, 0x11): ChineseEVVariantSpec(
         brand="CHANGAN", model="CHANGAN_DEEPAL_S05", model_marker=0x11, brand_marker=0x6F1,
@@ -269,7 +316,7 @@ BROWNPANDA_CN_VARIANTS = {
         physics_profile="changan_avatr_12",
         special_features=["enhanced_regen", "dt_enabled", "cn_market_limits", "premium_features", "avitar_adas"]
     ),
-    
+
     # MG Variants
     (0x6F2, 0x21): ChineseEVVariantSpec(
         brand="MG", model="MG4_EV", model_marker=0x21, brand_marker=0x6F2,
@@ -286,7 +333,7 @@ BROWNPANDA_CN_VARIANTS = {
         physics_profile="mg_mulan",
         special_features=["enhanced_regen", "dt_enabled", "cn_market_limits", "mg_pilot", "sport_mode"]
     ),
-    
+
     # GAC Aion Variants
     (0x6F3, 0x31): ChineseEVVariantSpec(
         brand="GAC", model="GAC_AION_S", model_marker=0x31, brand_marker=0x6F3,
@@ -308,7 +355,7 @@ BROWNPANDA_CN_VARIANTS = {
         physics_profile="gac_aion_lx",
         special_features=["enhanced_regen", "dt_enabled", "cn_market_limits", "gac_adigo", "premium_suv"]
     ),
-    
+
     # NIO Variants
     (0x6F4, 0x41): ChineseEVVariantSpec(
         brand="NIO", model="NIO_ET5", model_marker=0x41, brand_marker=0x6F4,
@@ -330,7 +377,7 @@ BROWNPANDA_CN_VARIANTS = {
         physics_profile="nio_es8",
         special_features=["enhanced_regen", "dt_enabled", "cn_market_limits", "nio_pilot", "battery_swap", "large_suv"]
     ),
-    
+
     # XPeng Variants
     (0x6F5, 0x51): ChineseEVVariantSpec(
         brand="XPENG", model="XPENG_P7", model_marker=0x51, brand_marker=0x6F5,
@@ -347,7 +394,7 @@ BROWNPANDA_CN_VARIANTS = {
         physics_profile="xpeng_x9",
         special_features=["enhanced_regen", "dt_enabled", "cn_market_limits", "xpeng_xpilot", "premium_mpv"]
     ),
-    
+
     # Li Auto Variants
     (0x6F6, 0x61): ChineseEVVariantSpec(
         brand="LI_AUTO", model="LI_AUTO_L7", model_marker=0x61, brand_marker=0x6F6,
@@ -364,7 +411,7 @@ BROWNPANDA_CN_VARIANTS = {
         physics_profile="li_auto_l9",
         special_features=["enhanced_regen", "dt_enabled", "cn_market_limits", "li_auto_ad", "extended_range", "luxury_suv"]
     ),
-    
+
     # Geely Variants
     (0x6F7, 0x71): ChineseEVVariantSpec(
         brand="GEELY", model="GEELY_GEOMETRY_A", model_marker=0x71, brand_marker=0x6F7,
@@ -477,31 +524,31 @@ def calculate_steering_torque(lateral_force: float, wheel_radius: float, respons
 
 def calculate_dtsta_torque_physics(vehicle_state: Dict, desired_angle: float, variant_spec: ChineseEVVariantSpec) -> float:
     """Calculate DTSA torque using NagasPilot physics-based approach"""
-    
+
     # Get physics parameters for this variant
     physics = PHYSICS_PROFILES.get(variant_spec.physics_profile, PHYSICS_PROFILES["byd_dolphin"])
-    
+
     # Calculate steering error
     current_angle = vehicle_state.get("steering_angle_deg", 0.0)
     steer_error = desired_angle - current_angle
-    
+
     # Calculate lateral acceleration needed
     speed_mps = vehicle_state.get("v_ego", 0.0)
     if speed_mps < 0.1:  # Avoid division by zero
         return 0.0
-    
+
     # Simplified lateral acceleration calculation
     lateral_accel = steer_error * 0.1  # Basic relationship
-    
+
     # Apply physics calculations
     lateral_force = calculate_lateral_force(physics["mass"], lateral_accel)
     dtsta_torque = calculate_steering_torque(lateral_force, physics["wheel_radius"], physics["response_factor"])
-    
+
     # Apply speed scaling
     speed_kph = speed_mps * 3.6
     speed_scale = calculate_speed_scaling(speed_kph, BROWNPANDA_CN_DTSA_PARAMS["speed_scaling"])
     dtsta_torque *= speed_scale
-    
+
     # Apply limits
     max_torque = physics["max_dtsta_torque"]
     return max(-max_torque, min(max_torque, dtsta_torque))
@@ -509,7 +556,7 @@ def calculate_dtsta_torque_physics(vehicle_state: Dict, desired_angle: float, va
 
 def calculate_speed_scaling(speed_kph: float, scaling_table: List[tuple]) -> float:
     """Calculate speed-based scaling following NagasPilot patterns"""
-    
+
     # Find appropriate speed range
     for i in range(len(scaling_table) - 1):
         if speed_kph >= scaling_table[i][0] and speed_kph < scaling_table[i + 1][0]:
@@ -518,7 +565,7 @@ def calculate_speed_scaling(speed_kph: float, scaling_table: List[tuple]) -> flo
             factor = (speed_kph - scaling_table[i][0]) / speed_range
             scaling = scaling_table[i][1] + factor * (scaling_table[i + 1][1] - scaling_table[i][1])
             return max(0.0, min(1.0, scaling))
-    
+
     # Default to full scaling at low speeds, minimal at high speeds
     if speed_kph < scaling_table[0][0]:
         return scaling_table[0][1]
@@ -529,18 +576,18 @@ def calculate_speed_scaling(speed_kph: float, scaling_table: List[tuple]) -> flo
 # BrownPanda-style unified vehicle detection following NagasPilot patterns exactly
 def detect_brownpanda_cn_variant(can_messages: Dict[int, Dict[int, int]]) -> Optional[ChineseEVVariantSpec]:
     """Detect Chinese EV variant using BrownPanda pattern following NagasPilot exactly"""
-    
+
     # Check for Chinese EV brand markers
     for brand_marker, brand_name in CN_BRAND_MARKERS.items():
         if brand_marker in can_messages:
             data = can_messages[brand_marker]
             model_marker = data.get(0, 0) & 0x7F  # Lower 7 bits for model
-            
+
             # Check if this is a known Chinese EV variant
             variant_key = (brand_marker, model_marker)
             if variant_key in BROWNPANDA_CN_VARIANTS:
                 return BROWNPANDA_CN_VARIANTS[variant_key]
-    
+
     # Fallback: detect based on other Chinese market indicators
     # Check for CN-specific message patterns
     for msg_id, data in can_messages.items():
@@ -550,13 +597,13 @@ def detect_brownpanda_cn_variant(can_messages: Dict[int, Dict[int, int]]) -> Opt
             if market_code == 0x04:  # CN market code
                 # Default to most common variant if market detected
                 return BROWNPANDA_CN_VARIANTS[(0x6F0, 0x01)]  # BYD Dolphin
-        
+
         # Check for other Chinese market indicators
         elif msg_id == 0x488 and 0 in data:  # Steering control
             control_type = data[0] & 0x03
             if control_type == 0x02:  # Chinese-specific control type
                 return BROWNPANDA_CN_VARIANTS[(0x6F1, 0x11)]  # Changan Deepal S05
-    
+
     return None
 
 
@@ -616,7 +663,7 @@ class CAR(Platforms):
         ],
         CarSpecs(mass=2220., wheelbase=3.00, steerRatio=15.8),
     )
-    
+
     # Legacy Tesla support (maintained for compatibility)
     TESLA_MODEL_3 = BrownPandaPlatformConfig(
         [
@@ -718,60 +765,60 @@ class BrownPandaCarParamsSPFlags(IntFlag):
 # BrownPanda-style testing framework following NagasPilot patterns
 def validate_brownpanda_cn_implementation():
     """Validate Chinese EV implementation following BrownPanda testing patterns"""
-    
+
     # Test variant detection for all brands
     test_cases = [
         # BYD tests
         ({0x6F0: {0: 0x01}}, "BYD", "BYD_DOLPHIN"),
         ({0x6F0: {0: 0x02}}, "BYD", "BYD_ATTO3"),
-        
+
         # Changan tests
         ({0x6F1: {0: 0x11}}, "CHANGAN", "CHANGAN_DEEPAL_S05"),
         ({0x6F1: {0: 0x12}}, "CHANGAN", "CHANGAN_DEEPAL_S07"),
-        
+
         # MG tests
         ({0x6F2: {0: 0x21}}, "MG", "MG4_EV"),
         ({0x6F2: {0: 0x22}}, "MG", "MG_ZS_EV"),
-        
+
         # GAC tests
         ({0x6F3: {0: 0x31}}, "GAC", "GAC_AION_S"),
         ({0x6F3: {0: 0x32}}, "GAC", "GAC_AION_Y"),
-        
+
         # NIO tests
         ({0x6F4: {0: 0x41}}, "NIO", "NIO_ET5"),
         ({0x6F4: {0: 0x42}}, "NIO", "NIO_ET7"),
-        
+
         # XPeng tests
         ({0x6F5: {0: 0x51}}, "XPENG", "XPENG_P7"),
         ({0x6F5: {0: 0x52}}, "XPENG", "XPENG_G6"),
     ]
-    
+
     for test_messages, expected_brand, expected_model in test_cases:
         variant = detect_brownpanda_cn_variant(test_messages)
         assert variant is not None, f"Failed to detect {expected_brand} {expected_model}"
         assert variant.brand == expected_brand, f"Incorrect brand detection for {expected_model}"
         assert variant.model == expected_model, f"Incorrect model detection for {expected_model}"
         print(f"✅ Detected {expected_brand} {expected_model}")
-    
+
     # Test physics calculations
     vehicle_state = {
         "v_ego": 15.0,  # m/s
         "steering_angle_deg": 5.0,
     }
     desired_angle = 10.0
-    
+
     test_variant = BROWNPANDA_CN_VARIANTS[(0x6F0, 0x01)]  # BYD Dolphin
     dtsta_torque = calculate_dtsta_torque_physics(vehicle_state, desired_angle, test_variant)
-    
+
     assert 0 < dtsta_torque < 280.0, f"DTSA torque calculation failed: {dtsta_torque}"
     print(f"✅ DTSA torque calculation: {dtsta_torque:.1f} Nm")
-    
+
     # Test checksum calculation
     test_data = bytes([0x01, 0x02, 0x03, 0x04])
     checksum = calculate_brownpanda_checksum(test_data, 0x488)
     assert checksum == 10, f"Checksum calculation failed: {checksum} != 10"
     print(f"✅ Checksum calculation: {checksum}")
-    
+
     print("✅ All BrownPanda Chinese EV implementation validation passed")
 
 

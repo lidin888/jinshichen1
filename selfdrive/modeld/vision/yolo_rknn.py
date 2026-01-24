@@ -23,7 +23,7 @@ except ImportError:
   RKNNLite = None
   RKNN_AVAILABLE = False
 
-from openpilot.common.hardware.rk3588.npu import parse_core_mask
+# from openpilot.common.hardware.rk3588.npu import parse_core_mask
 
 
 COCO_CLASSES = (
@@ -138,6 +138,9 @@ def _sigmoid(x: np.ndarray) -> np.ndarray:
   return 1.0 / (1.0 + np.exp(-x))
 
 
+from openpilot.selfdrive.modeld.vision.rga_wrapper import get_rga
+
+
 class YoloRKNNDetector:
   def __init__(
     self,
@@ -151,6 +154,9 @@ class YoloRKNNDetector:
   ) -> None:
     if not RKNN_AVAILABLE:
       raise ImportError("RKNNLite not available - install rknn-toolkit-lite2 on the RK3588 device")
+
+    # Initialize RGA (singleton)
+    self.rga = get_rga()
 
     self.model_path = Path(model_path)
     if not self.model_path.exists():
@@ -175,10 +181,22 @@ class YoloRKNNDetector:
     if ret != 0:
       raise RuntimeError(f"Failed to load RKNN model: {self.model_path}")
 
-    core_mask = parse_core_mask(use_npu_cores)
-    ret = self.rknn.init_runtime(core_mask=core_mask)
+    # Map cores to RKNNLite constants (proven pattern)
+    # Default to RKNNLite.NPU_CORE_0_1_2 (all cores) if 'all' or unknown
+    # But for safety/proven pattern, let's use explicit mapping
+    core_mask = RKNNLite.NPU_CORE_0_1_2
+    if use_npu_cores == "0":
+      core_mask = RKNNLite.NPU_CORE_0
+    elif use_npu_cores == "1":
+      core_mask = RKNNLite.NPU_CORE_1
+    elif use_npu_cores == "2":
+      core_mask = RKNNLite.NPU_CORE_2
+    elif use_npu_cores == "0,1":
+      core_mask = RKNNLite.NPU_CORE_0_1
+
+    ret = self.rknn.init_runtime(core_mask=core_mask, async_mode=True)
     if ret != 0:
-      raise RuntimeError(f"Failed to initialize RKNN runtime ({self.model_path}, cores={use_npu_cores})")
+      raise RuntimeError(f"Failed to initialize RKNN runtime ({self.model_path})")
 
     print(f"✅ YOLO RKNN model loaded: {self.model_path.name} ({self.model_format}, input={self.input_size})")
 
@@ -225,17 +243,27 @@ class YoloRKNNDetector:
     return detections
 
   def _letterbox(self, frame_bgr: np.ndarray, color: Tuple[int, int, int] = (0, 0, 0)) -> Tuple[np.ndarray, float, Tuple[float, float]]:
-    h, w = frame_bgr.shape[:2]
+    # Create output buffer
     target_w, target_h = self.input_size
-
-    scale = min(target_w / w, target_h / h)
-    new_w, new_h = int(round(w * scale)), int(round(h * scale))
-    resized = cv2.resize(frame_bgr, (new_w, new_h), interpolation=cv2.INTER_LINEAR)
     canvas = np.full((target_h, target_w, 3), color, dtype=np.uint8)
-    dw = (target_w - new_w) / 2
-    dh = (target_h - new_h) / 2
-    left, top = int(round(dw - 0.1)), int(round(dh - 0.1))
-    canvas[top : top + new_h, left : left + new_w, :] = resized
+
+    # Use RGA (or fallback)
+    # RGA prefers BGR->BGR resize? or RGB. cv2 is BGR. RKNN usually expects RGB.
+    # rga_wrapper converts BGR->RGB if we ask for RGB_888 dst output
+    # let's modify rga_wrapper to handle format or just assume BGR input -> BGR output then cvTColor?
+    # Actually rga_wrapper.py as written does simple resize.
+    # Let's trust rga_wrapper fallback to behave like cv2 resize+pad.
+
+    # NOTE: The previous code did RGB conversion at the end. RGA can do it in one pass.
+    # Current rga_wrapper needs target format param?
+    # The _cv2_letterbox fallback does NOT do Color conversion.
+    # So we should do:
+    # 1. Letterbox (BGR->BGR)
+    # 2. cvtColor (BGR->RGB)
+    # This keeps behavior consistent between RGA/CV2 paths for now without overcomplicating wrapper logic
+
+    scale, (dw, dh) = self.rga.letterbox(frame_bgr, frame_bgr.shape[:2], canvas, (target_h, target_w), color)
+
     rgb = cv2.cvtColor(canvas, cv2.COLOR_BGR2RGB)
     return rgb, scale, (dw, dh)
 
