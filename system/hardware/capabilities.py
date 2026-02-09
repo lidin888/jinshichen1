@@ -7,10 +7,10 @@ then enables/disables features accordingly.
 Core ADAS (always enabled):
 - modeld, controlsd, plannerd, radard → RK3588 NPU (6 TOPS)
 
-Luxury features (require AX-M1):
-- sided → Adjacent lane monitoring (left/right cameras)
-- webcamd, monitoringd → Driver monitoring
-- monitoringd → Driver monitoring (camera-only, needs webcam)
+Enhanced features:
+- Front camera processing → AX-M1 (if available)
+- Side cameras → External ECU via network (grid/trajectory data to externald)
+- Driver monitoring → USB webcam + AX-M1 (if available)
 """
 
 import os
@@ -175,15 +175,17 @@ class HardwareCapabilities:
     params.put_bool("HasAXM1Accelerator", ax_m1_avail)
     print(f"AX-M1 Accelerator: {ax_m1_status}")
 
-    # Check USB cameras
-    blindspot_cams_avail, blindspot_status = HardwareCapabilities.has_usb_blind_spot_cameras()
-    params.put_bool("HasBlindSpotCameras", blindspot_cams_avail)
-    print(f"Blind-Spot Cameras: {blindspot_status}")
+    # Check USB cameras (DISABLED - using radar-only blind spot)
+    # Blind spot cameras removed - radar-based blind spot monitoring only
+    blindspot_cams_avail = False
+    params.put_bool("HasBlindSpotCameras", False)
+    print(f"Blind-Spot Cameras: ❌ USB cameras disabled (radar-only mode)")
 
-    # Check driver webcam
+    # Check driver webcam (USB driver monitoring camera)
     webcam_avail, webcam_status = HardwareCapabilities.has_driver_webcam()
     params.put_bool("HasDriverWebcam", webcam_avail)
-    print(f"Driver Webcam: {webcam_status}")
+    params.put_bool("EOPWebcamAvailable", webcam_avail)  # For eop_driver_monitor.py
+    print(f"Driver USB Camera: {webcam_status}")
 
     # Check YOLO models (for sided)
     models_avail = False
@@ -211,18 +213,16 @@ class HardwareCapabilities:
 
     # Determine feature availability (requires BOTH hardware AND models)
     #
-    # Blind-spot monitoring: AX-M1 + USB cameras + models
-    enable_blindspot = ax_m1_avail and blindspot_cams_avail and models_avail
+    # Blind-spot monitoring: AX-M1 + models (radar-only, no USB cameras)
+    enable_blindspot = ax_m1_avail and models_avail
     params.put_bool("BlindSpotMonitoringAvailable", enable_blindspot)
 
     if enable_blindspot:
-      print("✅ Blind-Spot Monitoring: ENABLED")
+      print("✅ Blind-Spot Monitoring: ENABLED (radar-based)")
     else:
       missing = []
       if not ax_m1_avail:
         missing.append("AX-M1")
-      if not blindspot_cams_avail:
-        missing.append("USB cameras")
       if ax_m1_avail and not models_avail:
         missing.append("YOLO models")
       print(f"⚠️  Blind-Spot Monitoring: DISABLED (missing: {', '.join(missing)})")
@@ -306,7 +306,9 @@ class HardwareCapabilities:
 
       # Allocate if features enabled
       if params.get_bool("BlindSpotMonitoringAvailable"):
-        allocation["ax_m1"]["allocated"]["sided"] = 20.0  # YOLOv8s×2 (L+R)
+        # AX-M1 processes front camera only
+        # Side camera data from external ECU via network (grid/trajectory)
+        allocation["ax_m1"]["allocated"]["front_camera_processing"] = 20.0  # Front camera YOLO
         allocation["ax_m1"]["available"] -= 20.0
 
       if params.get_bool("DriverMonitoringAvailable"):

@@ -96,8 +96,9 @@ class EopLcaController:
     self.params = params or Params()
 
     self.has_axm1 = self.params.get_bool("HasAXM1Accelerator")
-    self.has_side_cameras = self.params.get_bool("HasBlindSpotCameras")
-    self.enabled = self.params.get_bool("EOPAutoLaneChange") and self.has_axm1 and self.has_side_cameras
+    # Side cameras removed - using radar-only blind spot monitoring
+    # self.has_side_cameras = self.params.get_bool("HasBlindSpotCameras")  # DEPRECATED
+    self.enabled = self.params.get_bool("EOPAutoLaneChange") and self.has_axm1  # Camera not required
 
     self.config = self._load_config()
 

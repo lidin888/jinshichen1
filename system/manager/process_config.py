@@ -112,6 +112,12 @@ def ground_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
   return internal_perception_enabled(started, params, CP) and _param_enabled(params, "EOPGroundEnabled")
 
 
+def driver_monitoring_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
+    """Enable driver monitoring if USB webcam available and user enabled"""
+    webcam_available = params.get_bool("HasDriverWebcam")
+    user_enabled = _param_enabled(params, "EOPUSBDriverCameraEnabled", default=True)
+    return started and webcam_available and user_enabled
+
 def camerad_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
     return driverview(started, params, CP) and RK3588_CAMERAS and internal_perception_enabled(started, params, CP)
 
