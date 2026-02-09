@@ -243,16 +243,13 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"EOPDMHealthReport", {CLEAR_ON_MANAGER_START, JSON}},
     {"EOPDMErrorCount", {CLEAR_ON_MANAGER_START, INT, "0"}},
     {"EOPDMFrameCount", {CLEAR_ON_MANAGER_START, INT, "0"}},
-    {"EOPLeftCameraEnabled", {PERSISTENT, BOOL, "1"}},
+    {"EOPLeftCameraEnabled", {PERSISTENT, BOOL, "1"}},  // For external ECU
     {"EOPLeftCameraAvailable", {CLEAR_ON_MANAGER_START, BOOL, "0"}},
-    {"EOPLeftCameraDevicePath", {PERSISTENT, STRING, "/dev/video2"}},
-    {"EOPRightCameraEnabled", {PERSISTENT, BOOL, "1"}},
+    {"EOPRightCameraEnabled", {PERSISTENT, BOOL, "1"}},  // For external ECU
     {"EOPRightCameraAvailable", {CLEAR_ON_MANAGER_START, BOOL, "0"}},
-    {"EOPRightCameraDevicePath", {PERSISTENT, STRING, "/dev/video3"}},
     {"EOPSideRadarEnabled", {PERSISTENT, BOOL, "0"}},
     {"EOPSideRadarLeftBus", {PERSISTENT, INT, "2"}},
     {"EOPSideRadarRightBus", {PERSISTENT, INT, "3"}},
-    {"EOPSideHardwareSwap", {PERSISTENT, BOOL, "0"}},
     {"EOPStereoEnabled", {PERSISTENT, BOOL, "1"}},
     {"EOPStereoAvailable", {CLEAR_ON_MANAGER_START, BOOL, "0"}},
     {"EOPTrackEnabled", {PERSISTENT, BOOL, "1"}},
