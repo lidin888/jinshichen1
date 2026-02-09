@@ -147,7 +147,9 @@
       "Bash(git -C /home/vcar/enhancedopenpilot status)",
       "Bash(git -C /home/vcar/enhancedopenpilot log --oneline -10)",
       "Bash(git -C /home/vcar/enhancedopenpilot log --oneline -5)",
-      "Bash(git -C /home/vcar/enhancedopenpilot push origin dev/main)"
+      "Bash(git -C /home/vcar/enhancedopenpilot push origin dev/main)",
+      "Bash(for file in selfdrive/controls/lib/eop_lqr_controller.py tools/lqr_balanced_test.py tools/lqr_test_simple.py)",
+      "Bash(do sed -i 's/EPLQRController/EopLqrController/g' \"$file\")"
     ],
     "deny": [],
     "ask": []
