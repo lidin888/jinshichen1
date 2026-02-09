@@ -66,10 +66,10 @@ class PlateController:
 
   def __init__(self) -> None:
     self.params = Params()
-    self.enabled = self.params.get_bool("EPPlateEnabled")
-    self.show_zoom_overlay = self.params.get_bool("EPPlateShowZoom")
-    self.confidence_threshold = self._get_param_float("EPPlateConfidenceThreshold", 0.5)
-    self.zoom_factor = self._get_param_float("EPPlateZoomFactor", 2.0)
+    self.enabled = self.params.get_bool("EOPPlateEnabled")
+    self.show_zoom_overlay = self.params.get_bool("EOPPlateShowZoom")
+    self.confidence_threshold = self._get_param_float("EOPPlateConfidenceThreshold", 0.5)
+    self.zoom_factor = self._get_param_float("EOPPlateZoomFactor", 2.0)
     self.max_detections_per_frame = 5
     self.processing_fps = 20
     self.camera_configs = {
@@ -83,7 +83,7 @@ class PlateController:
         "stream_type": VisionStreamType.VISION_STREAM_WIDE_ROAD,
         "width": 1928,
         "height": 1208,
-        "enabled": self.params.get_bool("EPPlateUseWideCamera"),
+        "enabled": self.params.get_bool("EOPPlateUseWideCamera"),
       },
     }
     self.current_camera = "road"
@@ -122,11 +122,11 @@ class PlateController:
       return default
 
   def refresh_runtime_params(self) -> None:
-    self.enabled = self.params.get_bool("EPPlateEnabled")
-    self.show_zoom_overlay = self.params.get_bool("EPPlateShowZoom")
-    self.confidence_threshold = self._get_param_float("EPPlateConfidenceThreshold", self.confidence_threshold)
-    self.zoom_factor = self._get_param_float("EPPlateZoomFactor", self.zoom_factor)
-    self.camera_configs["wide_road"]["enabled"] = self.params.get_bool("EPPlateUseWideCamera")
+    self.enabled = self.params.get_bool("EOPPlateEnabled")
+    self.show_zoom_overlay = self.params.get_bool("EOPPlateShowZoom")
+    self.confidence_threshold = self._get_param_float("EOPPlateConfidenceThreshold", self.confidence_threshold)
+    self.zoom_factor = self._get_param_float("EOPPlateZoomFactor", self.zoom_factor)
+    self.camera_configs["wide_road"]["enabled"] = self.params.get_bool("EOPPlateUseWideCamera")
 
   def preprocess_frame(self, frame: np.ndarray) -> np.ndarray:
     # Use RGA for resize if available

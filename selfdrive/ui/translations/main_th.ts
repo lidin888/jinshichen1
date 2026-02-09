@@ -464,7 +464,7 @@ Off - Does not emit any sound at all.</source>
   <context>
     <name>QObject</name>
     <message>
-      <source>EnhancedPilot</source>
+      <source>EnhancedOpenPilot</source>
       <translation>นาคาช่วยขับ</translation>
     </message>
     <message>
@@ -722,8 +722,8 @@ Off - Does not emit any sound at all.</source>
       <translation>จับคู่อุปกรณ์</translation>
     </message>
     <message>
-      <source>EnhancedPilot</source>
-      <translation>EnhancedPilot</translation>
+      <source>EnhancedOpenPilot</source>
+      <translation>EnhancedOpenPilot</translation>
     </message>
     <message>
       <source>Advanced Driving Assistance</source>
@@ -1134,14 +1134,14 @@ Off - Does not emit any sound at all.</source>
       <translation>ไมล์</translation>
     </message>
     <message>
-      <source>% EnhancedPilot</source>
+      <source>% EnhancedOpenPilot</source>
       <translation>% นาคาช่วยขับ</translation>
     </message>
   </context>
   <context>
     <name>EopInfoDialog</name>
     <message>
-      <source>EnhancedPilot Information</source>
+      <source>EnhancedOpenPilot Information</source>
       <translation>ข้อมูล นาคาช่วยขับ</translation>
     </message>
     <message>

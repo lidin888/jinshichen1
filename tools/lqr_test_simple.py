@@ -21,10 +21,10 @@ def test_controller_basics():
     
     try:
         # Import the controller module directly
-        from selfdrive.controls.lib.eop_lqr_controller import EPLQRController
+        from selfdrive.controls.lib.eop_lqr_controller import EopLqrController
         
         # Create controller
-        controller = EPLQRController(MockCP(), MockCI())
+        controller = EopLqrController(MockCP(), MockCI())
         
         print("✅ Controller created successfully")
         print(f"Vehicle gains: {controller.gains}")

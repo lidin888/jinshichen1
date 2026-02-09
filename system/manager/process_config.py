@@ -84,38 +84,38 @@ def _param_enabled(params: Params, key: str, default: bool = True) -> bool:
 
 
 def stereo_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
-  return started and _param_enabled(params, "EPStereoEnabled")
+  return started and _param_enabled(params, "EOPStereoEnabled")
 
 
 def left_camera_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
-  return started and _param_enabled(params, "EPLeftCameraEnabled")
+  return started and _param_enabled(params, "EOPLeftCameraEnabled")
 
 
 def right_camera_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
-  return started and _param_enabled(params, "EPRightCameraEnabled")
+  return started and _param_enabled(params, "EOPRightCameraEnabled")
 
 
 def sided_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
   """Enable sided daemon if either left or right camera is enabled."""
-  left = _param_enabled(params, "EPLeftCameraEnabled")
-  right = _param_enabled(params, "EPRightCameraEnabled")
+  left = _param_enabled(params, "EOPLeftCameraEnabled")
+  right = _param_enabled(params, "EOPRightCameraEnabled")
   return started and (left or right)
 
 
 def track_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
-  return started and _param_enabled(params, "EPTrackEnabled")
+  return started and _param_enabled(params, "EOPTrackEnabled")
 
 
 def predict_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
-  return started and _param_enabled(params, "EPPredictEnabled")
+  return started and _param_enabled(params, "EOPPredictEnabled")
 
 
 def grid_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
-  return started and _param_enabled(params, "EPGridEnabled")
+  return started and _param_enabled(params, "EOPGridEnabled")
 
 
 def ground_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
-  return started and _param_enabled(params, "EPGroundEnabled")
+  return started and _param_enabled(params, "EOPGroundEnabled")
 
 
 def recorders_allowed(started: bool, params: Params, CP: car.CarParams) -> bool:

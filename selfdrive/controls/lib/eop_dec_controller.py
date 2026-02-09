@@ -206,7 +206,7 @@ class EopDecController:
         self._mpc = mpc
 
         # DEC state
-        self.enabled = self.params.get_bool("EPDecEnabled")
+        self.enabled = self.params.get_bool("EOPDecEnabled")
         self.active = False
         self._frame = 0
         self._urgency = 0.0
@@ -266,7 +266,7 @@ class EopDecController:
     def _read_params(self):
         """Update parameters from params (once per second)"""
         if self._frame % int(1. / DT_MDL) == 0:
-            self.enabled = self.params.get_bool("EPDecEnabled")
+            self.enabled = self.params.get_bool("EOPDecEnabled")
 
     def mode(self) -> ModeType:
         """Get current mode"""
@@ -526,4 +526,4 @@ class EopDecController:
     def set_enabled(self, enabled: bool):
         """Enable or disable DEC"""
         self.enabled = enabled
-        self.params.put_bool("EPDecEnabled", enabled)
+        self.params.put_bool("EOPDecEnabled", enabled)

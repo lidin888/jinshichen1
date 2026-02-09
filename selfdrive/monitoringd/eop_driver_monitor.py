@@ -26,24 +26,24 @@ THERMAL_CHECK_INTERVAL = 5.0  # 5 seconds - standard thermal monitoring
 HEALTH_CHECK_INTERVAL = 30.0  # 30 seconds - standard health reporting
 
 # Driver monitoring parameters (EP prefix following FrogPilot convention)
-EP_DM_ENABLED = "EPDriverMonitoringEnabled"
-EP_DM_MODEL_SIZE = "EPDMModelSize"
-EP_DM_WARNING_INTERVAL = "EPDMWarningInterval"
-EP_DM_CRITICAL_TIMEOUT = "EPDMCriticalTimeout"
-EP_DM_THERMAL_PROTECTION = "EPDMThermalProtection"
-EP_DM_STEERING_FALLBACK = "EPDMSteeringFallback"
+EOP_DM_ENABLED = "EOPDriverMonitoringEnabled"
+EOP_DM_MODEL_SIZE = "EOPDMModelSize"
+EOP_DM_WARNING_INTERVAL = "EOPDMWarningInterval"
+EOP_DM_CRITICAL_TIMEOUT = "EOPDMCriticalTimeout"
+EOP_DM_THERMAL_PROTECTION = "EOPDMThermalProtection"
+EOP_DM_STEERING_FALLBACK = "EOPDMSteeringFallback"
 
 # Enhanced webcam integration parameters
-EP_WEBCAM_AVAILABLE = "EPWebcamAvailable"  # Webcam availability status
-EP_STEERING_SHAKE_DECAY = "EPSteeringShakeDecay"  # Shake decay factor
-EP_WEBCAM_FALLBACK_ENABLED = "EPWebcamFallbackEnabled"
+EOP_WEBCAM_AVAILABLE = "EOPWebcamAvailable"  # Webcam availability status
+EOP_STEERING_SHAKE_DECAY = "EOPSteeringShakeDecay"  # Shake decay factor
+EOP_WEBCAM_FALLBACK_ENABLED = "EOPWebcamFallbackEnabled"
 
 # Alert system parameters (FrogPilot style)
-EP_ALERT_SOUND_ENABLED = "EPAlertSoundEnabled"
-EP_ALERT_UI_ENABLED = "EPAlertUIEnabled"
-EP_ALERT_HAPTIC_ENABLED = "EPAlertHapticEnabled"
-EP_STEERING_SHAKE_ENABLED = "EPSteeringShakeEnabled"
-EP_STEERING_SHAKE_SENSITIVITY = "EPSteeringShakeSensitivity"
+EOP_ALERT_SOUND_ENABLED = "EOPAlertSoundEnabled"
+EOP_ALERT_UI_ENABLED = "EOPAlertUIEnabled"
+EOP_ALERT_HAPTIC_ENABLED = "EOPAlertHapticEnabled"
+EOP_STEERING_SHAKE_ENABLED = "EOPSteeringShakeEnabled"
+EOP_STEERING_SHAKE_SENSITIVITY = "EOPSteeringShakeSensitivity"
 
 # Steering fallback parameters
 STEERING_ACTIVITY_THRESHOLD = 0.1  # radians - minimum detectable activity
@@ -156,16 +156,16 @@ class EPDriverMonitor:
     self.params = params
 
     # Configuration sourced from params with safe defaults
-    self.enabled = self._read_bool_param(EP_DM_ENABLED, True)
-    self.model_size = self._read_str_param(EP_DM_MODEL_SIZE, "ultralight")
-    self.warning_interval = self._read_int_param(EP_DM_WARNING_INTERVAL, 90)
-    self.critical_timeout = self._read_int_param(EP_DM_CRITICAL_TIMEOUT, 120)
-    self.steering_fallback_enabled = self._read_bool_param(EP_DM_STEERING_FALLBACK, True)
-    self.thermal_protection = self._read_bool_param(EP_DM_THERMAL_PROTECTION, True)
+    self.enabled = self._read_bool_param(EOP_DM_ENABLED, True)
+    self.model_size = self._read_str_param(EOP_DM_MODEL_SIZE, "ultralight")
+    self.warning_interval = self._read_int_param(EOP_DM_WARNING_INTERVAL, 90)
+    self.critical_timeout = self._read_int_param(EOP_DM_CRITICAL_TIMEOUT, 120)
+    self.steering_fallback_enabled = self._read_bool_param(EOP_DM_STEERING_FALLBACK, True)
+    self.thermal_protection = self._read_bool_param(EOP_DM_THERMAL_PROTECTION, True)
 
     # Enhanced webcam integration
-    self.webcam_available = self._read_bool_param(EP_WEBCAM_AVAILABLE, False)
-    self.steering_shake_decay = self._read_float_param(EP_STEERING_SHAKE_DECAY, STEERING_SHAKE_DECAY_DEFAULT)
+    self.webcam_available = self._read_bool_param(EOP_WEBCAM_AVAILABLE, False)
+    self.steering_shake_decay = self._read_float_param(EOP_STEERING_SHAKE_DECAY, STEERING_SHAKE_DECAY_DEFAULT)
 
     # Validate parameters
     self.warning_interval = max(60, min(180, self.warning_interval))
@@ -191,11 +191,11 @@ class EPDriverMonitor:
     # Alert system
     self.alert_count = 0
     self.escalation_count = 0
-    self.alert_sound_enabled = self._read_bool_param(EP_ALERT_SOUND_ENABLED, True)
-    self.alert_ui_enabled = self._read_bool_param(EP_ALERT_UI_ENABLED, True)
-    self.alert_haptic_enabled = self._read_bool_param(EP_ALERT_HAPTIC_ENABLED, True)
-    self.steering_shake_enabled = self._read_bool_param(EP_STEERING_SHAKE_ENABLED, True)
-    self.steering_shake_sensitivity = self._read_float_param(EP_STEERING_SHAKE_SENSITIVITY, 0.5)
+    self.alert_sound_enabled = self._read_bool_param(EOP_ALERT_SOUND_ENABLED, True)
+    self.alert_ui_enabled = self._read_bool_param(EOP_ALERT_UI_ENABLED, True)
+    self.alert_haptic_enabled = self._read_bool_param(EOP_ALERT_HAPTIC_ENABLED, True)
+    self.steering_shake_enabled = self._read_bool_param(EOP_STEERING_SHAKE_ENABLED, True)
+    self.steering_shake_sensitivity = self._read_float_param(EOP_STEERING_SHAKE_SENSITIVITY, 0.5)
 
     # Performance tracking
     self.frame_count = 0
@@ -298,7 +298,7 @@ class EPDriverMonitor:
       self._reset_steering_state()
 
       # Check initial webcam availability
-      self.webcam_available = self._read_bool_param(EP_WEBCAM_AVAILABLE, False)
+      self.webcam_available = self._read_bool_param(EOP_WEBCAM_AVAILABLE, False)
 
       cloudlog.info("EPDriverMonitor: Initialization successful")
       return True
@@ -362,8 +362,8 @@ class EPDriverMonitor:
       return self.current_monitoring_type
 
     # Update webcam availability status
-    self.webcam_available = self._read_bool_param(EP_WEBCAM_AVAILABLE, False)
-    fallback_enabled = self.steering_fallback_enabled and self._read_bool_param(EP_WEBCAM_FALLBACK_ENABLED, True)
+    self.webcam_available = self._read_bool_param(EOP_WEBCAM_AVAILABLE, False)
+    fallback_enabled = self.steering_fallback_enabled and self._read_bool_param(EOP_WEBCAM_FALLBACK_ENABLED, True)
     camera_ready = self.webcamd_client is not None and self.webcamd_client.is_connected() and self.ultralight_model is not None and self.webcam_available
 
     if self.thermal_throttle_active:

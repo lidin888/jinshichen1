@@ -34,8 +34,8 @@ from .debris_tracker import DebrisDetection, DebrisTrack, DebrisTracker
 
 
 # Environment configuration
-EP_DEBRIS_ENABLED = "EPDebrisEnabled"
-EP_DEBRIS_AVAILABLE = "EPDebrisAvailable"
+EOP_DEBRIS_ENABLED = "EOPDebrisEnabled"
+EOP_DEBRIS_AVAILABLE = "EOPDebrisAvailable"
 DEBRIS_SIZE = tuple(float(x) for x in os.getenv("DEBRIS_SIZE", "0.4,0.4,0.4").replace("x", ",").split(","))
 DEBRIS_MAX_DISTANCE = float(os.getenv("DEBRIS_MAX_DISTANCE", "30.0"))
 DEBRIS_MIN_POINTS = int(os.getenv("DEBRIS_MIN_POINTS", "80"))
@@ -266,14 +266,14 @@ class DebrisD:
   def _param_enabled(self) -> bool:
     """Check if debrisd is enabled via params."""
     try:
-      return self.params.get_bool(EP_DEBRIS_ENABLED)
+      return self.params.get_bool(EOP_DEBRIS_ENABLED)
     except Exception:
       return True  # Default enabled
 
   def _set_available(self, available: bool) -> None:
     """Set availability status in params."""
     try:
-      self.params.put_bool(EP_DEBRIS_AVAILABLE, available)
+      self.params.put_bool(EOP_DEBRIS_AVAILABLE, available)
     except Exception:
       pass
 

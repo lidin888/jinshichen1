@@ -17,7 +17,7 @@ from openpilot.common.swaglog import cloudlog
 from openpilot.selfdrive.controls.lib.latcontrol import LatControl
 
 
-class EPLQRController(LatControl):
+class EopLqrController(LatControl):
     """Simplified LQR Controller following dragonpilot patterns"""
     
     def __init__(self, CP, CI):
@@ -25,7 +25,7 @@ class EPLQRController(LatControl):
         self.params = Params()
         
         # Simple enable/disable toggle (dragonpilot pattern)
-        self.enabled = self.params.get_bool("EPLQREnabled", False)
+        self.enabled = self.params.get_bool("EOPLQREnabled", False)
         
         # Pre-calculated gains for vehicle type (no runtime math)
         self.gains = self.get_vehicle_gains(CP.carFingerprint)
@@ -373,7 +373,7 @@ class EPLQRController(LatControl):
             }
             
             # Store in params for UI access (simple approach)
-            self.params.put("EPLQRState", json.dumps(state_data))
+            self.params.put("EOPLQRState", json.dumps(state_data))
             
         except Exception as e:
             cloudlog.error(f"EP LQR: Failed to publish state - {e}")
@@ -382,7 +382,7 @@ class EPLQRController(LatControl):
 # Factory function for consistency with other EP controllers
 def create_ep_lqr_controller(CP, CI):
     """Factory function to create LQR controller"""
-    return EPLQRController(CP, CI)
+    return EopLqrController(CP, CI)
 
 
 # Simple test function
@@ -397,7 +397,7 @@ def test_lqr_controller():
     CP.steerControlType = car.CarParams.SteerControlType.torque
     
     # Create controller
-    controller = EPLQRController(CP, None)
+    controller = EopLqrController(CP, None)
     
     print("EP LQR Controller Test Results:")
     print(f"Enabled: {controller.enabled}")

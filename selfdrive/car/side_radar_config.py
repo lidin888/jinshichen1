@@ -6,9 +6,9 @@ from dataclasses import dataclass
 from openpilot.common.params import Params
 
 # Persistent keys
-EP_SIDE_RADAR_ENABLED = "EPSideRadarEnabled"
-EP_SIDE_RADAR_LEFT_BUS = "EPSideRadarLeftBus"
-EP_SIDE_RADAR_RIGHT_BUS = "EPSideRadarRightBus"
+EOP_SIDE_RADAR_ENABLED = "EOPSideRadarEnabled"
+EOP_SIDE_RADAR_LEFT_BUS = "EOPSideRadarLeftBus"
+EOP_SIDE_RADAR_RIGHT_BUS = "EOPSideRadarRightBus"
 
 
 @dataclass
@@ -23,7 +23,7 @@ class SideRadarConfig:
     params = Params()
 
     env_enabled = os.getenv("USE_SIDE_RADAR")
-    enabled = params.get_bool(EP_SIDE_RADAR_ENABLED) if env_enabled is None else env_enabled != "0"
+    enabled = params.get_bool(EOP_SIDE_RADAR_ENABLED) if env_enabled is None else env_enabled != "0"
 
     def _get_bus(key: str, env_key: str, default: int) -> int:
       env_val = os.getenv(env_key)
@@ -37,7 +37,7 @@ class SideRadarConfig:
       except Exception:
         return default
 
-    left_bus = _get_bus(EP_SIDE_RADAR_LEFT_BUS, "SIDE_RADAR_LEFT_BUS", 2)
-    right_bus = _get_bus(EP_SIDE_RADAR_RIGHT_BUS, "SIDE_RADAR_RIGHT_BUS", 3)
+    left_bus = _get_bus(EOP_SIDE_RADAR_LEFT_BUS, "SIDE_RADAR_LEFT_BUS", 2)
+    right_bus = _get_bus(EOP_SIDE_RADAR_RIGHT_BUS, "SIDE_RADAR_RIGHT_BUS", 3)
 
     return cls(enabled=enabled, left_bus=left_bus, right_bus=right_bus)

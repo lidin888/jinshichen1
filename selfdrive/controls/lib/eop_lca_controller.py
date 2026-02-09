@@ -97,7 +97,7 @@ class EopLcaController:
 
     self.has_axm1 = self.params.get_bool("HasAXM1Accelerator")
     self.has_side_cameras = self.params.get_bool("HasBlindSpotCameras")
-    self.enabled = self.params.get_bool("EPAutoLaneChange") and self.has_axm1 and self.has_side_cameras
+    self.enabled = self.params.get_bool("EOPAutoLaneChange") and self.has_axm1 and self.has_side_cameras
 
     self.config = self._load_config()
 
@@ -147,15 +147,15 @@ class EopLcaController:
       decoded = value.decode('utf-8', errors='ignore').lower()
       return decoded not in ("0", "false", "off")
 
-    mode_str = _get_str("EPLcaMode", "NUDGE").upper()
+    mode_str = _get_str("EOPLcaMode", "NUDGE").upper()
     mode = LcaMode[mode_str] if mode_str in LcaMode.__members__ else LcaMode.NUDGE
 
     return LcaConfig(
       mode=mode,
-      auto_delay=max(0.0, _get_float("EPLcaAutoDelay", 0.5)),
-      min_speed_mph=max(10.0, _get_float("EPLcaMinSpeedMph", 20.0)),
-      bsm_delay=max(0.0, _get_float("EPLcaBsmDelay", 0.4)),
-      one_per_signal=_get_bool("EPLcaOnePerSignal", True),
+      auto_delay=max(0.0, _get_float("EOPLcaAutoDelay", 0.5)),
+      min_speed_mph=max(10.0, _get_float("EOPLcaMinSpeedMph", 20.0)),
+      bsm_delay=max(0.0, _get_float("EOPLcaBsmDelay", 0.4)),
+      one_per_signal=_get_bool("EOPLcaOnePerSignal", True),
     )
 
   def analyze_cameras(self, sm: messaging.SubMaster) -> Dict:

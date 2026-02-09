@@ -321,7 +321,7 @@ Off = Stock Behavior
     </message>
     <message>
         <source>Allow openpilot to obey right-hand traffic conventions on right driver seat.</source>
-        <translation>允許 EnhancedPilot 在右駕車輛上遵循右駕交通慣例。</translation>
+        <translation>允許 EnhancedOpenPilot 在右駕車輛上遵循右駕交通慣例。</translation>
     </message>
     <message>
         <source>Disable Driver Monitoring</source>
@@ -358,8 +358,8 @@ Off - Does not emit any sound at all.</source>
         <translation> 分鐘</translation>
     </message>
     <message>
-        <source>Reset EnhancedPilot settings</source>
-        <translation>重設 EnhancedPilot 設定</translation>
+        <source>Reset EnhancedOpenPilot settings</source>
+        <translation>重設 EnhancedOpenPilot 設定</translation>
     </message>
     <message>
         <source>RESET</source>
@@ -956,8 +956,8 @@ Firehose Mode allows you to maximize your training data uploads to improve openp
         <translation>顯示最後錯誤</translation>
     </message>
     <message>
-        <source>EnhancedPilot</source>
-        <translation>EnhancedPilot</translation>
+        <source>EnhancedOpenPilot</source>
+        <translation>EnhancedOpenPilot</translation>
     </message>
 </context>
 <context>

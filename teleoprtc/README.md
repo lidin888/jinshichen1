@@ -1,6 +1,6 @@
 # TeleopRTC (EnhancedOpenPilot)
 
-This bundled copy of `teleoprtc` powers EnhancedPilot’s remote driving stack. It handles
+This bundled copy of `teleoprtc` powers EnhancedOpenPilot’s remote driving stack. It handles
 WebRTC offer/answer negotiation, camera streaming, bidirectional cereal messaging and
 optional audio I/O between a EnhancedOpenPilot device and a remote operator.
 

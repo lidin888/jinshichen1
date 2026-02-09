@@ -41,11 +41,11 @@ logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(levelname)s - %(
 logger = logging.getLogger(__name__)
 
 # Parameter keys
-EP_SIDED_ENABLED = "EPSidedEnabled"
-EP_SIDED_AVAILABLE = "EPSidedAvailable"
-EP_LEFT_CAMERA_DEVICE_PATH = "EPLeftCameraDevicePath"
-EP_RIGHT_CAMERA_DEVICE_PATH = "EPRightCameraDevicePath"
-EP_SIDE_CAMERAS_SWAPPED = "EPSideCamerasSwapped"  # Swap L/R if installation is reversed
+EOP_SIDED_ENABLED = "EOPSidedEnabled"
+EOP_SIDED_AVAILABLE = "EOPSidedAvailable"
+EOP_LEFT_CAMERA_DEVICE_PATH = "EOPLeftCameraDevicePath"
+EOP_RIGHT_CAMERA_DEVICE_PATH = "EOPRightCameraDevicePath"
+EOP_SIDE_CAMERAS_SWAPPED = "EOPSideCamerasSwapped"  # Swap L/R if installation is reversed
 
 # Environment configuration
 LEFT_CAMERA_DEFAULT = os.getenv("LEFT_CAMERA", "/dev/video2")
@@ -162,7 +162,7 @@ class SideD:
     self.params = Params()
 
     if not self._param_enabled():
-      logger.info("SideD: disabled via %s parameter", EP_SIDED_ENABLED)
+      logger.info("SideD: disabled via %s parameter", EOP_SIDED_ENABLED)
       self._set_available(False)
       raise SystemExit(0)
 
@@ -174,7 +174,7 @@ class SideD:
     # Check if cameras are swapped (installation correction)
     self.cameras_swapped = self._get_cameras_swapped()
     if self.cameras_swapped:
-      logger.info("SideD: cameras swapped mode enabled (EPSideCamerasSwapped=true)")
+      logger.info("SideD: cameras swapped mode enabled (EOPSideCamerasSwapped=true)")
 
     # Device paths (swap if needed)
     left_path = self._load_device_path("left")
@@ -240,26 +240,26 @@ class SideD:
 
   def _param_enabled(self) -> bool:
     try:
-      return self.params.get_bool(EP_SIDED_ENABLED)
+      return self.params.get_bool(EOP_SIDED_ENABLED)
     except Exception:
       return True
 
   def _set_available(self, available: bool) -> None:
     try:
-      self.params.put_bool(EP_SIDED_AVAILABLE, available)
+      self.params.put_bool(EOP_SIDED_AVAILABLE, available)
     except Exception:
       pass
 
   def _get_cameras_swapped(self) -> bool:
     """Check if cameras should be swapped (for reversed installations)."""
     try:
-      return self.params.get_bool(EP_SIDE_CAMERAS_SWAPPED)
+      return self.params.get_bool(EOP_SIDE_CAMERAS_SWAPPED)
     except Exception:
       return False
 
   def _load_device_path(self, side: str) -> str:
     env_key = f"{side.upper()}_CAMERA"
-    param_key = EP_LEFT_CAMERA_DEVICE_PATH if side == "left" else EP_RIGHT_CAMERA_DEVICE_PATH
+    param_key = EOP_LEFT_CAMERA_DEVICE_PATH if side == "left" else EOP_RIGHT_CAMERA_DEVICE_PATH
     default = LEFT_CAMERA_DEFAULT if side == "left" else RIGHT_CAMERA_DEFAULT
 
     env_val = os.getenv(env_key)

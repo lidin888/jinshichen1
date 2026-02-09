@@ -46,8 +46,8 @@ try:
 except ImportError:
   PPLiteSegRKNN = None  # Optional dependency; segmentation disabled if unavailable
 
-EP_STEREO_ENABLED = "EPStereoEnabled"
-EP_STEREO_AVAILABLE = "EPStereoAvailable"
+EOP_STEREO_ENABLED = "EOPStereoEnabled"
+EOP_STEREO_AVAILABLE = "EOPStereoAvailable"
 
 STEREO_LEFT_ID = "stereo_left_camera"
 STEREO_RIGHT_ID = "stereo_right_camera"
@@ -116,13 +116,13 @@ YOLO_LABEL_TO_OBSTACLE_TYPE = {
 class StereoD:
   def _param_enabled(self) -> bool:
     try:
-      return self.params.get_bool(EP_STEREO_ENABLED)
+      return self.params.get_bool(EOP_STEREO_ENABLED)
     except Exception:
       return True
 
   def _set_available(self, available: bool) -> None:
     try:
-      self.params.put_bool(EP_STEREO_AVAILABLE, available)
+      self.params.put_bool(EOP_STEREO_AVAILABLE, available)
     except Exception:
       pass
 
@@ -136,7 +136,7 @@ class StereoD:
 
     self.params = Params()
     if not self._param_enabled():
-      logger.info("StereoD: disabled via EPStereoEnabled parameter")
+      logger.info("StereoD: disabled via EOPStereoEnabled parameter")
       self._set_available(False)
       raise SystemExit(0)
     self._set_available(False)

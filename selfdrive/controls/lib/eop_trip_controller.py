@@ -30,10 +30,10 @@ class EopTripController:
     self.last_engaged_state = False
 
     # Initialize tracking state for all metrics
-    self.total_distance = self.get_float_param("EPTripTotalDistance", 0.0)
-    self.total_drives = self.get_int_param("EPTripTotalDrives", 0)
-    self.uptime_onroad = self.get_float_param("EPTripUptimeOnroad", 0.0)
-    self.total_onroad_time = self.get_float_param("EPTripTotalOnroadTime", 0.0)
+    self.total_distance = self.get_float_param("EOPTripTotalDistance", 0.0)
+    self.total_drives = self.get_int_param("EOPTripTotalDrives", 0)
+    self.uptime_onroad = self.get_float_param("EOPTripUptimeOnroad", 0.0)
+    self.total_onroad_time = self.get_float_param("EOPTripTotalOnroadTime", 0.0)
 
     # Current session tracking (resettable rolling counter)
     self.current_uptime_onroad = 0.0  # Reset each session
@@ -100,7 +100,7 @@ class EopTripController:
       if not self.drive_started:
         self.drive_started = True
         self.total_drives += 1
-        self.params.put("EPTripTotalDrives", self.total_drives)
+        self.params.put("EOPTripTotalDrives", self.total_drives)
         cloudlog.info(f"EPTripController: Drive {self.total_drives} started")
 
       # Calculate distance: v * t (same as original distanced)
@@ -119,15 +119,15 @@ class EopTripController:
       current_ratio = (self.current_uptime_onroad / self.current_total_onroad_time * 100.0) if self.current_total_onroad_time > 0 else 0.0
 
       # Write lifetime parameters
-      self.params.put("EPTripTotalDistance", self.total_distance)
-      self.params.put("EPTripUptimeOnroad", self.uptime_onroad)
-      self.params.put("EPTripTotalOnroadTime", self.total_onroad_time)
-      self.params.put("EPTripLifetimeEngagementRatio", lifetime_ratio)
+      self.params.put("EOPTripTotalDistance", self.total_distance)
+      self.params.put("EOPTripUptimeOnroad", self.uptime_onroad)
+      self.params.put("EOPTripTotalOnroadTime", self.total_onroad_time)
+      self.params.put("EOPTripLifetimeEngagementRatio", lifetime_ratio)
 
       # Write current session parameters
-      self.params.put("EPTripCurrentUptimeOnroad", self.current_uptime_onroad)
-      self.params.put("EPTripCurrentTotalOnroadTime", self.current_total_onroad_time)
-      self.params.put("EPTripCurrentEngagementRatio", current_ratio)
+      self.params.put("EOPTripCurrentUptimeOnroad", self.current_uptime_onroad)
+      self.params.put("EOPTripCurrentTotalOnroadTime", self.current_total_onroad_time)
+      self.params.put("EOPTripCurrentEngagementRatio", current_ratio)
 
       # Also create compatibility parameters for any legacy code
       self.params.put("TotalDistance", str(self.total_distance))
@@ -140,10 +140,10 @@ class EopTripController:
     """Update EP-prefixed Trip A/B session parameters"""
     try:
       # Add EP-prefixed versions for EnhancedOpenPilot compatibility
-      self.params.put("EPTripTotalDistance", self.total_distance)
-      self.params.put("EPTripUptimeOnroad", self.uptime_onroad)
-      self.params.put("EPTripTotalOnroadTime", self.total_onroad_time)
-      self.params.put("EPTripTotalDrives", self.total_drives)
+      self.params.put("EOPTripTotalDistance", self.total_distance)
+      self.params.put("EOPTripUptimeOnroad", self.uptime_onroad)
+      self.params.put("EOPTripTotalOnroadTime", self.total_onroad_time)
+      self.params.put("EOPTripTotalDrives", self.total_drives)
 
     except Exception as e:
       cloudlog.error(f"EPTripController: Error updating trip sessions: {e}")
@@ -171,8 +171,8 @@ class EopTripController:
     """Increment EP-prefixed intervention counters"""
     # Get current counts from params
     try:
-      lifetime_str = self.params.get("EPTripLifetimeInterventions")
-      current_str = self.params.get("EPTripCurrentInterventions")
+      lifetime_str = self.params.get("EOPTripLifetimeInterventions")
+      current_str = self.params.get("EOPTripCurrentInterventions")
 
       lifetime_count = int(lifetime_str.decode('utf8')) if lifetime_str else 0
       current_count = int(current_str.decode('utf8')) if current_str else 0
@@ -182,8 +182,8 @@ class EopTripController:
       current_count += 1
 
       # Write back to params
-      self.params.put("EPTripLifetimeInterventions", lifetime_count)
-      self.params.put("EPTripCurrentInterventions", current_count)
+      self.params.put("EOPTripLifetimeInterventions", lifetime_count)
+      self.params.put("EOPTripCurrentInterventions", current_count)
 
       cloudlog.info(f"EPTripController: Intervention detected - Current: {current_count}, Lifetime: {lifetime_count}")
 
@@ -197,10 +197,10 @@ class EopTripController:
     self.current_total_onroad_time = 0.0
 
     # Reset parameters
-    self.params.put("EPTripCurrentInterventions", 0)
-    self.params.put("EPTripCurrentUptimeOnroad", 0.0)
-    self.params.put("EPTripCurrentTotalOnroadTime", 0.0)
-    self.params.put("EPTripCurrentEngagementRatio", 0.0)
+    self.params.put("EOPTripCurrentInterventions", 0)
+    self.params.put("EOPTripCurrentUptimeOnroad", 0.0)
+    self.params.put("EOPTripCurrentTotalOnroadTime", 0.0)
+    self.params.put("EOPTripCurrentEngagementRatio", 0.0)
 
     cloudlog.info("EPTripController: Current session reset - interventions, engagement tracking cleared")
 
@@ -228,8 +228,8 @@ class EopTripController:
     rk = Ratekeeper(UPDATE_RATE_HZ)
 
     # Initialize intervention tracking
-    self.params.put("EPTripLifetimeInterventions", 0)
-    self.params.put("EPTripCurrentInterventions", 0)
+    self.params.put("EOPTripLifetimeInterventions", 0)
+    self.params.put("EOPTripCurrentInterventions", 0)
 
     cloudlog.info("EPTripController: Started - adding EP Trip A/B support to system tracking")
 

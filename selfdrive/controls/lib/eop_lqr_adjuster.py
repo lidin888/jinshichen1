@@ -268,7 +268,7 @@ class EopLqrAdjuster:
       Tuple of (adjusted_output, state_dict)
     """
     # Update enable state from params
-    self.enabled = self.params.get_bool("EPLQREnabled")
+    self.enabled = self.params.get_bool("EOPLQREnabled")
 
     # Early exit if disabled or not active
     if not self.enabled or not active:

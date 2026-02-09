@@ -62,14 +62,14 @@ void OnroadWindow::updateEpIndicatorSideState(bool blinker_state, bool bsm_state
     count += 1;
   }
   if (bsm_state && blinker_state) {
-    show = count % EP_INDICATOR_BLINK_RATE_FAST == 0 ? !show : show;
-    color = EP_INDICATOR_COLOR_BSM;
+    show = count % EOP_INDICATOR_BLINK_RATE_FAST == 0 ? !show : show;
+    color = EOP_INDICATOR_COLOR_BSM;
   } else if (blinker_state) {
-    show = count % EP_INDICATOR_BLINK_RATE_STD == 0 ? !show : show;
-    color = EP_INDICATOR_COLOR_BLINKER;
+    show = count % EOP_INDICATOR_BLINK_RATE_STD == 0 ? !show : show;
+    color = EOP_INDICATOR_COLOR_BLINKER;
   } else if (bsm_state) {
     show = true;
-    color = EP_INDICATOR_COLOR_BSM;
+    color = EOP_INDICATOR_COLOR_BSM;
   } else {
     show = false;
   }
@@ -107,12 +107,12 @@ void OnroadWindow::updateState(const UIState &s) {
   if (autop_left) {
     if (!eop_indicator_show_left) indicator_states_changed = true;
     eop_indicator_show_left = true;
-    eop_indicator_color_left = torque_needed_left ? EP_INDICATOR_COLOR_TORQUE : EP_INDICATOR_COLOR_AUTOP;
+    eop_indicator_color_left = torque_needed_left ? EOP_INDICATOR_COLOR_TORQUE : EOP_INDICATOR_COLOR_AUTOP;
   }
   if (autop_right) {
     if (!eop_indicator_show_right) indicator_states_changed = true;
     eop_indicator_show_right = true;
-    eop_indicator_color_right = torque_needed_right ? EP_INDICATOR_COLOR_TORQUE : EP_INDICATOR_COLOR_AUTOP;
+    eop_indicator_color_right = torque_needed_right ? EOP_INDICATOR_COLOR_TORQUE : EOP_INDICATOR_COLOR_AUTOP;
   }
 
   bool left_blinker = cs.getLeftBlinker();

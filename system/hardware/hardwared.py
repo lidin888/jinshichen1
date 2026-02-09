@@ -49,8 +49,8 @@ THERMAL_BANDS = OrderedDict(
 
 # Override to highest thermal band when offroad and above this temp
 OFFROAD_DANGER_TEMP = 75
-EP_WEBCAM_DEVICE = "EPWebcamDevice"
-EP_WEBCAM_AVAILABLE = "EPWebcamAvailable"
+EOP_WEBCAM_DEVICE = "EOPWebcamDevice"
+EOP_WEBCAM_AVAILABLE = "EOPWebcamAvailable"
 WEBCAM_REQUIRED = os.getenv("USE_WEBCAM") is not None
 WEBCAM_DEFAULT_DEVICE = Path(os.path.expanduser(os.getenv("WEBCAM_DRIVER_DEVICE", "/dev/video0")))
 
@@ -70,7 +70,7 @@ def webcam_ready(params: Params, started_ts: float | None) -> tuple[bool, str]:
     return True, ""
 
   try:
-    device_override = params.get(EP_WEBCAM_DEVICE, return_default=True)
+    device_override = params.get(EOP_WEBCAM_DEVICE, return_default=True)
   except Exception:
     device_override = None
   device_override_path = Path(os.path.expanduser(str(device_override))) if device_override else WEBCAM_DEFAULT_DEVICE
@@ -89,7 +89,7 @@ def webcam_ready(params: Params, started_ts: float | None) -> tuple[bool, str]:
 
   present_path = next((p for p in paths if p.exists()), None)
 
-  webcam_available_flag = params.get_bool(EP_WEBCAM_AVAILABLE)
+  webcam_available_flag = params.get_bool(EOP_WEBCAM_AVAILABLE)
   spinup_active = started_ts is not None and (time.monotonic() - started_ts) < WEBCAM_SPINUP_TIME_S
 
   ready = webcam_available_flag or (present_path is not None and (started_ts is None or spinup_active))
@@ -185,7 +185,7 @@ def hardware_thread(end_event, hw_queue) -> None:
 
   params = Params()
   if WEBCAM_REQUIRED:
-    params.put_bool(EP_WEBCAM_AVAILABLE, False)
+    params.put_bool(EOP_WEBCAM_AVAILABLE, False)
   power_monitor = PowerMonitoring()
 
   uptime_offroad: float = params.get("UptimeOffroad", return_default=True)
@@ -359,7 +359,7 @@ def hardware_thread(end_event, hw_queue) -> None:
 
     # Handle offroad/onroad transition
     if count % 6 == 0:
-      EPDeviceGoOffRoad = params.get_bool("EPDeviceGoOffRoad")
+      EPDeviceGoOffRoad = params.get_bool("EOPDeviceGoOffRoad")
     should_start = not EPDeviceGoOffRoad and all(onroad_conditions.values())
     if started_ts is None:
       should_start = should_start and all(startup_conditions.values())

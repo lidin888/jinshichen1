@@ -14,77 +14,77 @@ void EopPanel::add_lateral_toggles() {
           "",
       },
       {
-          "EPLatALCC",
+          "EOPLatALCC",
           tr("Adaptive Lane Centering Control (ALCC)"),
           tr("Keeps lateral control active when cruise main is available."
              "\nALCC can optionally run without cruise and stay active at a "
              "stop."),
       },
-      {"EPLatRoadEdgeDetection", tr("Road Edge Detection (RED)"),
+      {"EOPLatRoadEdgeDetection", tr("Road Edge Detection (RED)"),
        tr("Block lane change assist when the system detects the road "
           "edge.\nNOTE: This will show 'Car Detected in Blindspot' warning.")},
       {
-          "EPALCCAllowAlways",
+          "EOPALCCAllowAlways",
           tr("ALCC in Laneless / No Cruise"),
           tr("Allow ALCC to remain active even when cruise main is unavailable."
              "\nUseful for platforms without a dedicated LKAS button."),
       },
       {
-          "EPALCCHoldAtStandstill",
+          "EOPALCCHoldAtStandstill",
           tr("ALCC Hold at Standstill"),
           tr("Keep lateral torque active while stopped if ALCC is engaged."),
       },
       {
-          "EPDLPCurvesEnabled",
+          "EOPDLPCurvesEnabled",
           tr("Dynamic Lane Profile Curve Assist"),
           tr("When using AUTO lane profile, pre-emptively switch to laneless "
              "for upcoming tight curves."),
       },
       {
-          "EPLCAControllerEnabled",
+          "EOPLCAControllerEnabled",
           tr("Lane Change Assistant (LCA)"),
           tr("Enhanced lane change coordination with multi-camera blind spot "
              "detection.\nProvides improved safety during lane "
              "changes.\nDisabled by default for upstream compatibility."),
       },
       {
-          "EPSOCControllerEnabled",
+          "EOPSOCControllerEnabled",
           tr("Smart Offset Control (SOC)"),
           tr("Intelligent lateral positioning based on surrounding "
              "vehicles.\nUses multi-camera fusion for optimal lane "
              "positioning.\nDisabled by default for upstream compatibility."),
       },
       {
-          "EPRedControllerEnabled",
+          "EOPRedControllerEnabled",
           tr("Road Edge Detection (RED)"),
           tr("Advanced road edge detection for enhanced lane keeping "
              "safety.\nUses stereo vision for precise edge "
              "localization.\nDisabled by default for upstream compatibility."),
       },
       {
-          "EPAutoLaneChange",
+          "EOPAutoLaneChange",
           tr("Auto Lane Change"),
           tr("Enable automatic lane changes when turn signal is activated."),
       },
       {
-          "EPOneLaneChange",
+          "EOPOneLaneChange",
           tr("One Lane Change Only"),
           tr("Limit to one lane change per turn signal activation for safety."),
       },
   };
   auto lca_speed_toggle = new ParamSpinBoxControl(
-      "EPLatLCASpeed", tr("Lane Change Assist (LCA) Speed:"),
+      "EOPLatLCASpeed", tr("Lane Change Assist (LCA) Speed:"),
       tr("Off = Disable Lane Change Assist"), "", 0, 160, 5, tr(" km/h"),
       tr("Off"));
   auto alcc_brake_mode = new ButtonParamControl(
-      "EPALCCBrakeMode", QString::fromUtf8("　") + tr("ALCC Brake Behaviour"),
+      "EOPALCCBrakeMode", QString::fromUtf8("　") + tr("ALCC Brake Behaviour"),
       tr("Choose how ALCC responds when the brake pedal is pressed."
          "\nMaintain - keep steering active."
          "\nPause - hold steering until the brake is released."
          "\nDisengage - fully release ALCC when braking."),
       "", {tr("Maintain"), tr("Pause"), tr("Disengage")});
   auto dlp_mode_control = new ButtonParamControl(
-      "EPDLPMode", QString::fromUtf8("　") + tr("Dynamic Lane Profile"),
+      "EOPDLPMode", QString::fromUtf8("　") + tr("Dynamic Lane Profile"),
       tr("Select which lane planner to run:"
          "\nLaneful - always use lane lines."
          "\nAuto - switch automatically using DLP heuristics."
@@ -93,19 +93,19 @@ void EopPanel::add_lateral_toggles() {
 
   // Auto Lane Change controls
   auto auto_lane_change_toggle = new ParamControl(
-      "EPAutoLaneChange", tr("Auto Lane Change"),
+      "EOPAutoLaneChange", tr("Auto Lane Change"),
       tr("Enable automatic lane changes when turn signal is activated."), "",
       this);
   lane_change_delay_slider = new ParamDoubleSpinBoxControl(
-      "EPLaneChangeDelay", tr("Lane Change Delay:"),
+      "EOPLaneChangeDelay", tr("Lane Change Delay:"),
       tr("Delay before executing lane change after turn signal activation."),
       "", 0.5, 5.0, 0.1, tr(" s"), tr(""));
   minimum_lane_width_slider = new ParamDoubleSpinBoxControl(
-      "EPMinimumLaneWidth", tr("Minimum Lane Width:"),
+      "EOPMinimumLaneWidth", tr("Minimum Lane Width:"),
       tr("Minimum lane width required for lane change assist."), "", 2.0, 4.0,
       0.1, tr(" m"), tr(""));
   auto one_lane_change_toggle = new ParamControl(
-      "EPOneLaneChange", tr("One Lane Change Only"),
+      "EOPOneLaneChange", tr("One Lane Change Only"),
       tr("Limit to one lane change per turn signal activation for safety."), "",
       this);
 
@@ -149,55 +149,55 @@ void EopPanel::add_enhanced_perception_toggles() {
           "",
       },
       {
-          "EPStereoEnabled",
+          "EOPStereoEnabled",
           tr("Stereo Depth Perception"),
           tr("Enable stereo vision for 3D object detection and depth "
              "estimation.\nEssential for accurate distance and height "
              "measurements.\nDisabled by default for upstream compatibility."),
       },
       {
-          "EPLeftCameraEnabled",
+          "EOPLeftCameraEnabled",
           tr("Forward Left Camera Helper"),
           tr("Optional forward-left helper camera for lane change "
              "suggestions.\nBlind-spot logic uses radar; camera assists only "
              "when available."),
       },
       {
-          "EPRightCameraEnabled",
+          "EOPRightCameraEnabled",
           tr("Forward Right Camera Helper"),
           tr("Optional forward-right helper camera for lane change "
              "suggestions.\nBlind-spot logic uses radar; camera assists only "
              "when available."),
       },
       {
-          "EPSideCamerasSwapped",
+          "EOPSideCamerasSwapped",
           tr("Swap Left/Right Cameras"),
           tr("Enable if side cameras are physically installed swapped.\n"
              "This corrects the data output without rewiring."),
       },
       {
-          "EPTrackEnabled",
+          "EOPTrackEnabled",
           tr("Object Tracking (trackd)"),
           tr("Enable unlimited object tracking with persistent IDs.\nProvides "
              "360° object awareness and trajectory prediction.\nDisabled by "
              "default for upstream compatibility."),
       },
       {
-          "EPPredictEnabled",
+          "EOPPredictEnabled",
           tr("Trajectory Prediction (predictd)"),
           tr("Enable future trajectory prediction for tracked "
              "objects.\nProvides 5-second lookahead for proactive "
              "driving.\nDisabled by default for upstream compatibility."),
       },
       {
-          "EPGridEnabled",
+          "EOPGridEnabled",
           tr("Spatial Mapping (gridd)"),
           tr("Enable occupancy grid mapping for spatial awareness.\nCreates "
              "cost map for path planning and obstacle avoidance.\nDisabled by "
              "default for upstream compatibility."),
       },
       {
-          "EPGroundEnabled",
+          "EOPGroundEnabled",
           tr("Ground Plane Detection (groundd)"),
           tr("Enable complete ground geometry detection:\n"
              "• Road edges from PP-LiteSeg segmentation (polynomial curves)\n"
@@ -208,7 +208,7 @@ void EopPanel::add_enhanced_perception_toggles() {
              "Disabled by default for upstream compatibility."),
       },
       {
-          "EPPlateEnabled",
+          "EOPPlateEnabled",
           tr("License Plate Overlay"),
           tr("Enable RK3588 license plate detection and onroad overlay "
              "rendering.\nShows plate confidence labels above vehicles when "
@@ -248,18 +248,18 @@ void EopPanel::add_longitudinal_toggles() {
           "",
       },
       {
-          "EPLonExtRadar",
+          "EOPLonExtRadar",
           tr("Use External Radar"),
           tr("See https://github.com/eFiniLan/openpilot-ext-radar-addon for "
              "more information."),
       },
       {
-          "EPDecEnabled",
+          "EOPDecEnabled",
           tr("Dynamic Experimental Controller (DEC)"),
           tr("Enable the DEC longitudinal mode switcher (ACC ↔ blended)."),
       },
       {
-          "EPTSCEnabled",
+          "EOPTSCEnabled",
           tr("Turn Speed Control (TSC)"),
           tr("Slow down for upcoming curves using vision and map data "
              "fusion.\nCombines camera-based detection with offline OSM road "
@@ -267,7 +267,7 @@ void EopPanel::add_longitudinal_toggles() {
              "style."),
       },
       {
-          "EPTLSCEnabled",
+          "EOPTLSCEnabled",
           tr("Traffic Light Speed Control (TLSC)"),
           tr("Automatically reduce speed when approaching yellow or red "
              "traffic lights.\nOnly engages when NO lead vehicle is present to "
@@ -275,7 +275,7 @@ void EopPanel::add_longitudinal_toggles() {
              "safety."),
       },
       {
-          "EPTJAEnabled",
+          "EOPTJAEnabled",
           tr("Traffic Jam Assist Ramp"),
           tr("Limit acceleration after every stop to keep gaps tight.\nCapped "
              "at 0.25→1.2 m/s² over the first 2 seconds before returning to "
@@ -292,10 +292,10 @@ void EopPanel::add_longitudinal_toggles() {
       addItem(label);
       continue;
     }
-    if (param == "EPLonExtRadar" && !vehicle_has_radar_unavailable) {
+    if (param == "EOPLonExtRadar" && !vehicle_has_radar_unavailable) {
       continue;
     }
-    if (param == "EPDecEnabled" && !vehicle_has_long_ctrl) {
+    if (param == "EOPDecEnabled" && !vehicle_has_long_ctrl) {
       continue;
     }
 
@@ -309,7 +309,7 @@ void EopPanel::add_longitudinal_toggles() {
 
   // Add TSC lateral acceleration slider
   tsc_lat_accel_toggle = new ParamDoubleSpinBoxControl(
-      "EPTSCTargetLatAccel",
+      "EOPTSCTargetLatAccel",
       QString::fromUtf8("　") + tr("TSC Target Lateral Acceleration:"),
       tr("Maximum comfortable lateral acceleration for curve speed "
          "control.\nSelf-calibrates from your driving style. Lower = more "
@@ -318,7 +318,7 @@ void EopPanel::add_longitudinal_toggles() {
   addItem(tsc_lat_accel_toggle);
 
   auto tja_hold_control = new ParamSpinBoxControl(
-      "EPTJAMaxHoldMinutes",
+      "EOPTJAMaxHoldMinutes",
       QString::fromUtf8("　") + tr("Traffic Jam Assist Hold Timer:"),
       tr("Maximum time TJA will auto-manage standstill resume before requiring "
          "driver input.\n"
@@ -340,23 +340,23 @@ void EopPanel::add_ui_toggles() {
           "",
       },
       {
-          "EPUIRadarTracks",
+          "EOPUIRadarTracks",
           tr("Display Radar Tracks"),
           "",
       },
       {
-          "EPUIRainbow",
+          "EOPUIRainbow",
           tr("Rainbow Driving Path"),
           tr("Why not?"),
       },
       {
-          "EPUIDisplayMode",
+          "EOPUIDisplayMode",
           tr("UI Display Mode"),
           tr("Advanced UI display mode with enhanced visualizations."),
       },
   };
   auto hide_hud = new ParamSpinBoxControl(
-      "EPUIHideHudSpeedKph", tr("Hide HUD When Moves above:"),
+      "EOPUIHideHudSpeedKph", tr("Hide HUD When Moves above:"),
       tr("To prevent screen burn-in, hide Speed, MAX Speed, and Steering/DM "
          "Icons when the car moves.\nOff = Stock Behavior"),
       "", 0, 120, 5, tr(" km/h"), tr("Off"));
@@ -372,7 +372,7 @@ void EopPanel::add_ui_toggles() {
       has_toggle = true;
       continue;
     }
-    if (param == "EPUIRadarTracks" && !vehicle_has_long_ctrl) {
+    if (param == "EOPUIRadarTracks" && !vehicle_has_long_ctrl) {
       continue;
     }
 
@@ -423,20 +423,20 @@ void EopPanel::add_device_toggles() {
           "",
       },
       {
-          "EPDeviceIsRhd",
+          "EOPDeviceIsRhd",
           tr("Enable Right-Hand Drive Mode"),
           tr("Allow openpilot to obey right-hand traffic conventions on right "
              "driver seat."),
       },
       {
-          "EPDeviceBeep",
+          "EOPDeviceBeep",
           tr("Enable Beep (Warning)"),
           "",
       }};
   std::vector<QString> audible_alert_mode_texts{tr("Std."), tr("Warning"),
                                                 tr("Off")};
   ButtonParamControl *audible_alert_mode_setting = new ButtonParamControl(
-      "EPDeviceAudibleAlertMode", tr("Audible Alert Mode"),
+      "EOPDeviceAudibleAlertMode", tr("Audible Alert Mode"),
       tr("Warning - Only emits sound when there is a warning.\nOff - Does not "
          "emit any sound at all."),
       "", audible_alert_mode_texts);
@@ -457,8 +457,8 @@ void EopPanel::add_device_toggles() {
       has_toggle = true;
       continue;
     }
-    if ((param == "EPDeviceIsRhd" || param == "EPDeviceMonitoringDisabled" ||
-         param == "EPDeviceBeep") &&
+    if ((param == "EOPDeviceIsRhd" || param == "EOPDeviceMonitoringDisabled" ||
+         param == "EOPDeviceBeep") &&
         !lite) {
       continue;
     }
@@ -519,9 +519,9 @@ void EopPanel::showEvent(QShowEvent *event) { updateStates(); }
 
 void EopPanel::updateStates() {
   // do fs_watch here
-  fs_watch->addParam("EPLatLCASpeed");
-  fs_watch->addParam("EPLonExtRadar");
-  fs_watch->addParam("EPTSCEnabled");
+  fs_watch->addParam("EOPLatLCASpeed");
+  fs_watch->addParam("EOPLonExtRadar");
+  fs_watch->addParam("EOPTSCEnabled");
 
   if (!isVisible()) {
     return;
@@ -532,28 +532,28 @@ void EopPanel::updateStates() {
   }
 
   // Show/hide TSC lateral acceleration slider based on toggle state
-  tsc_lat_accel_toggle->setVisible(params.getBool("EPTSCEnabled"));
+  tsc_lat_accel_toggle->setVisible(params.getBool("EOPTSCEnabled"));
 
   // Add enhanced perception parameters to watcher
-  fs_watch->addParam("EPStereoEnabled");
-  fs_watch->addParam("EPLeftCameraEnabled");
-  fs_watch->addParam("EPRightCameraEnabled");
-  fs_watch->addParam("EPSideCamerasSwapped");
-  fs_watch->addParam("EPTrackEnabled");
-  fs_watch->addParam("EPPredictEnabled");
-  fs_watch->addParam("EPGridEnabled");
-  fs_watch->addParam("EPGroundEnabled");
-  fs_watch->addParam("EPLCAControllerEnabled");
-  fs_watch->addParam("EPSOCControllerEnabled");
-  fs_watch->addParam("EPRedControllerEnabled");
-  fs_watch->addParam("EPPlateEnabled");
+  fs_watch->addParam("EOPStereoEnabled");
+  fs_watch->addParam("EOPLeftCameraEnabled");
+  fs_watch->addParam("EOPRightCameraEnabled");
+  fs_watch->addParam("EOPSideCamerasSwapped");
+  fs_watch->addParam("EOPTrackEnabled");
+  fs_watch->addParam("EOPPredictEnabled");
+  fs_watch->addParam("EOPGridEnabled");
+  fs_watch->addParam("EOPGroundEnabled");
+  fs_watch->addParam("EOPLCAControllerEnabled");
+  fs_watch->addParam("EOPSOCControllerEnabled");
+  fs_watch->addParam("EOPRedControllerEnabled");
+  fs_watch->addParam("EOPPlateEnabled");
 
   // Add missing UI and lateral controls to watcher
-  fs_watch->addParam("EPAutoLaneChange");
-  fs_watch->addParam("EPLaneChangeDelay");
-  fs_watch->addParam("EPMinimumLaneWidth");
-  fs_watch->addParam("EPOneLaneChange");
-  fs_watch->addParam("EPUIDisplayMode");
+  fs_watch->addParam("EOPAutoLaneChange");
+  fs_watch->addParam("EOPLaneChangeDelay");
+  fs_watch->addParam("EOPMinimumLaneWidth");
+  fs_watch->addParam("EOPOneLaneChange");
+  fs_watch->addParam("EOPUIDisplayMode");
 }
 
 void EopPanel::expandToggleDescription(const QString &param) {

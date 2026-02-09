@@ -87,8 +87,8 @@ static void update_state(UIState *s) {
     scene.nav_intent_requires_lane_change = false;
   }
   static Params params;
-  scene.rear_left_available = params.getBool("EPLeftCameraAvailable");
-  scene.rear_right_available = params.getBool("EPRightCameraAvailable");
+  scene.rear_left_available = params.getBool("EOPLeftCameraAvailable");
+  scene.rear_right_available = params.getBool("EOPRightCameraAvailable");
   if (sm.updated("enhancedTrajectory")) {
     auto et = sm["enhancedTrajectory"].getEnhancedTrajectory();
     scene.nav_intent_available = et.getNavIntentAvailable();
@@ -175,11 +175,11 @@ void ui_update_params(UIState *s) {
   auto params = Params();
   s->scene.is_metric = params.getBool("IsMetric");
   s->scene.lite = getenv("LITE");
-  s->scene.display_mode = std::atoi(params.get("EPUIDisplayMode").c_str());
-  s->scene.EPUIHideHudSpeedKph = std::atoi(params.get("EPUIHideHudSpeedKph").c_str());
-  s->scene.EPUIRainbow = params.getBool("EPUIRainbow");
-  s->scene.EPUIRadarTracks = params.getBool("EPUIRadarTracks");
-  s->scene.eopPlateFeatureEnabled = params.getBool("EPPlateEnabled");
+  s->scene.display_mode = std::atoi(params.get("EOPUIDisplayMode").c_str());
+  s->scene.EPUIHideHudSpeedKph = std::atoi(params.get("EOPUIHideHudSpeedKph").c_str());
+  s->scene.EPUIRainbow = params.getBool("EOPUIRainbow");
+  s->scene.EPUIRadarTracks = params.getBool("EOPUIRadarTracks");
+  s->scene.eopPlateFeatureEnabled = params.getBool("EOPPlateEnabled");
   auto read_float_param = [&params](const char *key, float default_value) -> float {
     const std::string value = params.get(key);
     if (value.empty()) {
@@ -191,9 +191,9 @@ void ui_update_params(UIState *s) {
       return default_value;
     }
   };
-  s->scene.eopPlateRoofRatio = std::clamp(read_float_param("EPPlateRoofRatio", 8.0f), 2.0f, 15.0f);
-  s->scene.eopPlateWindshieldBias = std::clamp(read_float_param("EPPlateWindshieldBias", 0.02f), 0.0f, 0.2f);
-  s->scene.eopPlateFontScale = std::clamp(read_float_param("EPPlateFontScale", 1.0f), 0.5f, 2.0f);
+  s->scene.eopPlateRoofRatio = std::clamp(read_float_param("EOPPlateRoofRatio", 8.0f), 2.0f, 15.0f);
+  s->scene.eopPlateWindshieldBias = std::clamp(read_float_param("EOPPlateWindshieldBias", 0.02f), 0.0f, 0.2f);
+  s->scene.eopPlateFontScale = std::clamp(read_float_param("EOPPlateFontScale", 1.0f), 0.5f, 2.0f);
 }
 
 void UIState::updateStatus() {
@@ -255,13 +255,13 @@ void UIState::update() {
 Device::Device(QObject *parent) : brightness_filter(BACKLIGHT_OFFROAD, BACKLIGHT_TS, BACKLIGHT_DT), QObject(parent) {
   try {
     Params params;
-    const std::string stored = params.get("EPScreenBrightness");
+    const std::string stored = params.get("EOPScreenBrightness");
     if (!stored.empty()) {
       const int pct = std::clamp(std::stoi(stored), 0, 100);
       offroad_brightness = pct;
       brightness_filter.reset(offroad_brightness);
     } else {
-      params.put("EPScreenBrightness", std::to_string(offroad_brightness));
+      params.put("EOPScreenBrightness", std::to_string(offroad_brightness));
     }
   } catch (const std::exception &e) {
     LOGW("Failed to load stored screen brightness: %s", e.what());

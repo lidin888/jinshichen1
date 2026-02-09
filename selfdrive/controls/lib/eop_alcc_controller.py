@@ -109,7 +109,7 @@ class EopAlccController:
   def set_enabled(self, enabled: bool) -> None:
     if enabled != self.enabled:
       self.enabled = enabled
-      self.params.put_bool("EPLatALCC", enabled)
+      self.params.put_bool("EOPLatALCC", enabled)
       if not enabled:
         self._reset_state()
 
@@ -117,23 +117,23 @@ class EopAlccController:
   # Internal helpers
   # --------------------------------------------------------------------------
   def _prime_params(self) -> None:
-    if not self.params.get("EPALCCBrakeMode"):
-      self.params.put("EPALCCBrakeMode", "1")
+    if not self.params.get("EOPALCCBrakeMode"):
+      self.params.put("EOPALCCBrakeMode", "1")
 
-    self.enabled = self.params.get_bool("EPLatALCC")
-    self.allow_always = self.params.get_bool("EPALCCAllowAlways")
-    self.hold_at_standstill = self.params.get_bool("EPALCCHoldAtStandstill")
-    self.brake_mode = self._read_brake_mode(self.params.get("EPALCCBrakeMode", encoding='utf-8'))
+    self.enabled = self.params.get_bool("EOPLatALCC")
+    self.allow_always = self.params.get_bool("EOPALCCAllowAlways")
+    self.hold_at_standstill = self.params.get_bool("EOPALCCHoldAtStandstill")
+    self.brake_mode = self._read_brake_mode(self.params.get("EOPALCCBrakeMode", encoding='utf-8'))
 
   def _refresh_params(self, now: float) -> None:
     if now - self._last_param_refresh < self.PARAM_REFRESH_S:
       return
     self._last_param_refresh = now
 
-    enabled = self.params.get_bool("EPLatALCC")
-    allow = self.params.get_bool("EPALCCAllowAlways")
-    hold = self.params.get_bool("EPALCCHoldAtStandstill")
-    brake_mode_raw = self.params.get("EPALCCBrakeMode", encoding='utf-8')
+    enabled = self.params.get_bool("EOPLatALCC")
+    allow = self.params.get_bool("EOPALCCAllowAlways")
+    hold = self.params.get_bool("EOPALCCHoldAtStandstill")
+    brake_mode_raw = self.params.get("EOPALCCBrakeMode", encoding='utf-8')
 
     self.enabled = enabled
     self.allow_always = allow

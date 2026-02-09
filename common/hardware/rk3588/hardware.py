@@ -396,7 +396,7 @@ class RK3588Hardware(HardwareBase):
     from openpilot.common.params import Params  # pylint: disable=import-error
 
     params = Params()
-    cached = params.get("EPTouchEventNode")
+    cached = params.get("EOPTouchEventNode")
     event_path: str | None = None
     if cached:
       try:
@@ -409,7 +409,7 @@ class RK3588Hardware(HardwareBase):
     if event_path is None:
       event_path = self._discover_touchscreen_event()
       if event_path:
-        params.put("EPTouchEventNode", event_path)
+        params.put("EOPTouchEventNode", event_path)
 
     if event_path:
       os.environ.setdefault("QT_QPA_EVDEV_TOUCHSCREEN_PARAMETERS", f"{event_path}:rotate=0")

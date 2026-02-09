@@ -581,10 +581,10 @@ class EopTscController:
 
   def _refresh_params(self) -> None:
     """Refresh parameters from persistent storage"""
-    self.enabled = self.params.get_bool("EPTSCEnabled")
-    self.use_map = self.params.get_bool("EPTSCUseMap")
-    self.use_vision = self.params.get_bool("EPTSCUseVision")
-    self.calibrate = self.params.get_bool("EPTSCCalibrate")
+    self.enabled = self.params.get_bool("EOPTSCEnabled")
+    self.use_map = self.params.get_bool("EOPTSCUseMap")
+    self.use_vision = self.params.get_bool("EOPTSCUseVision")
+    self.calibrate = self.params.get_bool("EOPTSCCalibrate")
 
   def reset_calibration(self) -> None:
     """Reset all calibration data"""

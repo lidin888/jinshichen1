@@ -3,7 +3,7 @@
 
 import numpy as np
 from cereal import car
-from selfdrive.controls.lib.eop_lqr_controller import EPLQRController
+from selfdrive.controls.lib.eop_lqr_controller import EopLqrController
 
 
 def test_balanced_enhancements():
@@ -15,7 +15,7 @@ def test_balanced_enhancements():
     # Create test controller
     CP = car.CarParams()
     CP.carFingerprint = "toyota_rav4"
-    controller = EPLQRController(CP, None)
+    controller = EopLqrController(CP, None)
     controller.enabled = True
     
     # Test 1: Enhanced Vehicle Detection

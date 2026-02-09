@@ -629,7 +629,7 @@ class EopTlscController:
 
   def _refresh_params(self) -> None:
     """Refresh parameters from persistent storage"""
-    self.enabled = self.params.get_bool("EPTLSCEnabled")
+    self.enabled = self.params.get_bool("EOPTLSCEnabled")
 
   def get_state(self) -> Dict:
     """Get current controller state for debugging/UI"""

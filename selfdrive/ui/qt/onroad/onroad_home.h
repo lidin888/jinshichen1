@@ -13,12 +13,12 @@
 class OnroadWindow : public QWidget {
   Q_OBJECT
 
-  const int EP_INDICATOR_BLINK_RATE_STD = 8;
-  const int EP_INDICATOR_BLINK_RATE_FAST = 4;
-  const QColor EP_INDICATOR_COLOR_BLINKER = QColor(0, 0xff, 0, 255);
-  const QColor EP_INDICATOR_COLOR_BSM = QColor(0xff, 0xff, 0, 255);
-  const QColor EP_INDICATOR_COLOR_AUTOP = QColor(0x00, 0x9f, 0xff, 255);
-  const QColor EP_INDICATOR_COLOR_TORQUE = QColor(0xff, 0x8c, 0x00, 255);
+  const int EOP_INDICATOR_BLINK_RATE_STD = 8;
+  const int EOP_INDICATOR_BLINK_RATE_FAST = 4;
+  const QColor EOP_INDICATOR_COLOR_BLINKER = QColor(0, 0xff, 0, 255);
+  const QColor EOP_INDICATOR_COLOR_BSM = QColor(0xff, 0xff, 0, 255);
+  const QColor EOP_INDICATOR_COLOR_AUTOP = QColor(0x00, 0x9f, 0xff, 255);
+  const QColor EOP_INDICATOR_COLOR_TORQUE = QColor(0xff, 0x8c, 0x00, 255);
 
 public:
   OnroadWindow(QWidget* parent = 0);
@@ -39,12 +39,12 @@ private:
   void updateEpIndicatorStates(const UIState &s);
   // left
   int eop_indicator_count_left = 0;
-  QColor eop_indicator_color_left = EP_INDICATOR_COLOR_BLINKER;
+  QColor eop_indicator_color_left = EOP_INDICATOR_COLOR_BLINKER;
   bool eop_indicator_show_left = false;
   bool eop_indicator_show_left_prev = false;
   // right
   int eop_indicator_count_right = 0;
-  QColor eop_indicator_color_right = EP_INDICATOR_COLOR_BLINKER;
+  QColor eop_indicator_color_right = EOP_INDICATOR_COLOR_BLINKER;
   bool eop_indicator_show_right = false;
   bool eop_indicator_show_right_prev = false;
 

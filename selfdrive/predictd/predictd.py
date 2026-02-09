@@ -16,8 +16,8 @@ import cereal.messaging as messaging
 from cereal import log
 from openpilot.common.params import Params
 
-EP_PREDICT_ENABLED = "EPPredictEnabled"
-EP_PREDICT_AVAILABLE = "EPPredictAvailable"
+EOP_PREDICT_ENABLED = "EOPPredictEnabled"
+EOP_PREDICT_AVAILABLE = "EOPPredictAvailable"
 
 logger = logging.getLogger(__name__)
 
@@ -73,13 +73,13 @@ class PredictD:
 
   def _param_enabled(self) -> bool:
     try:
-      return self.params.get_bool(EP_PREDICT_ENABLED)
+      return self.params.get_bool(EOP_PREDICT_ENABLED)
     except Exception:
       return True
 
   def _set_available(self, available: bool) -> None:
     try:
-      self.params.put_bool(EP_PREDICT_AVAILABLE, available)
+      self.params.put_bool(EOP_PREDICT_AVAILABLE, available)
     except Exception:
       pass
 

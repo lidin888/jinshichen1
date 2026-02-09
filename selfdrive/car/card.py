@@ -120,7 +120,7 @@ class Car:
         with car.CarParams.from_bytes(cached_params_raw) as _cached_params:
           cached_params = _cached_params
 
-      if self.params.get_bool("EPLatALCC"):
+      if self.params.get_bool("EOPLatALCC"):
         eop_params |= structs.DPFlags.LateralALKA  # TODO: Rename DPFlags to EopFlags upstream
 
       # Vehicle-specific brand features removed for cleaner implementation
@@ -135,7 +135,7 @@ class Car:
       self.CI, self.CP = CI, CI.CP
       self.RI = RI
 
-    if self.params.get_bool("EPLonExtRadar"):
+    if self.params.get_bool("EOPLonExtRadar"):
       from opendbc.car.radar_interface import RadarInterface
       self.RI = RadarInterface(self.CI.CP)
 

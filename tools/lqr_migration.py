@@ -20,17 +20,17 @@ def migrate_lqr_parameters():
     
     try:
         # Check for old parameter
-        old_value = params.get("EPLQR")
+        old_value = params.get("EOPLQR")
         
         if old_value is not None:
             # Convert to boolean
             old_enabled = old_value.lower() == "true" or old_value == "1"
             
             # Set new parameter
-            params.put_bool("EPLQREnabled", old_enabled)
+            params.put_bool("EOPLQREnabled", old_enabled)
             
             # Remove old parameter
-            params.remove("EPLQR")
+            params.remove("EOPLQR")
             
             cloudlog.info(f"Migrated EPLQR parameter to EPLQREnabled: {old_enabled}")
             print(f"✅ Successfully migrated EPLQR to EPLQREnabled: {old_enabled}")
@@ -51,8 +51,8 @@ def check_migration_status():
     
     params = Params()
     
-    old_value = params.get("EPLQR")
-    new_value = params.get("EPLQREnabled")
+    old_value = params.get("EOPLQR")
+    new_value = params.get("EOPLQREnabled")
     
     print("\n📊 LQR Parameter Migration Status:")
     print(f"Legacy EPLQR parameter: {'Found' if old_value is not None else 'Not found'}")

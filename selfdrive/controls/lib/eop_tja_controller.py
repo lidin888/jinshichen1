@@ -36,8 +36,8 @@ class TjaStatus:
 class EopTjaController:
   """Traffic Jam Assist standstill timer with acceleration shaping."""
 
-  PARAM_KEY = "EPTJAMaxHoldMinutes"
-  ENABLE_PARAM = "EPTJAEnabled"
+  PARAM_KEY = "EOPTJAMaxHoldMinutes"
+  ENABLE_PARAM = "EOPTJAEnabled"
   PARAM_REFRESH_S = 1.0
 
   DEFAULT_DURATION_MIN = 2

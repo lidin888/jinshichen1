@@ -47,7 +47,7 @@ def manager_init() -> None:
   if params.get("RecordersEnabled") is None:
     params.put_bool("RecordersEnabled", True)
   params.put_bool("DisableLogging", False)
-  params.put("EPDeviceModelList", VehicleModelCollector().get())
+  params.put("EOPDeviceModelList", VehicleModelCollector().get())
 
   # Create folders needed for msgq
   try:
@@ -210,9 +210,9 @@ def manager_thread() -> None:
 
     # Exit main loop when uninstall/shutdown/reboot is needed
     shutdown = False
-    for param in ("DoUninstall", "DoShutdown", "DoReboot", "EPDeviceResetConf"):
+    for param in ("DoUninstall", "DoShutdown", "DoReboot", "EOPDeviceResetConf"):
       if params.get_bool(param):
-        if param == "EPDeviceResetConf":
+        if param == "EOPDeviceResetConf":
           os.system("rm -fr /data/params/d/eop_*")
         shutdown = True
         params.put("LastManagerExitReason", f"{param} {datetime.datetime.now()}")
