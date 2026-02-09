@@ -1402,8 +1402,8 @@ struct ControlsState @0x97ff69c53601abf1 {
     steeringAngleDesiredDeg @6 :Float32;
   }
 
-  # EP LQR Controller State
-  struct EPLQRState @0xc8c6abfb6c37f2d4 {
+  # EOP LQR Controller State
+  struct EOPLQRState @0xc8c6abfb6c37f2d4 {
     enabled @0 :Bool;
     lateralError @1 :Float32;
     headingError @2 :Float32;

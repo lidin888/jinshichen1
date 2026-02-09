@@ -38,8 +38,8 @@ class FakeParams:
 
 def build_controller(tja_enabled: bool = True, auto_resume: bool = True) -> EopTjaController:
   params = FakeParams()
-  params.put_bool("EPTJAEnabled", tja_enabled)
-  params.put("EPTJAMaxHoldMinutes", "2")
+  params.put_bool("EOPTJAEnabled", tja_enabled)
+  params.put("EOPTJAMaxHoldMinutes", "2")
   cp = SimpleNamespace(brand="brownpanda", autoResumeSng=auto_resume)
   controller = EopTjaController(cp, params)
   controller.params = params  # replace internal Params handle for tests

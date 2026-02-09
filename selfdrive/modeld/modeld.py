@@ -316,8 +316,8 @@ def main(demo=False):
   long_delay = CP.longitudinalActuatorDelay + LONG_SMOOTH_SECONDS
   prev_action = log.ModelDataV2.Action()
 
-  EPLatLCASpeed = int(params.get("EOPLatLCASpeed"))
-  DH = DesireHelper(EPLatLCASpeed=EPLatLCASpeed)
+  EOPLatLCASpeed = int(params.get("EOPLatLCASpeed"))
+  DH = DesireHelper(EOPLatLCASpeed=EOPLatLCASpeed)
   RED = EopRedController(params.get_bool("EOPLatRoadEdgeDetection"))
 
   while True:

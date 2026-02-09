@@ -31,7 +31,7 @@ DESIRES = {
 
 
 class DesireHelper:
-  def __init__(self, EPLatLCASpeed=LANE_CHANGE_SPEED_MIN):
+  def __init__(self, EOPLatLCASpeed=LANE_CHANGE_SPEED_MIN):
     self.lane_change_state = LaneChangeState.off
     self.lane_change_direction = LaneChangeDirection.none
     self.lane_change_timer = 0.0
@@ -39,12 +39,12 @@ class DesireHelper:
     self.keep_pulse_timer = 0.0
     self.prev_one_blinker = False
     self.desire = log.Desire.none
-    self.EPLatLCASpeed = float(EPLatLCASpeed * CV.KPH_TO_MS)
+    self.EOPLatLCASpeed = float(EOPLatLCASpeed * CV.KPH_TO_MS)
 
   def update(self, carstate, lateral_active, lane_change_prob, left_edge_detected, right_edge_detected):
     v_ego = carstate.vEgo
     one_blinker = carstate.leftBlinker != carstate.rightBlinker
-    below_lane_change_speed = True if self.EPLatLCASpeed == 0. else v_ego < self.EPLatLCASpeed
+    below_lane_change_speed = True if self.EOPLatLCASpeed == 0. else v_ego < self.EOPLatLCASpeed
 
     if not lateral_active or self.lane_change_timer > LANE_CHANGE_TIME_MAX:
       self.lane_change_state = LaneChangeState.off
