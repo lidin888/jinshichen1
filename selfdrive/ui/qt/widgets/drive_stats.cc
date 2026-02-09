@@ -84,8 +84,8 @@ DriveStats::DriveStats(QWidget* parent) : QFrame(parent) {
   add_stats_layouts(current_trip_mode_ == TRIP_A ? tr("TRIP A") : tr("TRIP B"), current_, &trip_mode_label_);
 
   // Initialize session tracking for recent activity tracking
-  std::string distance_str = params_.get("EPTripTotalDistance");
-  std::string time_str = params_.get("EPTripUptimeOnroad");
+  std::string distance_str = params_.get("EOPTripTotalDistance");
+  std::string time_str = params_.get("EOPTripUptimeOnroad");
   session_start_distance_ = distance_str.empty() ? 0.0f : std::stof(distance_str);
   session_start_time_ = time_str.empty() ? 0.0f : std::stof(time_str);
   session_date_ = QDateTime::currentDateTime().toString("yyyy-MM-dd");
@@ -127,13 +127,13 @@ void DriveStats::updateStats() {
   };
 
   // Get current stats and convert to sunnypilot's format (with safe parsing)
-  std::string distance_str = params_.get("EPTripTotalDistance");
-  std::string time_str = params_.get("EPTripUptimeOnroad");
-  std::string drives_str = params_.get("EPTripTotalDrives");
+  std::string distance_str = params_.get("EOPTripTotalDistance");
+  std::string time_str = params_.get("EOPTripUptimeOnroad");
+  std::string drives_str = params_.get("EOPTripTotalDrives");
   
   // Read engagement ratio parameters
-  std::string lifetime_engagement_str = params_.get("EPTripLifetimeEngagementRatio");
-  std::string current_engagement_str = params_.get("EPTripCurrentEngagementRatio");
+  std::string lifetime_engagement_str = params_.get("EOPTripLifetimeEngagementRatio");
+  std::string current_engagement_str = params_.get("EOPTripCurrentEngagementRatio");
 
   float total_distance_meters = distance_str.empty() ? 0.0f : std::stof(distance_str);
   float total_time_seconds = time_str.empty() ? 0.0f : std::stof(time_str);
@@ -270,8 +270,8 @@ void DriveStats::switchTripMode() {
 
 void DriveStats::resetCurrentTrip() {
   // Get current totals
-  std::string distance_str = params_.get("EPTripTotalDistance");
-  std::string time_str = params_.get("EPTripUptimeOnroad");
+  std::string distance_str = params_.get("EOPTripTotalDistance");
+  std::string time_str = params_.get("EOPTripUptimeOnroad");
   
   float total_distance_meters = distance_str.empty() ? 0.0f : std::stof(distance_str);
   float total_time_seconds = time_str.empty() ? 0.0f : std::stof(time_str);
@@ -327,8 +327,8 @@ void DriveStats::loadDailyStats() {
   }
   
   // Load trip data - initialize from current totals if no saved data
-  std::string total_distance_str = params_.get("EPTripTotalDistance");
-  std::string total_time_str = params_.get("EPTripUptimeOnroad");
+  std::string total_distance_str = params_.get("EOPTripTotalDistance");
+  std::string total_time_str = params_.get("EOPTripUptimeOnroad");
   float current_total_distance = 0.0f;
   float current_total_time = 0.0f;
   
@@ -373,9 +373,9 @@ void DriveStats::saveDailyStats() {
   QString today = QDateTime::currentDateTime().toString("yyyy-MM-dd");
   
   // Get current totals
-  std::string distance_str = params_.get("EPTripTotalDistance");
-  std::string time_str = params_.get("EPTripUptimeOnroad");
-  std::string drives_str = params_.get("EPTripTotalDrives");
+  std::string distance_str = params_.get("EOPTripTotalDistance");
+  std::string time_str = params_.get("EOPTripUptimeOnroad");
+  std::string drives_str = params_.get("EOPTripTotalDrives");
   
   float total_distance = distance_str.empty() ? 0.0f : std::stof(distance_str);
   float total_engaged_time = time_str.empty() ? 0.0f : std::stof(time_str);

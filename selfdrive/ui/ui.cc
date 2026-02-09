@@ -176,9 +176,9 @@ void ui_update_params(UIState *s) {
   s->scene.is_metric = params.getBool("IsMetric");
   s->scene.lite = getenv("LITE");
   s->scene.display_mode = std::atoi(params.get("EOPUIDisplayMode").c_str());
-  s->scene.EPUIHideHudSpeedKph = std::atoi(params.get("EOPUIHideHudSpeedKph").c_str());
-  s->scene.EPUIRainbow = params.getBool("EOPUIRainbow");
-  s->scene.EPUIRadarTracks = params.getBool("EOPUIRadarTracks");
+  s->scene.EOPUIHideHudSpeedKph = std::atoi(params.get("EOPUIHideHudSpeedKph").c_str());
+  s->scene.EOPUIRainbow = params.getBool("EOPUIRainbow");
+  s->scene.EOPUIRadarTracks = params.getBool("EOPUIRadarTracks");
   s->scene.eopPlateFeatureEnabled = params.getBool("EOPPlateEnabled");
   auto read_float_param = [&params](const char *key, float default_value) -> float {
     const std::string value = params.get(key);

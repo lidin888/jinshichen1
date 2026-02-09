@@ -196,8 +196,8 @@ class EopLqrAdjuster:
     self.consecutive_saturations = 0
     self.total_adjustments = 0
 
-    cloudlog.info(f"EP LQR Adjuster: Initialized for {CP.carFingerprint}")
-    cloudlog.info(f"EP LQR Adjuster: Vehicle gains = {self.vehicle_gains}")
+    cloudlog.info(f"EOP LQR Adjuster: Initialized for {CP.carFingerprint}")
+    cloudlog.info(f"EOP LQR Adjuster: Vehicle gains = {self.vehicle_gains}")
 
   def _select_vehicle_gains(self, car_fingerprint: str) -> Dict[str, float]:
     """
@@ -213,32 +213,32 @@ class EopLqrAdjuster:
 
     # Toyota/Lexus family
     if any(term in fp_lower for term in ['toyota', 'lexus', 'rav4', 'camry', 'corolla', 'prius', 'highlander']):
-      cloudlog.info("EP LQR Adjuster: Using Toyota/Lexus gains")
+      cloudlog.info("EOP LQR Adjuster: Using Toyota/Lexus gains")
       return VehicleGainTables.TOYOTA.copy()
 
     # Honda/Acura family
     elif any(term in fp_lower for term in ['honda', 'acura', 'civic', 'accord', 'crv', 'pilot', 'odyssey']):
-      cloudlog.info("EP LQR Adjuster: Using Honda/Acura gains")
+      cloudlog.info("EOP LQR Adjuster: Using Honda/Acura gains")
       return VehicleGainTables.HONDA.copy()
 
     # GM brands
     elif any(term in fp_lower for term in ['gm', 'chevy', 'chevrolet', 'cadillac', 'gmc', 'buick', 'volt', 'bolt']):
-      cloudlog.info("EP LQR Adjuster: Using GM gains")
+      cloudlog.info("EOP LQR Adjuster: Using GM gains")
       return VehicleGainTables.GM.copy()
 
     # Ford/Lincoln family
     elif any(term in fp_lower for term in ['ford', 'lincoln', 'focus', 'fusion', 'escape', 'f150', 'explorer']):
-      cloudlog.info("EP LQR Adjuster: Using Ford/Lincoln gains")
+      cloudlog.info("EOP LQR Adjuster: Using Ford/Lincoln gains")
       return VehicleGainTables.FORD.copy()
 
     # Hyundai/Kia/Genesis family
     elif any(term in fp_lower for term in ['hyundai', 'kia', 'genesis', 'elantra', 'sonata', 'optima', 'forte', 'sportage']):
-      cloudlog.info("EP LQR Adjuster: Using Hyundai/Kia/Genesis gains")
+      cloudlog.info("EOP LQR Adjuster: Using Hyundai/Kia/Genesis gains")
       return VehicleGainTables.HYUNDAI.copy()
 
     # Generic fallback for unknown vehicles
     else:
-      cloudlog.info(f"EP LQR Adjuster: Unknown vehicle '{car_fingerprint}', using generic gains")
+      cloudlog.info(f"EOP LQR Adjuster: Unknown vehicle '{car_fingerprint}', using generic gains")
       return VehicleGainTables.GENERIC.copy()
 
   def reset(self):
@@ -427,11 +427,11 @@ class EopLqrAdjuster:
 
     # Log warning on excessive saturation
     if self.consecutive_saturations == MAX_CONSECUTIVE_SAT:
-      cloudlog.warning("EP LQR Adjuster: Excessive saturation detected")
+      cloudlog.warning("EOP LQR Adjuster: Excessive saturation detected")
 
     # Critical saturation - would disable in production if needed
     if self.consecutive_saturations >= CRITICAL_CONSECUTIVE_SAT:
-      cloudlog.error("EP LQR Adjuster: Critical saturation level reached")
+      cloudlog.error("EOP LQR Adjuster: Critical saturation level reached")
 
   def _get_state_dict(self) -> Dict:
     """
@@ -489,7 +489,7 @@ def test_ep_lqr_adjuster():
   adjuster = EopLqrAdjuster(CP)
 
   print("\n" + "="*60)
-  print("EP LQR Adjuster Test Suite")
+  print("EOP LQR Adjuster Test Suite")
   print("="*60)
 
   # Test 1: Vehicle gain selection

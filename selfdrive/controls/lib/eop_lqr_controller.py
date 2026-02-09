@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-EP LQR Controller - Simplified Linear Quadratic Regulator
+EOP LQR Controller - Simplified Linear Quadratic Regulator
 Dragonpilot-style implementation with pre-calculated gains
 
 Purpose: Lane centering adjustment using optimal control theory
@@ -57,9 +57,9 @@ class EopLqrController(LatControl):
         self.performance_metrics = {}  # Performance metrics dictionary
         
         if self.enabled:
-            cloudlog.info("EP LQR Controller initialized and enabled")
+            cloudlog.info("EOP LQR Controller initialized and enabled")
         else:
-            cloudlog.info("EP LQR Controller initialized (disabled)")
+            cloudlog.info("EOP LQR Controller initialized (disabled)")
     
     def get_vehicle_gains(self, car_fingerprint: str) -> Dict[str, float]:
         """Pre-calculated gains for vehicle categories (no runtime math)"""
@@ -132,7 +132,7 @@ class EopLqrController(LatControl):
             return steer_angle, saturated
             
         except Exception as e:
-            cloudlog.error(f"EP LQR: Control failed - {e}")
+            cloudlog.error(f"EOP LQR: Control failed - {e}")
             return 0.0, False
     
     def update_state(self, CS, desired_curvature, VM):
@@ -257,7 +257,7 @@ class EopLqrController(LatControl):
 
         # Health warning based on smooth count
         if self.sat_count > self.sat_limit:
-            cloudlog.warning(f"EP LQR: Excessive saturation (count: {self.sat_count:.2f})")
+            cloudlog.warning(f"EOP LQR: Excessive saturation (count: {self.sat_count:.2f})")
 
         return self.sat_count > self.sat_limit
     
@@ -376,7 +376,7 @@ class EopLqrController(LatControl):
             self.params.put("EOPLQRState", json.dumps(state_data))
             
         except Exception as e:
-            cloudlog.error(f"EP LQR: Failed to publish state - {e}")
+            cloudlog.error(f"EOP LQR: Failed to publish state - {e}")
 
 
 # Factory function for consistency with other EP controllers
@@ -399,7 +399,7 @@ def test_lqr_controller():
     # Create controller
     controller = EopLqrController(CP, None)
     
-    print("EP LQR Controller Test Results:")
+    print("EOP LQR Controller Test Results:")
     print(f"Enabled: {controller.enabled}")
     print(f"Vehicle Gains: {controller.gains}")
     print(f"Health Status: {controller.health_check()}")

@@ -48,7 +48,7 @@ void ModelRenderer::draw(QPainter &painter, const QRect &surface_rect) {
     }
   }
 
-  if (s->scene.EPUIRadarTracks) {
+  if (s->scene.EOPUIRadarTracks) {
     const auto &live_tracks = sm["liveTracks"].getLiveTracks();
     drawLiveTracks(painter, live_tracks, model, surface_rect);
   }
@@ -114,7 +114,7 @@ void ModelRenderer::drawPath(QPainter &painter, const cereal::ModelDataV2::Reade
   QLinearGradient bg(0, height, 0, 0);
 
   auto *s = uiState();
-  if (s->scene.EPUIRainbow) {
+  if (s->scene.EOPUIRainbow) {
     constexpr int NUM_COLORS = 25;
     constexpr int ALPHA = 128;
 

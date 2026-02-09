@@ -150,7 +150,7 @@ class EopTjaController:
 
     resume_blocked = ready_for_resume and hold_time >= self._hold_limit_s
     if resume_blocked and not self._alert_logged:
-      cloudlog.info("EP TJA reached hold limit (brand=%s, limit=%.0fs)", self.brand_profile, self._hold_limit_s)
+      cloudlog.info("EOP TJA reached hold limit (brand=%s, limit=%.0fs)", self.brand_profile, self._hold_limit_s)
       self._alert_logged = True
 
     resume_command = base_resume_command and not resume_blocked
@@ -211,7 +211,7 @@ class EopTjaController:
       self._duration_min = new_duration
       self._hold_limit_s = self._duration_min * 60.0
       self.status.limit_time_s = self._hold_limit_s
-      cloudlog.info("EP TJA hold limit updated to %d minutes", self._duration_min)
+      cloudlog.info("EOP TJA hold limit updated to %d minutes", self._duration_min)
 
     self.enabled = self.params.get_bool(self.ENABLE_PARAM)
 

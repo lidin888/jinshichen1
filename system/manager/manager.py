@@ -128,12 +128,12 @@ def manager_thread() -> None:
   started_prev = False
 
   eop_dev_delay_time_started: float = 0.
-  EPDevDelayLoggerd = int(params.get('EPDevDelayLoggerd') or 0)
+  EOPDevDelayLoggerd = int(params.get('EOPDevDelayLoggerd') or 0)
 
   # Dictionary of processes to be delayed [process_name: delay_seconds]
   eop_dev_delay_start_times: dict[str, float] = {
-    'loggerd': EPDevDelayLoggerd,
-    'encoderd': EPDevDelayLoggerd
+    'loggerd': EOPDevDelayLoggerd,
+    'encoderd': EOPDevDelayLoggerd
   }
   ignition_prev = False
 

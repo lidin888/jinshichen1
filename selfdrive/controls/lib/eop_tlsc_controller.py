@@ -114,7 +114,7 @@ class EopTlscController:
     self.active_traffic_light = None
     self.detected_stop_line = None  # Detected stop line info
 
-    cloudlog.info("EP TLSC Controller initialized with unified line detection")
+    cloudlog.info("EOP TLSC Controller initialized with unified line detection")
 
   def update(self,
              v_ego: float,

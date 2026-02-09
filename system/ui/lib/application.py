@@ -158,11 +158,11 @@ class GuiApplication:
     target_brightness = 65
     try:
       params = Params()
-      stored = params.get("EPScreenBrightness")
+      stored = params.get("EOPScreenBrightness")
       if stored:
         target_brightness = int(stored.decode() if isinstance(stored, (bytes, bytearray)) else stored)
       else:
-        params.put("EPScreenBrightness", str(target_brightness))
+        params.put("EOPScreenBrightness", str(target_brightness))
     except (ValueError, TypeError):
       target_brightness = 65
     HARDWARE.set_screen_brightness(target_brightness)

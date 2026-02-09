@@ -34,7 +34,7 @@ def _candidate_paths(user_override: str | None = None) -> Iterable[Path]:
       checked.add(override)
       yield override
 
-  env_override = os.environ.get("EP_RECORD_ROOT") or os.environ.get("RECORD_ROOT")
+  env_override = os.environ.get("EOP_RECORD_ROOT") or os.environ.get("RECORD_ROOT")
   if env_override:
     env_path = Path(env_override)
     if env_path not in checked:

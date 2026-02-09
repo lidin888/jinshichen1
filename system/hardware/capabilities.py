@@ -83,12 +83,12 @@ class HardwareCapabilities:
       return True, "✅ Radar-based blind spot (no cameras required)"
 
     params = Params()
-    side_radar_enabled = params.get_bool("EPSideRadarEnabled")
+    side_radar_enabled = params.get_bool("EOPSideRadarEnabled")
     if side_radar_enabled:
       return True, "✅ Side radar enabled (camera optional)"
 
-    left_param = params.get("EPLeftCameraDevicePath", return_default=True)
-    right_param = params.get("EPRightCameraDevicePath", return_default=True)
+    left_param = params.get("EOPLeftCameraDevicePath", return_default=True)
+    right_param = params.get("EOPRightCameraDevicePath", return_default=True)
     # Check left camera
     left_raw = os.getenv("LEFT_CAMERA", os.getenv("REAR_LEFT_CAMERA", left_param or "/dev/video2"))
     left_cam = HardwareCapabilities._resolve_device_path(left_raw)
@@ -111,7 +111,7 @@ class HardwareCapabilities:
         (available, status_message)
     """
     params = Params()
-    webcam_param = params.get("EPWebcamDevice", return_default=True)
+    webcam_param = params.get("EOPWebcamDevice", return_default=True)
     webcam_raw = os.getenv("WEBCAM_DRIVER_DEVICE", webcam_param or "/dev/video4")
     webcam = HardwareCapabilities._resolve_device_path(webcam_raw)
     if not webcam.exists():

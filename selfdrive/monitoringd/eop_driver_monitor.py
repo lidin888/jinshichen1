@@ -149,7 +149,7 @@ def is_driver_distracted(attention_score: float, head_pose: Optional[Tuple[float
   return False
 
 
-class EPDriverMonitor:
+class EopDriverMonitor:
   """EnhancedOpenPilot Driver Monitor - Complete Implementation"""
 
   def __init__(self, params: Params):
@@ -208,7 +208,7 @@ class EPDriverMonitor:
     self.last_driver_state = DriverState.UNKNOWN
 
     cloudlog.info(
-      f"EPDriverMonitor: Initialized with model={self.model_size}, "
+      f"EopDriverMonitor: Initialized with model={self.model_size}, "
       f"warning={self.warning_interval}s, critical={self.critical_timeout}s, "
       f"steering_fallback={self.steering_fallback_enabled}, "
       f"steering_shake_decay={self.steering_shake_decay}, "
@@ -268,7 +268,7 @@ class EPDriverMonitor:
     """Record error with rate limiting"""
     current_time = time.time()
     if current_time - self.last_error_time > 60:  # Rate limit to 1 per minute
-      cloudlog.error(f"EPDriverMonitor: {error_msg}")
+      cloudlog.error(f"EopDriverMonitor: {error_msg}")
       self.error_count += 1
       self.last_error_time = current_time
 
@@ -276,7 +276,7 @@ class EPDriverMonitor:
     """Initialize driver monitoring system - FrogPilot pattern"""
     try:
       if not self.enabled:
-        cloudlog.info("EPDriverMonitor: Disabled by parameter")
+        cloudlog.info("EopDriverMonitor: Disabled by parameter")
         return True
 
       # Wait for webcam stream before attempting connection
@@ -284,10 +284,10 @@ class EPDriverMonitor:
       if stream_ready:
         self.webcamd_client = VisionIpcClient("webcamd", VisionStreamType.VISION_STREAM_DRIVER, True)
         if not self._connect_webcam_client():
-          cloudlog.warning("EPDriverMonitor: Unable to connect to webcamd stream, using steering fallback")
+          cloudlog.warning("EopDriverMonitor: Unable to connect to webcamd stream, using steering fallback")
           self.webcamd_client = None
       else:
-        cloudlog.warning("EPDriverMonitor: Webcam stream not available, using steering fallback")
+        cloudlog.warning("EopDriverMonitor: Webcam stream not available, using steering fallback")
         self.webcamd_client = None
         self.camera_lost_time = time.time()
 
@@ -300,7 +300,7 @@ class EPDriverMonitor:
       # Check initial webcam availability
       self.webcam_available = self._read_bool_param(EOP_WEBCAM_AVAILABLE, False)
 
-      cloudlog.info("EPDriverMonitor: Initialization successful")
+      cloudlog.info("EopDriverMonitor: Initialization successful")
       return True
 
     except Exception as e:
@@ -314,7 +314,7 @@ class EPDriverMonitor:
 
       model_path = Path(BASEDIR) / "selfdrive/modeld/models/headpose_ultra_light.rknn"
       if not model_path.exists():
-        cloudlog.warning("EPDriverMonitor: Ultra-lightweight model not found, camera monitoring disabled")
+        cloudlog.warning("EopDriverMonitor: Ultra-lightweight model not found, camera monitoring disabled")
         self.ultralight_model = None
         return
 
@@ -322,22 +322,22 @@ class EPDriverMonitor:
       rknn = RKNNLite(verbose=False)
       ret = rknn.load_rknn(str(model_path))
       if ret != 0:
-        cloudlog.error(f"EPDriverMonitor: Failed to load RKNN model: {ret}")
+        cloudlog.error(f"EopDriverMonitor: Failed to load RKNN model: {ret}")
         self.ultralight_model = None
         return
 
       ret = rknn.init_runtime()
       if ret != 0:
-        cloudlog.error(f"EPDriverMonitor: Failed to init RKNN runtime: {ret}")
+        cloudlog.error(f"EopDriverMonitor: Failed to init RKNN runtime: {ret}")
         rknn.release()
         self.ultralight_model = None
         return
 
       self.ultralight_model = rknn
-      cloudlog.info("EPDriverMonitor: Ultra-lightweight model initialized successfully")
+      cloudlog.info("EopDriverMonitor: Ultra-lightweight model initialized successfully")
 
     except ImportError:
-      cloudlog.warning("EPDriverMonitor: RKNNLite not available, camera monitoring disabled")
+      cloudlog.warning("EopDriverMonitor: RKNNLite not available, camera monitoring disabled")
       self.ultralight_model = None
     except Exception as e:
       self.record_error(f"Ultra-lightweight model initialization error: {e}")
@@ -395,11 +395,11 @@ class EPDriverMonitor:
 
         # Enhanced logging for debugging
         if self.camera_unavailable_count > 5:
-          cloudlog.warning(f"EPDriverMonitor: Camera unavailable ({self.camera_unavailable_count} times), webcam_available={self.webcam_available}")
+          cloudlog.warning(f"EopDriverMonitor: Camera unavailable ({self.camera_unavailable_count} times), webcam_available={self.webcam_available}")
 
         # Check if we should switch to steering monitoring
         if self.camera_unavailable_count > 15 and self.steering_fallback_enabled:
-          cloudlog.info("EPDriverMonitor: Switching to steering monitoring due to camera unavailability")
+          cloudlog.info("EopDriverMonitor: Switching to steering monitoring due to camera unavailability")
 
         return None
 
@@ -649,12 +649,12 @@ class EPDriverMonitor:
       if not hands_on:
         if self.hands_off_start_time is None:
           self.hands_off_start_time = current_time
-          cloudlog.info("EPDriverMonitor: Hands off wheel detected")
+          cloudlog.info("EopDriverMonitor: Hands off wheel detected")
       else:
         if self.hands_off_start_time is not None:
           hands_off_duration = current_time - self.hands_off_start_time
           if hands_off_duration > 10.0:  # 10 second grace period
-            cloudlog.info(f"EPDriverMonitor: Hands returned to wheel after {hands_off_duration:.1f}s")
+            cloudlog.info(f"EopDriverMonitor: Hands returned to wheel after {hands_off_duration:.1f}s")
           self.hands_off_start_time = None
 
       self.hands_on_wheel = hands_on
@@ -678,7 +678,7 @@ class EPDriverMonitor:
 
   def cleanup(self):
     """Cleanup resources - FrogPilot pattern"""
-    cloudlog.info("EPDriverMonitor: Starting cleanup")
+    cloudlog.info("EopDriverMonitor: Starting cleanup")
 
     try:
       # Cleanup model if exists
@@ -686,18 +686,18 @@ class EPDriverMonitor:
         try:
           self.ultralight_model.release()
         except (AttributeError, RuntimeError) as e:
-          cloudlog.warning(f"EPDriverMonitor: Model cleanup error: {e}")
+          cloudlog.warning(f"EopDriverMonitor: Model cleanup error: {e}")
       self.ultralight_model = None
       self.webcamd_client = None
 
       # Log final statistics
       health = self.get_health_status()
       cloudlog.info(
-        f"EPDriverMonitor: Final stats - frames={health['frame_count']}, "
+        f"EopDriverMonitor: Final stats - frames={health['frame_count']}, "
         f"errors={health['error_count']}, "
         f"monitoring_type={health['monitoring_type']}, "
         f"webcam_available={health['webcam_available']}"
       )
 
     except Exception as e:
-      cloudlog.error(f"EPDriverMonitor: Cleanup error: {e}")
+      cloudlog.error(f"EopDriverMonitor: Cleanup error: {e}")

@@ -18,7 +18,7 @@ from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
 from openpilot.common.realtime import Ratekeeper
 
-from openpilot.selfdrive.monitoring.eop_driver_monitor import EPDriverMonitor
+from openpilot.selfdrive.monitoring.eop_driver_monitor import EopDriverMonitor
 
 
 # Constants - FrogPilot patterns
@@ -86,7 +86,7 @@ class MonitoringDaemon:
         self.steering_shake_sensitivity = self._read_float_param(EOP_STEERING_SHAKE_SENSITIVITY, 0.5)
         
         # Core components
-        self.monitor = EPDriverMonitor(self.params)
+        self.monitor = EopDriverMonitor(self.params)
         self.rk = Ratekeeper(PUBLISH_RATE, print_delay_threshold=None)
         
         # Messaging

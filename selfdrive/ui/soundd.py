@@ -37,7 +37,7 @@ AMBIENT_DB = 30.0
 DB_SCALE = 30.0
 FILTER_DT = 1.0 / (micd.SAMPLE_RATE / micd.FFT_SAMPLES)
 
-PARAM_AUDIBLE_MODE = "EPDeviceAudibleAlertMode"
+PARAM_AUDIBLE_MODE = "EOPDeviceAudibleAlertMode"
 PARAM_POLL_S = 1.0
 
 AudibleAlert = car.CarControl.HUDControl.AudibleAlert
@@ -140,12 +140,12 @@ class Soundd:
       self._device_audible_alert_mode = 0
 
     try:
-      self.buzzer.set_enabled(self.params.get_bool("EPDeviceBeep"))
+      self.buzzer.set_enabled(self.params.get_bool("EOPDeviceBeep"))
     except Exception:
       self.buzzer.set_enabled(False)
 
     try:
-      raw_volume = self.params.get("EPAlertVolumePercent")
+      raw_volume = self.params.get("EOPAlertVolumePercent")
       if raw_volume:
         percent = int(raw_volume.decode() if isinstance(raw_volume, (bytes, bytearray)) else raw_volume)
         percent = max(0, min(percent, 100))
@@ -154,7 +154,7 @@ class Soundd:
         self.base_volume = DEFAULT_VOLUME_PERCENT / 100.0
         self.params.put("EPAlertVolumePercent", str(DEFAULT_VOLUME_PERCENT))
     except Exception as e:
-      cloudlog.warning(f"Failed to read EPAlertVolumePercent: {e}")
+      cloudlog.warning(f"Failed to read EOPAlertVolumePercent: {e}")
       self.base_volume = DEFAULT_VOLUME_PERCENT / 100.0
 
   def load_sounds(self) -> None:

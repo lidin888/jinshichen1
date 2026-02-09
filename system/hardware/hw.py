@@ -85,13 +85,13 @@ class Paths:
     Preferred base directory for persistent recorder outputs (loopd/crashd).
 
     Priority:
-    1. RECORD_ROOT or EP_RECORD_ROOT environment variables
+    1. RECORD_ROOT or EOP_RECORD_ROOT environment variables
     2. SD card mount point (via storage manager) + "crashes"
     3. /media/<user>/eop_recorder fallback
 
     With storage manager, automatically uses SD card if available.
     """
-    for env_var in ("RECORD_ROOT", "EP_RECORD_ROOT"):
+    for env_var in ("RECORD_ROOT", "EOP_RECORD_ROOT"):
       if env_var in os.environ:
         return os.environ[env_var]
 

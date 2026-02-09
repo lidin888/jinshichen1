@@ -83,47 +83,43 @@ def _param_enabled(params: Params, key: str, default: bool = True) -> bool:
     return default
 
 
-def stereo_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
-  return started and _param_enabled(params, "EOPStereoEnabled")
 
+def external_perception_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
+  return started and _param_enabled(params, "ExternalPerceptionEnabled", default=False)
+
+def internal_perception_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
+  return started and not _param_enabled(params, "ExternalPerceptionEnabled", default=False)
+
+def stereo_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
+  return internal_perception_enabled(started, params, CP) and _param_enabled(params, "EOPStereoEnabled")
 
 def left_camera_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
-  return started and _param_enabled(params, "EOPLeftCameraEnabled")
-
+  return internal_perception_enabled(started, params, CP) and _param_enabled(params, "EOPLeftCameraEnabled")
 
 def right_camera_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
-  return started and _param_enabled(params, "EOPRightCameraEnabled")
-
+  return internal_perception_enabled(started, params, CP) and _param_enabled(params, "EOPRightCameraEnabled")
 
 def track_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
-  return started and _param_enabled(params, "EOPTrackEnabled")
-
+  return internal_perception_enabled(started, params, CP) and _param_enabled(params, "EOPTrackEnabled")
 
 def predict_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
-  return started and _param_enabled(params, "EOPPredictEnabled")
-
+  return internal_perception_enabled(started, params, CP) and _param_enabled(params, "EOPPredictEnabled")
 
 def grid_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
-  return started and _param_enabled(params, "EOPGridEnabled")
-
+  return internal_perception_enabled(started, params, CP) and _param_enabled(params, "EOPGridEnabled")
 
 def ground_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
-  return started and _param_enabled(params, "EOPGroundEnabled")
+  return internal_perception_enabled(started, params, CP) and _param_enabled(params, "EOPGroundEnabled")
 
 
-def recorders_allowed(started: bool, params: Params, CP: car.CarParams) -> bool:
-  storage_ok = True
-  recorders_on = True
-  try:
-    storage_ok = params.get_bool("ExternalStoragePresent")
-  except Exception:
-    storage_ok = True
-  try:
-    recorders_on = params.get_bool("RecordersEnabled")
-  except Exception:
-    recorders_on = True
-  return started and storage_ok and recorders_on
+def camerad_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
+    return driverview(started, params, CP) and RK3588_CAMERAS and internal_perception_enabled(started, params, CP)
 
+def modeld_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
+    return only_onroad(started, params, CP) and internal_perception_enabled(started, params, CP)
+
+def sensord_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
+    return only_onroad(started, params, CP) and internal_perception_enabled(started, params, CP)
 
 procs = [
   NativeProcess("loggerd", "system/loggerd", ["./loggerd"], logging),
@@ -132,13 +128,14 @@ procs = [
   PythonProcess("packetd", "selfdrive.recording.packetd", only_onroad),
   PythonProcess("annotated_renderer", "selfdrive.recording.annotated_renderer", recorders_allowed),
   PythonProcess("logmessaged", "system.logmessaged", always_run),
-  PythonProcess("camerad", "selfdrive.camerad.camerad", driverview, enabled=RK3588_CAMERAS),
+  PythonProcess("camerad", "selfdrive.camerad.camerad", camerad_enabled),
   NativeProcess("logcatd", "system/logcatd", ["./logcatd"], only_onroad, platform.system() != "Darwin"),
   NativeProcess("proclogd", "system/proclogd", ["./proclogd"], only_onroad, platform.system() != "Darwin"),
   PythonProcess("soundd", "selfdrive.ui.soundd", only_onroad, enabled=not os.getenv("LITE")),
   PythonProcess("timed", "system.timed", always_run),
-  PythonProcess("modeld", "selfdrive.modeld.modeld", only_onroad),
-  PythonProcess("sensord", "selfdrive.sensord.sensord", only_onroad),
+  PythonProcess("modeld", "selfdrive.modeld.modeld", modeld_enabled),
+  PythonProcess("externald", "selfdrive.externald.externald", external_perception_enabled),
+  PythonProcess("sensord", "selfdrive.sensord.sensord", sensord_enabled),
   # UI processes - C++ UI (keep running for now)
   NativeProcess("ui", "selfdrive/ui", ["./ui"], always_run, watchdog_max_dt=5),
   # PyQt5 UI (Phase 5: Parallel testing)

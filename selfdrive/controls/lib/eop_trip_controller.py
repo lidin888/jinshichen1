@@ -88,11 +88,11 @@ class EopTripController:
       self.current_uptime_onroad += dt  # Current session engaged
       if not self.was_engaged:
         self.was_engaged = True
-        cloudlog.info("EPTripController: OpenPilot engaged - tracking onroad time")
+        cloudlog.info("EopTripController: OpenPilot engaged - tracking onroad time")
     else:
       if self.was_engaged:
         self.was_engaged = False
-        cloudlog.info("EPTripController: OpenPilot disengaged")
+        cloudlog.info("EopTripController: OpenPilot disengaged")
 
     # Only track distance when moving (> 1 m/s = ~3.6 km/h)
     if car_state.vEgo > 1.0:
@@ -101,7 +101,7 @@ class EopTripController:
         self.drive_started = True
         self.total_drives += 1
         self.params.put("EOPTripTotalDrives", self.total_drives)
-        cloudlog.info(f"EPTripController: Drive {self.total_drives} started")
+        cloudlog.info(f"EopTripController: Drive {self.total_drives} started")
 
       # Calculate distance: v * t (same as original distanced)
       distance_delta = car_state.vEgo * dt
@@ -110,7 +110,7 @@ class EopTripController:
       # Reset drive state when stopped for a while
       if self.drive_started and dt > 30.0:  # 30 seconds stopped
         self.drive_started = False
-        cloudlog.info("EPTripController: Drive ended")
+        cloudlog.info("EopTripController: Drive ended")
 
     # Update parameters every few cycles to avoid excessive writes
     if int(current_time) % 5 == 0:  # Every 5 seconds
@@ -146,7 +146,7 @@ class EopTripController:
       self.params.put("EOPTripTotalDrives", self.total_drives)
 
     except Exception as e:
-      cloudlog.error(f"EPTripController: Error updating trip sessions: {e}")
+      cloudlog.error(f"EopTripController: Error updating trip sessions: {e}")
 
   def track_interventions(self):
     """Track interventions with EP prefix (detects OpenPilot disengagements)"""
@@ -165,7 +165,7 @@ class EopTripController:
       self.last_engaged_state = current_engaged
 
     except Exception as e:
-      cloudlog.error(f"EPTripController: Intervention tracking error: {e}")
+      cloudlog.error(f"EopTripController: Intervention tracking error: {e}")
 
   def increment_interventions(self):
     """Increment EP-prefixed intervention counters"""
@@ -185,10 +185,10 @@ class EopTripController:
       self.params.put("EOPTripLifetimeInterventions", lifetime_count)
       self.params.put("EOPTripCurrentInterventions", current_count)
 
-      cloudlog.info(f"EPTripController: Intervention detected - Current: {current_count}, Lifetime: {lifetime_count}")
+      cloudlog.info(f"EopTripController: Intervention detected - Current: {current_count}, Lifetime: {lifetime_count}")
 
     except Exception as e:
-      cloudlog.error(f"EPTripController: Error incrementing interventions: {e}")
+      cloudlog.error(f"EopTripController: Error incrementing interventions: {e}")
 
   def reset_current_session(self):
     """Reset current session counters (rolling counter)"""
@@ -202,7 +202,7 @@ class EopTripController:
     self.params.put("EOPTripCurrentTotalOnroadTime", 0.0)
     self.params.put("EOPTripCurrentEngagementRatio", 0.0)
 
-    cloudlog.info("EPTripController: Current session reset - interventions, engagement tracking cleared")
+    cloudlog.info("EopTripController: Current session reset - interventions, engagement tracking cleared")
 
   def get_openpilot_control_ratio(self):
     """Calculate how much OpenPilot controlled vs driver took over"""
@@ -214,13 +214,13 @@ class EopTripController:
       openpilot_ratio = (self.uptime_onroad / self.total_onroad_time) * 100.0
       manual_ratio = 100.0 - openpilot_ratio
 
-      cloudlog.info(f"EPTripController: Control Ratio - OpenPilot: {openpilot_ratio:.1f}%, Manual: {manual_ratio:.1f}%")
-      cloudlog.info(f"EPTripController: Times - OP Engaged: {self.uptime_onroad:.1f}s, Total Onroad: {self.total_onroad_time:.1f}s")
+      cloudlog.info(f"EopTripController: Control Ratio - OpenPilot: {openpilot_ratio:.1f}%, Manual: {manual_ratio:.1f}%")
+      cloudlog.info(f"EopTripController: Times - OP Engaged: {self.uptime_onroad:.1f}s, Total Onroad: {self.total_onroad_time:.1f}s")
 
       return openpilot_ratio
 
     except Exception as e:
-      cloudlog.error(f"EPTripController: Error calculating control ratio: {e}")
+      cloudlog.error(f"EopTripController: Error calculating control ratio: {e}")
       return 0.0
 
   def run(self):
@@ -231,7 +231,7 @@ class EopTripController:
     self.params.put("EOPTripLifetimeInterventions", 0)
     self.params.put("EOPTripCurrentInterventions", 0)
 
-    cloudlog.info("EPTripController: Started - adding EP Trip A/B support to system tracking")
+    cloudlog.info("EopTripController: Started - adding EOP Trip A/B support to system tracking")
 
     while self.running:
       # Core distance tracking (provides TotalDistance, TotalDrives for UI)

@@ -130,7 +130,7 @@ class EopTscController:
     self.last_param_refresh = 0.0
     self.PARAM_REFRESH_S = 5.0
 
-    cloudlog.info(f"EP TSC Controller initialized: {len(self.curvature_data)} curvature bins, "
+    cloudlog.info(f"EOP TSC Controller initialized: {len(self.curvature_data)} curvature bins, "
                   f"{self.calibration_progress:.1f}% calibrated, "
                   f"lat_accel={self.lateral_acceleration:.2f} m/s²")
 
