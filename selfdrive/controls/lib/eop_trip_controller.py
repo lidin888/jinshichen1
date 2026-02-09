@@ -129,11 +129,6 @@ class EopTripController:
       self.params.put("EOPTripCurrentTotalOnroadTime", self.current_total_onroad_time)
       self.params.put("EOPTripCurrentEngagementRatio", current_ratio)
 
-      # Also create compatibility parameters for any legacy code
-      self.params.put("TotalDistance", str(self.total_distance))
-      self.params.put("UptimeOnroad", str(self.uptime_onroad))
-      self.params.put("TotalDrives", self.total_drives)
-
     self.last_update_time = current_time
 
   def update_trip_sessions(self):

@@ -450,7 +450,7 @@ class EopTscController:
       self.lateral_acceleration = self.TARGET_LAT_A_DEFAULT
 
     # Store for other processes
-    self.params.put_nonblocking("CalibratedLateralAcceleration", str(self.lateral_acceleration))
+    self.params.put_nonblocking("EOPCalibratedLateralAcceleration", str(self.lateral_acceleration))
 
     # Update progress
     self._update_calibration_progress()
@@ -468,7 +468,7 @@ class EopTscController:
         progress += bin_progress
 
     self.calibration_progress = (progress / len(self.required_curvatures)) * 100.0
-    self.params.put_nonblocking("CalibrationProgress", str(self.calibration_progress))
+    self.params.put_nonblocking("EOPCalibrationProgress", str(self.calibration_progress))
 
   def _load_calibration_data(self) -> None:
     """Load calibration data from persistent storage"""
@@ -511,7 +511,7 @@ class EopTscController:
   def _save_calibration_data(self) -> None:
     """Save calibration data to persistent storage"""
     try:
-      self.params.put_nonblocking("CurvatureData", json.dumps(self.curvature_data))
+      self.params.put_nonblocking("EOPCurvatureData", json.dumps(self.curvature_data))
     except (TypeError, ValueError) as e:
       cloudlog.warning(f"TSC: Failed to save calibration data: {e}")
 
