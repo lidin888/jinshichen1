@@ -474,7 +474,7 @@ class EopTscController:
     """Load calibration data from persistent storage"""
     try:
       # Load curvature data (JSON)
-      data_bytes = self.params.get("CurvatureData")
+      data_bytes = self.params.get("EOPCurvatureData")
       if data_bytes:
         data_str = data_bytes.decode('utf-8') if isinstance(data_bytes, bytes) else data_bytes
         self.curvature_data = json.loads(data_str)
@@ -482,7 +482,7 @@ class EopTscController:
         self.curvature_data = {}
 
       # Load calibrated lateral acceleration
-      lat_accel_bytes = self.params.get("CalibratedLateralAcceleration")
+      lat_accel_bytes = self.params.get("EOPCalibratedLateralAcceleration")
       if lat_accel_bytes:
         lat_accel_str = lat_accel_bytes.decode('utf-8') if isinstance(lat_accel_bytes, bytes) else lat_accel_bytes
         self.lateral_acceleration = float(lat_accel_str)
@@ -490,7 +490,7 @@ class EopTscController:
         self.lateral_acceleration = self.TARGET_LAT_A_DEFAULT
 
       # Load calibration progress
-      progress_bytes = self.params.get("CalibrationProgress")
+      progress_bytes = self.params.get("EOPCalibrationProgress")
       if progress_bytes:
         progress_str = progress_bytes.decode('utf-8') if isinstance(progress_bytes, bytes) else progress_bytes
         self.calibration_progress = float(progress_str)
