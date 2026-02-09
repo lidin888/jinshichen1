@@ -8,10 +8,21 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 **EnhancedOpenPilot** is a fork of [openpilot](https://github.com/commaai/openpilot) - an open-source driver assistance system that upgrades 275+ supported cars with adaptive cruise control, lane keeping, and autonomous driving features. This fork focuses on **RK3588 hardware bring-up** with NPU acceleration for neural network inference.
 
+- **Python**: 3.11 - 3.12 (required, see pyproject.toml)
 - **Main branch for PRs**: `dev/main`
 - **Current development**: Multi-camera tracking, prediction, and STARD control integration
 - **Stereod enhancement**: YOLOv8n-seg + PP-LiteSeg for vehicle/hazard detection + road segmentation
 - **Safety-critical**: Follows ISO26262 automotive functional safety standards
+
+### Supported Hardware
+- **Compute**: RK3588/RK3588S platforms (Orange Pi 5, Khadas Edge 2, Indiedroid Nova)
+- **Cameras**: 6-camera topology (CSI0: Road+Wide OX03C10, CSI1: Zoom Stereo, DSI/CSI: Standard Stereo IMX415)
+- **Peripheral**: BrownPanda Safety Module
+
+### Supported Vehicles
+- **BrownPanda Framework**: BYD (Atto 3, Dolphin), Changan (Deepal S05/SL03), MG (Mulan/MG4), XPENG, NIO, Li Auto, Zeekr
+- **Tesla**: Model 3/Y (HW3/HW4) via BrownPanda integration
+- See [docs/CARS.md](docs/CARS.md) for complete list
 
 ## Architecture
 
@@ -21,23 +32,47 @@ openpilot is an **operating system for robotics** organized as a real-time proce
   - `controlsd.py` - Main control loop (steering, acceleration)
   - `car/` - Vehicle-specific interfaces and CAN protocols
   - `modeld/` - Neural network inference (vision models)
+  - `camerad/` - Camera pipeline (RGA acceleration on RK3588)
+  - `plated/` - License plate recognition (RKNN)
   - `stereod/` - Stereo camera depth + object detection (YOLOv8n-seg + PP-LiteSeg)
-  - `trackd/` - Multi-object tracking and prediction
+  - `trackd/` - Multi-object tracking
+  - `predictd/` - Trajectory prediction
+  - `pathd/` - Path planning
   - `locationd/` - GPS and pose estimation
   - `ui/` - Driver-facing UI
-- **`EnhancedOpenPilot/`** - RK3588-specific overrides (NPU inference, RGA camera pipeline)
+- **`common/hardware/rk3588/`** - RK3588-specific hardware implementation
+- **`common/hardware/pcie/`** - PCIe accelerator implementation
 - **`system/`** - Device services (manager, logger, hardware daemons)
+  - `hardware/` - Hardware abstraction layer and daemon
 - **`common/`** - Shared utilities (params, transformations, Kalman filters)
 - **`cereal/`** - Cap'n Proto message schemas for inter-process communication
+- **`tools/`** - Development and debugging utilities
+  - `rknn/` - RKNN model conversion tools
+  - `replay/` - Route replay for integration testing
 - **Key submodules**: `msgq_repo/` (message queue), `rednose_repo/` (Kalman filter), `opendbc/` (CAN protocols - Tesla only)
 
 **Communication**: All inter-process communication via Cap'n Proto/msgq pub-sub messaging.
+
+### Key Daemon Processes
+- **camerad** - Camera pipeline (RGA acceleration on RK3588)
+- **modeld** - Neural network inference (supercombo model)
+- **controlsd** - Main control loop (steering, acceleration)
+- **plated** - License plate recognition (RKNN)
+- **stereod** - Stereo depth + object detection (YOLOv8n-seg + PP-LiteSeg)
+- **trackd** - Multi-object tracking
+- **predictd** - Trajectory prediction
+- **pathd** - Path planning
+- **locationd** - GPS and pose estimation
+- **driverd** - Driver monitoring (via PCIe accelerator)
+- See `selfdrive/` directory for complete list
 
 ## Essential Commands
 
 ### Setup
 ```bash
-pip install -e ".[dev,testing]"
+# First-time setup
+./tools/ubuntu_setup.sh    # Install Ubuntu system dependencies
+pip install -e ".[dev,testing]"  # Install Python dependencies
 ```
 
 ### Build
@@ -45,10 +80,19 @@ pip install -e ".[dev,testing]"
 # Build after C++/schema changes
 scons -u -j$(nproc)
 
+# Advanced build options
+scons --asan        # Build with AddressSanitizer (debugging memory issues)
+scons --ubsan       # Build with UndefinedBehaviorSanitizer
+scons --coverage    # Build with test coverage instrumentation
+scons --minimal     # Minimal build (no tests/tools, faster iteration)
+
 # CRITICAL: RK3588 model conversion (must run on x86_64 PC before deployment)
-python3 tools/rknn/convert_models.py  # Converts ONNX → .rknn for NPU
+cd tools/rknn/
+./convert_detection_models.sh  # Converts ONNX → .rknn for NPU
+# Or for specific models:
+python3 convert_yolov8_bbox.py  # YOLOv8 bounding box models
 # Copy .rknn files to device: selfdrive/modeld/models/
-# See selfdrive/modeld/models/README_RKNN.md
+# See tools/rknn/README.md for details
 ```
 
 ### Testing
@@ -173,13 +217,14 @@ Using the test-runner agent ensures:
 ### Module Organization
 - Keep new shared code in `common/`
 - Vehicle-specific code in `selfdrive/car/{brand}/`
-- RK3588-specific code in `EnhancedOpenPilot/`
+- RK3588-specific code in `common/hardware/rk3588/`
+- PCIe accelerator code in `common/hardware/pcie/`
 - Hardware-specific code in `system/hardware/`
 - Tests collocated with source
 
-### EP Controller Pattern
-- **Naming**: All EnhancedOpenPilot controllers use `ep_` prefix (e.g., `eop_dec_controller.py`, `eop_lqr_controller.py`)
-- **Parameters**: Controller toggles follow pattern `EP<Feature>Enabled` (e.g., `EPDECEnabled`, `EPLQREnabled`)
+### EOP Controller Pattern
+- **Naming**: All EnhancedOpenPilot controllers use `eop_` prefix (e.g., `eop_dec_controller.py`, `eop_lqr_controller.py`)
+- **Parameters**: Controller toggles follow pattern `EOP<Feature>Enabled` (e.g., `EOPDECEnabled`, `EOPLQREnabled`)
 - **Integration**: Controllers are instantiated in `controlsd.py` and accessed via params
 - **UI**: Toggle controls in `selfdrive/ui/qt/offroad/eop_panel.cc` using `ParamControl` pattern
 - **Active controllers**: DEC, LQR, TJA, SOC, RED, ALCC, DLP, DTSA, LCA, TSC (VTSC/MTSC unified), Buzzer, Trip
@@ -193,7 +238,8 @@ Using the test-runner agent ensures:
 - NPU (Neural Processing Unit) for RKNN inference - 3 cores × 2 TOPS = 6 TOPS total
 - Requires model conversion on x86_64 before deployment
 - RGA (Raster Graphics Accelerator) for camera pipeline
-- Special camera pipeline in `EnhancedOpenPilot/selfdrive/camerad/`
+- Camera pipeline implementation in `selfdrive/camerad/`
+- Hardware abstraction in `common/hardware/rk3588/`
 - PCIe accelerator for driverd (driver monitoring) - frees up main NPU
 
 ### NPU Budget (Confirmed Design)
@@ -237,7 +283,7 @@ All detections + Depth → 3D Projection → Temporal Tracking (SORT) → stereo
 5. **NPU Budget**: 6.0 TOPS total (modeld 3.5 + stereod YOLO 1.5 + stereod PP-LiteSeg 1.0)
 
 ### Models Required
-- **YOLOv8n-seg**: `~/lubancat/.../yolov8n_seg_rk3588.rknn` (✅ available)
+- **YOLOv8n-seg**: Pre-converted RKNN model (✅ available)
   - Detects: vehicles (car, truck, bus, motorcycle, bicycle) + potholes/hazards
   - Output: bounding boxes + segmentation masks
   - NPU: 1.5 TOPS @ 15 Hz
@@ -248,9 +294,10 @@ All detections + Depth → 3D Projection → Temporal Tracking (SORT) → stereo
 
 ### Configuration
 ```bash
-export STEREO_YOLO_MODEL="/home/vcar/lubancat/.../yolov8n_seg_rk3588.rknn"
+# Configuration (set in launch environment)
+export STEREO_YOLO_MODEL="selfdrive/modeld/models/yolov8n_seg_rk3588.rknn"
 export STEREO_YOLO_FORMAT="yolov8"
-export STEREO_PPLITESEG_MODEL="/path/to/pp_liteseg_rk3588.rknn"  # After conversion
+export STEREO_PPLITESEG_MODEL="selfdrive/modeld/models/pp_liteseg_rk3588.rknn"
 export STEREO_REFERENCE_CAMERA="left"
 ```
 
@@ -266,4 +313,4 @@ export STEREO_REFERENCE_CAMERA="left"
 - Design doc: `selfdrive/stereod/DESIGN.md`
 - Current code: `selfdrive/stereod/stereod.py`
 - YOLO detector: `selfdrive/modeld/vision/yolo_rknn.py`
-- Lubancat examples: `~/lubancat/lubancat_ai_manual_code/example/`
+- RKNN conversion: `tools/rknn/`
