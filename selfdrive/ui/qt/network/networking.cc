@@ -22,6 +22,8 @@ Networking::Networking(QWidget* parent, bool show_advanced) : QFrame(parent) {
   connect(wifi, &WifiManager::refreshSignal, this, &Networking::refresh);
   connect(wifi, &WifiManager::wrongPassword, this, &Networking::wrongPassword);
 
+  bluetooth = new BluetoothManager(this);
+
   wifiScreen = new QWidget(this);
   QVBoxLayout* vlayout = new QVBoxLayout(wifiScreen);
   vlayout->setContentsMargins(20, 20, 20, 20);
@@ -45,9 +47,32 @@ Networking::Networking(QWidget* parent, bool show_advanced) : QFrame(parent) {
   vlayout->addWidget(wifiScroller, 1);
   main_layout->addWidget(wifiScreen);
 
-  an = new AdvancedNetworking(this, wifi);
+  // Bluetooth Screen
+  bluetoothScreen = new QWidget(this);
+  QVBoxLayout* bt_vlayout = new QVBoxLayout(bluetoothScreen);
+  bt_vlayout->setContentsMargins(20, 20, 20, 20);
+
+  QPushButton* btBackButton = new QPushButton(tr("← WiFi"));
+  btBackButton->setObjectName("back_btn");
+  btBackButton->setStyleSheet("margin-left: 30px;");
+  btBackButton->setFixedSize(400, 100);
+  connect(btBackButton, &QPushButton::clicked, [=]() { main_layout->setCurrentWidget(wifiScreen); bluetooth->stop(); });
+  bt_vlayout->addSpacing(10);
+  bt_vlayout->addWidget(btBackButton, 0, Qt::AlignLeft);
+  bt_vlayout->addSpacing(10);
+
+  bluetoothWidget = new BluetoothUI(this, bluetooth);
+  bluetoothWidget->setObjectName("bluetoothWidget");
+
+  ScrollView *btScroller = new ScrollView(bluetoothWidget, this);
+  btScroller->setVerticalScrollBarPolicy(Qt::ScrollBarAsNeeded);
+  bt_vlayout->addWidget(btScroller, 1);
+  main_layout->addWidget(bluetoothScreen);
+
+  an = new AdvancedNetworking(this, wifi, bluetooth);
   connect(an, &AdvancedNetworking::backPress, [=]() { main_layout->setCurrentWidget(wifiScreen); });
   connect(an, &AdvancedNetworking::requestWifiScreen, [=]() { main_layout->setCurrentWidget(wifiScreen); });
+  connect(an, &AdvancedNetworking::requestBluetoothScreen, [=]() { main_layout->setCurrentWidget(bluetoothScreen); bluetooth->start(); });
   main_layout->addWidget(an);
 
   // Always enable GSM/tethering features (no comma.ai cloud)
@@ -106,16 +131,18 @@ void Networking::wrongPassword(const QString &ssid) {
 
 void Networking::showEvent(QShowEvent *event) {
   wifi->start();
+  // Bluetooth starts when user navigates to Bluetooth screen
 }
 
 void Networking::hideEvent(QHideEvent *event) {
   main_layout->setCurrentWidget(wifiScreen);
   wifi->stop();
+  bluetooth->stop();
 }
 
 // AdvancedNetworking functions
 
-AdvancedNetworking::AdvancedNetworking(QWidget* parent, WifiManager* wifi): QWidget(parent), wifi(wifi) {
+AdvancedNetworking::AdvancedNetworking(QWidget* parent, WifiManager* wifi, BluetoothManager* bluetooth): QWidget(parent), wifi(wifi), bluetooth(bluetooth) {
 
   QVBoxLayout* main_layout = new QVBoxLayout(this);
   main_layout->setMargin(40);
@@ -129,6 +156,11 @@ AdvancedNetworking::AdvancedNetworking(QWidget* parent, WifiManager* wifi): QWid
   main_layout->addWidget(back, 0, Qt::AlignLeft);
 
   ListWidget *list = new ListWidget(this);
+
+  // Bluetooth button
+  bluetoothButton = new ButtonControl(tr("Bluetooth Devices"), tr("MANAGE"));
+  connect(bluetoothButton, &ButtonControl::clicked, [=]() { emit requestBluetoothScreen(); });
+  list->addItem(bluetoothButton);
   // Enable tethering layout
   tetheringToggle = new ToggleControl(tr("Enable Tethering"), "", "", wifi->isTetheringEnabled());
   list->addItem(tetheringToggle);

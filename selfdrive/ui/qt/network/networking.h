@@ -3,9 +3,11 @@
 #include <vector>
 
 #include "selfdrive/ui/qt/network/wifi_manager.h"
+#include "selfdrive/ui/qt/network/bluetooth_manager.h"
 #include "selfdrive/ui/qt/widgets/input.h"
 #include "selfdrive/ui/qt/widgets/ssh_keys.h"
 #include "selfdrive/ui/qt/widgets/toggle.h"
+#include "selfdrive/ui/qt/widgets/bluetooth.h"
 
 class WifiItem : public QWidget {
   Q_OBJECT
@@ -55,7 +57,7 @@ public slots:
 class AdvancedNetworking : public QWidget {
   Q_OBJECT
 public:
-  explicit AdvancedNetworking(QWidget* parent = 0, WifiManager* wifi = 0);
+  explicit AdvancedNetworking(QWidget* parent = 0, WifiManager* wifi = 0, BluetoothManager* bluetooth = 0);
   void setGsmVisible(bool visible);
 
 private:
@@ -64,14 +66,17 @@ private:
   ToggleControl* roamingToggle;
   ButtonControl* editApnButton;
   ButtonControl* hiddenNetworkButton;
+  ButtonControl* bluetoothButton;
   ToggleControl* cellularMeteredToggle;
   MultiButtonControl* wifiMeteredToggle;
   WifiManager* wifi = nullptr;
+  BluetoothManager* bluetooth = nullptr;
   Params params;
 
 signals:
   void backPress();
   void requestWifiScreen();
+  void requestBluetoothScreen();
 
 public slots:
   void toggleTethering(bool enabled);
@@ -84,12 +89,15 @@ class Networking : public QFrame {
 public:
   explicit Networking(QWidget* parent = 0, bool show_advanced = true);
   WifiManager* wifi = nullptr;
+  BluetoothManager* bluetooth = nullptr;
 
 private:
   QStackedLayout* main_layout = nullptr;
   QWidget* wifiScreen = nullptr;
+  QWidget* bluetoothScreen = nullptr;
   AdvancedNetworking* an = nullptr;
   WifiUI* wifiWidget;
+  BluetoothUI* bluetoothWidget;
 
   void showEvent(QShowEvent* event) override;
   void hideEvent(QHideEvent* event) override;
