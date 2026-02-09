@@ -1,6 +1,6 @@
-# Model Inventory - EnhancedPilot
+# Model Inventory - EnhancedOpenPilot
 
-**See full documentation**: `/home/vcar/EnhancedPilot/docs/NPU_AND_MODELS.md`
+**See full documentation**: `/home/vcar/EnhancedOpenPilot/docs/NPU_AND_MODELS.md`
 
 ---
 

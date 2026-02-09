@@ -1,6 +1,6 @@
 # RK3588 Hardware Migration Plan
 
-> Comprehensive tracking document for EnhancedPilot's Qualcomm → RK3588 hardware migration.
+> Comprehensive tracking document for EnhancedOpenPilot's Qualcomm → RK3588 hardware migration.
 > Based on KA2 RK3588 platform patterns and Lubancat board support demos.
 
 **Created**: 2026-01-24

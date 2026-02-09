@@ -1,8 +1,8 @@
-# EnhancedPilot (EP) Hardware Architecture Analysis
+# EnhancedOpenPilot (EP) Hardware Architecture Analysis
 
 ## Executive Summary
 
-EnhancedPilot represents a significant architectural evolution from the traditional comma openpilot stack, specifically designed around the RK3588 SoC with direct CAN communication and external safety isolation. This analysis provides comprehensive technical guidance for optimizing the EP platform based on its unique hardware characteristics and dragonpilot heritage.
+EnhancedOpenPilot represents a significant architectural evolution from the traditional comma openpilot stack, specifically designed around the RK3588 SoC with direct CAN communication and external safety isolation. This analysis provides comprehensive technical guidance for optimizing the EP platform based on its unique hardware characteristics and dragonpilot heritage.
 
 ## Project Genesis and Evolution
 
@@ -289,7 +289,7 @@ export RK3588_MEMORY_OPTIMIZATION=conservative
 
 ## Conclusion
 
-EnhancedPilot represents a fundamental architectural shift in open-source driver assistance systems, leveraging the RK3588 platform's unique capabilities while maintaining the safety-critical separation required for automotive applications. The direct CAN architecture, external safety module, and RK3588-specific optimizations create a robust foundation for advanced driver assistance features.
+EnhancedOpenPilot represents a fundamental architectural shift in open-source driver assistance systems, leveraging the RK3588 platform's unique capabilities while maintaining the safety-critical separation required for automotive applications. The direct CAN architecture, external safety module, and RK3588-specific optimizations create a robust foundation for advanced driver assistance features.
 
 The successful implementation of this architecture requires careful attention to RK3588-specific optimizations, particularly in NPU utilization, memory management, and real-time performance. The dragonpilot heritage provides valuable insights into feature porting, while the external safety module ensures compliance with automotive safety standards.
 

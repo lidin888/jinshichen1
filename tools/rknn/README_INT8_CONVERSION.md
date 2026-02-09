@@ -32,7 +32,7 @@ Status: ❌ Models are in FP32/FP16, not INT8
 ### Step 1: Verify Current State
 
 ```bash
-cd /home/vcar/EnhancedPilot
+cd /home/vcar/EnhancedOpenPilot
 python3 tools/rknn/verify_quantization.py
 ```
 
@@ -55,7 +55,7 @@ ls -lh tools/rknn/examples/driving_*.onnx
 ### Step 3: Reconvert with INT8
 
 ```bash
-cd /home/vcar/EnhancedPilot
+cd /home/vcar/EnhancedOpenPilot
 ./tools/rknn/reconvert_int8.sh
 ```
 
@@ -382,7 +382,7 @@ cp selfdrive/modeld/models/driving_policy.rknn.fp16_backup \
 
 **What was done:**
 ```bash
-cd /home/vcar/EnhancedPilot/tools/rknn
+cd /home/vcar/EnhancedOpenPilot/tools/rknn
 
 # Step 1: Convert FP16 ONNX to FP32 (required for proper INT8 quantization)
 python3 scripts/convert_fp16_to_fp32.py examples/driving_vision.onnx examples/driving_vision_fp32.onnx

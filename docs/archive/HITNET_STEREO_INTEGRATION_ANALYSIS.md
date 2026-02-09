@@ -379,7 +379,7 @@ pulsar2 build \
 
 # Copy to repo
 cp hitnet_sf_480x640_ax650.axmodel \
-   /home/vcar/EnhancedPilot/selfdrive/modeld/models/stereo/
+   /home/vcar/EnhancedOpenPilot/selfdrive/modeld/models/stereo/
 ```
 
 ### Step 3: Test Conversion Quality
@@ -455,7 +455,7 @@ HITNet:         1.74% D1-all error
 OpenCV SGBM:    ~4-6% D1-all error
 ```
 
-### Real-World Impact for EnhancedPilot
+### Real-World Impact for EnhancedOpenPilot
 
 **Scenario 1: Highway Lead Following**
 - Better depth accuracy → More stable ACC control

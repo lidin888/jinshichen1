@@ -3,7 +3,7 @@
 ## Changes Applied
 
 ### 1. V4L2 Implementation Fixed
-**File**: `/home/vcar/EnhancedPilot/selfdrive/camerad/v4l2.py`
+**File**: `/home/vcar/EnhancedOpenPilot/selfdrive/camerad/v4l2.py`
 
 **Key Changes**:
 - ✅ Added `V4L2_MEMORY_DMABUF = 4` constant
@@ -25,7 +25,7 @@ return dmabuf_fd  # Zero-copy - no memory copying!
 ```
 
 ### 2. Camera Implementation Fixed
-**File**: `/home/vcar/EnhancedPilot/selfdrive/camerad/camera.py`
+**File**: `/home/vcar/EnhancedOpenPilot/selfdrive/camerad/camera.py`
 
 **Key Changes**:
 - ✅ Replaced `cv2.VideoCapture()` with direct V4L2 DMA-BUF
@@ -72,13 +72,13 @@ dmabuf_fd = self.camera.get_frame_dmabuf()  # Zero-copy!
 ## Integration Status
 
 ### Files Modified
-1. `/home/vcar/EnhancedPilot/selfdrive/camerad/v4l2.py` - Fixed V4L2 implementation
-2. `/home/vcar/EnhancedPilot/selfdrive/camerad/camera.py` - Fixed camera implementation
+1. `/home/vcar/EnhancedOpenPilot/selfdrive/camerad/v4l2.py` - Fixed V4L2 implementation
+2. `/home/vcar/EnhancedOpenPilot/selfdrive/camerad/camera.py` - Fixed camera implementation
 
 ### Files Created (Backups)
-1. `/home/vcar/EnhancedPilot/selfdrive/camerad/v4l2.py.backup` - Original backup
-2. `/home/vcar/EnhancedPilot/selfdrive/camerad/camera.py.backup` - Original backup
-3. `/home/vcar/EnhancedPilot/system/camerad/test_zero_copy_integration.py` - Integration test
+1. `/home/vcar/EnhancedOpenPilot/selfdrive/camerad/v4l2.py.backup` - Original backup
+2. `/home/vcar/EnhancedOpenPilot/selfdrive/camerad/camera.py.backup` - Original backup
+3. `/home/vcar/EnhancedOpenPilot/system/camerad/test_zero_copy_integration.py` - Integration test
 
 ### Infrastructure Compatibility
 - ✅ **VisionIPC DMA**: Already uses DMA-BUF (perfect match)
@@ -90,14 +90,14 @@ dmabuf_fd = self.camera.get_frame_dmabuf()  # Zero-copy!
 
 1. **Test with Hardware**: Verify fixes work with actual RK3588 + cameras
 2. **Performance Measurement**: Validate 40-60% latency improvement
-3. **Integration Testing**: Test with complete EnhancedPilot pipeline
-4. **Production Deployment**: Roll out to EnhancedPilot devices
+3. **Integration Testing**: Test with complete EnhancedOpenPilot pipeline
+4. **Production Deployment**: Roll out to EnhancedOpenPilot devices
 
 ## Verification Commands
 
 ```bash
 # Test zero-copy operation
-python3 /home/vcar/EnhancedPilot/system/camerad/test_zero_copy_integration.py
+python3 /home/vcar/EnhancedOpenPilot/system/camerad/test_zero_copy_integration.py
 
 # Check for memcpy operations (should be none)
 perf record -g ./camerad
@@ -113,8 +113,8 @@ If issues are encountered:
 
 ```bash
 # Restore original implementations
-cp /home/vcar/EnhancedPilot/selfdrive/camerad/v4l2.py.backup /home/vcar/EnhancedPilot/selfdrive/camerad/v4l2.py
-cp /home/vcar/EnhancedPilot/selfdrive/camerad/camera.py.backup /home/vcar/EnhancedPilot/selfdrive/camerad/camera.py
+cp /home/vcar/EnhancedOpenPilot/selfdrive/camerad/v4l2.py.backup /home/vcar/EnhancedOpenPilot/selfdrive/camerad/v4l2.py
+cp /home/vcar/EnhancedOpenPilot/selfdrive/camerad/camera.py.backup /home/vcar/EnhancedOpenPilot/selfdrive/camerad/camera.py
 ```
 
 **Status**: ✅ **FIXES APPLIED** - Lubancat zero-copy compliance achieved!

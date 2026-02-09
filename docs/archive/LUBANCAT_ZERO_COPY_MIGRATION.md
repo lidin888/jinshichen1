@@ -2,7 +2,7 @@
 
 ## Overview
 
-This guide provides step-by-step instructions for migrating EnhancedPilot's V4L2 camera implementation from MMAP to DMA-BUF zero-copy operation following lubancat best practices.
+This guide provides step-by-step instructions for migrating EnhancedOpenPilot's V4L2 camera implementation from MMAP to DMA-BUF zero-copy operation following lubancat best practices.
 
 ## Current State Analysis
 
@@ -274,7 +274,7 @@ perf report | grep memcpy
 - Zero memory copies in pipeline
 
 ✅ **Compatibility**:
-- Works with existing EnhancedPilot infrastructure
+- Works with existing EnhancedOpenPilot infrastructure
 - Maintains API compatibility where possible
 - Preserves all existing functionality
 
@@ -306,4 +306,4 @@ cat /proc/dma_heap/system-uncached
 ./tools/debug_camera.py --verbose
 ```
 
-For support, contact the EnhancedPilot development team or create an issue in the project repository.
+For support, contact the EnhancedOpenPilot development team or create an issue in the project repository.

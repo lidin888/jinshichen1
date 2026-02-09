@@ -317,7 +317,7 @@ Savings: 4ms (40% faster!) ✅
 
 1. **Build and Test**:
    ```bash
-   cd /home/vcar/EnhancedPilot
+   cd /home/vcar/EnhancedOpenPilot
    scons -u -j$(nproc)
    python selfdrive/groundd/groundd.py
    ```

@@ -1,8 +1,8 @@
-# TeleopRTC (EnhancedPilot)
+# TeleopRTC (EnhancedOpenPilot)
 
 This bundled copy of `teleoprtc` powers EnhancedPilot’s remote driving stack. It handles
 WebRTC offer/answer negotiation, camera streaming, bidirectional cereal messaging and
-optional audio I/O between a EnhancedPilot device and a remote operator.
+optional audio I/O between a EnhancedOpenPilot device and a remote operator.
 
 ## Capabilities
 
@@ -63,16 +63,16 @@ remote joystick commands into `selfdrive/controls`:
 
 * `teleoprtc.builder.WebRTCAnswerBuilder` – responds to client offers and enforces
   the allowed camera list.
-* `teleoprtc.tracks.TiciVideoStreamTrack` – subscribes to the EnhancedPilot livestream
+* `teleoprtc.tracks.TiciVideoStreamTrack` – subscribes to the EnhancedOpenPilot livestream
   sockets and publishes H.264 packets.
 * `teleoprtc.stream` – manages the WebRTC peer connection, data channel and track
   relays.
 * Remote driving is gated by the persistent param `RemoteDriveEnabled`. Set it to
   `"1"` only when it is safe for a remote operator to assume control. With the flag
-  set, any recent non-zero `remoteDriveStick` input overrides EnhancedPilot steering and
+  set, any recent non-zero `remoteDriveStick` input overrides EnhancedOpenPilot steering and
   longitudinal commands until the joystick returns to neutral (≈0.05 dead-zone) or
   no packets are received for ~0.3s. The first button in the payload (`buttons[0]`)
-  triggers an emergency stop: EnhancedPilot reverts to local control and
+  triggers an emergency stop: EnhancedOpenPilot reverts to local control and
   `RemoteDriveEnabled` is cleared, requiring a local operator to re-arm remote
   drive.
 
@@ -95,7 +95,7 @@ No additional configuration is required once `webrtcd` is running via the manage
 
 ## Notes
 
-* This implementation tracks upstream `commaai/teleoprtc` but carries EnhancedPilot-specific
+* This implementation tracks upstream `commaai/teleoprtc` but carries EnhancedOpenPilot-specific
   defaults (camera list, audio autodetection). Pull upstream changes cautiously.
 * Additional cameras must be added to:
   1. `cereal/services.py` (new `livestream…` sockets)

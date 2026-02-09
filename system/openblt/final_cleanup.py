@@ -24,7 +24,7 @@ def cleanup_old_files():
     ]
     
     for pattern in patterns_to_remove:
-        result = subprocess.run(['find', '/home/vcar/EnhancedPilot/system/openblt', 
+        result = subprocess.run(['find', '/home/vcar/EnhancedOpenPilot/system/openblt', 
                                '-name', pattern, '-type', 'f'], 
                               capture_output=True, text=True)
         

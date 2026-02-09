@@ -2,7 +2,7 @@
 """
 Minimal stub for the rednose_filter build tool.
 
-The real EnhancedPilot build registers custom builders that compile filter
+The real EnhancedOpenPilot build registers custom builders that compile filter
 definitions into C++ sources. For unit tests or partial builds (e.g. msgq) we
 only need the SCons symbols to exist, so this stub exposes a simplified
 RednoseCompileFilter that emits placeholder C files.

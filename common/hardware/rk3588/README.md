@@ -344,7 +344,7 @@ for device in health_report:
 Run the comprehensive test suite:
 
 ```bash
-cd /home/vcar/EnhancedPilot/common/hardware/rk3588
+cd /home/vcar/EnhancedOpenPilot/common/hardware/rk3588
 python3 test_pool_infrastructure.py
 ```
 
@@ -483,7 +483,7 @@ Typical performance on LubanCat-4:
 
 ## License
 
-This implementation follows the EnhancedPilot project license and incorporates lubancat proven patterns for RK3588 optimization.
+This implementation follows the EnhancedOpenPilot project license and incorporates lubancat proven patterns for RK3588 optimization.
 
 ## References
 

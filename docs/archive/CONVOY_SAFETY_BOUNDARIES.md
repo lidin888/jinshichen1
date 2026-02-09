@@ -74,7 +74,7 @@ Data source: groundSegmentation (PP-LiteSeg from groundd)
 
 ## 🔍 Important: Vision Pipeline Clarification
 
-### EnhancedPilot has TWO Vision Pipelines
+### EnhancedOpenPilot has TWO Vision Pipelines
 
 #### Pipeline 1: Stock Openpilot (modelV2)
 ```
@@ -87,7 +87,7 @@ camerad → model.onnx → modelV2 message
 **Used by**: controlsd, lateral_planner, longitudinal_planner
 **Status**: ✅ Running in parallel with stereod
 
-#### Pipeline 2: EnhancedPilot Multi-Camera (stereod/gridd)
+#### Pipeline 2: EnhancedOpenPilot Multi-Camera (stereod/gridd)
 ```
 stereod (YOLOv8n-seg) → stereoObjects → trackd → trackedObjects
 leftd (YOLOv8n-seg) → leftObjects ↗

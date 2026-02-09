@@ -6,11 +6,11 @@
 **SCOPE**: AXCL (AXERA AX8850 NPU) PCIe accelerator integration with zero-copy camera pipeline
 **STATUS**: ✅ **EXCELLENT INTEGRATION ACHIEVED**
 
-I have completed a comprehensive analysis of AXCL (AI accelerator) integration with EnhancedPilot's zero-copy camera implementation. The analysis confirms **excellent current integration** with **significant future optimization potential**.
+I have completed a comprehensive analysis of AXCL (AI accelerator) integration with EnhancedOpenPilot's zero-copy camera implementation. The analysis confirms **excellent current integration** with **significant future optimization potential**.
 
 ## 🎯 AXCL Integration Current Status
 
-### 1. AXCL Runtime Integration (`/home/vcar/EnhancedPilot/common/axcl_runtime.py`)
+### 1. AXCL Runtime Integration (`/home/vcar/EnhancedOpenPilot/common/axcl_runtime.py`)
 **Status**: ✅ **EXCELLENT FOUNDATION**
 - ✅ **PCIe Integration**: Proper AX-M1 PCIe accelerator support
 - ✅ **DMA Memory**: AXCL-managed memory with DMA capabilities
@@ -18,7 +18,7 @@ I have completed a comprehensive analysis of AXCL (AI accelerator) integration w
 - ✅ **Error Handling**: Comprehensive error management
 - ✅ **Python Interface**: Clean Python bindings via pyaxengine
 
-### 2. AXCL Vision Processing (`/home/vcar/EnhancedPilot/selfdrive/modeld/vision/*_axcl.py`)
+### 2. AXCL Vision Processing (`/home/vcar/EnhancedOpenPilot/selfdrive/modeld/vision/*_axcl.py`)
 **Status**: ✅ **APPROPRIATE IMPLEMENTATION**
 - ✅ **Input Processing**: Receives processed frames (not raw camera)
 - ✅ **OpenCV Usage**: Legitimate for image preprocessing/post-processing

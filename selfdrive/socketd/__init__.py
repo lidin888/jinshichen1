@@ -1,4 +1,4 @@
-# SocketD - SocketCAN daemon for EnhancedPilot RK3588
+# SocketD - SocketCAN daemon for EnhancedOpenPilot RK3588
 # Drop-in replacement for pandad using native Linux SocketCAN
 
 from .can_capnp import can_capnp_to_list, can_list_to_can_capnp

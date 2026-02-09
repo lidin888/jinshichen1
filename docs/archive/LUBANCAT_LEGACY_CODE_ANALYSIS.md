@@ -2,7 +2,7 @@
 
 ## Executive Summary
 
-This document provides a comprehensive analysis of EnhancedPilot's camera implementations to identify dead code, legacy patterns, and opportunities for cleanup as part of the lubancat zero-copy migration.
+This document provides a comprehensive analysis of EnhancedOpenPilot's camera implementations to identify dead code, legacy patterns, and opportunities for cleanup as part of the lubancat zero-copy migration.
 
 ## Current State Analysis
 
@@ -10,40 +10,40 @@ This document provides a comprehensive analysis of EnhancedPilot's camera implem
 
 #### 1. V4L2 Implementations Found
 
-**Primary Implementation**: `/home/vcar/EnhancedPilot/selfdrive/camerad/v4l2.py`
+**Primary Implementation**: `/home/vcar/EnhancedOpenPilot/selfdrive/camerad/v4l2.py`
 - **Status**: ✅ **ACTIVE** - Uses lubancat patterns but with MMAP instead of DMA-BUF
 - **Issue**: Line 29 uses `V4L2_MEMORY_MMAP = 1` instead of `V4L2_MEMORY_DMABUF = 4`
 - **Issue**: Line 310 forces memcpy: `frame_data = buffer.mmap_obj.read(buf.bytesused)`
 
-**New Implementation**: `/home/vcar/EnhancedPilot/system/camerad/v4l2_dmabuf.py`
+**New Implementation**: `/home/vcar/EnhancedOpenPilot/system/camerad/v4l2_dmabuf.py`
 - **Status**: ✅ **NEW** - Correct lubancat zero-copy implementation
 - **Solution**: Uses `V4L2_MEMORY_DMABUF` and passes DMA-BUF fd directly
 
-**USB Implementation**: `/home/vcar/EnhancedPilot/system/camerad/usb_camera_dmabuf.py`
+**USB Implementation**: `/home/vcar/EnhancedOpenPilot/system/camerad/usb_camera_dmabuf.py`
 - **Status**: ✅ **NEW** - Replaces OpenCV with direct V4L2 DMA-BUF
 - **Solution**: Eliminates OpenCV's internal memcpy operations
 
 #### 2. Camera Wrapper Implementations
 
-**RK3588 CSI Camera**: `/home/vcar/EnhancedPilot/selfdrive/camerad/camera.py`
+**RK3588 CSI Camera**: `/home/vcar/EnhancedOpenPilot/selfdrive/camerad/camera.py`
 - **Status**: ⚠️ **LEGACY** - Uses OpenCV VideoCapture (forces internal copying)
 - **Issue**: `import cv2` and `cv2.VideoCapture()` creates hidden memcpy operations
 - **Migration Path**: Replace with LubancatUSBCameraDMABUF class
 
 #### 3. Hardware Acceleration Integration
 
-**RGA Pool**: `/home/vcar/EnhancedPilot/common/rga_pool.h`
+**RGA Pool**: `/home/vcar/EnhancedOpenPilot/common/rga_pool.h`
 - **Status**: ✅ **COMPATIBLE** - Already uses DMA-BUF fds
 - **Integration**: Ready for zero-copy DMA-BUF integration
 
-**VisionIPC DMA**: `/home/vcar/EnhancedPilot/msgq_repo/msgq/visionipc/visionbuf_dma.cc`
+**VisionIPC DMA**: `/home/vcar/EnhancedOpenPilot/msgq_repo/msgq/visionipc/visionbuf_dma.cc`
 - **Status**: ✅ **EXCELLENT** - Perfect lubancat implementation
 - **Integration**: DMA heap allocation, proper DMA-BUF handling
 
 ## 🚨 Critical Issues Identified
 
 ### Issue #1: MMAP vs DMA-BUF Violation
-**File**: `/home/vcar/EnhancedPilot/selfdrive/camerad/v4l2.py`
+**File**: `/home/vcar/EnhancedOpenPilot/selfdrive/camerad/v4l2.py`
 ```python
 # WRONG - Breaks zero-copy
 V4L2_MEMORY_MMAP = 1  # Line 29
@@ -58,7 +58,7 @@ frame_data = buffer.mmap_obj.read(buf.bytesused)  # Line 310 - Forces memcpy!
 - Adds 2-5ms latency per frame
 
 ### Issue #2: OpenCV VideoCapture Legacy Pattern
-**File**: `/home/vcar/EnhancedPilot/selfdrive/camerad/camera.py`
+**File**: `/home/vcar/EnhancedOpenPilot/selfdrive/camerad/camera.py`
 ```python
 # LEGACY - Hidden memcpy operations
 cap = cv2.VideoCapture(device_path, cv2.CAP_V4L2)

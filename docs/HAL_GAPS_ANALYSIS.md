@@ -113,7 +113,7 @@ is_hardware_available()   # ✅ Keep
 
 **Commands**:
 ```bash
-cd /home/vcar/enhancedpilot
+cd /home/vcar/enhancedopenpilot
 git rm -r common/hardware/rk3588/inference/
 git rm common/hardware/rk3588/tests/test_pool_infrastructure.py 2>/dev/null || true
 ```

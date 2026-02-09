@@ -382,7 +382,7 @@ fi
 ### Systemd Service
 ```ini
 [Unit]
-Description=EnhancedPilot License Plate Detection
+Description=EnhancedOpenPilot License Plate Detection
 After=camerad.service stereod.service
 
 [Service]

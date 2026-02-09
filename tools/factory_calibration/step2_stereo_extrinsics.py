@@ -13,7 +13,7 @@ Usage:
     --right-calib calib_right.json \
     --output stereo_calib.json
 
-Author: EnhancedPilot
+Author: EnhancedOpenPilot
 Date: 2025-12-06
 """
 

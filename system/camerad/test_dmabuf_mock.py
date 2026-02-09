@@ -238,7 +238,7 @@ class MockDMABUFTest:
     
     def run_all_tests(self) -> bool:
         """Run all mock tests"""
-        print("🚀 Starting EnhancedPilot Zero-Copy DMA-BUF Mock Tests")
+        print("🚀 Starting EnhancedOpenPilot Zero-Copy DMA-BUF Mock Tests")
         print("=" * 60)
         
         tests = [
@@ -283,7 +283,7 @@ def main():
         print("1. Test with actual hardware")
         print("2. Integrate with camera daemon")
         print("3. Measure performance improvements")
-        print("4. Deploy to EnhancedPilot devices")
+        print("4. Deploy to EnhancedOpenPilot devices")
     
     return 0 if success else 1
 

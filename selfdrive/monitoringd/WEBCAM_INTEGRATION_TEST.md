@@ -1,4 +1,4 @@
-# EnhancedPilot Webcam Integration & Steering Shake Decay Test
+# EnhancedOpenPilot Webcam Integration & Steering Shake Decay Test
 
 ## **Test Overview**
 
@@ -134,7 +134,7 @@ self.handle_monitoring_fallback(capability)
 # Start monitoring with webcam
 export EPWebcamAvailable=1
 export EPSteeringShakeDecay=0.95
-python3 /home/vcar/EnhancedPilot/selfdrive/monitoring/monitoringd.py
+python3 /home/vcar/EnhancedOpenPilot/selfdrive/monitoring/monitoringd.py
 
 # Monitor logs for webcam integration
 journalctl -f | grep -E "(EPDriverMonitor|MonitoringDaemon|webcam)"
@@ -145,7 +145,7 @@ journalctl -f | grep -E "(EPDriverMonitor|MonitoringDaemon|webcam)"
 # Simulate webcam disconnection
 export EPWebcamAvailable=0
 pkill -f monitoringd
-python3 /home/vcar/EnhancedPilot/selfdrive/monitoring/monitoringd.py
+python3 /home/vcar/EnhancedOpenPilot/selfdrive/monitoring/monitoringd.py
 
 # Monitor fallback transition
 journalctl -f | grep -E "(fallback|transition|steering)"
@@ -155,7 +155,7 @@ journalctl -f | grep -E "(fallback|transition|steering)"
 ```bash
 # Test with different decay factors
 export EPSteeringShakeDecay=0.85
-python3 /home/vcar/EnhancedPilot/selfdrive/monitoring/monitoringd.py
+python3 /home/vcar/EnhancedOpenPilot/selfdrive/monitoring/monitoringd.py
 
 # Monitor shake detection
 journalctl -f | grep -E "(shake|accumulator|activity)"

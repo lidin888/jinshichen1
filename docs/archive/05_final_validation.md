@@ -2,7 +2,7 @@
 
 ## ✅ Integration Status: COMPLETE
 
-The OpenBLT firmware update system has been successfully integrated into EnhancedPilot with comprehensive cleanup, consistency checks, and validation. All components are production-ready.
+The OpenBLT firmware update system has been successfully integrated into EnhancedOpenPilot with comprehensive cleanup, consistency checks, and validation. All components are production-ready.
 
 ## 🔍 Validation Results
 
@@ -218,7 +218,7 @@ if not self.params.get_bool("IsOffroad"):
 
 The OpenBLT firmware update system is **production-ready** with:
 
-- **Complete Integration**: Fully embedded into EnhancedPilot update process
+- **Complete Integration**: Fully embedded into EnhancedOpenPilot update process
 - **Comprehensive Safety**: Multi-layer safety mechanisms preventing unsafe operation
 - **Hardware Compatibility**: Full RK3588/LubanCat support with generic device support
 - **User Experience**: Seamless UI integration with clear status and progress
@@ -226,4 +226,4 @@ The OpenBLT firmware update system is **production-ready** with:
 
 **Status: READY FOR DEPLOYMENT** 🚀
 
-The integration successfully transforms EnhancedPilot's update system into a comprehensive solution that safely handles both firmware and software updates, with firmware updates taking precedence as the critical first step in the update process.
+The integration successfully transforms EnhancedOpenPilot's update system into a comprehensive solution that safely handles both firmware and software updates, with firmware updates taking precedence as the critical first step in the update process.

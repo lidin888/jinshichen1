@@ -23,7 +23,7 @@ from openpilot.common.params import Params
 from openpilot.common.realtime import Ratekeeper
 from openpilot.common.retry import retry
 from openpilot.common.swaglog import cloudlog
-from openpilot.selfdrive.controls.lib.ep_buzzer_controller import EpBuzzerController
+from openpilot.selfdrive.controls.lib.eop_buzzer_controller import EopBuzzerController
 from openpilot.system import micd
 
 

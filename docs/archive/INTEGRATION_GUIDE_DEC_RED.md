@@ -1,4 +1,4 @@
-# EnhancedPilot DEC & RED Integration Guide
+# EnhancedOpenPilot DEC & RED Integration Guide
 
 This guide shows how to wire the DEC and RED controllers into `controlsd.py`. Both controllers work across EP2 SE, EP2, and the surround-capable Pro tiers. They automatically fall back to radar/model-only data when stereo inputs are unavailable.
 

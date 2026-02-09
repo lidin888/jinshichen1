@@ -5,7 +5,7 @@
 
 ## How do I use it?
 
-openpilot is designed to be used on the EnhancedPilot device.
+openpilot is designed to be used on the EnhancedOpenPilot device.
 
 ## How does it work?
 

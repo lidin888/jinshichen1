@@ -8,7 +8,7 @@
 
 ## Executive Summary
 
-This plan reorganizes EnhancedPilot's hardware abstraction layer to support multiple hardware platforms and accelerators by:
+This plan reorganizes EnhancedOpenPilot's hardware abstraction layer to support multiple hardware platforms and accelerators by:
 
 1. **Establishing clear layering** - HAL → Platform Config → Inference → Application
 2. **Hardware-specific inference allocation** - Core assignment, device selection, memory strategy per platform

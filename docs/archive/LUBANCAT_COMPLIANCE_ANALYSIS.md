@@ -2,7 +2,7 @@
 
 ## Executive Summary
 
-This document provides a comprehensive analysis of EnhancedPilot's implementation against lubancat best practices for RK3588, identifies critical issues preventing zero-copy operation, and provides detailed implementation guides to achieve optimal performance.
+This document provides a comprehensive analysis of EnhancedOpenPilot's implementation against lubancat best practices for RK3588, identifies critical issues preventing zero-copy operation, and provides detailed implementation guides to achieve optimal performance.
 
 ## Current Status Analysis
 

@@ -1,6 +1,6 @@
-# EnhancedPilot
+# EnhancedOpenPilot
 
-**EnhancedPilot** is a specialized fork of openpilot designed for **RK3588-based hardware** (e.g., Orange Pi 5, Khadas Edge 2) and the **BrownPanda** Chinese EV framework.
+**EnhancedOpenPilot** is a specialized fork of openpilot designed for **RK3588-based hardware** (e.g., Orange Pi 5, Khadas Edge 2) and the **BrownPanda** Chinese EV framework.
 
 ## Supported Hardware
 *   **Compute**: RK3588 / RK3588S platforms (Orange Pi 5, Khadas Edge 2, Indiedroid Nova).

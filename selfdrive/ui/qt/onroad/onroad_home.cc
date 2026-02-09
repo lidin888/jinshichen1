@@ -77,8 +77,8 @@ void OnroadWindow::updateEpIndicatorSideState(bool blinker_state, bool bsm_state
 
 void OnroadWindow::updateEpIndicatorStates(const UIState &s) {
   const auto cs = (*s.sm)["carState"].getCarState();
-  updateEpIndicatorSideState(cs.getLeftBlinker(), cs.getLeftBlindspot(), ep_indicator_show_left, ep_indicator_show_left_prev, ep_indicator_count_left, ep_indicator_color_left);
-  updateEpIndicatorSideState(cs.getRightBlinker(), cs.getRightBlindspot(), ep_indicator_show_right, ep_indicator_show_right_prev, ep_indicator_count_right, ep_indicator_color_right);
+  updateEpIndicatorSideState(cs.getLeftBlinker(), cs.getLeftBlindspot(), eop_indicator_show_left, eop_indicator_show_left_prev, eop_indicator_count_left, eop_indicator_color_left);
+  updateEpIndicatorSideState(cs.getRightBlinker(), cs.getRightBlindspot(), eop_indicator_show_right, eop_indicator_show_right_prev, eop_indicator_count_right, eop_indicator_color_right);
 }
 
 void OnroadWindow::updateState(const UIState &s) {
@@ -86,10 +86,10 @@ void OnroadWindow::updateState(const UIState &s) {
     return;
   }
 
-  ep_indicator_show_left_prev = ep_indicator_show_left;
-  ep_indicator_show_right_prev = ep_indicator_show_right;
+  eop_indicator_show_left_prev = eop_indicator_show_left;
+  eop_indicator_show_right_prev = eop_indicator_show_right;
   updateEpIndicatorStates(s);
-  bool indicator_states_changed = ep_indicator_show_left != ep_indicator_show_left_prev || ep_indicator_show_right != ep_indicator_show_right_prev;
+  bool indicator_states_changed = eop_indicator_show_left != eop_indicator_show_left_prev || eop_indicator_show_right != eop_indicator_show_right_prev;
 
   bool convoy_left = s.scene.convoy_active && s.scene.convoy_lane_hint == cereal::EnhancedTrajectory::ConvoyLaneChangeHint::followLeft;
   bool convoy_right = s.scene.convoy_active && s.scene.convoy_lane_hint == cereal::EnhancedTrajectory::ConvoyLaneChangeHint::followRight;
@@ -105,14 +105,14 @@ void OnroadWindow::updateState(const UIState &s) {
                              (noo_right && s.scene.noo_requires_torque && !s.scene.noo_torque_confirmed);
 
   if (autop_left) {
-    if (!ep_indicator_show_left) indicator_states_changed = true;
-    ep_indicator_show_left = true;
-    ep_indicator_color_left = torque_needed_left ? EP_INDICATOR_COLOR_TORQUE : EP_INDICATOR_COLOR_AUTOP;
+    if (!eop_indicator_show_left) indicator_states_changed = true;
+    eop_indicator_show_left = true;
+    eop_indicator_color_left = torque_needed_left ? EP_INDICATOR_COLOR_TORQUE : EP_INDICATOR_COLOR_AUTOP;
   }
   if (autop_right) {
-    if (!ep_indicator_show_right) indicator_states_changed = true;
-    ep_indicator_show_right = true;
-    ep_indicator_color_right = torque_needed_right ? EP_INDICATOR_COLOR_TORQUE : EP_INDICATOR_COLOR_AUTOP;
+    if (!eop_indicator_show_right) indicator_states_changed = true;
+    eop_indicator_show_right = true;
+    eop_indicator_color_right = torque_needed_right ? EP_INDICATOR_COLOR_TORQUE : EP_INDICATOR_COLOR_AUTOP;
   }
 
   bool left_blinker = cs.getLeftBlinker();
@@ -172,6 +172,6 @@ void OnroadWindow::resizeEvent(QResizeEvent *event) {
 void OnroadWindow::paintEvent(QPaintEvent *event) {
   QPainter p(this);
   p.fillRect(rect(), QColor(bg.red(), bg.green(), bg.blue(), 180));
-  if (ep_indicator_show_left) p.fillRect(QRect(0, 0, width() * 0.2, height()), ep_indicator_color_left);
-  if (ep_indicator_show_right) p.fillRect(QRect(width() * 0.8, 0, width() * 0.2, height()), ep_indicator_color_right);
+  if (eop_indicator_show_left) p.fillRect(QRect(0, 0, width() * 0.2, height()), eop_indicator_color_left);
+  if (eop_indicator_show_right) p.fillRect(QRect(width() * 0.8, 0, width() * 0.2, height()), eop_indicator_color_right);
 }

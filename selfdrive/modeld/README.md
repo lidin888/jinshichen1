@@ -2,7 +2,7 @@
 
 **Last Updated:** 2025-11-10
 
-This directory contains all neural network models for EnhancedPilot, optimized for dual-NPU architecture (RK3588 + AX650N).
+This directory contains all neural network models for EnhancedOpenPilot, optimized for dual-NPU architecture (RK3588 + AX650N).
 
 ---
 

@@ -9,7 +9,7 @@ ARCHITECTURE:
 ===========================
 SOC (Smart Offset Controller) - MOVED TO CONTROLSD
   - Legacy pathd SOC code removed
-  - Now handled by ep_soc_controller in controlsd
+  - Now handled by eop_soc_controller in controlsd
   - Provides MPC crosscheck + universal lateral offset
 
 CURRENT PATHD RESPONSIBILITIES:
@@ -38,7 +38,7 @@ ARCHITECTURE (PURE STEREOD PIPELINE):
                                                speed adjustments)
                                                        ↓
                                                controlsd
-                                               ├─ ep_soc_controller (lateral offset)
+                                               ├─ eop_soc_controller (lateral offset)
                                                ├─ longitudinal_planner (braking)
                                                └─ desire_helper (lane changes)
 
@@ -47,7 +47,7 @@ WHAT PATHD DOES:
 - Grid-based obstacle detection
 
 WHAT PATHD DOES NOT DO:
-- Smart lateral offset from large vehicles (ep_soc_controller handles this)
+- Smart lateral offset from large vehicles (eop_soc_controller handles this)
 - Direct lateral control
 - Convoy Mode (Removed)
 
@@ -500,7 +500,7 @@ def is_high_confidence_detection(tracked_obj):
   return tracked_obj.prob > 0.7
 
 
-# Legacy SOC code removed - now handled by ep_soc_controller in controlsd
+# Legacy SOC code removed - now handled by eop_soc_controller in controlsd
 # pathd only handles convoy offset and emergency braking (no smart offset)
 
 

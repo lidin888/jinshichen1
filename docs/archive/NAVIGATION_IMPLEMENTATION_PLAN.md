@@ -1,8 +1,8 @@
-# EnhancedPilot Navigation Implementation Plan
+# EnhancedOpenPilot Navigation Implementation Plan
 
 ## Quick Start Guide
 
-This document provides a practical implementation roadmap for adding navigation capabilities to EnhancedPilot, focusing on backyard development that can scale to AWS integration with mobile app support and Grafana dashboards.
+This document provides a practical implementation roadmap for adding navigation capabilities to EnhancedOpenPilot, focusing on backyard development that can scale to AWS integration with mobile app support and Grafana dashboards.
 
 ## Phase 1: Backyard Development (Weeks 1-4)
 
@@ -14,8 +14,8 @@ This document provides a practical implementation roadmap for adding navigation 
 pip install mapbox-sdk-python requests aiohttp
 
 # Create basic navigation service
-mkdir -p /home/vcar/EnhancedPilot/selfdrive/navigation
-cd /home/vcar/EnhancedPilot/selfdrive/navigation
+mkdir -p /home/vcar/EnhancedOpenPilot/selfdrive/navigation
+cd /home/vcar/EnhancedOpenPilot/selfdrive/navigation
 ```
 
 Create `mapbox_service.py`:
@@ -134,7 +134,7 @@ class NavigationManager:
 ### Week 2: Integration with EP
 
 #### 2.1 Cap'n Proto Message Definitions
-Create `navigation.capnp` in `/home/vcar/EnhancedPilot/cereal/`:
+Create `navigation.capnp` in `/home/vcar/EnhancedOpenPilot/cereal/`:
 ```capnp
 @0xc8f5b3c2b3d4a8f5;
 
@@ -175,7 +175,7 @@ struct NavigationStatus {
 ```
 
 #### 2.2 Navigation Process Integration
-Create `navigationd.py` in `/home/vcar/EnhancedPilot/selfdrive/navigation/`:
+Create `navigationd.py` in `/home/vcar/EnhancedOpenPilot/selfdrive/navigation/`:
 ```python
 #!/usr/bin/env python3
 import os
@@ -259,7 +259,7 @@ if __name__ == "__main__":
 ### Week 3: Simple Web Interface
 
 #### 3.1 Flask Web Server
-Create `web_server.py` in `/home/vcar/EnhancedPilot/selfdrive/navigation/`:
+Create `web_server.py` in `/home/vcar/EnhancedOpenPilot/selfdrive/navigation/`:
 ```python
 from flask import Flask, request, jsonify, render_template_string
 import asyncio
@@ -1575,7 +1575,7 @@ Create `deploy_production.sh`:
 
 set -e
 
-echo "🚀 EnhancedPilot Navigation Production Deployment"
+echo "🚀 EnhancedOpenPilot Navigation Production Deployment"
 echo "=================================================="
 
 # Configuration

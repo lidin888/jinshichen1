@@ -2,20 +2,20 @@
 
 ## 🚀 **IMMEDIATE HIGH-IMPACT IMPROVEMENTS (14-Day Implementation)**
 
-This guide provides **implementable code** for the highest-impact improvements that can be added to EnhancedPilot immediately, based on the comprehensive fork comparison analysis.
+This guide provides **implementable code** for the highest-impact improvements that can be added to EnhancedOpenPilot immediately, based on the comprehensive fork comparison analysis.
 
 ## 📋 **PRIORITY 1: ADVANCED ALCC CONTROLLER (Days 1-3)**
 
 ### **🎯 Enhanced Brake Modes Implementation**
 
-**Add to `/home/vcar/EnhancedPilot/selfdrive/controls/lib/longitudinal_planner.py`:**
+**Add to `/home/vcar/EnhancedOpenPilot/selfdrive/controls/lib/longitudinal_planner.py`:**
 
 ```python
 # Enhanced ALCC Brake Modes - Add after existing imports
 from openpilot.common.params import Params
 
 class EnhancedALCCController:
-    """Advanced ALCC with FrogPilot-inspired brake modes and EnhancedPilot optimization"""
+    """Advanced ALCC with FrogPilot-inspired brake modes and EnhancedOpenPilot optimization"""
     
     def __init__(self):
         self.params = Params()
@@ -32,8 +32,8 @@ class EnhancedALCCController:
         }
     
     def get_enhanced_pilot_optimization(self):
-        """Apply EnhancedPilot-specific performance optimizations"""
-        # EnhancedPilot hardware optimization factors
+        """Apply EnhancedOpenPilot-specific performance optimizations"""
+        # EnhancedOpenPilot hardware optimization factors
         return {
             'npu_acceleration': True,      # Enable NPU acceleration
             'cpu_affinity': True,          # CPU core affinity optimization
@@ -64,9 +64,9 @@ class EnhancedALCCController:
         personality_adj = self.get_personality_adjustment(self.personality_profile)
         adjusted_force *= personality_adj
         
-        # Apply EnhancedPilot hardware optimization
-        ep_opt = self.get_enhanced_pilot_optimization()
-        if ep_opt['npu_acceleration']:
+        # Apply EnhancedOpenPilot hardware optimization
+        eop_opt = self.get_enhanced_pilot_optimization()
+        if eop_opt['npu_acceleration']:
             # NPU-optimized processing for faster response
             adjusted_force *= 1.05  # Slight performance boost
         
@@ -120,7 +120,7 @@ class LongitudinalPlanner:
 
 ### **🎯 Add Enhanced Parameters**
 
-**Add to `/home/vcar/EnhancedPilot/common/params_keys.h`:**
+**Add to `/home/vcar/EnhancedOpenPilot/common/params_keys.h`:**
 
 ```cpp
 // Enhanced ALCC Controller Parameters
@@ -132,7 +132,7 @@ class LongitudinalPlanner:
 
 ### **🎨 Add UI Controls**
 
-**Add to `/home/vcar/EnhancedPilot/selfdrive/ui/qt/offroad/ep_panel.cc`:**
+**Add to `/home/vcar/EnhancedOpenPilot/selfdrive/ui/qt/offroad/eop_panel.cc`:**
 
 ```cpp
 // Enhanced ALCC Section
@@ -180,11 +180,11 @@ void EopPanel::add_enhanced_alcc_toggles() {
 
 ### **🔧 RK3588 Multi-Core NPU Scheduler**
 
-**Create `/home/vcar/EnhancedPilot/system/hardware/enhanced_pilot/npu_scheduler.py`:**
+**Create `/home/vcar/EnhancedOpenPilot/system/hardware/enhanced_pilot/npu_scheduler.py`:**
 
 ```python
 """
-EnhancedPilot Multi-Core NPU Scheduler
+EnhancedOpenPilot Multi-Core NPU Scheduler
 Optimized for the 3-core NPU architecture following lubancat patterns
 """
 
@@ -323,7 +323,7 @@ class EnhancedPilotNPUScheduler:
             'thermal_events': 0
         }
         
-        print("🧠 EnhancedPilot Multi-Core NPU Scheduler initialized")
+        print("🧠 EnhancedOpenPilot Multi-Core NPU Scheduler initialized")
     
     def schedule_task(self, task: ComputeTask) -> bool:
         """Schedule a task for NPU execution"""
@@ -347,7 +347,7 @@ class EnhancedPilotNPUScheduler:
 
 # Integration with performance monitoring
 class EnhancedPilotPerformanceOptimizer:
-    """EnhancedPilot-specific performance optimization"""
+    """EnhancedOpenPilot-specific performance optimization"""
     
     def __init__(self):
         self.npu_scheduler = RK3588NPUScheduler()
@@ -369,14 +369,14 @@ class EnhancedPilotPerformanceOptimizer:
         # Setup thermal management
         self.thermal_manager.setup_thermal_monitoring()
         
-        print("🚀 EnhancedPilot performance optimization complete")
+        print("🚀 EnhancedOpenPilot performance optimization complete")
 ```
 
 ## 📋 **PRIORITY 3: BASIC THEME SYSTEM (Days 6-7)**
 
 ### **🎨 Theme Management System**
 
-**Create `/home/vcar/EnhancedPilot/selfdrive/ui/qt/themes/theme_manager.h`:**
+**Create `/home/vcar/EnhancedOpenPilot/selfdrive/ui/qt/themes/theme_manager.h`:**
 
 ```cpp
 #ifndef THEME_MANAGER_H
@@ -463,7 +463,7 @@ private:
 
 ### **🎨 Implementation in EP Panel**
 
-**Add to `/home/vcar/EnhancedPilot/selfdrive/ui/qt/offroad/ep_panel.cc`:**
+**Add to `/home/vcar/EnhancedOpenPilot/selfdrive/ui/qt/offroad/eop_panel.cc`:**
 
 ```cpp
 // Add to add_ui_toggles() function:
@@ -524,7 +524,7 @@ void EopPanel::add_ui_toggles() {
 
 ### **📊 Advanced Performance Monitor**
 
-**Create `/home/vcar/EnhancedPilot/selfdrive/ui/qt/widgets/performance_monitor.cc`:**
+**Create `/home/vcar/EnhancedOpenPilot/selfdrive/ui/qt/widgets/performance_monitor.cc`:**
 
 ```cpp
 #include "selfdrive/ui/qt/widgets/performance_monitor.h"
@@ -793,12 +793,12 @@ void PerformanceMonitor::updateUI() {
 
 ### **🔒 Parameter Validation System**
 
-**Create `/home/vcar/EnhancedPilot/common/parameter_validator.py`:**
+**Create `/home/vcar/EnhancedOpenPilot/common/parameter_validator.py`:**
 
 ```python
 #!/usr/bin/env python3
 """
-Advanced parameter validation system for EnhancedPilot
+Advanced parameter validation system for EnhancedOpenPilot
 Provides comprehensive validation, bounds checking, and user guidance
 """
 
@@ -837,7 +837,7 @@ class ValidationRule:
     frogpilot_equivalent: Optional[str] = None
 
 class AdvancedParameterValidator:
-    """EnhancedPilot-inspired parameter validation with comprehensive checks"""
+    """EnhancedOpenPilot-inspired parameter validation with comprehensive checks"""
     
     def __init__(self, params):
         self.params = params
@@ -1123,12 +1123,12 @@ def validate_enhanced_parameters(params: Params, tuning_level: Optional[int] = N
 
 ### **🧠 Advanced Model Manager**
 
-**Create `/home/vcar/EnhancedPilot/selfdrive/modeld/model_manager.py`:**
+**Create `/home/vcar/EnhancedOpenPilot/selfdrive/modeld/model_manager.py`:**
 
 ```python
 #!/usr/bin/env python3
 """
-Advanced model management system for EnhancedPilot
+Advanced model management system for EnhancedOpenPilot
 FrogPilot-inspired auto-downloading, validation, and Tinygrad support
 """
 
@@ -1552,4 +1552,4 @@ def manage_models(params: Params, car_model: str = None) -> Dict[str, Any]:
 - **Reliability:** Professional-grade with comprehensive validation
 - **Competitiveness:** Matches or exceeds major fork capabilities
 
-**🎊 These implementations will transform EnhancedPilot into a professional-grade, feature-rich system that competes with the best openpilot forks! 🎊**
+**🎊 These implementations will transform EnhancedOpenPilot into a professional-grade, feature-rich system that competes with the best openpilot forks! 🎊**

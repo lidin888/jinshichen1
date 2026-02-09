@@ -34,7 +34,7 @@ class LSM6DS3_Accel_Poll(Sensor):
 
   @property
   def device_address(self) -> int:
-    return 0x6A  # Same address as original EnhancedPilot LSM6DS3 sensors
+    return 0x6A  # Same address as original EnhancedOpenPilot LSM6DS3 sensors
 
   def __init__(self, bus: int = 0):
     # CRITICAL FIX: Use polling mode with proven timing

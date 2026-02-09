@@ -233,7 +233,7 @@ stereod (YOLOv8n-seg + PP-LiteSeg)
                   └─> Publishes enhancedTrajectory
                           ↓
                       controlsd
-                          ├─> ep_soc_controller (lateral offset)
+                          ├─> eop_soc_controller (lateral offset)
                           ├─> longitudinal_planner (braking)
                           └─> desire_helper (lane changes)
 ```

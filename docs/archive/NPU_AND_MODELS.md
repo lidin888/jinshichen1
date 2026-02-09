@@ -1,4 +1,4 @@
-# NPU Budget & Model Inventory - EnhancedPilot
+# NPU Budget & Model Inventory - EnhancedOpenPilot
 
 **Updated**: 2025-11-11
 **Hardware**: RK3588 (6.0 TOPS) + AX650N (18.0 TOPS)

@@ -144,17 +144,17 @@ assert interface.test_chinese_ev_implementation()
 ## 📁 File Locations
 
 ### Core Implementation
-- `/home/vcar/EnhancedPilot/opendbc/car/tesla/values.py` - Enhanced values
-- `/home/vcar/EnhancedPilot/opendbc/car/tesla/carstate.py` - Enhanced state
-- `/home/vcar/EnhancedPilot/opendbc/car/tesla/carcontroller.py` - Enhanced controller
-- `/home/vcar/EnhancedPilot/opendbc/car/tesla/teslacan.py` - Enhanced CAN
-- `/home/vcar/EnhancedPilot/opendbc/car/tesla/interface.py` - Enhanced interface
+- `/home/vcar/EnhancedOpenPilot/opendbc/car/tesla/values.py` - Enhanced values
+- `/home/vcar/EnhancedOpenPilot/opendbc/car/tesla/carstate.py` - Enhanced state
+- `/home/vcar/EnhancedOpenPilot/opendbc/car/tesla/carcontroller.py` - Enhanced controller
+- `/home/vcar/EnhancedOpenPilot/opendbc/car/tesla/teslacan.py` - Enhanced CAN
+- `/home/vcar/EnhancedOpenPilot/opendbc/car/tesla/interface.py` - Enhanced interface
 
 ### Documentation
-- `/home/vcar/EnhancedPilot/docs/brownpanda-tesla-framework/README.md`
-- `/home/vcar/EnhancedPilot/docs/brownpanda-tesla-framework/INTEGRATION_GUIDE.md`
-- `/home/vcar/EnhancedPilot/docs/brownpanda-tesla-framework/TECHNICAL_IMPLEMENTATION.md`
-- `/home/vcar/EnhancedPilot/docs/brownpanda-tesla-framework/SAFETY_ANALYSIS.md`
+- `/home/vcar/EnhancedOpenPilot/docs/brownpanda-tesla-framework/README.md`
+- `/home/vcar/EnhancedOpenPilot/docs/brownpanda-tesla-framework/INTEGRATION_GUIDE.md`
+- `/home/vcar/EnhancedOpenPilot/docs/brownpanda-tesla-framework/TECHNICAL_IMPLEMENTATION.md`
+- `/home/vcar/EnhancedOpenPilot/docs/brownpanda-tesla-framework/SAFETY_ANALYSIS.md`
 
 ## 📞 Support
 

@@ -1,11 +1,11 @@
 # RK3588 Display & Audio Control Implementation
 
 ## Goal
-Provide on-device controls for the LubanCat RK3588-based comma 3/3X build so users can adjust LCD backlight brightness and MAX98357A I2S speaker loudness directly from the EnhancedPilot UI.
+Provide on-device controls for the LubanCat RK3588-based comma 3/3X build so users can adjust LCD backlight brightness and MAX98357A I2S speaker loudness directly from the EnhancedOpenPilot UI.
 
 ## Background
 - The mini DSI0 LCD with Goodix GT911 touch controller already works in the LubanCat BSP, exposing a `pwm-backlight` node and `/dev/input/event*` instance.
-- Current EnhancedPilot RK3588 hardware shims (`common/hardware/rk3588/hardware.{h,py}`) stub out brightness setters.
+- Current EnhancedOpenPilot RK3588 hardware shims (`common/hardware/rk3588/hardware.{h,py}`) stub out brightness setters.
 - `soundd` always plays alerts at full volume, unlike FrogPilot which uses a microphone-based auto volume routine we cannot copy (no mic on this hardware).
 
 ## Implementation Tasks

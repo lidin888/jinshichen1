@@ -3,7 +3,7 @@
 
 import numpy as np
 from cereal import car
-from selfdrive.controls.lib.ep_lqr_controller import EPLQRController
+from selfdrive.controls.lib.eop_lqr_controller import EPLQRController
 
 
 def test_balanced_enhancements():

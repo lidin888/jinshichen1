@@ -11,7 +11,7 @@ Architecture:
   4. StereoGeometryValidator - Validate against hardware specs
   5. StereoCalibrationLogger - Log calibration data
 
-Author: EnhancedPilot
+Author: EnhancedOpenPilot
 Date: 2025-11-10
 """
 

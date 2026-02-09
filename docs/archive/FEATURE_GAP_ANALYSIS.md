@@ -1,14 +1,14 @@
-# Feature Gap Analysis - EnhancedPilot vs Other Forks
+# Feature Gap Analysis - EnhancedOpenPilot vs Other Forks
 
 ## Executive Summary
 
 **Analysis Date**: November 9, 2025
 **Forks Analyzed**: sunnypilot, FrogPilot, dragonpilot
-**EnhancedPilot Version**: C3L dev/main branch
+**EnhancedOpenPilot Version**: C3L dev/main branch
 
 ---
 
-## 🎯 Current EnhancedPilot Features
+## 🎯 Current EnhancedOpenPilot Features
 
 ### Lateral Control ✅
 - ✅ **EP_LQR_Controller** - LQR-based lateral control (legacy)
@@ -68,7 +68,7 @@ Features:
 ✅ Overridable manual control
 ```
 
-#### EnhancedPilot Status ❌
+#### EnhancedOpenPilot Status ❌
 ```
 ❌ NO speed limit control system
 ❌ NO map-based speed adjustment
@@ -106,7 +106,7 @@ Features:
 ✅ MPC-based trajectory analysis
 ```
 
-#### EnhancedPilot Status ⚠️
+#### EnhancedOpenPilot Status ⚠️
 ```
 ⚠️ PARTIAL via EP_MTSC/EP_VTSC
 ✅ EP_MTSC - Multi-target speed control (lateral accel based)
@@ -147,7 +147,7 @@ Features:
 ✅ Weather integration
 ```
 
-#### EnhancedPilot Status ⚠️
+#### EnhancedOpenPilot Status ⚠️
 ```
 ⚠️ PARTIAL coordination
 ✅ EP_DEC - Mode switching (ACC vs Blended)
@@ -173,7 +173,7 @@ Features:
 ✅ Jerk limiting
 ```
 
-#### EnhancedPilot Status ✅
+#### EnhancedOpenPilot Status ✅
 ```
 ✅ Have basic acceleration control in EP_ALCC
 ❌ NO personality modes
@@ -197,7 +197,7 @@ Features:
 ✅ Safety timeout
 ```
 
-#### EnhancedPilot Status ❌
+#### EnhancedOpenPilot Status ❌
 ```
 ❌ NO blinker-based lateral pause
 (Note: May interfere with EP_LCA auto lane change)
@@ -219,7 +219,7 @@ Features:
 ✅ Override capabilities
 ```
 
-#### EnhancedPilot Status ✅
+#### EnhancedOpenPilot Status ✅
 ```
 ✅ IMPLEMENTED - EP_LQR_Adjuster (just completed!)
 ✅ Best-in-class lateral adjustment
@@ -233,7 +233,7 @@ Features:
 
 ## 📊 Feature Comparison Matrix
 
-| Feature Category | sunnypilot | FrogPilot | EnhancedPilot | Gap |
+| Feature Category | sunnypilot | FrogPilot | EnhancedOpenPilot | Gap |
 |------------------|------------|-----------|-------------------|-----|
 | **Lateral Control Enhancement** | ✅ NNLC | ❌ Basic | ✅ LQR Adjuster | ✅ COMPLETE |
 | **Speed Limit Control** | ✅ Full | ✅ MapBox | ❌ None | 🔴 HIGH |
@@ -263,7 +263,7 @@ Combine:
 - sunnypilot's offset profiles
 
 Implementation:
-📦 selfdrive/controls/lib/ep_slc_controller.py (Speed Limit Controller)
+📦 selfdrive/controls/lib/eop_slc_controller.py (Speed Limit Controller)
    ├─ MapBox API integration
    ├─ GPS-based lookup
    ├─ Multi-source fallback (vision, OSM, map)
@@ -297,7 +297,7 @@ Enhancement to existing EP_MTSC:
 - Progress tracking
 
 Implementation:
-📦 selfdrive/controls/lib/ep_csc_controller.py (Curve Speed Controller)
+📦 selfdrive/controls/lib/eop_csc_controller.py (Curve Speed Controller)
    Or enhance existing EP_MTSC with calibration
 
 Lines: ~200-300 (moderate complexity)
@@ -326,7 +326,7 @@ Coordinate existing controllers:
 - EP_CSC (new curve speed controller)
 
 Implementation:
-📦 selfdrive/controls/lib/ep_ucc_controller.py (Unified Cruise Coordinator)
+📦 selfdrive/controls/lib/eop_ucc_controller.py (Unified Cruise Coordinator)
    ├─ Multi-source speed target fusion
    ├─ Priority-based target selection
    ├─ State machine for smooth transitions
@@ -351,7 +351,7 @@ Add to EP_ALCC:
 - Jerk limiting profiles
 
 Implementation:
-Enhancement to ep_alcc_controller.py
+Enhancement to eop_alcc_controller.py
 
 Lines: +100-150 lines
 Testing: Subjective feel testing
@@ -368,7 +368,7 @@ Integration: Simple parameter toggle
 **Week 3**: Testing + integration with EP_DEC
 
 **Deliverables**:
-- `ep_slc_controller.py` (Speed Limit Controller)
+- `eop_slc_controller.py` (Speed Limit Controller)
 - MapBox API wrapper
 - Comprehensive tests
 - Parameter integration
@@ -384,7 +384,7 @@ Integration: Simple parameter toggle
 **Week 6**: Integration with EP_MTSC/EP_VTSC
 
 **Deliverables**:
-- `ep_csc_controller.py` (Curve Speed Controller)
+- `eop_csc_controller.py` (Curve Speed Controller)
 - Calibration data storage
 - Progress tracking
 - Integration tests
@@ -400,7 +400,7 @@ Integration: Simple parameter toggle
 **Week 9**: State machine + testing
 
 **Deliverables**:
-- `ep_ucc_controller.py` (Unified Cruise Coordinator)
+- `eop_ucc_controller.py` (Unified Cruise Coordinator)
 - Integration with all EP controllers
 - Comprehensive tests
 - Documentation
@@ -413,7 +413,7 @@ Integration: Simple parameter toggle
 **Week 10**: Simple personality modes
 
 **Deliverables**:
-- Enhanced `ep_alcc_controller.py`
+- Enhanced `eop_alcc_controller.py`
 - Sport/Comfort/Eco modes
 - Testing
 - Documentation
@@ -422,9 +422,9 @@ Integration: Simple parameter toggle
 
 ---
 
-## 💡 Unique EnhancedPilot Features
+## 💡 Unique EnhancedOpenPilot Features
 
-These features exist in EnhancedPilot but NOT in other forks:
+These features exist in EnhancedOpenPilot but NOT in other forks:
 
 ### Lateral ✅
 - ✅ **EP_RED** - Road edge detection (prevent cliff/shoulder drops)
@@ -455,7 +455,7 @@ These features exist in EnhancedPilot but NOT in other forks:
 2. 🟡 **Curve Speed Self-Calibration** - Significant enhancement to existing features
 3. 🟡 **Unified Cruise Coordination** - Better integration of existing components
 
-### EnhancedPilot Strengths:
+### EnhancedOpenPilot Strengths:
 1. ✅ **More EP controllers** than other forks (14 total)
 2. ✅ **Unique features** (RED, LCA, TJA, MTSC, DTSA)
 3. ✅ **RK3588 optimization** (other forks don't support this hardware)

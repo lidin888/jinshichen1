@@ -27,7 +27,7 @@ class BluetoothDaemon:
       sys.exit(1)
 
     self.app = GattApplication(self.bus)
-    self.adv = Advertisement(self.bus, 0, 'peripheral', name='EnhancedPilot-BLE')
+    self.adv = Advertisement(self.bus, 0, 'peripheral', name='EnhancedOpenPilot-BLE')
 
     # Register services
     self._setup_services()

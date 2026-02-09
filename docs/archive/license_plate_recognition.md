@@ -7,7 +7,7 @@
 
 ## Overview
 
-Add **License Plate Detection + Recognition (LPR)** to EnhancedPilot camera pipeline for:
+Add **License Plate Detection + Recognition (LPR)** to EnhancedOpenPilot camera pipeline for:
 - Vehicle identification
 - Traffic law enforcement integration
 - Parking management
@@ -494,7 +494,7 @@ If accuracy is poor with pre-trained models:
 ## File Structure
 
 ```
-EnhancedPilot/
+EnhancedOpenPilot/
 ├── selfdrive/
 │   ├── lprd/                           # NEW: License Plate Recognition Daemon
 │   │   ├── __init__.py

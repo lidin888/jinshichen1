@@ -38,15 +38,15 @@ private:
   void updateEpIndicatorSideState(bool blinker_state, bool bsm_state, bool &show, bool &show_prev, int &count, QColor &color);
   void updateEpIndicatorStates(const UIState &s);
   // left
-  int ep_indicator_count_left = 0;
-  QColor ep_indicator_color_left = EP_INDICATOR_COLOR_BLINKER;
-  bool ep_indicator_show_left = false;
-  bool ep_indicator_show_left_prev = false;
+  int eop_indicator_count_left = 0;
+  QColor eop_indicator_color_left = EP_INDICATOR_COLOR_BLINKER;
+  bool eop_indicator_show_left = false;
+  bool eop_indicator_show_left_prev = false;
   // right
-  int ep_indicator_count_right = 0;
-  QColor ep_indicator_color_right = EP_INDICATOR_COLOR_BLINKER;
-  bool ep_indicator_show_right = false;
-  bool ep_indicator_show_right_prev = false;
+  int eop_indicator_count_right = 0;
+  QColor eop_indicator_color_right = EP_INDICATOR_COLOR_BLINKER;
+  bool eop_indicator_show_right = false;
+  bool eop_indicator_show_right_prev = false;
 
 #ifdef ENABLE_MAPS
   void createMapWidget();

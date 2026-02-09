@@ -2,7 +2,7 @@
 
 ## Project Overview
 
-The BrownPanda Tesla Framework successfully enhances the existing Tesla car support in EnhancedPilot to support Chinese Electric Vehicle (EV) models using proven BrownPanda patterns. This implementation treats "Tesla" as a unified protocol container for Chinese EV brands while maintaining full Tesla compatibility and automotive safety standards.
+The BrownPanda Tesla Framework successfully enhances the existing Tesla car support in EnhancedOpenPilot to support Chinese Electric Vehicle (EV) models using proven BrownPanda patterns. This implementation treats "Tesla" as a unified protocol container for Chinese EV brands while maintaining full Tesla compatibility and automotive safety standards.
 
 ## Implementation Status: ✅ COMPLETE
 
@@ -92,7 +92,7 @@ final_strength = int(regen_strength * speed_scale)
 ## File Structure
 
 ```
-EnhancedPilot/opendbc/car/tesla/
+EnhancedOpenPilot/opendbc/car/tesla/
 ├── values.py                    # Enhanced values with CN variant support
 ├── carstate.py                  # Enhanced car state with detection
 ├── carcontroller.py            # Enhanced controller with DTSA/regen
@@ -100,7 +100,7 @@ EnhancedPilot/opendbc/car/tesla/
 ├── interface.py                # Enhanced interface integration
 └── __init__.py                 # Module initialization
 
-EnhancedPilot/docs/brownpanda-tesla-framework/
+EnhancedOpenPilot/docs/brownpanda-tesla-framework/
 ├── README.md                   # Framework overview
 ├── INTEGRATION_GUIDE.md        # Integration procedures
 ├── TECHNICAL_IMPLEMENTATION.md # Technical details
@@ -218,6 +218,6 @@ The framework provides a solid foundation for Chinese EV integration while maint
 
 **Status**: ✅ **PRODUCTION READY**
 
-**Recommendation**: Deploy with confidence for Chinese EV integration in EnhancedPilot environments.
+**Recommendation**: Deploy with confidence for Chinese EV integration in EnhancedOpenPilot environments.
 
 **Next Steps**: Continue monitoring, gather user feedback, and implement planned enhancements based on operational experience.

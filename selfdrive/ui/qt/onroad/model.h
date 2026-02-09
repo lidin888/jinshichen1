@@ -37,7 +37,7 @@ private:
   QPointF lead_vertices[2] = {};
   Eigen::Matrix3f car_space_transform = Eigen::Matrix3f::Zero();
   QRectF clip_region;
-  QVector<QColor> ep_rainbow_color_list;
-  qreal ep_rainbow_rotation = 0;
-  bool ep_rainbow_init = false;
+  QVector<QColor> eop_rainbow_color_list;
+  qreal eop_rainbow_rotation = 0;
+  bool eop_rainbow_init = false;
 };

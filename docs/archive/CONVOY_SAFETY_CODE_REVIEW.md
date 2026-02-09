@@ -300,7 +300,7 @@ def update(self,
 ## Summary of Changes
 
 ### Files Modified:
-- `/home/vcar/EnhancedPilot/selfdrive/pathd/convoy.py` (220 lines added/modified)
+- `/home/vcar/EnhancedOpenPilot/selfdrive/pathd/convoy.py` (220 lines added/modified)
 
 ### Changes by Category:
 

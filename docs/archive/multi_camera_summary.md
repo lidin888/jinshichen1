@@ -1,4 +1,4 @@
-# Multi-Camera System Summary - RK3588 EnhancedPilot
+# Multi-Camera System Summary - RK3588 EnhancedOpenPilot
 
 **Date:** 2025-10-23
 **Branch:** think/N1

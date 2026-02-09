@@ -772,7 +772,7 @@ class LaneGeometryValidator:
 
 ## UI Integration
 
-**Add to offroad settings** (`selfdrive/ui/qt/offroad/ep_panel.cc`):
+**Add to offroad settings** (`selfdrive/ui/qt/offroad/eop_panel.cc`):
 
 ```cpp
 {

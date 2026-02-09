@@ -2,11 +2,11 @@
 
 ## Overview
 
-This guide provides step-by-step instructions for integrating the BrownPanda Tesla framework into EnhancedPilot to support Chinese Electric Vehicle (EV) models using Tesla-style protocol patterns.
+This guide provides step-by-step instructions for integrating the BrownPanda Tesla framework into EnhancedOpenPilot to support Chinese Electric Vehicle (EV) models using Tesla-style protocol patterns.
 
 ## Prerequisites
 
-- EnhancedPilot development environment set up
+- EnhancedOpenPilot development environment set up
 - Basic understanding of openpilot car interfaces
 - Familiarity with CAN message protocols
 - Access to Chinese EV for testing (recommended)
@@ -17,7 +17,7 @@ This guide provides step-by-step instructions for integrating the BrownPanda Tes
 
 First, update the Tesla values module to include BrownPanda enhancements:
 
-**File**: `/home/vcar/EnhancedPilot/opendbc/car/tesla/values.py`
+**File**: `/home/vcar/EnhancedOpenPilot/opendbc/car/tesla/values.py`
 
 The BrownPanda enhancements should already be integrated. Verify these key components:
 
@@ -48,7 +48,7 @@ def detect_tesla_cn_variant(can_messages):
 
 Check that the car state module includes BrownPanda enhancements:
 
-**File**: `/home/vcar/EnhancedPilot/opendbc/car/tesla/carstate.py`
+**File**: `/home/vcar/EnhancedOpenPilot/opendbc/car/tesla/carstate.py`
 
 Verify these key methods are implemented:
 
@@ -78,7 +78,7 @@ def validate_message(self, msg_name, msg_data, cp_party):
 
 Ensure the car controller includes enhanced BrownPanda features:
 
-**File**: `/home/vcar/EnhancedPilot/opendbc/car/tesla/carcontroller.py`
+**File**: `/home/vcar/EnhancedOpenPilot/opendbc/car/tesla/carcontroller.py`
 
 Check for these key components:
 
@@ -108,7 +108,7 @@ def create_enhanced_steering_control(self, CS, actuators, lat_active):
 
 Check that TeslaCAN includes BrownPanda message extensions:
 
-**File**: `/home/vcar/EnhancedPilot/opendbc/car/tesla/teslacan.py`
+**File**: `/home/vcar/EnhancedOpenPilot/opendbc/car/tesla/teslacan.py`
 
 Verify these enhanced methods:
 
@@ -133,7 +133,7 @@ def create_enhanced_eac_monitor(self, eac_enable, counter, market_code=0):
 
 Ensure the car interface properly integrates BrownPanda features:
 
-**File**: `/home/vcar/EnhancedPilot/opendbc/car/tesla/interface.py`
+**File**: `/home/vcar/EnhancedOpenPilot/opendbc/car/tesla/interface.py`
 
 Check for these key integrations:
 

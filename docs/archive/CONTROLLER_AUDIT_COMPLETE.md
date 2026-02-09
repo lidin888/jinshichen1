@@ -1,4 +1,4 @@
-# EnhancedPilot Controller Audit
+# EnhancedOpenPilot Controller Audit
 
 _Last updated: October 2025_
 
@@ -41,7 +41,7 @@ Premium surround products add SOC behaviour via `selfdrive/pathd/pathd.py`. No s
 |-----------|-------------|
 | `EPDecEnabled` | Toggle DEC controller |
 | `EPLatRoadEdgeDetection` | Toggle RED controller |
-| `ep_trip_*` | Trip statistics buckets |
+| `eop_trip_*` | Trip statistics buckets |
 | `EPDeviceBeep` | External buzzer enable |
 | `EPDeviceAudibleAlertMode` | Buzzer output mode |
 

@@ -8,7 +8,7 @@
 
 ## Executive Summary
 
-After analyzing the available infrastructure, we have implemented a **production-ready AXCL integration** that works with the existing EnhancedPilot codebase. The solution provides:
+After analyzing the available infrastructure, we have implemented a **production-ready AXCL integration** that works with the existing EnhancedOpenPilot codebase. The solution provides:
 
 - ✅ **Working AXCL acceleration** for depth estimation (32MB model available)
 - ✅ **Seamless RKNN fallback** for YOLO detection (existing models)
@@ -164,7 +164,7 @@ Backend usage:
 ### 1. Model Setup
 ```bash
 # Models are already in place:
-ls -la /home/vcar/EnhancedPilot/selfdrive/modeld/models/
+ls -la /home/vcar/EnhancedOpenPilot/selfdrive/modeld/models/
 ├── axcl/
 │   └── depth_anything_v2_vits_ax650.axmodel  # ✅ AXCL working
 ├── blindspot/
@@ -239,7 +239,7 @@ When AXCL YOLO models become available:
 ### Required for Full AXCL:
 ```bash
 # Download when available:
-wget -O /home/vcar/EnhancedPilot/selfdrive/modeld/models/axcl/yolov8n_seg_ax650.axmodel \
+wget -O /home/vcar/EnhancedOpenPilot/selfdrive/modeld/models/axcl/yolov8n_seg_ax650.axmodel \
   https://github.com/AXERA-TECH/ax-models/releases/download/v1.0/yolov8n_seg_ax650.axmodel
 
 # System will automatically use AXCL when available
@@ -301,7 +301,7 @@ pip install axengine-*.whl
 **Solution:**
 ```bash
 # Check model locations
-ls -la /home/vcar/EnhancedPilot/selfdrive/modeld/models/
+ls -la /home/vcar/EnhancedOpenPilot/selfdrive/modeld/models/
 # Verify permissions
 chmod 644 *.axmodel *.rknn
 ```

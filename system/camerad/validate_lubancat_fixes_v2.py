@@ -11,7 +11,7 @@ def test_v4l2_zero_copy_path():
     """Test that V4L2 zero-copy path is clean"""
     print("🔍 Validating V4L2 zero-copy path...")
     
-    v4l2_path = "/data/EnhancedPilot/selfdrive/camerad/v4l2.py"
+    v4l2_path = "/data/EnhancedOpenPilot/selfdrive/camerad/v4l2.py"
     
     try:
         with open(v4l2_path, 'r') as f:
@@ -74,7 +74,7 @@ def test_camera_zero_copy_integration():
     """Test that camera properly integrates zero-copy"""
     print("🔍 Validating camera zero-copy integration...")
     
-    camera_path = "/data/EnhancedPilot/selfdrive/camerad/camera.py"
+    camera_path = "/data/EnhancedOpenPilot/selfdrive/camerad/camera.py"
     
     try:
         with open(camera_path, 'r') as f:
@@ -126,8 +126,8 @@ def test_dma_buf_integration():
     print("🔍 Validating DMA-BUF infrastructure integration...")
     
     # Check infrastructure files
-    dma_buf_path = "/home/vcar/EnhancedPilot/msgq_repo/msgq/visionipc/visionbuf_dma.cc"
-    rga_path = "/home/vcar/EnhancedPilot/common/rga_pool.h"
+    dma_buf_path = "/home/vcar/EnhancedOpenPilot/msgq_repo/msgq/visionipc/visionbuf_dma.cc"
+    rga_path = "/home/vcar/EnhancedOpenPilot/common/rga_pool.h"
     
     infrastructure_ready = True
     
@@ -175,15 +175,15 @@ def test_migration_completeness():
     print("🔍 Validating migration completeness...")
     
     required_files = [
-        "/data/EnhancedPilot/selfdrive/camerad/v4l2.py",
-        "/data/EnhancedPilot/selfdrive/camerad/camera.py",
-        "/data/EnhancedPilot/selfdrive/camerad/v4l2_fixed.py",  # Source file
-        "/data/EnhancedPilot/selfdrive/camerad/camera_fixed.py",  # Source file
+        "/data/EnhancedOpenPilot/selfdrive/camerad/v4l2.py",
+        "/data/EnhancedOpenPilot/selfdrive/camerad/camera.py",
+        "/data/EnhancedOpenPilot/selfdrive/camerad/v4l2_fixed.py",  # Source file
+        "/data/EnhancedOpenPilot/selfdrive/camerad/camera_fixed.py",  # Source file
     ]
     
     backup_files = [
-        "/data/EnhancedPilot/selfdrive/camerad/v4l2.py.backup",
-        "/data/EnhancedPilot/selfdrive/camerad/camera.py.backup"
+        "/data/EnhancedOpenPilot/selfdrive/camerad/v4l2.py.backup",
+        "/data/EnhancedOpenPilot/selfdrive/camerad/camera.py.backup"
     ]
     
     all_present = True

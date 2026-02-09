@@ -24,12 +24,12 @@
 
 - [ ] Create `spp_server.cc`
   - [ ] Register SPP profile with BlueZ
-  - [ ] Set device name: "EnhancedPilot OBD"
+  - [ ] Set device name: "EnhancedOpenPilot OBD"
   - [ ] Set device class: `0x1F00` (Computer/Vehicle)
   - [ ] Advertise SPP service UUID: `00001101-0000-1000-8000-00805f9b34fb`
   - [ ] Handle incoming connection requests
 
-- [ ] Test: Phone can discover "EnhancedPilot OBD"
+- [ ] Test: Phone can discover "EnhancedOpenPilot OBD"
 
 ---
 
@@ -105,8 +105,8 @@
 
 ### Day 10: D-Bus Permissions
 
-- [ ] Create `/etc/dbus-1/system.d/org.enhancedpilot.bluetooth.conf`
-- [ ] Create `/etc/polkit-1/rules.d/50-enhancedpilot-bluetooth.rules`
+- [ ] Create `/etc/dbus-1/system.d/org.enhancedopenpilot.bluetooth.conf`
+- [ ] Create `/etc/polkit-1/rules.d/50-enhancedopenpilot-bluetooth.rules`
 - [ ] Test as non-root user
 
 ---
@@ -155,7 +155,7 @@
 
 ### Day 15-16: Systemd Service
 
-- [ ] Create `/etc/systemd/system/enhancedpilot-bluetooth.service`
+- [ ] Create `/etc/systemd/system/enhancedopenpilot-bluetooth.service`
 - [ ] Enable auto-start
 - [ ] Test boot sequence
 - [ ] Verify auto-discoverable
@@ -217,7 +217,7 @@ widgets_src = [
 ## Testing Plan
 
 ### Week 1: SPP Server
-- [ ] Phone discovers "EnhancedPilot OBD"
+- [ ] Phone discovers "EnhancedOpenPilot OBD"
 - [ ] Phone pairs successfully
 - [ ] Phone connects via SPP
 - [ ] Send "ATZ\r" → receive "ELM327 v1.5\r\r>"

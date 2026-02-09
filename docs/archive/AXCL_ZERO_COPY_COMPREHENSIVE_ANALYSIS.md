@@ -5,7 +5,7 @@
 **ANALYSIS DATE**: Post-fix comprehensive AXCL integration analysis
 **SCOPE**: AXCL (AXERA AX8850 NPU) PCIe accelerator integration with zero-copy camera pipeline
 
-I have performed a comprehensive analysis of AXCL (AI accelerator) integration with EnhancedPilot's zero-copy camera implementation to identify any remaining legacy patterns and ensure optimal DMA-BUF integration across the entire AI processing pipeline.
+I have performed a comprehensive analysis of AXCL (AI accelerator) integration with EnhancedOpenPilot's zero-copy camera implementation to identify any remaining legacy patterns and ensure optimal DMA-BUF integration across the entire AI processing pipeline.
 
 ## 🎯 AXCL Integration Overview
 
@@ -18,7 +18,7 @@ I have performed a comprehensive analysis of AXCL (AI accelerator) integration w
 
 ## 🔍 Current AXCL Integration Analysis
 
-### 1. AXCL Runtime Integration (`/home/vcar/EnhancedPilot/common/axcl_runtime.py`)
+### 1. AXCL Runtime Integration (`/home/vcar/EnhancedOpenPilot/common/axcl_runtime.py`)
 
 **Status**: ✅ **EXCELLENT FOUNDATION**
 
@@ -42,7 +42,7 @@ AXCL_NPU_CORE_2 = 4
 AXCL_NPU_CORE_ALL = 7  # Multi-core inference
 ```
 
-### 2. AXCL Vision Processing (`/home/vcar/EnhancedPilot/selfdrive/modeld/vision/*_axcl.py`)
+### 2. AXCL Vision Processing (`/home/vcar/EnhancedOpenPilot/selfdrive/modeld/vision/*_axcl.py`)
 
 **Files Analyzed**:
 - `yolo_axcl.py` - YOLO detection with AXCL

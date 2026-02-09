@@ -17,8 +17,8 @@ The driver monitoring system (`monitoringd`) detects driver attentiveness throug
 └─────────────────────────────────────────────────────────────────────┘
 
 1. Input Capture
-   ├─ Camera: webcamd → VisionIPC → ep_driver_monitor.py
-   └─ Steering: car_state → controlsd → ep_driver_monitor.py
+   ├─ Camera: webcamd → VisionIPC → eop_driver_monitor.py
+   └─ Steering: car_state → controlsd → eop_driver_monitor.py
 
 2. Pose Detection (Camera Path)
    ├─ Ultra-lightweight RKNN model (64x64 grayscale, ~5-10 ms)
@@ -64,7 +64,7 @@ The driver monitoring system (`monitoringd`) detects driver attentiveness throug
 ### Pose Estimation
 
 ```python
-# selfdrive/monitoring/ep_driver_monitor.py:435
+# selfdrive/monitoring/eop_driver_monitor.py:435
 
 pose_angles = outputs[0][0]
 yaw = pose_angles[0] * 90    # -90° to +90° (left/right head turn)
@@ -77,7 +77,7 @@ self.last_head_pose = (yaw, pitch, roll)
 ### Attention Score Calculation
 
 ```python
-# selfdrive/monitoring/ep_driver_monitor.py:117
+# selfdrive/monitoring/eop_driver_monitor.py:117
 
 def calculate_attention_score(head_pose: Optional[Tuple[float, float, float]]) -> float:
     """Calculate attention score from head pose angles"""
@@ -110,7 +110,7 @@ def calculate_attention_score(head_pose: Optional[Tuple[float, float, float]]) -
 ### Distraction Detection
 
 ```python
-# selfdrive/monitoring/ep_driver_monitor.py:138
+# selfdrive/monitoring/eop_driver_monitor.py:138
 
 def is_driver_distracted(attention_score: float, head_pose: Optional[Tuple[float, float, float]]) -> bool:
     """Determine if driver is distracted based on attention score and head pose"""
@@ -140,7 +140,7 @@ def is_driver_distracted(attention_score: float, head_pose: Optional[Tuple[float
 ### Activity Calculation
 
 ```python
-# selfdrive/monitoring/ep_driver_monitor.py:604
+# selfdrive/monitoring/eop_driver_monitor.py:604
 
 def _calculate_steering_activity_with_decay(self, steering_angle: float,
                                              steering_rate: float,
@@ -177,7 +177,7 @@ def _calculate_steering_activity_with_decay(self, steering_angle: float,
 ### Hands-On-Wheel Detection
 
 ```python
-# selfdrive/monitoring/ep_driver_monitor.py (not shown, but exists)
+# selfdrive/monitoring/eop_driver_monitor.py (not shown, but exists)
 
 def _detect_hands_on_wheel(self, steering_angle, steering_rate, vehicle_speed):
     """Detect if hands are on the steering wheel"""
@@ -202,7 +202,7 @@ def _detect_hands_on_wheel(self, steering_angle, steering_rate, vehicle_speed):
 ### State Transitions
 
 ```python
-# selfdrive/monitoring/ep_driver_monitor.py:510
+# selfdrive/monitoring/eop_driver_monitor.py:510
 
 def process_steering_data(self, car_state: Dict[str, Any]) -> Optional[DriverMonitoringResult]:
     """Process steering data for activity monitoring with enhanced shake decay"""
@@ -300,7 +300,7 @@ struct DriverMonitoringState {
   hiStdCount @14 :UInt32;
   isActiveMode @16 :Bool;
 
-  # EnhancedPilot additions
+  # EnhancedOpenPilot additions
   driverState @19 :Text;  # "attentive", "attention", "warning", "critical", "unknown"
   attentionProb @20 :Float32;
   confidence @21 :Float32;
@@ -422,10 +422,10 @@ if driver_state == "attentive":
     awarenessPassive += 0.002 per second
 ```
 
-#### 4. **Steering Shake Decay** (EnhancedPilot Addition)
+#### 4. **Steering Shake Decay** (EnhancedOpenPilot Addition)
 
 ```python
-# selfdrive/monitoring/ep_driver_monitor.py:604
+# selfdrive/monitoring/eop_driver_monitor.py:604
 
 shake_factor = min(shake_accumulator / 1.0, 1.0)
 
@@ -499,7 +499,7 @@ The alert manager selects the **highest priority alert** from all active alerts.
 
 - **Single-owner capture**: `webcamd` owns the V4L2/USB device; monitoringd only consumes VisionIPC frames. There is no audio dependency or device contention with micd/voiced.
 - **Monitoring daemon**: `selfdrive/monitoring/monitoringd.py` publishes `driverStateV2` and `driverMonitoringState` (20 Hz) with attention, pose, steering, shake accumulator, alert level, and processing metrics.
-- **Driver monitor core**: `selfdrive/monitoring/ep_driver_monitor.py` handles head pose inference (camera path), steering fallback with shake decay, state classification, and timing (warning/critical intervals).
+- **Driver monitor core**: `selfdrive/monitoring/eop_driver_monitor.py` handles head pose inference (camera path), steering fallback with shake decay, state classification, and timing (warning/critical intervals).
 - **Alerts consumed**: `selfdrive/selfdrived/events.py` maps monitoring events into `preDriverUnresponsive` → `promptDriverUnresponsive` → `driverUnresponsive` with audible/visual escalation.
 
 ## Configuration knobs (params)
@@ -568,7 +568,7 @@ The alert manager selects the **highest priority alert** from all active alerts.
 
 ## Current Implementation Status
 
-### ✅ Implemented (EnhancedPilot)
+### ✅ Implemented (EnhancedOpenPilot)
 
 - [x] Driver pose detection (ultra-lightweight RKNN model)
 - [x] Attention score calculation from head pose
@@ -761,7 +761,7 @@ elif yaw > 25:  # Looking right
 **The "alert decay" you asked about happens at step 9-13**: When the driver **actively shakes the steering wheel**, the `shake_accumulator` increases, which contributes to the `activity_level`, changing the `driver_state` back to `ATTENTIVE`, which causes the alert to decay and eventually dismiss.
 
 This is documented in:
-- `selfdrive/monitoring/ep_driver_monitor.py:604` - `_calculate_steering_activity_with_decay()`
+- `selfdrive/monitoring/eop_driver_monitor.py:604` - `_calculate_steering_activity_with_decay()`
 - `cereal/log.capnp:2750` - `steeringShakeAccumulator @30 :Float32`
 
 **The system is fully functional!** If you're not seeing driver pose detection, check the "Why You Might Not See Driver Pose Detection" section above.

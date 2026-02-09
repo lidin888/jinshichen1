@@ -3,10 +3,10 @@ $Cxx.namespace("cereal");
 
 @0x9a9c0f37f2a3e2f7;
 
-# Custom structures for EnhancedPilot
+# Custom structures for EnhancedOpenPilot
 
 # EP Controls State for enhanced control features
-struct EpControlsState {
+struct EopControlsState {
   
   # Performance monitoring
   rk3588OptimizationEnabled @0 :Bool;
@@ -19,7 +19,7 @@ struct EpControlsState {
   asilLevel @5 :UInt8;               # ASIL safety level (A=1, B=2, C=3, D=4)
 }
 
-# Model extensions for EnhancedPilot
+# Model extensions for EnhancedOpenPilot
 struct ModelExt {
   # Enhanced model features
   multiCameraFusion @0 :Bool;
@@ -33,7 +33,7 @@ struct ModelExt {
   roadCondition @4 :Text;
 }
 
-struct EpPlateDetection {
+struct EopPlateDetection {
   cameraId @0 :Text;
   confidence @1 :Float32;
   bboxX1 @2 :Float32;
@@ -43,17 +43,17 @@ struct EpPlateDetection {
   area @6 :Float32;
 }
 
-struct EpPlateOverlay {
+struct EopPlateOverlay {
   cameraId @0 :Text;
   frameWidth @1 :UInt16;
   frameHeight @2 :UInt16;
   timestampSof @3 :UInt64;
   zoomEnabled @4 :Bool;
   zoomFactor @5 :Float32;
-  detections @6 :List(EpPlateDetection);
+  detections @6 :List(EopPlateDetection);
 }
 
-struct EpPlateDebug {
+struct EopPlateDebug {
   enabled @0 :Bool;
   detectionCount @1 :UInt16;
   framesProcessed @2 :UInt32;

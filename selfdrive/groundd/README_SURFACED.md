@@ -1,6 +1,6 @@
 # Surface Evaluation Daemon (surfaced)
 
-The surfaced daemon provides road surface analysis and pothole detection capabilities for EnhancedPilot. It integrates PP-LiteSeg segmentation with pothole-specific axmodel detection to identify road surface anomalies and provide 3D positioning using stereo depth information.
+The surfaced daemon provides road surface analysis and pothole detection capabilities for EnhancedOpenPilot. It integrates PP-LiteSeg segmentation with pothole-specific axmodel detection to identify road surface anomalies and provide 3D positioning using stereo depth information.
 
 ## Features
 

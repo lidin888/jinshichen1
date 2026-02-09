@@ -13,7 +13,7 @@ This Bluetooth implementation is specifically designed for **aftermarket ADAS sy
 ### RK3588S2 as Bluetooth Server
 
 ```
-Mobile Phone                    RK3588S2 (EnhancedPilot)
+Mobile Phone                    RK3588S2 (EnhancedOpenPilot)
 ┌──────────────┐               ┌─────────────────────────┐
 │ OBD App      │──discover──→  │ SPP Server              │
 │ (Torque)     │──pair─────→  │ (ELM327 Emulator)       │
@@ -24,7 +24,7 @@ Mobile Phone                    RK3588S2 (EnhancedPilot)
 └──────────────┘               │ └─────────────────────┘ │
                                └─────────────────────────┘
 
-HERE Map App                   RK3588S2 (EnhancedPilot)
+HERE Map App                   RK3588S2 (EnhancedOpenPilot)
 ┌──────────────┐               ┌─────────────────────────┐
 │ Navigation   │──discover──→  │ SPP Server              │
 │ (HERE WeGo)  │──pair─────→  │ (Navigation Receiver)   │
@@ -46,7 +46,7 @@ HERE Map App                   RK3588S2 (EnhancedPilot)
 
 **How it works**:
 1. Phone scans for Bluetooth OBD adapters
-2. Finds "EnhancedPilot OBD" (RK3588S2 advertising as ELM327)
+2. Finds "EnhancedOpenPilot OBD" (RK3588S2 advertising as ELM327)
 3. Pairs and connects via SPP
 4. Sends OBD-II commands (e.g., "010D" = vehicle speed)
 5. RK3588S2 responds with vehicle data from CAN bus
@@ -86,7 +86,7 @@ RK3588S2 → Phone:  "41 0C 1A F0" (6900 RPM)
 
 **How it works**:
 1. Phone runs HERE WeGo or similar navigation app
-2. App discovers "EnhancedPilot Navigation" via Bluetooth
+2. App discovers "EnhancedOpenPilot Navigation" via Bluetooth
 3. Connects via SPP
 4. Sends route updates, turn-by-turn guidance, hazard warnings
 5. Receives current position from RK3588S2 GPS
@@ -115,7 +115,7 @@ locationd → cereal → RK3588S2 → Phone: Current GPS position
 **Purpose**: Hands-free ADAS commands
 
 **How it works**:
-1. Phone connects to "EnhancedPilot Voice" via Bluetooth
+1. Phone connects to "EnhancedOpenPilot Voice" via Bluetooth
 2. User speaks: "Turn left ahead", "Increase following distance", "Exit navigation"
 3. Phone's voice assistant (Siri/Google) processes speech → text
 4. Text command sent to RK3588S2 via SPP
@@ -145,7 +145,7 @@ RK3588S2: Sets ACC target speed
 **Purpose**: Real-time ADAS telemetry and configuration
 
 **How it works**:
-1. Custom mobile app connects to "EnhancedPilot Data"
+1. Custom mobile app connects to "EnhancedOpenPilot Data"
 2. Receives live ADAS data: lane position, detected objects, planned path
 3. Sends configuration: enable/disable features, adjust parameters
 4. Logs trips and events
@@ -205,8 +205,8 @@ Phone → RK3588S2:
 - HFP: Hands-Free Profile (optional)
 
 **Device Name**: Configurable via UI
-- Default: "EnhancedPilot OBD"
-- Alternative: "EnhancedPilot ADAS"
+- Default: "EnhancedOpenPilot OBD"
+- Alternative: "EnhancedOpenPilot ADAS"
 
 ### Pairing Security
 
@@ -257,7 +257,7 @@ Phone → RK3588S2:
 
 ---
 
-## Integration with EnhancedPilot
+## Integration with EnhancedOpenPilot
 
 ### Message Bus Integration
 

@@ -1,6 +1,6 @@
 # Factory Calibration Tools
 
-**Offline camera calibration for EnhancedPilot** - Get accurate camera parameters without driving.
+**Offline camera calibration for EnhancedOpenPilot** - Get accurate camera parameters without driving.
 
 ---
 
@@ -237,5 +237,5 @@ python step1_camera_intrinsics.py \
 
 ---
 
-**Questions?** See the main EnhancedPilot repository for support.
+**Questions?** See the main EnhancedOpenPilot repository for support.
 

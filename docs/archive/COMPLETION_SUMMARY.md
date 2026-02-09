@@ -1,6 +1,6 @@
 # EP DEC & RED Completion Summary
 
-Two controllers were migrated from the legacy SunnyPilot stack and now live in the main EnhancedPilot repo:
+Two controllers were migrated from the legacy SunnyPilot stack and now live in the main EnhancedOpenPilot repo:
 
 | Controller | Path | Notes |
 |------------|------|-------|

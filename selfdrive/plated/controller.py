@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""EnhancedPilot plated controller.
+"""EnhancedOpenPilot plated controller.
 
 This module runs on RK3588-based comma devices and performs license plate
 tracking on the same camera feed that drives the onroad UI. Detection runs on

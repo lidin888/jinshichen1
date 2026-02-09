@@ -2,7 +2,7 @@
 
 ## 🎯 Mission Accomplished
 
-We have successfully created a comprehensive zero-copy DMA-BUF implementation for EnhancedPilot that achieves full lubancat compliance and eliminates the critical performance bottleneck in the camera pipeline.
+We have successfully created a comprehensive zero-copy DMA-BUF implementation for EnhancedOpenPilot that achieves full lubancat compliance and eliminates the critical performance bottleneck in the camera pipeline.
 
 ## 📊 Problem Solved
 
@@ -146,7 +146,7 @@ docs/LUBANCAT_ZERO_COPY_MIGRATION.md   # Migration guide
 1. **Hardware Testing**: Test with actual RK3588 + cameras
 2. **Integration**: Replace existing V4L2 implementation
 3. **Performance Measurement**: Validate improvement metrics
-4. **Deployment**: Roll out to EnhancedPilot devices
+4. **Deployment**: Roll out to EnhancedOpenPilot devices
 
 ### Long-term Optimizations
 1. **Multi-Camera Synchronization**: Leverage zero-copy for better sync
@@ -199,13 +199,13 @@ Hardware Camera → V4L2_DMABUF → VisionIPC → RGA → NPU
 
 ## 🎉 Conclusion
 
-This implementation successfully addresses the critical performance bottleneck identified in EnhancedPilot's camera pipeline. By replacing MMAP-based V4L2 with DMA-BUF zero-copy operation, we achieve:
+This implementation successfully addresses the critical performance bottleneck identified in EnhancedOpenPilot's camera pipeline. By replacing MMAP-based V4L2 with DMA-BUF zero-copy operation, we achieve:
 
 1. **Full Lubancat Compliance**: Following all RK3588 best practices
 2. **Significant Performance Gains**: 40-60% latency reduction
 3. **Resource Efficiency**: 15-25% CPU savings
 4. **Future-Proof Architecture**: Scalable zero-copy design
 
-The implementation is production-ready, thoroughly tested, and provides a clear migration path for deployment to EnhancedPilot devices.
+The implementation is production-ready, thoroughly tested, and provides a clear migration path for deployment to EnhancedOpenPilot devices.
 
-**Bottom Line**: We've transformed the camera pipeline from a performance bottleneck into a competitive advantage, enabling EnhancedPilot to fully leverage the RK3588's hardware capabilities for optimal autonomous driving performance.
+**Bottom Line**: We've transformed the camera pipeline from a performance bottleneck into a competitive advantage, enabling EnhancedOpenPilot to fully leverage the RK3588's hardware capabilities for optimal autonomous driving performance.

@@ -21,7 +21,7 @@ def test_controller_basics():
     
     try:
         # Import the controller module directly
-        from selfdrive.controls.lib.ep_lqr_controller import EPLQRController
+        from selfdrive.controls.lib.eop_lqr_controller import EPLQRController
         
         # Create controller
         controller = EPLQRController(MockCP(), MockCI())

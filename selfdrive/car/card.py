@@ -98,10 +98,10 @@ class Car:
 
     is_release = self.params.get_bool("IsReleaseBranch")
 
-    # EnhancedPilot feature flags
+    # EnhancedOpenPilot feature flags
     # NOTE: DPFlags enum is from upstream opendbc (DragonPilot legacy naming)
-    # TODO: Upstream should rename DPFlags -> EpFlags or VehicleFlags
-    ep_params = 0
+    # TODO: Upstream should rename DPFlags -> EopFlags or VehicleFlags
+    eop_params = 0
 
     if CI is None:
       # wait for one pandaState and one CAN packet
@@ -121,11 +121,11 @@ class Car:
           cached_params = _cached_params
 
       if self.params.get_bool("EPLatALCC"):
-        ep_params |= structs.DPFlags.LateralALKA  # TODO: Rename DPFlags to EpFlags upstream
+        eop_params |= structs.DPFlags.LateralALKA  # TODO: Rename DPFlags to EopFlags upstream
 
       # Vehicle-specific brand features removed for cleaner implementation
 
-      self.CI = get_car(*self.can_callbacks, obd_callback(self.params), alpha_long_allowed, is_release, num_pandas, ep_params, cached_params)
+      self.CI = get_car(*self.can_callbacks, obd_callback(self.params), alpha_long_allowed, is_release, num_pandas, eop_params, cached_params)
       self.RI = interfaces[self.CI.CP.carFingerprint].RadarInterface(self.CI.CP)
       self.CP = self.CI.CP
 
@@ -140,7 +140,7 @@ class Car:
       self.RI = RadarInterface(self.CI.CP)
 
     self.CP.alternativeExperience = 0
-    if ep_params & structs.DPFlags.LateralALKA:
+    if eop_params & structs.DPFlags.LateralALKA:
       self.CP.alternativeExperience |= ALTERNATIVE_EXPERIENCE.ALKA
 
     openpilot_enabled_toggle = self.params.get_bool("OpenpilotEnabledToggle")

@@ -66,7 +66,7 @@ struct XYZTData {
 
 **Consumers:**
 1. **Lane Departure Warning** (`ldw.py`) - compares lane position
-2. **Smart Offset Controller** (`ep_soc_controller.py`) - road edge safety margin
+2. **Smart Offset Controller** (`eop_soc_controller.py`) - road edge safety margin
 3. **Lane Change Assistant** (`eop_lca_controller.py`) - lane width validation
 4. **RED Controller** (`eop_red_controller.py`) - confidence scoring
 
@@ -607,7 +607,7 @@ class GroundDaemon:
 
 **Example: Smart Offset Controller**
 ```python
-# selfdrive/controls/lib/ep_soc_controller.py
+# selfdrive/controls/lib/eop_soc_controller.py
 
 class SmartOffsetController:
     def update(self, CS, sm, lateral_active):

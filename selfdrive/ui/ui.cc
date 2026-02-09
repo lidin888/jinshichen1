@@ -47,11 +47,11 @@ static void update_state(UIState *s) {
     scene.light_sensor = -1;
   }
   scene.started = scene.ignition;
-  auto ep_controls = sm["epControlsState"].getEpControlsState();
-  scene.alcc_active = ep_controls.getAlccActive();
-  scene.alcc_paused = ep_controls.getAlccPaused();
-  scene.dlp_laneless_active = ep_controls.getDlpLanelessActive();
-  scene.dlp_mode = ep_controls.getDlpMode();
+  auto eop_controls = sm["epControlsState"].getEpControlsState();
+  scene.alcc_active = eop_controls.getAlccActive();
+  scene.alcc_paused = eop_controls.getAlccPaused();
+  scene.dlp_laneless_active = eop_controls.getDlpLanelessActive();
+  scene.dlp_mode = eop_controls.getDlpMode();
 
   if (sm.updated("enhancedTrajectory")) {
     auto et = sm["enhancedTrajectory"].getEnhancedTrajectory();
@@ -105,7 +105,7 @@ static void update_state(UIState *s) {
     scene.eopPlateDetections.reserve(dets.size());
     for (int i = 0; i < dets.size(); ++i) {
       const auto det = dets[i];
-      EpPlateDetectionUI entry;
+      EopPlateDetectionUI entry;
       entry.x1 = det.getBboxX1();
       entry.y1 = det.getBboxY1();
       entry.x2 = det.getBboxX2();

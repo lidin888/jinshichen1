@@ -1,4 +1,4 @@
-# EnhancedPilot (EP) Hardware Architecture Summary
+# EnhancedOpenPilot (EP) Hardware Architecture Summary
 
 ## Quick Reference Card
 
@@ -188,7 +188,7 @@ candump can0 | grep 0x7XX
 ### 🌐 **Development Resources**
 - **Discord community**: [comma community Discord](https://discord.comma.ai)
 - **Documentation**: [docs.comma.ai](https://docs.comma.ai)
-- **GitHub repository**: EnhancedPilot development
+- **GitHub repository**: EnhancedOpenPilot development
 - **Wiki knowledge base**: Community-maintained documentation
 
 ### 🚀 **Contribution Opportunities**
@@ -208,4 +208,4 @@ candump can0 | grep 0x7XX
 
 ---
 
-**EnhancedPilot represents the future of community-driven autonomous vehicle development, combining cutting-edge hardware acceleration with proven safety architecture. The RK3588 platform provides unprecedented performance for open-source driver assistance systems.**
+**EnhancedOpenPilot represents the future of community-driven autonomous vehicle development, combining cutting-edge hardware acceleration with proven safety architecture. The RK3588 platform provides unprecedented performance for open-source driver assistance systems.**

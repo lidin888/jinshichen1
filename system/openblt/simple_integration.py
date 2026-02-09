@@ -4,13 +4,13 @@ Simple OpenBLT Integration Script
 
 This script demonstrates how to use OpenBLT's proven tools for firmware updates
 rather than reimplementing the protocol. It provides a simple interface that
-integrates with the existing EnhancedPilot update system.
+integrates with the existing EnhancedOpenPilot update system.
 
 Key features:
 - Uses OpenBLT's proven command-line tools
 - Handles SREC files (standard Motorola S-record format)
 - Provides basic firmware update functionality
-- Integrates with existing EnhancedPilot parameters and UI
+- Integrates with existing EnhancedOpenPilot parameters and UI
 """
 
 import os

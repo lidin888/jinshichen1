@@ -1,8 +1,8 @@
-# EnhancedPilot RK3588 Hardware Optimization Analysis
+# EnhancedOpenPilot RK3588 Hardware Optimization Analysis
 
 ## Overview
 
-This directory contains a comprehensive analysis of RK3588 hardware optimization opportunities for the EnhancedPilot autonomous driving system.
+This directory contains a comprehensive analysis of RK3588 hardware optimization opportunities for the EnhancedOpenPilot autonomous driving system.
 
 ## Related References
 

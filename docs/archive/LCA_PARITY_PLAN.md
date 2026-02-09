@@ -1,6 +1,6 @@
 # LCA Parity Plan (with Voice Confirmation)
 
-Goal: bring EnhancedPilot's Lane Change Assist toward the richer, mode-based behavior seen in NagasPilot while keeping the lightweight voice confirmation flow (`voice_ok`).
+Goal: bring EnhancedOpenPilot's Lane Change Assist toward the richer, mode-based behavior seen in NagasPilot while keeping the lightweight voice confirmation flow (`voice_ok`).
 
 ## Milestones
 - **M1: Voice intent in place (done)**

@@ -112,11 +112,11 @@ private:
   bool hovered = false;
 };
 
-// EnhancedPilot Information Dialog
-class EpInfoDialog : public DialogBase {
+// EnhancedOpenPilot Information Dialog
+class EopInfoDialog : public DialogBase {
   Q_OBJECT
 public:
-  explicit EpInfoDialog(QWidget* parent = nullptr);
+  explicit EopInfoDialog(QWidget* parent = nullptr);
 
 protected:
   void mousePressEvent(QMouseEvent *event) override;

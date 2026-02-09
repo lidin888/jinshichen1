@@ -27,7 +27,7 @@ All data recording consumers (crashd, loopd, snapd, loggerd) now automatically u
 self.storage_root = Path(Paths.external_record_root()) / "crashd"
 self.storage_root.mkdir(parents=True, exist_ok=True)
 ```
-**Records to**: `/mnt/sdcard/crashes/crashd/` (or `/media/<user>/ep_recorder/crashd/` fallback)
+**Records to**: `/mnt/sdcard/crashes/crashd/` (or `/media/<user>/eop_recorder/crashd/` fallback)
 
 **Stored data**:
 - Crash event videos (clip.h265)
@@ -40,7 +40,7 @@ self.storage_root.mkdir(parents=True, exist_ok=True)
 loop_root = Path(Paths.external_record_root()) / 'loopd'
 self.writer = LoopSegmentWriter(loop_root, duration_s=duration, max_storage_gb=max_gb)
 ```
-**Records to**: `/mnt/sdcard/crashes/loopd/` (or `/media/<user>/ep_recorder/loopd/` fallback)
+**Records to**: `/mnt/sdcard/crashes/loopd/` (or `/media/<user>/eop_recorder/loopd/` fallback)
 
 **Stored data**:
 - Continuous loop recordings (loop_YYYYMMDD-HHMMSS.h265)
@@ -56,7 +56,7 @@ def _external_root(self) -> str:
 self.storage_root = Path(self._external_root()) / "snapd"
 self.storage_root.mkdir(parents=True, exist_ok=True)
 ```
-**Records to**: `/mnt/sdcard/crashes/snapd/` (or `/media/<user>/ep_recorder/snapd/` fallback)
+**Records to**: `/mnt/sdcard/crashes/snapd/` (or `/media/<user>/eop_recorder/snapd/` fallback)
 
 **Stored data**:
 - Manual snapshot videos (triggered by button press)
@@ -95,7 +95,7 @@ get_storage_root() checks SD card mount points:
 If SD card found and healthy (writable, >500MB free):
     Return {sd_card}/crashes/
 Else:
-    Return /media/<user>/ep_recorder/ (fallback)
+    Return /media/<user>/eop_recorder/ (fallback)
 ```
 
 ### 2. Health Monitoring
@@ -138,7 +138,7 @@ The storage manager performs health checks:
 
 **Without SD card (fallback):**
 ```
-/media/<user>/ep_recorder/
+/media/<user>/eop_recorder/
 ├── crashd/
 ├── loopd/
 └── snapd/

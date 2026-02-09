@@ -306,13 +306,13 @@ All criteria MET ✅:
    scons -u -j$(nproc)
 
    # Run groundd
-   cd /home/vcar/EnhancedPilot
+   cd /home/vcar/EnhancedOpenPilot
    python selfdrive/groundd/groundd.py
    ```
 
 2. **Update TLSC** to subscribe to groundObjects:
    ```python
-   # In ep_tlsc_controller.py
+   # In eop_tlsc_controller.py
    sm = messaging.SubMaster(['groundObjects', 'carState'])
    stop_lines = sm['groundObjects'].roadGeometry.stopLines
    ```

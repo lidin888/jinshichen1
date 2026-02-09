@@ -1,6 +1,6 @@
 # Consumer Impact Analysis — HAL Refactoring
 
-**Scope**: `~/enhancedpilot/openpilot/selfdrive/` components
+**Scope**: `~/enhancedopenpilot/openpilot/selfdrive/` components
 **Date**: 2025-12-07
 
 ---
@@ -20,7 +20,7 @@
 
 ## 🎬 Your Vision Pipeline: stereod → leftd/rightd
 
-Your EnhancedPilot has a stereo + blind-spot vision pipeline:
+Your EnhancedOpenPilot has a stereo + blind-spot vision pipeline:
 
 ```mermaid
 graph LR
@@ -192,7 +192,7 @@ Here's the sed commands to update all imports after refactoring:
 
 ```bash
 #!/bin/bash
-# Run from ~/enhancedpilot/openpilot/selfdrive/
+# Run from ~/enhancedopenpilot/openpilot/selfdrive/
 
 # 1. Replace RGABackend pattern (manual review needed for usage changes)
 find . -name "*.py" -exec grep -l "RGABackend" {} \; | while read f; do

@@ -3,7 +3,7 @@
 Standalone test script for simple OpenBLT integration
 
 This tests the basic functionality without requiring the full
-EnhancedPilot environment.
+EnhancedOpenPilot environment.
 """
 
 import os

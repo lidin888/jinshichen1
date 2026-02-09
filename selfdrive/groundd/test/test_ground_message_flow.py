@@ -15,7 +15,7 @@ Tests:
 import numpy as np
 import pytest
 import sys
-sys.path.insert(0, '/home/vcar/EnhancedPilot')
+sys.path.insert(0, '/home/vcar/EnhancedOpenPilot')
 
 from cereal import log
 import cereal.messaging as messaging

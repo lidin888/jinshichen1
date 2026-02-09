@@ -1,4 +1,4 @@
-# EnhancedPilot Camera-Only Transition
+# EnhancedOpenPilot Camera-Only Transition
 
 ## **Transition Summary**
 
@@ -118,4 +118,4 @@ The system is now **production-ready** with:
 n- ✅ **Complete parameter integration** following FrogPilot conventions
 - ✅ **Thermal-conscious design** within RK3588 hardware constraints
 
-This gives us a **robust, efficient, and maintainable** driver monitoring system that focuses purely on camera picture streams while providing enhanced monitoring capabilities for EnhancedPilot on RK3588/LubanCat hardware.
+This gives us a **robust, efficient, and maintainable** driver monitoring system that focuses purely on camera picture streams while providing enhanced monitoring capabilities for EnhancedOpenPilot on RK3588/LubanCat hardware.

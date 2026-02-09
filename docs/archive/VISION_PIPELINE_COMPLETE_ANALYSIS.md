@@ -1,4 +1,4 @@
-# EnhancedPilot Vision Pipeline - Complete Technical Analysis
+# EnhancedOpenPilot Vision Pipeline - Complete Technical Analysis
 
 **Date:** 2025-01-09
 **Status:** Production System Architecture
@@ -8,7 +8,7 @@
 
 ## Executive Summary
 
-This document provides a comprehensive analysis of the complete vision processing pipeline in EnhancedPilot, tracing data flow from camera pixels through stereo depth estimation, semantic segmentation, object detection, road geometry extraction, corridor fusion, trajectory planning, and finally to lateral control adjustments.
+This document provides a comprehensive analysis of the complete vision processing pipeline in EnhancedOpenPilot, tracing data flow from camera pixels through stereo depth estimation, semantic segmentation, object detection, road geometry extraction, corridor fusion, trajectory planning, and finally to lateral control adjustments.
 
 **Key Pipeline:**
 ```
@@ -1149,6 +1149,6 @@ Vision fails → Disengage openpilot (safe fallback)
 
 **Document Version:** 1.0
 **Last Updated:** 2025-01-09
-**Authors:** EnhancedPilot Team
+**Authors:** EnhancedOpenPilot Team
 **Status:** Complete Technical Reference
 

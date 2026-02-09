@@ -1,4 +1,4 @@
-# Open Source Navigation Code for EnhancedPilot
+# Open Source Navigation Code for EnhancedOpenPilot
 
 ## 🎯 Production-Ready Repositories Found
 
@@ -672,7 +672,7 @@ volumes:
   },
   "timepicker": {},
   "timezone": "",
-  "title": "EnhancedPilot Navigation Dashboard",
+  "title": "EnhancedOpenPilot Navigation Dashboard",
   "uid": "eop-navigation",
   "version": 1
 }
@@ -683,7 +683,7 @@ volumes:
 #!/bin/bash
 # setup_navigation.sh - One-command navigation setup
 
-echo "🚀 Setting up EnhancedPilot Navigation System..."
+echo "🚀 Setting up EnhancedOpenPilot Navigation System..."
 
 # Install dependencies
 echo "Installing dependencies..."
@@ -724,7 +724,7 @@ echo "📈 Telemetry: http://localhost:8081"
 
 ## 📁 Recommended File Structure
 ```
-EnhancedPilot/
+EnhancedOpenPilot/
 ├── navigation/
 │   ├── services/
 │   │   ├── position_service.py
@@ -755,7 +755,7 @@ EnhancedPilot/
     └── deploy.sh
 ```
 
-## 🔧 Key Adaptations for EnhancedPilot
+## 🔧 Key Adaptations for EnhancedOpenPilot
 
 ### 1. **GPS Data Source Integration**
 ```python
@@ -833,4 +833,4 @@ class HardwareOptimizedMapService:
 - [ ] Cost monitoring
 - [ ] Performance optimization
 
-All code is production-ready and can be quickly adapted for EnhancedPilot navigation implementation!
+All code is production-ready and can be quickly adapted for EnhancedOpenPilot navigation implementation!

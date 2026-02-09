@@ -2671,7 +2671,7 @@ struct DriverStateV2 {
     readyProb @11 :List(Float32);
     notReadyProb @12 :List(Float32);
     
-    # EnhancedPilot steering integration
+    # EnhancedOpenPilot steering integration
     steeringActivity @13 :Float32;
     handsOnWheel @14 :Bool;
     steeringShakeAccumulator @15 :Float32;
@@ -2735,7 +2735,7 @@ struct DriverMonitoringState @0xb83cda094a1da284 {
   isActiveMode @16 :Bool;
   isRHD @4 :Bool;
   
-  # EnhancedPilot additions
+  # EnhancedOpenPilot additions
   driverState @19 :Text;  # "attentive", "attention", "warning", "critical", "unknown"
   attentionProb @20 :Float32;
   confidence @21 :Float32;
@@ -3133,7 +3133,7 @@ struct Event {
     onroadEvents @134: List(OnroadEvent);
     carParams @69: Car.CarParams;
     driverMonitoringState @71: DriverMonitoringState;
-    webcamState @200: WebcamState;  # EnhancedPilot webcam state
+    webcamState @200: WebcamState;  # EnhancedOpenPilot webcam state
     livePose @129 :LivePose;
     modelV2 @75 :ModelDataV2;
     drivingModelData @128 :DrivingModelData;
@@ -3240,9 +3240,9 @@ struct Event {
     # DO change the name of the field and struct
     # DON'T change the ID (e.g. @107)
     # DON'T change which struct it points to
-    epPlateOverlay @105 :Custom.EpPlateOverlay;
-    epPlateDebug @106 :Custom.EpPlateDebug;
-    epControlsState @107 :Custom.EpControlsState;
+    epPlateOverlay @105 :Custom.EopPlateOverlay;
+    epPlateDebug @106 :Custom.EopPlateDebug;
+    epControlsState @107 :Custom.EopControlsState;
     modelExt @108 :Custom.ModelExt;
     customReserved2 @109 :Custom.CustomReserved2;
     customReserved3 @110 :Custom.CustomReserved3;

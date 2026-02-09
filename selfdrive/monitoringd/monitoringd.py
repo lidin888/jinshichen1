@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-EnhancedPilot Driver Monitoring Daemon - Final Implementation
+EnhancedOpenPilot Driver Monitoring Daemon - Final Implementation
 
 Complete monitoring daemon following proven FrogPilot/DragonPilot patterns.
 Software layer for AI processing & monitoring - hardware interaction handled by webcamd.
@@ -18,7 +18,7 @@ from openpilot.common.params import Params
 from openpilot.common.swaglog import cloudlog
 from openpilot.common.realtime import Ratekeeper
 
-from openpilot.selfdrive.monitoring.ep_driver_monitor import EPDriverMonitor
+from openpilot.selfdrive.monitoring.eop_driver_monitor import EPDriverMonitor
 
 
 # Constants - FrogPilot patterns
@@ -59,7 +59,7 @@ EP_DM_FRAME_COUNT = "EPDMFrameCount"
 
 
 class MonitoringDaemon:
-    """EnhancedPilot Monitoring Daemon - Complete Implementation"""
+    """EnhancedOpenPilot Monitoring Daemon - Complete Implementation"""
     
     def __init__(self):
         self.params = Params()

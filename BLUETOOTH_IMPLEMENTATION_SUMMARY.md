@@ -45,14 +45,14 @@
 ```
 Phone BT Settings:
   Available Devices:
-    📱 "EnhancedPilot ADAS"
-    🔧 "EnhancedPilot OBD" ← This is us!
+    📱 "EnhancedOpenPilot ADAS"
+    🔧 "EnhancedOpenPilot OBD" ← This is us!
 
   Tap to pair → Enter PIN → Connected
 
   OBD App:
     Scan for OBD adapters
-    Found: "EnhancedPilot OBD"
+    Found: "EnhancedOpenPilot OBD"
     Connect → Receive vehicle data
 ```
 
@@ -101,15 +101,15 @@ We need to implement **Bluetooth SERVER**:
 
 **Current (Wrong) Flow**:
 ```
-❌ EnhancedPilot discovers phone
-❌ EnhancedPilot pairs with phone
-❌ EnhancedPilot connects to phone
+❌ EnhancedOpenPilot discovers phone
+❌ EnhancedOpenPilot pairs with phone
+❌ EnhancedOpenPilot connects to phone
 ❌ Phone sends data → nowhere
 ```
 
 **Correct (Server) Flow**:
 ```
-✅ Phone discovers "EnhancedPilot OBD"
+✅ Phone discovers "EnhancedOpenPilot OBD"
 ✅ Phone pairs with us
 ✅ Phone connects to our SPP service
 ✅ Phone sends OBD command (e.g., "01 0D" = vehicle speed)
@@ -119,7 +119,7 @@ We need to implement **Bluetooth SERVER**:
 
 ### Example OBD-II Protocol Flow
 
-**Phone App** → **EnhancedPilot** → **Response**
+**Phone App** → **EnhancedOpenPilot** → **Response**
 ```
 ATZ         → Reset adapter     → "ELM327 v1.5"
 ATSP0       → Auto protocol     → "OK"
@@ -218,7 +218,7 @@ cereal/log.capnp:
 
 **Day 8-9: D-Bus Configuration**
 ```bash
-# /etc/dbus-1/system.d/org.enhancedpilot.bluetooth.conf
+# /etc/dbus-1/system.d/org.enhancedopenpilot.bluetooth.conf
 <!DOCTYPE busconfig PUBLIC
  "-//freedesktop//DTD D-BUS Bus Configuration 1.0//EN"
  "http://www.freedesktop.org/standards/dbus/1.0/busconfig.dtd">
@@ -236,7 +236,7 @@ cereal/log.capnp:
 # Test with real OBD app
 1. Install Torque/OBD Car Doctor on phone
 2. Scan for Bluetooth OBD adapters
-3. Pair with "EnhancedPilot OBD"
+3. Pair with "EnhancedOpenPilot OBD"
 4. Connect and request PIDs
 5. Verify responses match vehicle data
 ```
@@ -250,7 +250,7 @@ cereal/log.capnp:
 # From phone
 1. Open Bluetooth settings
 2. Scan for devices
-3. Should see: "EnhancedPilot OBD" (OBD-II class)
+3. Should see: "EnhancedOpenPilot OBD" (OBD-II class)
 4. Pair successfully
 5. Check pairing mode: SSP or PIN
 ```
@@ -258,7 +258,7 @@ cereal/log.capnp:
 ### Phase 2: SPP Connection (After Week 1)
 ```bash
 # Using Bluetooth terminal app
-1. Connect to "EnhancedPilot OBD"
+1. Connect to "EnhancedOpenPilot OBD"
 2. Send: "ATZ\r"
 3. Receive: "ELM327 v1.5\r\r>"
 4. Send: "010D\r"
@@ -269,7 +269,7 @@ cereal/log.capnp:
 ```bash
 # Using Torque Pro
 1. Settings → OBD Adapter → Bluetooth
-2. Select "EnhancedPilot OBD"
+2. Select "EnhancedOpenPilot OBD"
 3. Check connection status: Connected
 4. Dashboard shows: Speed, RPM, Temp
 5. Verify data matches vehicle state
@@ -299,9 +299,9 @@ system/
 
 etc/
 ├── polkit-1/rules.d/
-│   └── 50-enhancedpilot-bluetooth.rules  ❌ Permissions
+│   └── 50-enhancedopenpilot-bluetooth.rules  ❌ Permissions
 └── dbus-1/system.d/
-    └── org.enhancedpilot.bluetooth.conf  ❌ D-Bus config
+    └── org.enhancedopenpilot.bluetooth.conf  ❌ D-Bus config
 ```
 
 ### Files to Remove/Update

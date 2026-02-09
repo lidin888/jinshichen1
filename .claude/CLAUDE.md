@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-**EnhancedPilot** is a fork of [openpilot](https://github.com/commaai/openpilot) - an open-source driver assistance system that upgrades 275+ supported cars with adaptive cruise control, lane keeping, and autonomous driving features. This fork focuses on **RK3588 hardware bring-up** with NPU acceleration for neural network inference.
+**EnhancedOpenPilot** is a fork of [openpilot](https://github.com/commaai/openpilot) - an open-source driver assistance system that upgrades 275+ supported cars with adaptive cruise control, lane keeping, and autonomous driving features. This fork focuses on **RK3588 hardware bring-up** with NPU acceleration for neural network inference.
 
 - **Main branch for PRs**: `dev/main`
 - **Current development**: Multi-camera tracking, prediction, and STARD control integration
@@ -25,7 +25,7 @@ openpilot is an **operating system for robotics** organized as a real-time proce
   - `trackd/` - Multi-object tracking and prediction
   - `locationd/` - GPS and pose estimation
   - `ui/` - Driver-facing UI
-- **`EnhancedPilot/`** - RK3588-specific overrides (NPU inference, RGA camera pipeline)
+- **`EnhancedOpenPilot/`** - RK3588-specific overrides (NPU inference, RGA camera pipeline)
 - **`system/`** - Device services (manager, logger, hardware daemons)
 - **`common/`** - Shared utilities (params, transformations, Kalman filters)
 - **`cereal/`** - Cap'n Proto message schemas for inter-process communication
@@ -173,15 +173,15 @@ Using the test-runner agent ensures:
 ### Module Organization
 - Keep new shared code in `common/`
 - Vehicle-specific code in `selfdrive/car/{brand}/`
-- RK3588-specific code in `EnhancedPilot/`
+- RK3588-specific code in `EnhancedOpenPilot/`
 - Hardware-specific code in `system/hardware/`
 - Tests collocated with source
 
 ### EP Controller Pattern
-- **Naming**: All EnhancedPilot controllers use `ep_` prefix (e.g., `ep_dec_controller.py`, `ep_lqr_controller.py`)
+- **Naming**: All EnhancedOpenPilot controllers use `ep_` prefix (e.g., `eop_dec_controller.py`, `eop_lqr_controller.py`)
 - **Parameters**: Controller toggles follow pattern `EP<Feature>Enabled` (e.g., `EPDECEnabled`, `EPLQREnabled`)
 - **Integration**: Controllers are instantiated in `controlsd.py` and accessed via params
-- **UI**: Toggle controls in `selfdrive/ui/qt/offroad/ep_panel.cc` using `ParamControl` pattern
+- **UI**: Toggle controls in `selfdrive/ui/qt/offroad/eop_panel.cc` using `ParamControl` pattern
 - **Active controllers**: DEC, LQR, TJA, SOC, RED, ALCC, DLP, DTSA, LCA, TSC (VTSC/MTSC unified), Buzzer, Trip
 
 ### Message Schemas (cereal)
@@ -193,7 +193,7 @@ Using the test-runner agent ensures:
 - NPU (Neural Processing Unit) for RKNN inference - 3 cores × 2 TOPS = 6 TOPS total
 - Requires model conversion on x86_64 before deployment
 - RGA (Raster Graphics Accelerator) for camera pipeline
-- Special camera pipeline in `EnhancedPilot/selfdrive/camerad/`
+- Special camera pipeline in `EnhancedOpenPilot/selfdrive/camerad/`
 - PCIe accelerator for driverd (driver monitoring) - frees up main NPU
 
 ### NPU Budget (Confirmed Design)

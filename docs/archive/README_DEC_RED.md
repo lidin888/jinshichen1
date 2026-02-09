@@ -1,6 +1,6 @@
-# EnhancedPilot DEC & RED Controllers ✅
+# EnhancedOpenPilot DEC & RED Controllers ✅
 
-EnhancedPilot ships the Dynamic Experimental Controller (DEC) and the Road Edge Detection (RED) modules inside the main tree. Both controllers run on EnhancedPilot devices with the RK3588 stack and gracefully scale from single-camera to full surround configurations.
+EnhancedOpenPilot ships the Dynamic Experimental Controller (DEC) and the Road Edge Detection (RED) modules inside the main tree. Both controllers run on EnhancedOpenPilot devices with the RK3588 stack and gracefully scale from single-camera to full surround configurations.
 
 ---
 

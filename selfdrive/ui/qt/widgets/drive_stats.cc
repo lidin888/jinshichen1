@@ -73,7 +73,7 @@ DriveStats::DriveStats(QWidget* parent) : QFrame(parent) {
     grid_layout->addWidget(newLabel(tr("Drives"), "unit"), row + 1, 0, Qt::AlignLeft);
     grid_layout->addWidget(labels.distance_unit = newLabel(getDistanceUnit(), "unit"), row + 1, 1, Qt::AlignLeft);
     grid_layout->addWidget(newLabel(tr("Hours"), "unit"), row + 1, 2, Qt::AlignLeft);
-    grid_layout->addWidget(newLabel(tr("% EnhancedPilot"), "unit"), row + 1, 3, Qt::AlignLeft);
+    grid_layout->addWidget(newLabel(tr("% EnhancedOpenPilot"), "unit"), row + 1, 3, Qt::AlignLeft);
 
     main_layout->addLayout(grid_layout);
   };
@@ -446,7 +446,7 @@ SetupWidget::SetupWidget(QWidget* parent) : QFrame(parent) {
   content_layout->setSpacing(20);
 
   // Information panel header - bigger like left panel
-  QLabel *info_title = new QLabel(tr("EnhancedPilot"));
+  QLabel *info_title = new QLabel(tr("EnhancedOpenPilot"));
   info_title->setStyleSheet("font-size: 60px; font-weight: 600; color: #86FF4E;");
   content_layout->addWidget(info_title);
 
@@ -551,18 +551,18 @@ void SetupWidget::leaveEvent(QEvent *event) {
 }
 
 void SetupWidget::showInfoDialog() {
-  EpInfoDialog *dialog = new EpInfoDialog(this);
+  EopInfoDialog *dialog = new EopInfoDialog(this);
   dialog->exec();
   dialog->deleteLater();
 }
 
 // EopInfoDialog implementation - whole screen touch to close
-EpInfoDialog::EpInfoDialog(QWidget *parent) : DialogBase(parent) {
+EopInfoDialog::EopInfoDialog(QWidget *parent) : DialogBase(parent) {
   QHBoxLayout *hlayout = new QHBoxLayout(this);
   hlayout->setContentsMargins(0, 0, 0, 0);
   hlayout->setSpacing(0);
 
-  setStyleSheet("EpInfoDialog { background-color: #333333; }");
+  setStyleSheet("EopInfoDialog { background-color: #333333; }");
 
   // text (left side - no close button, just content)
   QVBoxLayout *vlayout = new QVBoxLayout();
@@ -570,7 +570,7 @@ EpInfoDialog::EpInfoDialog(QWidget *parent) : DialogBase(parent) {
   vlayout->setSpacing(50);
   hlayout->addLayout(vlayout, 1);
 
-  QLabel *title = new QLabel(tr("EnhancedPilot Information"), this);
+  QLabel *title = new QLabel(tr("EnhancedOpenPilot Information"), this);
   title->setStyleSheet("font-size: 75px; color: #86FF4E; font-weight: bold;");
   title->setWordWrap(true);
   vlayout->addWidget(title);

@@ -49,7 +49,7 @@ class GattApplication(dbus.service.Object):
 class GattService(dbus.service.Object):
   """Base class for a GATT Service."""
 
-  PATH_BASE = '/org/bluez/enhancedpilot/service'
+  PATH_BASE = '/org/bluez/enhancedopenpilot/service'
 
   def __init__(self, bus, index, uuid, primary):
     self.path = f"{self.PATH_BASE}{index}"
@@ -133,9 +133,9 @@ class GattCharacteristic(dbus.service.Object):
 class Advertisement(dbus.service.Object):
   """Base class for LE Advertisement."""
 
-  PATH_BASE = '/org/bluez/enhancedpilot/advertisement'
+  PATH_BASE = '/org/bluez/enhancedopenpilot/advertisement'
 
-  def __init__(self, bus, index, ad_type, name='EnhancedPilot'):
+  def __init__(self, bus, index, ad_type, name='EnhancedOpenPilot'):
     self.path = f"{self.PATH_BASE}{index}"
     self.bus = bus
     self.ad_type = ad_type

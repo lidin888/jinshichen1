@@ -1,6 +1,6 @@
 """RK3588 GPS/RTK Interface — UART7 (GPS) + UART2 (RTK).
 
-Hardware configuration (EnhancedPilot):
+Hardware configuration (EnhancedOpenPilot):
 - /dev/ttyS7 (UART7): GPS receiver query (NMEA/UBX)
 - /dev/ttyS2 (UART2): NTRIP RTK correction input
 
@@ -38,7 +38,7 @@ if TYPE_CHECKING:
 class GPSConfig:
   """GPS hardware configuration for RK3588.
 
-  UART pin mapping for EnhancedPilot hardware:
+  UART pin mapping for EnhancedOpenPilot hardware:
   - UART7 (/dev/ttyS7): GPS receiver (NMEA/UBX protocol)
   - UART2 (/dev/ttyS2): RTK correction input (RTCM3 protocol)
   """

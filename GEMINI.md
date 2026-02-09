@@ -2,9 +2,9 @@
 
 ## Project Overview
 
-This project is **EnhancedPilot**, a specialized fork of the open-source driver-assistance system, **openpilot**. It is designed to run on **RK3588-based hardware** (e.g., Orange Pi 5, Khadas Edge 2) and integrates with the **BrownPanda** Chinese EV framework.
+This project is **EnhancedOpenPilot**, a specialized fork of the open-source driver-assistance system, **openpilot**. It is designed to run on **RK3588-based hardware** (e.g., Orange Pi 5, Khadas Edge 2) and integrates with the **BrownPanda** Chinese EV framework.
 
-The primary goal of EnhancedPilot is to provide advanced driver-assistance features for a specific set of vehicles, with a focus on Chinese electric vehicles and Teslas. It features a robust **6-camera vision pipeline** optimized for the RK3588 NPU.
+The primary goal of EnhancedOpenPilot is to provide advanced driver-assistance features for a specific set of vehicles, with a focus on Chinese electric vehicles and Teslas. It features a robust **6-camera vision pipeline** optimized for the RK3588 NPU.
 
 The software is written in a combination of Python and C++, and uses the SCons build system.
 
@@ -47,7 +47,7 @@ The main entry point for the application is `system/manager/manager.py`. To run 
 ## Key Files and Directories
 
 *   `SConstruct`: The main build script for the SCons build system.
-*   `launch_openpilot.sh`: The script to launch the EnhancedPilot software.
+*   `launch_openpilot.sh`: The script to launch the EnhancedOpenPilot software.
 *   `README.md`: The main documentation file for the project.
 *   `GEMINI.md`: This file, which provides a quick overview of the project for Gemini.
 *   `cereal/`: Contains the schema definitions for the data serialization format used in openpilot.

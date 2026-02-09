@@ -19,7 +19,7 @@
 **Rules:**
 - ✅ MUST work on **ALL product variants** (SE → Pro)
 - ✅ Camera-independent OR graceful stereo enhancement with radar fallback
-- ✅ Examples: ep_dec, ep_red, ep_trip, ep_buzzer
+- ✅ Examples: eop_dec, eop_red, eop_trip, eop_buzzer
 
 ### STARD Integration Pattern (Premium Stereo Features)
 
@@ -292,10 +292,10 @@ class Controls:
 
 | Controller | SE Compatible | Status |
 |------------|---------------|--------|
-| ep_buzzer | ✅ YES | ✅ READY |
-| ep_dec | ✅ YES (stereo optional) | ✅ READY |
-| ep_red | ✅ YES | ✅ READY |
-| ep_trip | ✅ YES | ✅ READY |
+| eop_buzzer | ✅ YES | ✅ READY |
+| eop_dec | ✅ YES (stereo optional) | ✅ READY |
+| eop_red | ✅ YES | ✅ READY |
+| eop_trip | ✅ YES | ✅ READY |
 
 ### Disabled Controllers
 
@@ -308,7 +308,7 @@ class Controls:
 | Feature | Products | Status |
 |---------|----------|--------|
 | Stereo Lead Fusion | EP2, Pro | ✅ READY |
-| **SOC Lateral Offset** | **EP2, Pro** | **🔄 MOVE FROM ep_soc** |
+| **SOC Lateral Offset** | **EP2, Pro** | **🔄 MOVE FROM eop_soc** |
 | Depth-based Tracking | EP2, Pro | ✅ READY |
 
 ---
@@ -323,7 +323,7 @@ class Controls:
 - ✅ pathd ALREADY uses SOC (line 844: `self.soc = NpSOCController()`)
 - ✅ pathd is the integration point for SOC lateral offset
 - ✅ pathd requires trackd → stereod chain (stereo-only)
-- ⚠️ eop_soc_controller.py was in wrong location (EnhancedPilot/selfdrive/controls/lib/)
+- ⚠️ eop_soc_controller.py was in wrong location (EnhancedOpenPilot/selfdrive/controls/lib/)
 
 **Actions Completed:**
 1. ✅ Moved `eop_soc_controller.py` → `selfdrive/pathd/soc_controller.py`

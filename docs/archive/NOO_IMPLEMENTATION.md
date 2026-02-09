@@ -8,7 +8,7 @@ NOO (Navigation On Openpilot) is a **rule-based overlay** that biases the existi
 
 ### Reference Architecture
 - Upstream reference commit: `openpilot` @ `97db26b6a` (parent of #32106 “disable navigate on openpilot”). That revision still shipped `navd`, `navmodeld`, and navigation-aware model inputs; we reference it only for **message formats and UI behaviour**.
-- Community derivations (FrogPilot / DragonPilot) removed the dependency on navmodeld by treating navigation as a rule-based overlay. EnhancedPilot adopts the same philosophy so we can keep the RK3588 RKNN stack untouched.
+- Community derivations (FrogPilot / DragonPilot) removed the dependency on navmodeld by treating navigation as a rule-based overlay. EnhancedOpenPilot adopts the same philosophy so we can keep the RK3588 RKNN stack untouched.
 
 ### Module Layout (rule-based adaptation)
 - `selfdrive/pathd/noo.py` — encapsulates NOO state management (enable flag, navigation message parsing, suppression). We only consume `navInstruction`/`navigationData`.
@@ -231,6 +231,6 @@ We intentionally omit navmodeld / ML-derived desire predictions to keep maintena
 
 ### Compatibility
 - **Navigation Systems**: SunnyPilot UI recommended
-- **Vehicle Platforms**: All EnhancedPilot supported vehicles
+- **Vehicle Platforms**: All EnhancedOpenPilot supported vehicles
 - **Hardware**: Requires multi-camera setup for full functionality
-- **Software**: Compatible with existing EnhancedPilot features
+- **Software**: Compatible with existing EnhancedOpenPilot features

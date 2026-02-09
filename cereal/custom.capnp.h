@@ -85,8 +85,8 @@ CAPNP_DECLARE_SCHEMA(d27799c7ffb92425);
 
 namespace cereal {
 
-struct EpControlsState {
-  EpControlsState() = delete;
+struct EopControlsState {
+  EopControlsState() = delete;
 
   class Reader;
   class Builder;
@@ -115,8 +115,8 @@ struct ModelExt {
   };
 };
 
-struct EpPlateDetection {
-  EpPlateDetection() = delete;
+struct EopPlateDetection {
+  EopPlateDetection() = delete;
 
   class Reader;
   class Builder;
@@ -130,8 +130,8 @@ struct EpPlateDetection {
   };
 };
 
-struct EpPlateOverlay {
-  EpPlateOverlay() = delete;
+struct EopPlateOverlay {
+  EopPlateOverlay() = delete;
 
   class Reader;
   class Builder;
@@ -145,8 +145,8 @@ struct EpPlateOverlay {
   };
 };
 
-struct EpPlateDebug {
-  EpPlateDebug() = delete;
+struct EopPlateDebug {
+  EopPlateDebug() = delete;
 
   class Reader;
   class Builder;
@@ -854,9 +854,9 @@ struct CustomReserved39 {
 
 // =======================================================================================
 
-class EpControlsState::Reader {
+class EopControlsState::Reader {
 public:
-  typedef EpControlsState Reads;
+  typedef EopControlsState Reads;
 
   Reader() = default;
   inline explicit Reader(::capnp::_::StructReader base): _reader(base) {}
@@ -895,9 +895,9 @@ private:
   friend class ::capnp::Orphanage;
 };
 
-class EpControlsState::Builder {
+class EopControlsState::Builder {
 public:
-  typedef EpControlsState Builds;
+  typedef EopControlsState Builds;
 
   Builder() = delete;  // Deleted to discourage incorrect usage.
                        // You can explicitly initialize to nullptr instead.
@@ -939,9 +939,9 @@ private:
 };
 
 #if !CAPNP_LITE
-class EpControlsState::Pipeline {
+class EopControlsState::Pipeline {
 public:
-  typedef EpControlsState Pipelines;
+  typedef EopControlsState Pipelines;
 
   inline Pipeline(decltype(nullptr)): _typeless(nullptr) {}
   inline explicit Pipeline(::capnp::AnyPointer::Pipeline&& typeless)
@@ -1062,9 +1062,9 @@ private:
 };
 #endif  // !CAPNP_LITE
 
-class EpPlateDetection::Reader {
+class EopPlateDetection::Reader {
 public:
-  typedef EpPlateDetection Reads;
+  typedef EopPlateDetection Reads;
 
   Reader() = default;
   inline explicit Reader(::capnp::_::StructReader base): _reader(base) {}
@@ -1106,9 +1106,9 @@ private:
   friend class ::capnp::Orphanage;
 };
 
-class EpPlateDetection::Builder {
+class EopPlateDetection::Builder {
 public:
-  typedef EpPlateDetection Builds;
+  typedef EopPlateDetection Builds;
 
   Builder() = delete;  // Deleted to discourage incorrect usage.
                        // You can explicitly initialize to nullptr instead.
@@ -1157,9 +1157,9 @@ private:
 };
 
 #if !CAPNP_LITE
-class EpPlateDetection::Pipeline {
+class EopPlateDetection::Pipeline {
 public:
-  typedef EpPlateDetection Pipelines;
+  typedef EopPlateDetection Pipelines;
 
   inline Pipeline(decltype(nullptr)): _typeless(nullptr) {}
   inline explicit Pipeline(::capnp::AnyPointer::Pipeline&& typeless)
@@ -1173,9 +1173,9 @@ private:
 };
 #endif  // !CAPNP_LITE
 
-class EpPlateOverlay::Reader {
+class EopPlateOverlay::Reader {
 public:
-  typedef EpPlateOverlay Reads;
+  typedef EopPlateOverlay Reads;
 
   Reader() = default;
   inline explicit Reader(::capnp::_::StructReader base): _reader(base) {}
@@ -1204,7 +1204,7 @@ public:
   inline float getZoomFactor() const;
 
   inline bool hasDetections() const;
-  inline  ::capnp::List< ::cereal::EpPlateDetection,  ::capnp::Kind::STRUCT>::Reader getDetections() const;
+  inline  ::capnp::List< ::cereal::EopPlateDetection,  ::capnp::Kind::STRUCT>::Reader getDetections() const;
 
 private:
   ::capnp::_::StructReader _reader;
@@ -1218,9 +1218,9 @@ private:
   friend class ::capnp::Orphanage;
 };
 
-class EpPlateOverlay::Builder {
+class EopPlateOverlay::Builder {
 public:
-  typedef EpPlateOverlay Builds;
+  typedef EopPlateOverlay Builds;
 
   Builder() = delete;  // Deleted to discourage incorrect usage.
                        // You can explicitly initialize to nullptr instead.
@@ -1257,11 +1257,11 @@ public:
   inline void setZoomFactor(float value);
 
   inline bool hasDetections();
-  inline  ::capnp::List< ::cereal::EpPlateDetection,  ::capnp::Kind::STRUCT>::Builder getDetections();
-  inline void setDetections( ::capnp::List< ::cereal::EpPlateDetection,  ::capnp::Kind::STRUCT>::Reader value);
-  inline  ::capnp::List< ::cereal::EpPlateDetection,  ::capnp::Kind::STRUCT>::Builder initDetections(unsigned int size);
-  inline void adoptDetections(::capnp::Orphan< ::capnp::List< ::cereal::EpPlateDetection,  ::capnp::Kind::STRUCT>>&& value);
-  inline ::capnp::Orphan< ::capnp::List< ::cereal::EpPlateDetection,  ::capnp::Kind::STRUCT>> disownDetections();
+  inline  ::capnp::List< ::cereal::EopPlateDetection,  ::capnp::Kind::STRUCT>::Builder getDetections();
+  inline void setDetections( ::capnp::List< ::cereal::EopPlateDetection,  ::capnp::Kind::STRUCT>::Reader value);
+  inline  ::capnp::List< ::cereal::EopPlateDetection,  ::capnp::Kind::STRUCT>::Builder initDetections(unsigned int size);
+  inline void adoptDetections(::capnp::Orphan< ::capnp::List< ::cereal::EopPlateDetection,  ::capnp::Kind::STRUCT>>&& value);
+  inline ::capnp::Orphan< ::capnp::List< ::cereal::EopPlateDetection,  ::capnp::Kind::STRUCT>> disownDetections();
 
 private:
   ::capnp::_::StructBuilder _builder;
@@ -1273,9 +1273,9 @@ private:
 };
 
 #if !CAPNP_LITE
-class EpPlateOverlay::Pipeline {
+class EopPlateOverlay::Pipeline {
 public:
-  typedef EpPlateOverlay Pipelines;
+  typedef EopPlateOverlay Pipelines;
 
   inline Pipeline(decltype(nullptr)): _typeless(nullptr) {}
   inline explicit Pipeline(::capnp::AnyPointer::Pipeline&& typeless)
@@ -1289,9 +1289,9 @@ private:
 };
 #endif  // !CAPNP_LITE
 
-class EpPlateDebug::Reader {
+class EopPlateDebug::Reader {
 public:
-  typedef EpPlateDebug Reads;
+  typedef EopPlateDebug Reads;
 
   Reader() = default;
   inline explicit Reader(::capnp::_::StructReader base): _reader(base) {}
@@ -1332,9 +1332,9 @@ private:
   friend class ::capnp::Orphanage;
 };
 
-class EpPlateDebug::Builder {
+class EopPlateDebug::Builder {
 public:
-  typedef EpPlateDebug Builds;
+  typedef EopPlateDebug Builds;
 
   Builder() = delete;  // Deleted to discourage incorrect usage.
                        // You can explicitly initialize to nullptr instead.
@@ -1379,9 +1379,9 @@ private:
 };
 
 #if !CAPNP_LITE
-class EpPlateDebug::Pipeline {
+class EopPlateDebug::Pipeline {
 public:
-  typedef EpPlateDebug Pipelines;
+  typedef EopPlateDebug Pipelines;
 
   inline Pipeline(decltype(nullptr)): _typeless(nullptr) {}
   inline explicit Pipeline(::capnp::AnyPointer::Pipeline&& typeless)
@@ -4909,86 +4909,86 @@ private:
 
 // =======================================================================================
 
-inline bool EpControlsState::Reader::getRk3588OptimizationEnabled() const {
+inline bool EopControlsState::Reader::getRk3588OptimizationEnabled() const {
   return _reader.getDataField<bool>(
       ::capnp::bounded<0>() * ::capnp::ELEMENTS);
 }
 
-inline bool EpControlsState::Builder::getRk3588OptimizationEnabled() {
+inline bool EopControlsState::Builder::getRk3588OptimizationEnabled() {
   return _builder.getDataField<bool>(
       ::capnp::bounded<0>() * ::capnp::ELEMENTS);
 }
-inline void EpControlsState::Builder::setRk3588OptimizationEnabled(bool value) {
+inline void EopControlsState::Builder::setRk3588OptimizationEnabled(bool value) {
   _builder.setDataField<bool>(
       ::capnp::bounded<0>() * ::capnp::ELEMENTS, value);
 }
 
-inline float EpControlsState::Reader::getNpuUtilization() const {
+inline float EopControlsState::Reader::getNpuUtilization() const {
   return _reader.getDataField<float>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS);
 }
 
-inline float EpControlsState::Builder::getNpuUtilization() {
+inline float EopControlsState::Builder::getNpuUtilization() {
   return _builder.getDataField<float>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS);
 }
-inline void EpControlsState::Builder::setNpuUtilization(float value) {
+inline void EopControlsState::Builder::setNpuUtilization(float value) {
   _builder.setDataField<float>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS, value);
 }
 
-inline float EpControlsState::Reader::getProcessingLatencyMs() const {
+inline float EopControlsState::Reader::getProcessingLatencyMs() const {
   return _reader.getDataField<float>(
       ::capnp::bounded<2>() * ::capnp::ELEMENTS);
 }
 
-inline float EpControlsState::Builder::getProcessingLatencyMs() {
+inline float EopControlsState::Builder::getProcessingLatencyMs() {
   return _builder.getDataField<float>(
       ::capnp::bounded<2>() * ::capnp::ELEMENTS);
 }
-inline void EpControlsState::Builder::setProcessingLatencyMs(float value) {
+inline void EopControlsState::Builder::setProcessingLatencyMs(float value) {
   _builder.setDataField<float>(
       ::capnp::bounded<2>() * ::capnp::ELEMENTS, value);
 }
 
-inline  ::uint8_t EpControlsState::Reader::getTc275SafetyStatus() const {
+inline  ::uint8_t EopControlsState::Reader::getTc275SafetyStatus() const {
   return _reader.getDataField< ::uint8_t>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS);
 }
 
-inline  ::uint8_t EpControlsState::Builder::getTc275SafetyStatus() {
+inline  ::uint8_t EopControlsState::Builder::getTc275SafetyStatus() {
   return _builder.getDataField< ::uint8_t>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS);
 }
-inline void EpControlsState::Builder::setTc275SafetyStatus( ::uint8_t value) {
+inline void EopControlsState::Builder::setTc275SafetyStatus( ::uint8_t value) {
   _builder.setDataField< ::uint8_t>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS, value);
 }
 
-inline bool EpControlsState::Reader::getExternalSafetyEnabled() const {
+inline bool EopControlsState::Reader::getExternalSafetyEnabled() const {
   return _reader.getDataField<bool>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS);
 }
 
-inline bool EpControlsState::Builder::getExternalSafetyEnabled() {
+inline bool EopControlsState::Builder::getExternalSafetyEnabled() {
   return _builder.getDataField<bool>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS);
 }
-inline void EpControlsState::Builder::setExternalSafetyEnabled(bool value) {
+inline void EopControlsState::Builder::setExternalSafetyEnabled(bool value) {
   _builder.setDataField<bool>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS, value);
 }
 
-inline  ::uint8_t EpControlsState::Reader::getAsilLevel() const {
+inline  ::uint8_t EopControlsState::Reader::getAsilLevel() const {
   return _reader.getDataField< ::uint8_t>(
       ::capnp::bounded<2>() * ::capnp::ELEMENTS);
 }
 
-inline  ::uint8_t EpControlsState::Builder::getAsilLevel() {
+inline  ::uint8_t EopControlsState::Builder::getAsilLevel() {
   return _builder.getDataField< ::uint8_t>(
       ::capnp::bounded<2>() * ::capnp::ELEMENTS);
 }
-inline void EpControlsState::Builder::setAsilLevel( ::uint8_t value) {
+inline void EopControlsState::Builder::setAsilLevel( ::uint8_t value) {
   _builder.setDataField< ::uint8_t>(
       ::capnp::bounded<2>() * ::capnp::ELEMENTS, value);
 }
@@ -5107,356 +5107,356 @@ inline ::capnp::Orphan< ::capnp::Text> ModelExt::Builder::disownRoadCondition() 
       ::capnp::bounded<1>() * ::capnp::POINTERS));
 }
 
-inline bool EpPlateDetection::Reader::hasCameraId() const {
+inline bool EopPlateDetection::Reader::hasCameraId() const {
   return !_reader.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS).isNull();
 }
-inline bool EpPlateDetection::Builder::hasCameraId() {
+inline bool EopPlateDetection::Builder::hasCameraId() {
   return !_builder.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS).isNull();
 }
-inline  ::capnp::Text::Reader EpPlateDetection::Reader::getCameraId() const {
+inline  ::capnp::Text::Reader EopPlateDetection::Reader::getCameraId() const {
   return ::capnp::_::PointerHelpers< ::capnp::Text>::get(_reader.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS));
 }
-inline  ::capnp::Text::Builder EpPlateDetection::Builder::getCameraId() {
+inline  ::capnp::Text::Builder EopPlateDetection::Builder::getCameraId() {
   return ::capnp::_::PointerHelpers< ::capnp::Text>::get(_builder.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS));
 }
-inline void EpPlateDetection::Builder::setCameraId( ::capnp::Text::Reader value) {
+inline void EopPlateDetection::Builder::setCameraId( ::capnp::Text::Reader value) {
   ::capnp::_::PointerHelpers< ::capnp::Text>::set(_builder.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS), value);
 }
-inline  ::capnp::Text::Builder EpPlateDetection::Builder::initCameraId(unsigned int size) {
+inline  ::capnp::Text::Builder EopPlateDetection::Builder::initCameraId(unsigned int size) {
   return ::capnp::_::PointerHelpers< ::capnp::Text>::init(_builder.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS), size);
 }
-inline void EpPlateDetection::Builder::adoptCameraId(
+inline void EopPlateDetection::Builder::adoptCameraId(
     ::capnp::Orphan< ::capnp::Text>&& value) {
   ::capnp::_::PointerHelpers< ::capnp::Text>::adopt(_builder.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS), kj::mv(value));
 }
-inline ::capnp::Orphan< ::capnp::Text> EpPlateDetection::Builder::disownCameraId() {
+inline ::capnp::Orphan< ::capnp::Text> EopPlateDetection::Builder::disownCameraId() {
   return ::capnp::_::PointerHelpers< ::capnp::Text>::disown(_builder.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS));
 }
 
-inline float EpPlateDetection::Reader::getConfidence() const {
+inline float EopPlateDetection::Reader::getConfidence() const {
   return _reader.getDataField<float>(
       ::capnp::bounded<0>() * ::capnp::ELEMENTS);
 }
 
-inline float EpPlateDetection::Builder::getConfidence() {
+inline float EopPlateDetection::Builder::getConfidence() {
   return _builder.getDataField<float>(
       ::capnp::bounded<0>() * ::capnp::ELEMENTS);
 }
-inline void EpPlateDetection::Builder::setConfidence(float value) {
+inline void EopPlateDetection::Builder::setConfidence(float value) {
   _builder.setDataField<float>(
       ::capnp::bounded<0>() * ::capnp::ELEMENTS, value);
 }
 
-inline float EpPlateDetection::Reader::getBboxX1() const {
+inline float EopPlateDetection::Reader::getBboxX1() const {
   return _reader.getDataField<float>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS);
 }
 
-inline float EpPlateDetection::Builder::getBboxX1() {
+inline float EopPlateDetection::Builder::getBboxX1() {
   return _builder.getDataField<float>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS);
 }
-inline void EpPlateDetection::Builder::setBboxX1(float value) {
+inline void EopPlateDetection::Builder::setBboxX1(float value) {
   _builder.setDataField<float>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS, value);
 }
 
-inline float EpPlateDetection::Reader::getBboxY1() const {
+inline float EopPlateDetection::Reader::getBboxY1() const {
   return _reader.getDataField<float>(
       ::capnp::bounded<2>() * ::capnp::ELEMENTS);
 }
 
-inline float EpPlateDetection::Builder::getBboxY1() {
+inline float EopPlateDetection::Builder::getBboxY1() {
   return _builder.getDataField<float>(
       ::capnp::bounded<2>() * ::capnp::ELEMENTS);
 }
-inline void EpPlateDetection::Builder::setBboxY1(float value) {
+inline void EopPlateDetection::Builder::setBboxY1(float value) {
   _builder.setDataField<float>(
       ::capnp::bounded<2>() * ::capnp::ELEMENTS, value);
 }
 
-inline float EpPlateDetection::Reader::getBboxX2() const {
+inline float EopPlateDetection::Reader::getBboxX2() const {
   return _reader.getDataField<float>(
       ::capnp::bounded<3>() * ::capnp::ELEMENTS);
 }
 
-inline float EpPlateDetection::Builder::getBboxX2() {
+inline float EopPlateDetection::Builder::getBboxX2() {
   return _builder.getDataField<float>(
       ::capnp::bounded<3>() * ::capnp::ELEMENTS);
 }
-inline void EpPlateDetection::Builder::setBboxX2(float value) {
+inline void EopPlateDetection::Builder::setBboxX2(float value) {
   _builder.setDataField<float>(
       ::capnp::bounded<3>() * ::capnp::ELEMENTS, value);
 }
 
-inline float EpPlateDetection::Reader::getBboxY2() const {
+inline float EopPlateDetection::Reader::getBboxY2() const {
   return _reader.getDataField<float>(
       ::capnp::bounded<4>() * ::capnp::ELEMENTS);
 }
 
-inline float EpPlateDetection::Builder::getBboxY2() {
+inline float EopPlateDetection::Builder::getBboxY2() {
   return _builder.getDataField<float>(
       ::capnp::bounded<4>() * ::capnp::ELEMENTS);
 }
-inline void EpPlateDetection::Builder::setBboxY2(float value) {
+inline void EopPlateDetection::Builder::setBboxY2(float value) {
   _builder.setDataField<float>(
       ::capnp::bounded<4>() * ::capnp::ELEMENTS, value);
 }
 
-inline float EpPlateDetection::Reader::getArea() const {
+inline float EopPlateDetection::Reader::getArea() const {
   return _reader.getDataField<float>(
       ::capnp::bounded<5>() * ::capnp::ELEMENTS);
 }
 
-inline float EpPlateDetection::Builder::getArea() {
+inline float EopPlateDetection::Builder::getArea() {
   return _builder.getDataField<float>(
       ::capnp::bounded<5>() * ::capnp::ELEMENTS);
 }
-inline void EpPlateDetection::Builder::setArea(float value) {
+inline void EopPlateDetection::Builder::setArea(float value) {
   _builder.setDataField<float>(
       ::capnp::bounded<5>() * ::capnp::ELEMENTS, value);
 }
 
-inline bool EpPlateOverlay::Reader::hasCameraId() const {
+inline bool EopPlateOverlay::Reader::hasCameraId() const {
   return !_reader.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS).isNull();
 }
-inline bool EpPlateOverlay::Builder::hasCameraId() {
+inline bool EopPlateOverlay::Builder::hasCameraId() {
   return !_builder.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS).isNull();
 }
-inline  ::capnp::Text::Reader EpPlateOverlay::Reader::getCameraId() const {
+inline  ::capnp::Text::Reader EopPlateOverlay::Reader::getCameraId() const {
   return ::capnp::_::PointerHelpers< ::capnp::Text>::get(_reader.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS));
 }
-inline  ::capnp::Text::Builder EpPlateOverlay::Builder::getCameraId() {
+inline  ::capnp::Text::Builder EopPlateOverlay::Builder::getCameraId() {
   return ::capnp::_::PointerHelpers< ::capnp::Text>::get(_builder.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS));
 }
-inline void EpPlateOverlay::Builder::setCameraId( ::capnp::Text::Reader value) {
+inline void EopPlateOverlay::Builder::setCameraId( ::capnp::Text::Reader value) {
   ::capnp::_::PointerHelpers< ::capnp::Text>::set(_builder.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS), value);
 }
-inline  ::capnp::Text::Builder EpPlateOverlay::Builder::initCameraId(unsigned int size) {
+inline  ::capnp::Text::Builder EopPlateOverlay::Builder::initCameraId(unsigned int size) {
   return ::capnp::_::PointerHelpers< ::capnp::Text>::init(_builder.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS), size);
 }
-inline void EpPlateOverlay::Builder::adoptCameraId(
+inline void EopPlateOverlay::Builder::adoptCameraId(
     ::capnp::Orphan< ::capnp::Text>&& value) {
   ::capnp::_::PointerHelpers< ::capnp::Text>::adopt(_builder.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS), kj::mv(value));
 }
-inline ::capnp::Orphan< ::capnp::Text> EpPlateOverlay::Builder::disownCameraId() {
+inline ::capnp::Orphan< ::capnp::Text> EopPlateOverlay::Builder::disownCameraId() {
   return ::capnp::_::PointerHelpers< ::capnp::Text>::disown(_builder.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS));
 }
 
-inline  ::uint16_t EpPlateOverlay::Reader::getFrameWidth() const {
+inline  ::uint16_t EopPlateOverlay::Reader::getFrameWidth() const {
   return _reader.getDataField< ::uint16_t>(
       ::capnp::bounded<0>() * ::capnp::ELEMENTS);
 }
 
-inline  ::uint16_t EpPlateOverlay::Builder::getFrameWidth() {
+inline  ::uint16_t EopPlateOverlay::Builder::getFrameWidth() {
   return _builder.getDataField< ::uint16_t>(
       ::capnp::bounded<0>() * ::capnp::ELEMENTS);
 }
-inline void EpPlateOverlay::Builder::setFrameWidth( ::uint16_t value) {
+inline void EopPlateOverlay::Builder::setFrameWidth( ::uint16_t value) {
   _builder.setDataField< ::uint16_t>(
       ::capnp::bounded<0>() * ::capnp::ELEMENTS, value);
 }
 
-inline  ::uint16_t EpPlateOverlay::Reader::getFrameHeight() const {
+inline  ::uint16_t EopPlateOverlay::Reader::getFrameHeight() const {
   return _reader.getDataField< ::uint16_t>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS);
 }
 
-inline  ::uint16_t EpPlateOverlay::Builder::getFrameHeight() {
+inline  ::uint16_t EopPlateOverlay::Builder::getFrameHeight() {
   return _builder.getDataField< ::uint16_t>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS);
 }
-inline void EpPlateOverlay::Builder::setFrameHeight( ::uint16_t value) {
+inline void EopPlateOverlay::Builder::setFrameHeight( ::uint16_t value) {
   _builder.setDataField< ::uint16_t>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS, value);
 }
 
-inline  ::uint64_t EpPlateOverlay::Reader::getTimestampSof() const {
+inline  ::uint64_t EopPlateOverlay::Reader::getTimestampSof() const {
   return _reader.getDataField< ::uint64_t>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS);
 }
 
-inline  ::uint64_t EpPlateOverlay::Builder::getTimestampSof() {
+inline  ::uint64_t EopPlateOverlay::Builder::getTimestampSof() {
   return _builder.getDataField< ::uint64_t>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS);
 }
-inline void EpPlateOverlay::Builder::setTimestampSof( ::uint64_t value) {
+inline void EopPlateOverlay::Builder::setTimestampSof( ::uint64_t value) {
   _builder.setDataField< ::uint64_t>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS, value);
 }
 
-inline bool EpPlateOverlay::Reader::getZoomEnabled() const {
+inline bool EopPlateOverlay::Reader::getZoomEnabled() const {
   return _reader.getDataField<bool>(
       ::capnp::bounded<32>() * ::capnp::ELEMENTS);
 }
 
-inline bool EpPlateOverlay::Builder::getZoomEnabled() {
+inline bool EopPlateOverlay::Builder::getZoomEnabled() {
   return _builder.getDataField<bool>(
       ::capnp::bounded<32>() * ::capnp::ELEMENTS);
 }
-inline void EpPlateOverlay::Builder::setZoomEnabled(bool value) {
+inline void EopPlateOverlay::Builder::setZoomEnabled(bool value) {
   _builder.setDataField<bool>(
       ::capnp::bounded<32>() * ::capnp::ELEMENTS, value);
 }
 
-inline float EpPlateOverlay::Reader::getZoomFactor() const {
+inline float EopPlateOverlay::Reader::getZoomFactor() const {
   return _reader.getDataField<float>(
       ::capnp::bounded<4>() * ::capnp::ELEMENTS);
 }
 
-inline float EpPlateOverlay::Builder::getZoomFactor() {
+inline float EopPlateOverlay::Builder::getZoomFactor() {
   return _builder.getDataField<float>(
       ::capnp::bounded<4>() * ::capnp::ELEMENTS);
 }
-inline void EpPlateOverlay::Builder::setZoomFactor(float value) {
+inline void EopPlateOverlay::Builder::setZoomFactor(float value) {
   _builder.setDataField<float>(
       ::capnp::bounded<4>() * ::capnp::ELEMENTS, value);
 }
 
-inline bool EpPlateOverlay::Reader::hasDetections() const {
+inline bool EopPlateOverlay::Reader::hasDetections() const {
   return !_reader.getPointerField(
       ::capnp::bounded<1>() * ::capnp::POINTERS).isNull();
 }
-inline bool EpPlateOverlay::Builder::hasDetections() {
+inline bool EopPlateOverlay::Builder::hasDetections() {
   return !_builder.getPointerField(
       ::capnp::bounded<1>() * ::capnp::POINTERS).isNull();
 }
-inline  ::capnp::List< ::cereal::EpPlateDetection,  ::capnp::Kind::STRUCT>::Reader EpPlateOverlay::Reader::getDetections() const {
-  return ::capnp::_::PointerHelpers< ::capnp::List< ::cereal::EpPlateDetection,  ::capnp::Kind::STRUCT>>::get(_reader.getPointerField(
+inline  ::capnp::List< ::cereal::EopPlateDetection,  ::capnp::Kind::STRUCT>::Reader EopPlateOverlay::Reader::getDetections() const {
+  return ::capnp::_::PointerHelpers< ::capnp::List< ::cereal::EopPlateDetection,  ::capnp::Kind::STRUCT>>::get(_reader.getPointerField(
       ::capnp::bounded<1>() * ::capnp::POINTERS));
 }
-inline  ::capnp::List< ::cereal::EpPlateDetection,  ::capnp::Kind::STRUCT>::Builder EpPlateOverlay::Builder::getDetections() {
-  return ::capnp::_::PointerHelpers< ::capnp::List< ::cereal::EpPlateDetection,  ::capnp::Kind::STRUCT>>::get(_builder.getPointerField(
+inline  ::capnp::List< ::cereal::EopPlateDetection,  ::capnp::Kind::STRUCT>::Builder EopPlateOverlay::Builder::getDetections() {
+  return ::capnp::_::PointerHelpers< ::capnp::List< ::cereal::EopPlateDetection,  ::capnp::Kind::STRUCT>>::get(_builder.getPointerField(
       ::capnp::bounded<1>() * ::capnp::POINTERS));
 }
-inline void EpPlateOverlay::Builder::setDetections( ::capnp::List< ::cereal::EpPlateDetection,  ::capnp::Kind::STRUCT>::Reader value) {
-  ::capnp::_::PointerHelpers< ::capnp::List< ::cereal::EpPlateDetection,  ::capnp::Kind::STRUCT>>::set(_builder.getPointerField(
+inline void EopPlateOverlay::Builder::setDetections( ::capnp::List< ::cereal::EopPlateDetection,  ::capnp::Kind::STRUCT>::Reader value) {
+  ::capnp::_::PointerHelpers< ::capnp::List< ::cereal::EopPlateDetection,  ::capnp::Kind::STRUCT>>::set(_builder.getPointerField(
       ::capnp::bounded<1>() * ::capnp::POINTERS), value);
 }
-inline  ::capnp::List< ::cereal::EpPlateDetection,  ::capnp::Kind::STRUCT>::Builder EpPlateOverlay::Builder::initDetections(unsigned int size) {
-  return ::capnp::_::PointerHelpers< ::capnp::List< ::cereal::EpPlateDetection,  ::capnp::Kind::STRUCT>>::init(_builder.getPointerField(
+inline  ::capnp::List< ::cereal::EopPlateDetection,  ::capnp::Kind::STRUCT>::Builder EopPlateOverlay::Builder::initDetections(unsigned int size) {
+  return ::capnp::_::PointerHelpers< ::capnp::List< ::cereal::EopPlateDetection,  ::capnp::Kind::STRUCT>>::init(_builder.getPointerField(
       ::capnp::bounded<1>() * ::capnp::POINTERS), size);
 }
-inline void EpPlateOverlay::Builder::adoptDetections(
-    ::capnp::Orphan< ::capnp::List< ::cereal::EpPlateDetection,  ::capnp::Kind::STRUCT>>&& value) {
-  ::capnp::_::PointerHelpers< ::capnp::List< ::cereal::EpPlateDetection,  ::capnp::Kind::STRUCT>>::adopt(_builder.getPointerField(
+inline void EopPlateOverlay::Builder::adoptDetections(
+    ::capnp::Orphan< ::capnp::List< ::cereal::EopPlateDetection,  ::capnp::Kind::STRUCT>>&& value) {
+  ::capnp::_::PointerHelpers< ::capnp::List< ::cereal::EopPlateDetection,  ::capnp::Kind::STRUCT>>::adopt(_builder.getPointerField(
       ::capnp::bounded<1>() * ::capnp::POINTERS), kj::mv(value));
 }
-inline ::capnp::Orphan< ::capnp::List< ::cereal::EpPlateDetection,  ::capnp::Kind::STRUCT>> EpPlateOverlay::Builder::disownDetections() {
-  return ::capnp::_::PointerHelpers< ::capnp::List< ::cereal::EpPlateDetection,  ::capnp::Kind::STRUCT>>::disown(_builder.getPointerField(
+inline ::capnp::Orphan< ::capnp::List< ::cereal::EopPlateDetection,  ::capnp::Kind::STRUCT>> EopPlateOverlay::Builder::disownDetections() {
+  return ::capnp::_::PointerHelpers< ::capnp::List< ::cereal::EopPlateDetection,  ::capnp::Kind::STRUCT>>::disown(_builder.getPointerField(
       ::capnp::bounded<1>() * ::capnp::POINTERS));
 }
 
-inline bool EpPlateDebug::Reader::getEnabled() const {
+inline bool EopPlateDebug::Reader::getEnabled() const {
   return _reader.getDataField<bool>(
       ::capnp::bounded<0>() * ::capnp::ELEMENTS);
 }
 
-inline bool EpPlateDebug::Builder::getEnabled() {
+inline bool EopPlateDebug::Builder::getEnabled() {
   return _builder.getDataField<bool>(
       ::capnp::bounded<0>() * ::capnp::ELEMENTS);
 }
-inline void EpPlateDebug::Builder::setEnabled(bool value) {
+inline void EopPlateDebug::Builder::setEnabled(bool value) {
   _builder.setDataField<bool>(
       ::capnp::bounded<0>() * ::capnp::ELEMENTS, value);
 }
 
-inline  ::uint16_t EpPlateDebug::Reader::getDetectionCount() const {
+inline  ::uint16_t EopPlateDebug::Reader::getDetectionCount() const {
   return _reader.getDataField< ::uint16_t>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS);
 }
 
-inline  ::uint16_t EpPlateDebug::Builder::getDetectionCount() {
+inline  ::uint16_t EopPlateDebug::Builder::getDetectionCount() {
   return _builder.getDataField< ::uint16_t>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS);
 }
-inline void EpPlateDebug::Builder::setDetectionCount( ::uint16_t value) {
+inline void EopPlateDebug::Builder::setDetectionCount( ::uint16_t value) {
   _builder.setDataField< ::uint16_t>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS, value);
 }
 
-inline  ::uint32_t EpPlateDebug::Reader::getFramesProcessed() const {
+inline  ::uint32_t EopPlateDebug::Reader::getFramesProcessed() const {
   return _reader.getDataField< ::uint32_t>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS);
 }
 
-inline  ::uint32_t EpPlateDebug::Builder::getFramesProcessed() {
+inline  ::uint32_t EopPlateDebug::Builder::getFramesProcessed() {
   return _builder.getDataField< ::uint32_t>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS);
 }
-inline void EpPlateDebug::Builder::setFramesProcessed( ::uint32_t value) {
+inline void EopPlateDebug::Builder::setFramesProcessed( ::uint32_t value) {
   _builder.setDataField< ::uint32_t>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS, value);
 }
 
-inline  ::uint32_t EpPlateDebug::Reader::getPlatesDetected() const {
+inline  ::uint32_t EopPlateDebug::Reader::getPlatesDetected() const {
   return _reader.getDataField< ::uint32_t>(
       ::capnp::bounded<2>() * ::capnp::ELEMENTS);
 }
 
-inline  ::uint32_t EpPlateDebug::Builder::getPlatesDetected() {
+inline  ::uint32_t EopPlateDebug::Builder::getPlatesDetected() {
   return _builder.getDataField< ::uint32_t>(
       ::capnp::bounded<2>() * ::capnp::ELEMENTS);
 }
-inline void EpPlateDebug::Builder::setPlatesDetected( ::uint32_t value) {
+inline void EopPlateDebug::Builder::setPlatesDetected( ::uint32_t value) {
   _builder.setDataField< ::uint32_t>(
       ::capnp::bounded<2>() * ::capnp::ELEMENTS, value);
 }
 
-inline float EpPlateDebug::Reader::getAvgDetectionTime() const {
+inline float EopPlateDebug::Reader::getAvgDetectionTime() const {
   return _reader.getDataField<float>(
       ::capnp::bounded<3>() * ::capnp::ELEMENTS);
 }
 
-inline float EpPlateDebug::Builder::getAvgDetectionTime() {
+inline float EopPlateDebug::Builder::getAvgDetectionTime() {
   return _builder.getDataField<float>(
       ::capnp::bounded<3>() * ::capnp::ELEMENTS);
 }
-inline void EpPlateDebug::Builder::setAvgDetectionTime(float value) {
+inline void EopPlateDebug::Builder::setAvgDetectionTime(float value) {
   _builder.setDataField<float>(
       ::capnp::bounded<3>() * ::capnp::ELEMENTS, value);
 }
 
-inline bool EpPlateDebug::Reader::getRknnAvailable() const {
+inline bool EopPlateDebug::Reader::getRknnAvailable() const {
   return _reader.getDataField<bool>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS);
 }
 
-inline bool EpPlateDebug::Builder::getRknnAvailable() {
+inline bool EopPlateDebug::Builder::getRknnAvailable() {
   return _builder.getDataField<bool>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS);
 }
-inline void EpPlateDebug::Builder::setRknnAvailable(bool value) {
+inline void EopPlateDebug::Builder::setRknnAvailable(bool value) {
   _builder.setDataField<bool>(
       ::capnp::bounded<1>() * ::capnp::ELEMENTS, value);
 }
 
-inline bool EpPlateDebug::Reader::getRgaAvailable() const {
+inline bool EopPlateDebug::Reader::getRgaAvailable() const {
   return _reader.getDataField<bool>(
       ::capnp::bounded<2>() * ::capnp::ELEMENTS);
 }
 
-inline bool EpPlateDebug::Builder::getRgaAvailable() {
+inline bool EopPlateDebug::Builder::getRgaAvailable() {
   return _builder.getDataField<bool>(
       ::capnp::bounded<2>() * ::capnp::ELEMENTS);
 }
-inline void EpPlateDebug::Builder::setRgaAvailable(bool value) {
+inline void EopPlateDebug::Builder::setRgaAvailable(bool value) {
   _builder.setDataField<bool>(
       ::capnp::bounded<2>() * ::capnp::ELEMENTS, value);
 }

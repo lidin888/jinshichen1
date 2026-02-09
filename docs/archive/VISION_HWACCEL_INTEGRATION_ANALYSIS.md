@@ -176,7 +176,7 @@ if self._inference_client:
 From `docs/design/rk3588_inference_resource_manager.md`:
 
 > **Current State (Baseline)**
-> Each daemon loads its own RKNN/AXCL model, initializes runtime, and keeps the handle private. This matches the **LubanCat quick-start style** (single script owns both cameras and RKNN). It works for one pipeline, but not for **six** concurrent pipelines on the EnhancedPilot devices.
+> Each daemon loads its own RKNN/AXCL model, initializes runtime, and keeps the handle private. This matches the **LubanCat quick-start style** (single script owns both cameras and RKNN). It works for one pipeline, but not for **six** concurrent pipelines on the EnhancedOpenPilot devices.
 
 **Vision model predates the centralized system:**
 - Vision model (`driving_vision.rknn`) is the original perception pipeline
@@ -523,7 +523,7 @@ All Camera Pipelines (Vision/Stereo/Left/Right) - CONSISTENT PATTERN:
    | Implementation | Frames | Input Size | Channels | Method |
    |----------------|--------|------------|----------|--------|
    | sunnypilot-pc | 2 | 512×256 | 6 | OpenCL (DrivingModelFrame) |
-   | EnhancedPilot | 4 | 128×256 | 12 | RGA + numpy buffer |
+   | EnhancedOpenPilot | 4 | 128×256 | 12 | RGA + numpy buffer |
 
    **Status:** ✅ Implementation complete (2025-11-09)
 

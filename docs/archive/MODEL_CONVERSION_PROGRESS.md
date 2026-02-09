@@ -67,7 +67,7 @@
 ## Files Downloaded
 
 ```
-/home/vcar/EnhancedPilot/tools/rknn/examples/
+/home/vcar/EnhancedOpenPilot/tools/rknn/examples/
 ├─ crestereo_init_iter2_480x640.onnx (24 MB) ⚠️ Won't convert
 ├─ crestereo_combined_iter2_480x640.onnx (22 MB)
 ├─ crestereo_next_iter2_480x640.onnx (16 MB)

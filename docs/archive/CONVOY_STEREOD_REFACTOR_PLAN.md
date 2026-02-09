@@ -1,6 +1,6 @@
 # Convoy Refactoring Plan: Pure Stereod Pipeline
 **Date**: 2025-11-10 (Updated: Audit Complete)
-**Author**: EnhancedPilot Team
+**Author**: EnhancedOpenPilot Team
 **Status**: Design Complete - Ready for Implementation
 **Priority**: HIGH (Architectural Correctness)
 

@@ -86,7 +86,7 @@ class Cable(EnumBase):
 
 class Accessory(EnumBase):
   harness_box = BasePart("harness box")
-  ep_power = BasePart("EP power v3")
+  eop_power = BasePart("EP power v3")
 
 
 class Tool(EnumBase):
@@ -96,7 +96,7 @@ class Tool(EnumBase):
 
 @dataclass
 class BaseCarHarness(BasePart):
-  parts: list[Enum] = field(default_factory=lambda: [Accessory.harness_box, Accessory.ep_power])
+  parts: list[Enum] = field(default_factory=lambda: [Accessory.harness_box, Accessory.eop_power])
   has_connector: bool = True  # without are hidden on the harness connector page
 
 
@@ -107,10 +107,10 @@ class CarHarness(EnumBase):
   bosch_c = BaseCarHarness("Honda Bosch C connector")
   toyota_a = BaseCarHarness("Toyota A connector")
   toyota_b = BaseCarHarness("Toyota B connector")
-  subaru_a = BaseCarHarness("Subaru A connector", parts=[Accessory.harness_box, Accessory.ep_power, Tool.socket_8mm_deep, Tool.pry_tool])
-  subaru_b = BaseCarHarness("Subaru B connector", parts=[Accessory.harness_box, Accessory.ep_power, Tool.socket_8mm_deep, Tool.pry_tool])
-  subaru_c = BaseCarHarness("Subaru C connector", parts=[Accessory.harness_box, Accessory.ep_power, Tool.socket_8mm_deep, Tool.pry_tool])
-  subaru_d = BaseCarHarness("Subaru D connector", parts=[Accessory.harness_box, Accessory.ep_power, Tool.socket_8mm_deep, Tool.pry_tool])
+  subaru_a = BaseCarHarness("Subaru A connector", parts=[Accessory.harness_box, Accessory.eop_power, Tool.socket_8mm_deep, Tool.pry_tool])
+  subaru_b = BaseCarHarness("Subaru B connector", parts=[Accessory.harness_box, Accessory.eop_power, Tool.socket_8mm_deep, Tool.pry_tool])
+  subaru_c = BaseCarHarness("Subaru C connector", parts=[Accessory.harness_box, Accessory.eop_power, Tool.socket_8mm_deep, Tool.pry_tool])
+  subaru_d = BaseCarHarness("Subaru D connector", parts=[Accessory.harness_box, Accessory.eop_power, Tool.socket_8mm_deep, Tool.pry_tool])
   fca = BaseCarHarness("FCA connector")
   ram = BaseCarHarness("Ram connector")
   vw_a = BaseCarHarness("VW A connector")
@@ -136,15 +136,15 @@ class CarHarness(EnumBase):
   custom = BaseCarHarness("Developer connector")
   obd_ii = BaseCarHarness("OBD-II connector", parts=[Cable.long_obdc_cable, Cable.usbc_coupler], has_connector=False)
   gm = BaseCarHarness("GM connector", parts=[Accessory.harness_box])
-  gmsdgm = BaseCarHarness("GM SDGM connector", parts=[Accessory.harness_box, Accessory.ep_power, Cable.long_obdc_cable, Cable.usbc_coupler])
-  nissan_a = BaseCarHarness("Nissan A connector", parts=[Accessory.harness_box, Accessory.ep_power, Cable.long_obdc_cable, Cable.usbc_coupler])
-  nissan_b = BaseCarHarness("Nissan B connector", parts=[Accessory.harness_box, Accessory.ep_power, Cable.long_obdc_cable, Cable.usbc_coupler])
+  gmsdgm = BaseCarHarness("GM SDGM connector", parts=[Accessory.harness_box, Accessory.eop_power, Cable.long_obdc_cable, Cable.usbc_coupler])
+  nissan_a = BaseCarHarness("Nissan A connector", parts=[Accessory.harness_box, Accessory.eop_power, Cable.long_obdc_cable, Cable.usbc_coupler])
+  nissan_b = BaseCarHarness("Nissan B connector", parts=[Accessory.harness_box, Accessory.eop_power, Cable.long_obdc_cable, Cable.usbc_coupler])
   mazda = BaseCarHarness("Mazda connector")
   ford_q3 = BaseCarHarness("Ford Q3 connector")
-  ford_q4 = BaseCarHarness("Ford Q4 connector", parts=[Accessory.harness_box, Accessory.ep_power, Cable.long_obdc_cable, Cable.usbc_coupler])
-  rivian = BaseCarHarness("Rivian A connector", parts=[Accessory.harness_box, Accessory.ep_power, Cable.long_obdc_cable, Cable.usbc_coupler])
-  tesla_a = BaseCarHarness("Tesla A connector", parts=[Accessory.harness_box, Accessory.ep_power, Cable.long_obdc_cable, Cable.usbc_coupler])
-  tesla_b = BaseCarHarness("Tesla B connector", parts=[Accessory.harness_box, Accessory.ep_power, Cable.long_obdc_cable, Cable.usbc_coupler])
+  ford_q4 = BaseCarHarness("Ford Q4 connector", parts=[Accessory.harness_box, Accessory.eop_power, Cable.long_obdc_cable, Cable.usbc_coupler])
+  rivian = BaseCarHarness("Rivian A connector", parts=[Accessory.harness_box, Accessory.eop_power, Cable.long_obdc_cable, Cable.usbc_coupler])
+  tesla_a = BaseCarHarness("Tesla A connector", parts=[Accessory.harness_box, Accessory.eop_power, Cable.long_obdc_cable, Cable.usbc_coupler])
+  tesla_b = BaseCarHarness("Tesla B connector", parts=[Accessory.harness_box, Accessory.eop_power, Cable.long_obdc_cable, Cable.usbc_coupler])
   psa_a = BaseCarHarness("PSA A connector", parts=[Accessory.harness_box, Cable.long_obdc_cable, Cable.usbc_coupler])
 
   # custom harness
@@ -152,9 +152,9 @@ class CarHarness(EnumBase):
 
 
 class Device(EnumBase):
-  threex = BasePart("EnhancedPilot device", parts=[Mount.mount, Cable.right_angle_obd_c_cable_1_5ft])
-  # variant of EnhancedPilot device with angled mounts
-  threex_angled_mount = BasePart("EnhancedPilot device", parts=[Mount.angled_mount_8_degrees, Cable.right_angle_obd_c_cable_1_5ft])
+  threex = BasePart("EnhancedOpenPilot device", parts=[Mount.mount, Cable.right_angle_obd_c_cable_1_5ft])
+  # variant of EnhancedOpenPilot device with angled mounts
+  threex_angled_mount = BasePart("EnhancedOpenPilot device", parts=[Mount.angled_mount_8_degrees, Cable.right_angle_obd_c_cable_1_5ft])
   red_panda = BasePart("red panda")
 
 
@@ -305,7 +305,7 @@ class CarDocs:
       if self.car_parts.custom_parts_url is not None:
         buy_link = f'<a href="{self.car_parts.custom_parts_url}">Buy Here</a>'
       else:
-        buy_link = f'<a href="https://shop.enhancedpilot.com/enhancedpilot-device?harness={self.name}">Buy Here</a>'
+        buy_link = f'<a href="https://shop.enhancedopenpilot.com/enhancedopenpilot-device?harness={self.name}">Buy Here</a>'
 
       tools_docs = [part for part in self.car_parts.all_parts() if isinstance(part, Tool)]
       parts_docs = [part for part in self.car_parts.all_parts() if not isinstance(part, Tool)]
@@ -376,7 +376,7 @@ class CarDocs:
         sentence_builder += " This car may not be able to take tight turns on its own."
 
       # experimental mode
-      exp_link = "<a href='https://blog.enhancedpilot.com/090release/#experimental-mode' target='_blank' class='highlight'>Experimental mode</a>"
+      exp_link = "<a href='https://blog.enhancedopenpilot.com/090release/#experimental-mode' target='_blank' class='highlight'>Experimental mode</a>"
       if CP.openpilotLongitudinalControl and not CP.alphaLongitudinalAvailable:
         sentence_builder += f" Traffic light and stop sign handling is also available in {exp_link}."
 
@@ -384,7 +384,7 @@ class CarDocs:
 
     else:
       if CP.carFingerprint == "COMMA_BODY":
-        return "The body is a robotics dev kit that can run EnhancedPilot. <a href='https://www.enhancedpilot.com/body' target='_blank' class='highlight'>Learn more.</a>"
+        return "The body is a robotics dev kit that can run EnhancedOpenPilot. <a href='https://www.enhancedopenpilot.com/body' target='_blank' class='highlight'>Learn more.</a>"
       else:
         raise Exception(f"This notCar does not have a detail sentence: {CP.carFingerprint}")
 

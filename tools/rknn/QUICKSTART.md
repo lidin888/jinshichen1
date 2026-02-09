@@ -6,7 +6,7 @@ Get started converting ONNX models to RKNN in 5 minutes!
 
 ```bash
 # 1. Clone/copy this toolkit to your computer
-cd ~/EnhancedPilot/tools/rknn_converter
+cd ~/EnhancedOpenPilot/tools/rknn_converter
 
 # 2. Run setup (installs everything)
 bash setup.sh
@@ -38,7 +38,7 @@ python3 scripts/convert_all.py model.onnx output.rknn --type vision
 ### Converting OpenPilot Vision Model
 
 ```bash
-cd ~/EnhancedPilot/tools/rknn_converter
+cd ~/EnhancedOpenPilot/tools/rknn_converter
 
 python3 scripts/convert_all.py \
     ~/openpilot/selfdrive/modeld/models/driving_vision.onnx \

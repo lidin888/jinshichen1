@@ -87,7 +87,7 @@ class Paths:
     Priority:
     1. RECORD_ROOT or EP_RECORD_ROOT environment variables
     2. SD card mount point (via storage manager) + "crashes"
-    3. /media/<user>/ep_recorder fallback
+    3. /media/<user>/eop_recorder fallback
 
     With storage manager, automatically uses SD card if available.
     """
@@ -107,4 +107,4 @@ class Paths:
 
     # Fallback to traditional path
     username = Path.home().name or "comma"
-    return str(Path("/media") / username / "ep_recorder")
+    return str(Path("/media") / username / "eop_recorder")

@@ -189,7 +189,7 @@ inline static std::unordered_map<std::string, ParamKeyAttributes> keys = {
     {"EPAlertVolumePercent", {PERSISTENT, INT, "70"}},
     {"EPScreenBrightness", {PERSISTENT, INT, "65"}},
     {"EPTouchEventNode", {PERSISTENT, STRING}},
-    {"EPDeviceAutoShutdownIn", {PERSISTENT, INT, "-5"}},
+    {"EOPDeviceAutoShutdownIn", {PERSISTENT, INT, "-5"}},
     {"EPUIRadarTracks", {PERSISTENT, BOOL, "0"}},
     {"EPDevDelayLoggerd", {PERSISTENT, INT, "0"}},
 

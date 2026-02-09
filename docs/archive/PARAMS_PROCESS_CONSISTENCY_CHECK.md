@@ -33,7 +33,7 @@ Performed comprehensive consistency check between parameter definitions (params_
 ```
 
 **UI Integration**:
-- Added toggle in `ep_panel.cc:163-166`
+- Added toggle in `eop_panel.cc:163-166`
 - Added to parameter watcher at line 481
 - Label: "Ground Plane Detection (groundd)"
 - Description: Road surface geometry detection for drivable area mapping
@@ -62,10 +62,10 @@ $ grep "EPGroundEnabled" common/params_keys.h
 
 **Files Modified**:
 - ✅ `common/params_keys.h:263-266` - Removed all 4 definitions
-- ✅ `ep_panel.cc:133-136` - Removed EPMultiCameraFusionEnabled toggle
-- ✅ `ep_panel.cc:216-224` - Removed EPObjectSpeedControlEnabled and EPSpeedBumpReductionEnabled toggles
-- ✅ `ep_panel.cc:231-234` - Removed EPSmartOffsetEnabled toggle
-- ✅ `ep_panel.cc:470,477-478` - Removed from parameter watchers
+- ✅ `eop_panel.cc:133-136` - Removed EPMultiCameraFusionEnabled toggle
+- ✅ `eop_panel.cc:216-224` - Removed EPObjectSpeedControlEnabled and EPSpeedBumpReductionEnabled toggles
+- ✅ `eop_panel.cc:231-234` - Removed EPSmartOffsetEnabled toggle
+- ✅ `eop_panel.cc:470,477-478` - Removed from parameter watchers
 
 **Validation**:
 ```bash
@@ -99,33 +99,33 @@ All 7 vision daemons verified with correct Enable/Available parameter pairs:
 
 | Controller | Enable Parameter | params_keys.h | UI Toggle | Status |
 |------------|-----------------|---------------|-----------|--------|
-| ep_alcc | EPLatALCC | ✅ line 148 | ✅ line 13 | Complete |
-| ep_dec | EPDecEnabled | ✅ line 167 | ✅ line 206 | Complete |
-| ep_dlp | EPDLPMode | ✅ line 171 | ✅ line 74 | Complete |
-| ep_lca | EPAutoLaneChange | ✅ line 159 | ✅ line 82 | Complete |
-| ep_lqr | EPLQREnabled | ✅ line 211 | ⚠️ NO UI | **Missing UI** |
-| ep_red | EPLatRoadEdgeDetection | ✅ line 181 | ✅ line 19 | Complete |
-| ep_soc | EPSOCEnabled | ✅ line 209 | ✅ line 45* | Complete |
-| ep_tja | EPTJAEnabled | ✅ line 268 | ✅ line 221 | Complete |
-| ep_tsc | EPTSCEnabled | ✅ line 173 | ✅ line 211 | Complete |
+| eop_alcc | EPLatALCC | ✅ line 148 | ✅ line 13 | Complete |
+| eop_dec | EPDecEnabled | ✅ line 167 | ✅ line 206 | Complete |
+| eop_dlp | EPDLPMode | ✅ line 171 | ✅ line 74 | Complete |
+| eop_lca | EPAutoLaneChange | ✅ line 159 | ✅ line 82 | Complete |
+| eop_lqr | EPLQREnabled | ✅ line 211 | ⚠️ NO UI | **Missing UI** |
+| eop_red | EPLatRoadEdgeDetection | ✅ line 181 | ✅ line 19 | Complete |
+| eop_soc | EPSOCEnabled | ✅ line 209 | ✅ line 45* | Complete |
+| eop_tja | EPTJAEnabled | ✅ line 268 | ✅ line 221 | Complete |
+| eop_tsc | EPTSCEnabled | ✅ line 173 | ✅ line 211 | Complete |
 
 \* SOC UI uses EPSOCControllerEnabled
 
 ### Controllers Without Parameters ⚠️
 
-1. **ep_buzzer_controller.py**
+1. **eop_buzzer_controller.py**
    - NO enable parameter
    - Controlled programmatically via `set_enabled()` method
    - Used by soundd for audio feedback
    - **Status**: Likely intentional (soundd manages state)
 
-2. **ep_dtsa_controller.py**
+2. **eop_dtsa_controller.py**
    - NO enable parameter
    - BYD-specific DTSA (Driver Torque Safety Assist)
    - Constructor takes `enable_dtsa` argument
    - **Status**: Likely vehicle-specific, may need EPDTSAEnabled
 
-3. **ep_trip_controller.py**
+3. **eop_trip_controller.py**
    - NO enable parameter
    - Always-on stats collector
    - Tracks TotalDistance, TotalDrives, etc.
@@ -177,15 +177,15 @@ def ground_enabled(started, should_start, params): return _param_enabled(params,
 | EPPredictEnabled | predictd | predictd.py | 48 | Daemon |
 | EPGridEnabled | gridd | gridd.py | 45 | Daemon |
 | EPGroundEnabled | groundd | groundd.py | 47 | Daemon |
-| EPLatALCC | ep_alcc_controller | ep_alcc_controller.py | 123 | Controller |
-| EPDecEnabled | ep_dec_controller | ep_dec_controller.py | 209 | Controller |
-| EPDLPMode | ep_dlp_controller | ep_dlp_controller.py | 162 | Controller |
-| EPAutoLaneChange | ep_lca_controller | ep_lca_controller.py | 70 | Controller |
-| EPLQREnabled | ep_lqr_controller + adjuster | ep_lqr_controller.py | 28 | Controller |
-| EPLatRoadEdgeDetection | ep_red_controller | ep_red_controller.py | 104 | Controller |
-| EPSOCEnabled | ep_soc_controller | ep_soc_controller.py | 65 | Controller |
-| EPTJAEnabled | ep_tja_controller | ep_tja_controller.py | 40 | Controller |
-| EPTSCEnabled | ep_tsc_controller | ep_tsc_controller.py | 584 | Controller |
+| EPLatALCC | eop_alcc_controller | eop_alcc_controller.py | 123 | Controller |
+| EPDecEnabled | eop_dec_controller | eop_dec_controller.py | 209 | Controller |
+| EPDLPMode | eop_dlp_controller | eop_dlp_controller.py | 162 | Controller |
+| EPAutoLaneChange | eop_lca_controller | eop_lca_controller.py | 70 | Controller |
+| EPLQREnabled | eop_lqr_controller + adjuster | eop_lqr_controller.py | 28 | Controller |
+| EPLatRoadEdgeDetection | eop_red_controller | eop_red_controller.py | 104 | Controller |
+| EPSOCEnabled | eop_soc_controller | eop_soc_controller.py | 65 | Controller |
+| EPTJAEnabled | eop_tja_controller | eop_tja_controller.py | 40 | Controller |
+| EPTSCEnabled | eop_tsc_controller | eop_tsc_controller.py | 584 | Controller |
 | EPConvoyEnabled | convoy | pathd/convoy.py | 45 | Feature |
 | EPPlateEnabled | plated controller | plated/controller.py | 78 | Feature |
 
@@ -222,7 +222,7 @@ $ grep -E "EPMultiCameraFusionEnabled|EPObjectSpeedControlEnabled|EPSmartOffsetE
 
 ### UI Consistency Check ✅
 ```bash
-$ grep "EPGroundEnabled" selfdrive/ui/qt/offroad/ep_panel.cc | wc -l
+$ grep "EPGroundEnabled" selfdrive/ui/qt/offroad/eop_panel.cc | wc -l
 2  # ✅ PASS (toggle definition + watcher)
 ```
 
@@ -234,12 +234,12 @@ $ grep "EPGroundEnabled" selfdrive/ui/qt/offroad/ep_panel.cc | wc -l
 
 1. **Add LQR UI Toggle** (Low Priority)
    - `EPLQREnabled` exists in params_keys.h
-   - Used by ep_lqr_controller.py and ep_lqr_adjuster.py
-   - NO UI toggle in ep_panel.cc
+   - Used by eop_lqr_controller.py and eop_lqr_adjuster.py
+   - NO UI toggle in eop_panel.cc
    - **Recommendation**: Add toggle or document as internal-only
 
 2. **Clarify DTSA Design** (Low Priority)
-   - ep_dtsa_controller.py has no enable parameter
+   - eop_dtsa_controller.py has no enable parameter
    - BYD-specific feature
    - **Recommendation**: Add EPDTSAEnabled if users should control it
 
@@ -257,7 +257,7 @@ $ grep "EPGroundEnabled" selfdrive/ui/qt/offroad/ep_panel.cc | wc -l
 - `common/params_keys.h`
   - Added: EPGroundEnabled, EPGroundAvailable
   - Removed: 4 orphaned parameters
-- `selfdrive/ui/qt/offroad/ep_panel.cc`
+- `selfdrive/ui/qt/offroad/eop_panel.cc`
   - Added: EPGroundEnabled toggle and watcher
   - Removed: 4 orphaned parameter toggles and watchers
 - `docs/PARAMS_PROCESS_CONSISTENCY_CHECK.md` - This document

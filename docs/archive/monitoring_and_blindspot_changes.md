@@ -29,7 +29,7 @@
 ## Files Touched
 - `selfdrive/ui/qt/offroad/dmonitor_panel.{cc,h}` — new monitoring page.
 - `selfdrive/ui/qt/offroad/settings.cc`, `selfdrive/ui/SConscript` — panel wiring.
-- `selfdrive/ui/qt/offroad/ep_panel.cc` — removed monitoring rows.
+- `selfdrive/ui/qt/offroad/eop_panel.cc` — removed monitoring rows.
 - `selfdrive/leftd/leftd.py`, `selfdrive/rightd/rightd.py` — forward camera defaults, clean exit if absent.
 - `system/hardware/capabilities.py` — radar-first blind spot, side radar aware.
 - `common/params_keys.h` — new persistent params.

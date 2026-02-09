@@ -21,7 +21,7 @@
 - Audio: `soundd`/`webcamd` use platform hints with env overrides.
 - Model paths: capabilities and AX-M1 test use `model_paths`; pp_liteseg demos use `/data/models`.
 - Accel gate: `platform/accel.py` restricts RGA/MPP to RK3x platforms; consumers in inference/hwaccel updated.
-- Branding: `EP_PLATFORM` only; EnhancedPilot naming in active docs/translations.
+- Branding: `EP_PLATFORM` only; EnhancedOpenPilot naming in active docs/translations.
 
 ---
 

@@ -8,7 +8,7 @@ Provides recommendations for user action.
 Usage:
   python validate_calibration.py
 
-Author: EnhancedPilot
+Author: EnhancedOpenPilot
 Date: 2025-12-06
 """
 

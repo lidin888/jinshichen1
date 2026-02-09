@@ -2,7 +2,7 @@
 
 # Supported Cars
 
-EnhancedPilot focuses on the **BrownPanda Chinese EV Framework** and **Tesla** integration. The following vehicles are supported or in active development.
+EnhancedOpenPilot focuses on the **BrownPanda Chinese EV Framework** and **Tesla** integration. The following vehicles are supported or in active development.
 
 # BrownPanda Framework (Chinese EVs)
 The BrownPanda framework provides ASIL-D safety and enhanced features (DTSA, Regen) for major Chinese EV brands.
@@ -20,7 +20,7 @@ The BrownPanda framework provides ASIL-D safety and enhanced features (DTSA, Reg
 | **Zeekr** | 001 | All | Stock/EP | Stock | BrownPanda Connector |
 
 # Tesla
-EnhancedPilot includes improved Tesla support leveraging the BrownPanda architecture constants.
+EnhancedOpenPilot includes improved Tesla support leveraging the BrownPanda architecture constants.
 
 | Make | Model | Supported Package | ACC | Steering | Hardware Needed |
 | :--- | :--- | :--- | :---: | :---: | :--- |
@@ -28,4 +28,4 @@ EnhancedPilot includes improved Tesla support leveraging the BrownPanda architec
 | **Tesla** | Model Y (HW3/HW4) | All | openpilot | openpilot | Tesla Connector |
 
 > [!NOTE]
-> This list is strictly filtered to active porting targets. Legacy OpenPilot supported cars (Honda, Toyota, etc.) have been removed from this distribution to focus on EnhancedPilot core targets.
+> This list is strictly filtered to active porting targets. Legacy OpenPilot supported cars (Honda, Toyota, etc.) have been removed from this distribution to focus on EnhancedOpenPilot core targets.

@@ -9,7 +9,7 @@ This document provides the actual implementation code for achieving seamless int
 ### 1.1 TC275 Timing Compatibility Layer
 
 ```python
-# File: /home/vcar/EnhancedPilot/opendbc/car/tesla/teslacan_enhanced.py
+# File: /home/vcar/EnhancedOpenPilot/opendbc/car/tesla/teslacan_enhanced.py
 
 class TeslaCNTC275CompatibilityLayer:
     """TC275 compatibility layer for seamless protocol integration"""
@@ -190,7 +190,7 @@ def create_enhanced_longitudinal_control_tc275(packer, accel, speed_kph, counter
 ### 2.1 Unified Safety Validator
 
 ```python
-# File: /home/vcar/EnhancedPilot/opendbc/car/tesla/carcontroller_enhanced.py
+# File: /home/vcar/EnhancedOpenPilot/opendbc/car/tesla/carcontroller_enhanced.py
 
 class TeslaCNTC275SafetyValidator:
     """Unified safety validator for TC275 and BrownPanda compatibility"""
@@ -373,7 +373,7 @@ class TeslaCNTC275CompatibilityTester:
     """Compatibility testing for TC275 integration"""
     
     def test_protocol_compatibility(self):
-        """Test protocol compatibility between EnhancedPilot and TC275"""
+        """Test protocol compatibility between EnhancedOpenPilot and TC275"""
         
         results = {}
         

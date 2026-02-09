@@ -181,7 +181,7 @@ log_dir = get_storage_root() / "realdata"  # SD card or fallback
 ```
 /data/media/0/realdata/  ← Route logs
 /data/stats/             ← Stats
-/media/<user>/ep_recorder/  ← Crash/loop/snap recordings
+/media/<user>/eop_recorder/  ← Crash/loop/snap recordings
 ```
 
 ## Test Coverage

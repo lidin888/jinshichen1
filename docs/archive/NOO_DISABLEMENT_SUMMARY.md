@@ -30,7 +30,7 @@ Navigation On Openpilot (NOO) functionality has been temporarily disabled for te
 
 ## Preserved Functionality
 
-All core EnhancedPilot functionality remains fully operational:
+All core EnhancedOpenPilot functionality remains fully operational:
 
 ### ✅ Active Features
 - **Smart Offset Control (SOC)** - Lateral offset from large vehicles

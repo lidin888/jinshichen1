@@ -1,12 +1,12 @@
-# BrownPanda Implementation Comparison: EnhancedPilot vs NagasPilot
+# BrownPanda Implementation Comparison: EnhancedOpenPilot vs NagasPilot
 
 ## Overview
 
-This document provides a comprehensive comparison between the EnhancedPilot Tesla BrownPanda implementation and the NagasPilot BrownPanda implementation, highlighting architectural differences, implementation patterns, and areas for improvement.
+This document provides a comprehensive comparison between the EnhancedOpenPilot Tesla BrownPanda implementation and the NagasPilot BrownPanda implementation, highlighting architectural differences, implementation patterns, and areas for improvement.
 
 ## Architecture Comparison
 
-### EnhancedPilot Tesla Implementation
+### EnhancedOpenPilot Tesla Implementation
 
 **Approach:** Tesla-centric framework with BrownPanda extensions
 - **Core Philosophy:** Enhance existing Tesla implementation with BrownPanda patterns
@@ -26,7 +26,7 @@ This document provides a comprehensive comparison between the EnhancedPilot Tesl
 
 ### 1. Variant Detection System
 
-#### EnhancedPilot Tesla
+#### EnhancedOpenPilot Tesla
 ```python
 def detect_tesla_cn_variant(can_messages: Dict[int, Dict[int, int]]) -> Optional[TeslaCNVariantSpec]:
     """Detect Chinese Tesla variant using BrownPanda pattern"""
@@ -52,14 +52,14 @@ def auto_detect_car_model(can_data):
 ```
 
 **Comparison:**
-- ✅ EnhancedPilot: Tesla-specific detection works well
-- ❌ EnhancedPilot: Limited to Tesla brand only
+- ✅ EnhancedOpenPilot: Tesla-specific detection works well
+- ❌ EnhancedOpenPilot: Limited to Tesla brand only
 - ✅ NagasPilot: Multi-brand support with confidence scoring
 - ✅ NagasPilot: Dynamic detection during fingerprinting
 
 ### 2. DTSA Implementation
 
-#### EnhancedPilot Tesla
+#### EnhancedOpenPilot Tesla
 ```python
 def calculate_dtsa_torque(self, CS, actuators) -> float:
     """Calculate DTSA torque following BrownPanda implementation"""
@@ -83,14 +83,14 @@ if self.dtsa_controller is not None:
 ```
 
 **Comparison:**
-- ⚠️ EnhancedPilot: Inline calculation, less modular
+- ⚠️ EnhancedOpenPilot: Inline calculation, less modular
 - ✅ NagasPilot: Dedicated controller class, more maintainable
 - ✅ Both: Follow similar calculation patterns
 - ✅ Both: Support model-specific parameters
 
 ### 3. Message Validation
 
-#### EnhancedPilot Tesla
+#### EnhancedOpenPilot Tesla
 ```python
 def validate_message(self, msg_name: str, msg_data: Dict, cp_party) -> bool:
     """BrownPanda-style message validation"""
@@ -113,14 +113,14 @@ def validate_message(cp, msg_name):
 ```
 
 **Comparison:**
-- ✅ EnhancedPilot: Comprehensive validation with market-specific checks
+- ✅ EnhancedOpenPilot: Comprehensive validation with market-specific checks
 - ⚠️ NagasPilot: Basic CRC8 validation, less comprehensive
-- ✅ EnhancedPilot: Better safety parameter enforcement
+- ✅ EnhancedOpenPilot: Better safety parameter enforcement
 - ⚠️ NagasPilot: Could benefit from enhanced validation
 
 ### 4. Physics Calculations
 
-#### EnhancedPilot Tesla
+#### EnhancedOpenPilot Tesla
 ```python
 # Basic acceleration limits and scaling
 accel_max = getattr(self.params, 'ACCEL_MAX', 2.0)
@@ -139,14 +139,14 @@ def calculate_wheel_torque(self, desired_accel):
 ```
 
 **Comparison:**
-- ⚠️ EnhancedPilot: Basic acceleration clipping
+- ⚠️ EnhancedOpenPilot: Basic acceleration clipping
 - ✅ NagasPilot: Physics-based torque calculation
 - ✅ NagasPilot: Proper force-to-torque conversion
-- ⚠️ EnhancedPilot: Could benefit from physics layer
+- ⚠️ EnhancedOpenPilot: Could benefit from physics layer
 
 ### 5. Feature Flags System
 
-#### EnhancedPilot Tesla
+#### EnhancedOpenPilot Tesla
 ```python
 class TeslaCarParamsSPFlags(IntFlag):
     COOP_STEERING = 1
@@ -168,14 +168,14 @@ class BrownPandaFlags(IntFlag):
 ```
 
 **Comparison:**
-- ⚠️ EnhancedPilot: Basic flags, limited scope
+- ⚠️ EnhancedOpenPilot: Basic flags, limited scope
 - ✅ NagasPilot: Comprehensive feature flag system
 - ✅ NagasPilot: Better extensibility
-- ⚠️ EnhancedPilot: Could benefit from more comprehensive flags
+- ⚠️ EnhancedOpenPilot: Could benefit from more comprehensive flags
 
 ### 6. Safety Framework
 
-#### EnhancedPilot Tesla
+#### EnhancedOpenPilot Tesla
 ```python
 def validate_control_safety(self, CS, actuators) -> bool:
     """BrownPanda-style comprehensive safety validation"""
@@ -196,14 +196,14 @@ ret.safetyConfigs = [get_safety_config(car.CarParams.SafetyModel.brownpanda)]
 ```
 
 **Comparison:**
-- ✅ EnhancedPilot: Comprehensive safety validation
-- ✅ EnhancedPilot: Market-specific parameter enforcement
+- ✅ EnhancedOpenPilot: Comprehensive safety validation
+- ✅ EnhancedOpenPilot: Market-specific parameter enforcement
 - ❌ NagasPilot: Safety model undefined
-- ✅ EnhancedPilot: Better safety implementation
+- ✅ EnhancedOpenPilot: Better safety implementation
 
 ## Strengths and Weaknesses
 
-### EnhancedPilot Tesla Strengths
+### EnhancedOpenPilot Tesla Strengths
 1. **Comprehensive Safety Framework**
    - Market-specific parameter enforcement
    - Multi-layer validation
@@ -224,7 +224,7 @@ ret.safetyConfigs = [get_safety_config(car.CarParams.SafetyModel.brownpanda)]
    - Incremental enhancement approach
    - Maintains stability
 
-### EnhancedPilot Tesla Weaknesses
+### EnhancedOpenPilot Tesla Weaknesses
 1. **Limited Brand Extensibility**
    - Tesla-centric architecture
    - Hard to add other Chinese brands
@@ -277,7 +277,7 @@ ret.safetyConfigs = [get_safety_config(car.CarParams.SafetyModel.brownpanda)]
    - Higher implementation overhead
    - More potential failure points
 
-## Recommendations for EnhancedPilot
+## Recommendations for EnhancedOpenPilot
 
 ### High Priority Improvements
 
@@ -380,7 +380,7 @@ def validate_message_crc(self, msg_name, msg_data, expected_crc_field):
 
 ## Conclusion
 
-The EnhancedPilot Tesla BrownPanda implementation demonstrates a successful approach of "enhancing rather than replacing" an existing proven implementation. It provides:
+The EnhancedOpenPilot Tesla BrownPanda implementation demonstrates a successful approach of "enhancing rather than replacing" an existing proven implementation. It provides:
 
 - **Superior Safety Framework**: Comprehensive validation and market-specific parameter enforcement
 - **Tesla Compatibility**: Full compatibility with existing Tesla infrastructure
@@ -392,4 +392,4 @@ However, it can benefit from adopting several NagasPilot patterns:
 - **Physics Integration**: Force-based calculations for improved accuracy
 - **Enhanced Detection**: Dynamic auto-detection with confidence scoring
 
-The recommended approach is to implement the high-priority improvements while maintaining the existing robust safety framework and Tesla compatibility. This will create a best-of-both-worlds implementation that combines NagasPilot's architectural sophistication with EnhancedPilot's proven safety and compatibility.
+The recommended approach is to implement the high-priority improvements while maintaining the existing robust safety framework and Tesla compatibility. This will create a best-of-both-worlds implementation that combines NagasPilot's architectural sophistication with EnhancedOpenPilot's proven safety and compatibility.

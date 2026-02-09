@@ -269,7 +269,7 @@ def _publish_ground_objects(self, static_objs, road_edges, lane_lines, stop_line
 
 ### Phase 6: Update TLSC Integration
 
-In `selfdrive/controls/lib/ep_tlsc_controller.py`:
+In `selfdrive/controls/lib/eop_tlsc_controller.py`:
 
 ```python
 # Change subscription

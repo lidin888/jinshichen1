@@ -550,7 +550,7 @@ def validate_calibration(calibration: StereoCalibration) -> bool:
 Add calibration status to UI:
 
 ```python
-# In selfdrive/ui/qt/offroad/ep_panel.cc
+# In selfdrive/ui/qt/offroad/eop_panel.cc
 
 {
   "StereoCalibrationStatus",

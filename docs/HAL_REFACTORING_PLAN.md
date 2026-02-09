@@ -1,4 +1,4 @@
-# EnhancedPilot HAL Layer — Best-in-Class Refactoring Plan
+# EnhancedOpenPilot HAL Layer — Best-in-Class Refactoring Plan
 
 **Date**: 2025-12-07 (Updated after lubancat review)
 **Status**: In Progress

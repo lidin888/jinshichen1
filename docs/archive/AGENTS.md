@@ -1,8 +1,8 @@
-# EnhancedPilot (EP) Hardware Architecture Guide
+# EnhancedOpenPilot (EP) Hardware Architecture Guide
 
 **Born from dragonpilot** | **RK3588 with direct socketd CAN** | **External TC275 safety module** | **sunnypilot/FrogPilot feature porting**
 
-EnhancedPilot represents a fundamental architectural evolution from traditional comma openpilot, specifically designed around RK3588 hardware with direct CAN communication and external safety isolation. This guide covers the unique hardware architecture and optimization strategies for EP development.
+EnhancedOpenPilot represents a fundamental architectural evolution from traditional comma openpilot, specifically designed around RK3588 hardware with direct CAN communication and external safety isolation. This guide covers the unique hardware architecture and optimization strategies for EP development.
 
 ## EP Hardware Architecture Overview
 
@@ -41,7 +41,7 @@ EnhancedPilot represents a fundamental architectural evolution from traditional 
 
 ### Directory Structure
 ```
-EnhancedPilot/
+EnhancedOpenPilot/
 ├── cereal/           # Messaging definitions and generated code
 ├── common/           # Shared utilities and libraries
 ├── selfdrive/        # Core driving functionality

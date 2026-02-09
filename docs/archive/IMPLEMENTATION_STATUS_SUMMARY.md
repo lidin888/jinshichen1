@@ -63,7 +63,7 @@ This document summarizes the current implementation status for adding PP-LiteSeg
 
 **Current Status:**
 - ✅ RKNN model available: `/home/vcar/Models/rknn/pp_liteseg_rk3588.rknn` (9.4 MB)
-- ✅ Copied to repo: `/home/vcar/EnhancedPilot/selfdrive/modeld/models/blindspot/`
+- ✅ Copied to repo: `/home/vcar/EnhancedOpenPilot/selfdrive/modeld/models/blindspot/`
 - ⏳ AXCL conversion: Requires ONNX source model download
 
 **Backend Options:**
@@ -138,7 +138,7 @@ This document summarizes the current implementation status for adding PP-LiteSeg
 
 **Command to Test:**
 ```bash
-cd /home/vcar/EnhancedPilot
+cd /home/vcar/EnhancedOpenPilot
 PYTHONPATH=. python selfdrive/leftd/leftd.py
 # Observe: Does it run? Any segmentation output?
 ```
@@ -204,7 +204,7 @@ PYTHONPATH=. python selfdrive/leftd/leftd.py
 
 ```bash
 # Update inference_registry.yaml
-cat >> /home/vcar/EnhancedPilot/selfdrive/modeld/models/inference_registry.yaml <<'EOF'
+cat >> /home/vcar/EnhancedOpenPilot/selfdrive/modeld/models/inference_registry.yaml <<'EOF'
 
 # PP-LiteSeg for leftd (RKNN fallback)
 - id: left_seg

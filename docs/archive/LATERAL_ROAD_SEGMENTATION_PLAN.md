@@ -1058,4 +1058,4 @@ The architecture is **modular** (add cameras incrementally), **performant** (fit
 
 **Document Version:** 1.0
 **Last Updated:** 2025-11-10
-**Author:** EnhancedPilot Development Team
+**Author:** EnhancedOpenPilot Development Team

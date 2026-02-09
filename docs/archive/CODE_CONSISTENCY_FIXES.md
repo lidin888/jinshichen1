@@ -61,27 +61,27 @@ Distance: 1111.95m  # ✅ PASS
 
 **Root Cause**:
 - **TWO** different parameters defined:
-  - `EpLQREnabled` (lowercase 'p') at `params_keys.h:173`
+  - `EopLQREnabled` (lowercase 'p') at `params_keys.h:173`
   - `EPLQREnabled` (uppercase 'P') at `params_keys.h:212`
-- `ep_lqr_controller.py` used `EPLQREnabled`
-- `ep_lqr_adjuster.py` used `EpLQREnabled` (wrong one!)
-- UI toggle set `EPLQREnabled` but adjuster read `EpLQREnabled`
+- `eop_lqr_controller.py` used `EPLQREnabled`
+- `eop_lqr_adjuster.py` used `EopLQREnabled` (wrong one!)
+- UI toggle set `EPLQREnabled` but adjuster read `EopLQREnabled`
 
-**Impact**: User enables LQR in UI → parameter `EPLQREnabled=1` → adjuster reads `EpLQREnabled` (stays False) → feature stays disabled
+**Impact**: User enables LQR in UI → parameter `EPLQREnabled=1` → adjuster reads `EopLQREnabled` (stays False) → feature stays disabled
 
 **Solution**: Standardize on `EPLQREnabled` (uppercase, matches EP naming convention)
 
 **Files Modified**:
-- ✅ `common/params_keys.h:173` - Removed duplicate `EpLQREnabled`
-- ✅ `selfdrive/controls/lib/ep_lqr_adjuster.py:271` - Changed to `EPLQREnabled`
+- ✅ `common/params_keys.h:173` - Removed duplicate `EopLQREnabled`
+- ✅ `selfdrive/controls/lib/eop_lqr_adjuster.py:271` - Changed to `EPLQREnabled`
 - ✅ `selfdrive/controls/lib/tests/test_ep_lqr_adjuster.py:24` - Updated mock data
-- ✅ `selfdrive/controls/lib/ep_lqr_adjuster.py:23` - Updated docstring
+- ✅ `selfdrive/controls/lib/eop_lqr_adjuster.py:23` - Updated docstring
 
 **Validation**:
 ```bash
-$ python3 -c "from openpilot.selfdrive.controls.lib.ep_lqr_adjuster import EpLqrAdjuster; \
-  print('✓ ep_lqr_adjuster.py imports OK')"
-✓ ep_lqr_adjuster.py imports OK  # ✅ PASS
+$ python3 -c "from openpilot.selfdrive.controls.lib.eop_lqr_adjuster import EopLqrAdjuster; \
+  print('✓ eop_lqr_adjuster.py imports OK')"
+✓ eop_lqr_adjuster.py imports OK  # ✅ PASS
 ```
 
 ---
@@ -91,9 +91,9 @@ $ python3 -c "from openpilot.selfdrive.controls.lib.ep_lqr_adjuster import EpLqr
 **Problem**: Traffic Jam Assist UI controls visible but completely broken
 
 **Root Cause**:
-- UI toggle at `ep_panel.cc:241` references `EPTJAEnabled`
-- UI slider at `ep_panel.cc:281` references `EPTJAMaxHoldMinutes`
-- Controller at `ep_tja_controller.py:39-40` reads both parameters
+- UI toggle at `eop_panel.cc:241` references `EPTJAEnabled`
+- UI slider at `eop_panel.cc:281` references `EPTJAMaxHoldMinutes`
+- Controller at `eop_tja_controller.py:39-40` reads both parameters
 - **NEITHER** parameter defined in `params_keys.h`
 
 **Impact**: TJA toggles in UI do nothing, controller always disabled
@@ -121,8 +121,8 @@ scons: done building targets.  # ✅ PASS
 **Problem**: Plate detection toggle in UI without backend parameter
 
 **Root Cause**:
-- UI toggle at `ep_panel.cc:168` references `EPPlateEnabled`
-- Parameter watcher at `ep_panel.cc:518` adds `EPPlateEnabled`
+- UI toggle at `eop_panel.cc:168` references `EPPlateEnabled`
+- Parameter watcher at `eop_panel.cc:518` adds `EPPlateEnabled`
 - Controller at `plated/controller.py:78` reads `EPPlateEnabled`
 - **NOT DEFINED** in `params_keys.h`
 
@@ -153,8 +153,8 @@ scons: done building targets.  # ✅ PASS
 
 ## Verified Safe - No Issues Found
 
-✅ **ep_tsc_controller.py integration**: Properly imported in longitudinal_planner.py
-✅ **SConscript build files**: ep_panel.cc correctly referenced
+✅ **eop_tsc_controller.py integration**: Properly imported in longitudinal_planner.py
+✅ **SConscript build files**: eop_panel.cc correctly referenced
 ✅ **process_config.py**: mapd enabled, navd properly commented out
 ✅ **Controller file structure**: All ep_*_controller.py files present
 ✅ **Test structure**: Tests properly located and named
@@ -170,7 +170,7 @@ scons: done building targets.  # ✅ PASS
 ✓ selfdrive/mapd/helpers.py - Coordinate class works
 ✓ selfdrive/mapd/live_map_data/base_map_data.py - imports OK
 ✓ selfdrive/mapd/live_map_data/osm_map_data.py - imports OK
-✓ selfdrive/controls/lib/ep_lqr_adjuster.py - imports OK
+✓ selfdrive/controls/lib/eop_lqr_adjuster.py - imports OK
 ✓ selfdrive/controls/lib/tests/test_ep_lqr_adjuster.py - syntax OK
 ```
 
@@ -183,9 +183,9 @@ scons: done building targets.  # ✅ PASS
 
 ### Orphan Check
 ```bash
-$ grep -r "EpLQREnabled\|EPMTSCEnabled\|EPVTSCEnabled\|navd\.helpers" selfdrive/ common/
+$ grep -r "EopLQREnabled\|EPMTSCEnabled\|EPVTSCEnabled\|navd\.helpers" selfdrive/ common/
 # Only safe references found:
-- ep_lqr_adjuster.py docstring (updated to EPLQREnabled)
+- eop_lqr_adjuster.py docstring (updated to EPLQREnabled)
 - mapd/helpers.py docstring (mentions replacing navd.helpers)
 - params_keys.h commented NOO line (safe)
 ```
@@ -201,7 +201,7 @@ $ grep -r "EpLQREnabled\|EPMTSCEnabled\|EPVTSCEnabled\|navd\.helpers" selfdrive/
 - `common/params_keys.h` - Removed duplicate, added 3 missing parameters
 - `selfdrive/mapd/live_map_data/base_map_data.py` - Updated import
 - `selfdrive/mapd/live_map_data/osm_map_data.py` - Updated import
-- `selfdrive/controls/lib/ep_lqr_adjuster.py` - Fixed parameter name + docstring
+- `selfdrive/controls/lib/eop_lqr_adjuster.py` - Fixed parameter name + docstring
 - `selfdrive/controls/lib/tests/test_ep_lqr_adjuster.py` - Fixed mock data
 - `docs/CODE_CONSISTENCY_FIXES.md` - This document
 
@@ -221,7 +221,7 @@ $ grep -r "EpLQREnabled\|EPMTSCEnabled\|EPVTSCEnabled\|navd\.helpers" selfdrive/
 
 3. **Update Documentation** (Medium Priority)
    - Add "DEPRECATED" notices to old TSC design docs
-   - Point to ep_tsc_controller.py as canonical reference
+   - Point to eop_tsc_controller.py as canonical reference
    - Update MTSC/VTSC/CSC references in:
      - `docs/EP_CURVE_SPEED_CALIBRATION_DESIGN.md`
      - `docs/EP_MTSC_VTSC_CALIBRATION_COMPLETE.md`

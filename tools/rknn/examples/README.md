@@ -96,7 +96,7 @@ python3 ../scripts/convert_all.py \
 
 ### Test the Conversion Pipeline
 ```bash
-cd ~/EnhancedPilot/tools/rknn_converter/examples
+cd ~/EnhancedOpenPilot/tools/rknn_converter/examples
 
 # Convert the example models yourself
 python3 ../scripts/convert_all.py \

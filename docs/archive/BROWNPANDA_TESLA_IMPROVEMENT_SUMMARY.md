@@ -73,7 +73,7 @@ Following the successful TC275 approach, we enhanced the existing Tesla implemen
 ### Enhanced Architecture
 
 ```
-EnhancedPilot Tesla Implementation
+EnhancedOpenPilot Tesla Implementation
 ├── Detection Layer (BrownPanda Pattern)
 │   ├── Brand Marker Detection (0x6F4)
 │   ├── Market Code Validation

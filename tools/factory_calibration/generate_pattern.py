@@ -8,7 +8,7 @@ Usage:
   python generate_pattern.py --output checkerboard.pdf
   python generate_pattern.py --output checkerboard.png --format png
 
-Author: EnhancedPilot
+Author: EnhancedOpenPilot
 Date: 2025-12-06
 """
 

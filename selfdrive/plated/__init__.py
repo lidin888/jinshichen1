@@ -1,4 +1,4 @@
-"""EnhancedPilot license plate detection package."""
+"""EnhancedOpenPilot license plate detection package."""
 
 from .controller import PlateController, LicensePlateDetection, PlateOverlayPayload
 from .plated import PlateDaemon, main

@@ -25132,15 +25132,15 @@ public:
 
   inline bool isEpPlateOverlay() const;
   inline bool hasEpPlateOverlay() const;
-  inline  ::cereal::EpPlateOverlay::Reader getEpPlateOverlay() const;
+  inline  ::cereal::EopPlateOverlay::Reader getEpPlateOverlay() const;
 
   inline bool isEpPlateDebug() const;
   inline bool hasEpPlateDebug() const;
-  inline  ::cereal::EpPlateDebug::Reader getEpPlateDebug() const;
+  inline  ::cereal::EopPlateDebug::Reader getEpPlateDebug() const;
 
   inline bool isEpControlsState() const;
   inline bool hasEpControlsState() const;
-  inline  ::cereal::EpControlsState::Reader getEpControlsState() const;
+  inline  ::cereal::EopControlsState::Reader getEpControlsState() const;
 
   inline bool isModelExt() const;
   inline bool hasModelExt() const;
@@ -26399,27 +26399,27 @@ public:
 
   inline bool isEpPlateOverlay();
   inline bool hasEpPlateOverlay();
-  inline  ::cereal::EpPlateOverlay::Builder getEpPlateOverlay();
-  inline void setEpPlateOverlay( ::cereal::EpPlateOverlay::Reader value);
-  inline  ::cereal::EpPlateOverlay::Builder initEpPlateOverlay();
-  inline void adoptEpPlateOverlay(::capnp::Orphan< ::cereal::EpPlateOverlay>&& value);
-  inline ::capnp::Orphan< ::cereal::EpPlateOverlay> disownEpPlateOverlay();
+  inline  ::cereal::EopPlateOverlay::Builder getEpPlateOverlay();
+  inline void setEpPlateOverlay( ::cereal::EopPlateOverlay::Reader value);
+  inline  ::cereal::EopPlateOverlay::Builder initEpPlateOverlay();
+  inline void adoptEpPlateOverlay(::capnp::Orphan< ::cereal::EopPlateOverlay>&& value);
+  inline ::capnp::Orphan< ::cereal::EopPlateOverlay> disownEpPlateOverlay();
 
   inline bool isEpPlateDebug();
   inline bool hasEpPlateDebug();
-  inline  ::cereal::EpPlateDebug::Builder getEpPlateDebug();
-  inline void setEpPlateDebug( ::cereal::EpPlateDebug::Reader value);
-  inline  ::cereal::EpPlateDebug::Builder initEpPlateDebug();
-  inline void adoptEpPlateDebug(::capnp::Orphan< ::cereal::EpPlateDebug>&& value);
-  inline ::capnp::Orphan< ::cereal::EpPlateDebug> disownEpPlateDebug();
+  inline  ::cereal::EopPlateDebug::Builder getEpPlateDebug();
+  inline void setEpPlateDebug( ::cereal::EopPlateDebug::Reader value);
+  inline  ::cereal::EopPlateDebug::Builder initEpPlateDebug();
+  inline void adoptEpPlateDebug(::capnp::Orphan< ::cereal::EopPlateDebug>&& value);
+  inline ::capnp::Orphan< ::cereal::EopPlateDebug> disownEpPlateDebug();
 
   inline bool isEpControlsState();
   inline bool hasEpControlsState();
-  inline  ::cereal::EpControlsState::Builder getEpControlsState();
-  inline void setEpControlsState( ::cereal::EpControlsState::Reader value);
-  inline  ::cereal::EpControlsState::Builder initEpControlsState();
-  inline void adoptEpControlsState(::capnp::Orphan< ::cereal::EpControlsState>&& value);
-  inline ::capnp::Orphan< ::cereal::EpControlsState> disownEpControlsState();
+  inline  ::cereal::EopControlsState::Builder getEpControlsState();
+  inline void setEpControlsState( ::cereal::EopControlsState::Reader value);
+  inline  ::cereal::EopControlsState::Builder initEpControlsState();
+  inline void adoptEpControlsState(::capnp::Orphan< ::cereal::EopControlsState>&& value);
+  inline ::capnp::Orphan< ::cereal::EopControlsState> disownEpControlsState();
 
   inline bool isModelExt();
   inline bool hasModelExt();
@@ -66284,41 +66284,41 @@ inline bool Event::Builder::hasEpPlateOverlay() {
   return !_builder.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS).isNull();
 }
-inline  ::cereal::EpPlateOverlay::Reader Event::Reader::getEpPlateOverlay() const {
+inline  ::cereal::EopPlateOverlay::Reader Event::Reader::getEpPlateOverlay() const {
   KJ_IREQUIRE((which() == Event::EP_PLATE_OVERLAY),
               "Must check which() before get()ing a union member.");
-  return ::capnp::_::PointerHelpers< ::cereal::EpPlateOverlay>::get(_reader.getPointerField(
+  return ::capnp::_::PointerHelpers< ::cereal::EopPlateOverlay>::get(_reader.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS));
 }
-inline  ::cereal::EpPlateOverlay::Builder Event::Builder::getEpPlateOverlay() {
+inline  ::cereal::EopPlateOverlay::Builder Event::Builder::getEpPlateOverlay() {
   KJ_IREQUIRE((which() == Event::EP_PLATE_OVERLAY),
               "Must check which() before get()ing a union member.");
-  return ::capnp::_::PointerHelpers< ::cereal::EpPlateOverlay>::get(_builder.getPointerField(
+  return ::capnp::_::PointerHelpers< ::cereal::EopPlateOverlay>::get(_builder.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS));
 }
-inline void Event::Builder::setEpPlateOverlay( ::cereal::EpPlateOverlay::Reader value) {
+inline void Event::Builder::setEpPlateOverlay( ::cereal::EopPlateOverlay::Reader value) {
   _builder.setDataField<Event::Which>(
       ::capnp::bounded<4>() * ::capnp::ELEMENTS, Event::EP_PLATE_OVERLAY);
-  ::capnp::_::PointerHelpers< ::cereal::EpPlateOverlay>::set(_builder.getPointerField(
+  ::capnp::_::PointerHelpers< ::cereal::EopPlateOverlay>::set(_builder.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS), value);
 }
-inline  ::cereal::EpPlateOverlay::Builder Event::Builder::initEpPlateOverlay() {
+inline  ::cereal::EopPlateOverlay::Builder Event::Builder::initEpPlateOverlay() {
   _builder.setDataField<Event::Which>(
       ::capnp::bounded<4>() * ::capnp::ELEMENTS, Event::EP_PLATE_OVERLAY);
-  return ::capnp::_::PointerHelpers< ::cereal::EpPlateOverlay>::init(_builder.getPointerField(
+  return ::capnp::_::PointerHelpers< ::cereal::EopPlateOverlay>::init(_builder.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS));
 }
 inline void Event::Builder::adoptEpPlateOverlay(
-    ::capnp::Orphan< ::cereal::EpPlateOverlay>&& value) {
+    ::capnp::Orphan< ::cereal::EopPlateOverlay>&& value) {
   _builder.setDataField<Event::Which>(
       ::capnp::bounded<4>() * ::capnp::ELEMENTS, Event::EP_PLATE_OVERLAY);
-  ::capnp::_::PointerHelpers< ::cereal::EpPlateOverlay>::adopt(_builder.getPointerField(
+  ::capnp::_::PointerHelpers< ::cereal::EopPlateOverlay>::adopt(_builder.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS), kj::mv(value));
 }
-inline ::capnp::Orphan< ::cereal::EpPlateOverlay> Event::Builder::disownEpPlateOverlay() {
+inline ::capnp::Orphan< ::cereal::EopPlateOverlay> Event::Builder::disownEpPlateOverlay() {
   KJ_IREQUIRE((which() == Event::EP_PLATE_OVERLAY),
               "Must check which() before get()ing a union member.");
-  return ::capnp::_::PointerHelpers< ::cereal::EpPlateOverlay>::disown(_builder.getPointerField(
+  return ::capnp::_::PointerHelpers< ::cereal::EopPlateOverlay>::disown(_builder.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS));
 }
 
@@ -66338,41 +66338,41 @@ inline bool Event::Builder::hasEpPlateDebug() {
   return !_builder.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS).isNull();
 }
-inline  ::cereal::EpPlateDebug::Reader Event::Reader::getEpPlateDebug() const {
+inline  ::cereal::EopPlateDebug::Reader Event::Reader::getEpPlateDebug() const {
   KJ_IREQUIRE((which() == Event::EP_PLATE_DEBUG),
               "Must check which() before get()ing a union member.");
-  return ::capnp::_::PointerHelpers< ::cereal::EpPlateDebug>::get(_reader.getPointerField(
+  return ::capnp::_::PointerHelpers< ::cereal::EopPlateDebug>::get(_reader.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS));
 }
-inline  ::cereal::EpPlateDebug::Builder Event::Builder::getEpPlateDebug() {
+inline  ::cereal::EopPlateDebug::Builder Event::Builder::getEpPlateDebug() {
   KJ_IREQUIRE((which() == Event::EP_PLATE_DEBUG),
               "Must check which() before get()ing a union member.");
-  return ::capnp::_::PointerHelpers< ::cereal::EpPlateDebug>::get(_builder.getPointerField(
+  return ::capnp::_::PointerHelpers< ::cereal::EopPlateDebug>::get(_builder.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS));
 }
-inline void Event::Builder::setEpPlateDebug( ::cereal::EpPlateDebug::Reader value) {
+inline void Event::Builder::setEpPlateDebug( ::cereal::EopPlateDebug::Reader value) {
   _builder.setDataField<Event::Which>(
       ::capnp::bounded<4>() * ::capnp::ELEMENTS, Event::EP_PLATE_DEBUG);
-  ::capnp::_::PointerHelpers< ::cereal::EpPlateDebug>::set(_builder.getPointerField(
+  ::capnp::_::PointerHelpers< ::cereal::EopPlateDebug>::set(_builder.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS), value);
 }
-inline  ::cereal::EpPlateDebug::Builder Event::Builder::initEpPlateDebug() {
+inline  ::cereal::EopPlateDebug::Builder Event::Builder::initEpPlateDebug() {
   _builder.setDataField<Event::Which>(
       ::capnp::bounded<4>() * ::capnp::ELEMENTS, Event::EP_PLATE_DEBUG);
-  return ::capnp::_::PointerHelpers< ::cereal::EpPlateDebug>::init(_builder.getPointerField(
+  return ::capnp::_::PointerHelpers< ::cereal::EopPlateDebug>::init(_builder.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS));
 }
 inline void Event::Builder::adoptEpPlateDebug(
-    ::capnp::Orphan< ::cereal::EpPlateDebug>&& value) {
+    ::capnp::Orphan< ::cereal::EopPlateDebug>&& value) {
   _builder.setDataField<Event::Which>(
       ::capnp::bounded<4>() * ::capnp::ELEMENTS, Event::EP_PLATE_DEBUG);
-  ::capnp::_::PointerHelpers< ::cereal::EpPlateDebug>::adopt(_builder.getPointerField(
+  ::capnp::_::PointerHelpers< ::cereal::EopPlateDebug>::adopt(_builder.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS), kj::mv(value));
 }
-inline ::capnp::Orphan< ::cereal::EpPlateDebug> Event::Builder::disownEpPlateDebug() {
+inline ::capnp::Orphan< ::cereal::EopPlateDebug> Event::Builder::disownEpPlateDebug() {
   KJ_IREQUIRE((which() == Event::EP_PLATE_DEBUG),
               "Must check which() before get()ing a union member.");
-  return ::capnp::_::PointerHelpers< ::cereal::EpPlateDebug>::disown(_builder.getPointerField(
+  return ::capnp::_::PointerHelpers< ::cereal::EopPlateDebug>::disown(_builder.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS));
 }
 
@@ -66392,41 +66392,41 @@ inline bool Event::Builder::hasEpControlsState() {
   return !_builder.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS).isNull();
 }
-inline  ::cereal::EpControlsState::Reader Event::Reader::getEpControlsState() const {
+inline  ::cereal::EopControlsState::Reader Event::Reader::getEpControlsState() const {
   KJ_IREQUIRE((which() == Event::EP_CONTROLS_STATE),
               "Must check which() before get()ing a union member.");
-  return ::capnp::_::PointerHelpers< ::cereal::EpControlsState>::get(_reader.getPointerField(
+  return ::capnp::_::PointerHelpers< ::cereal::EopControlsState>::get(_reader.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS));
 }
-inline  ::cereal::EpControlsState::Builder Event::Builder::getEpControlsState() {
+inline  ::cereal::EopControlsState::Builder Event::Builder::getEpControlsState() {
   KJ_IREQUIRE((which() == Event::EP_CONTROLS_STATE),
               "Must check which() before get()ing a union member.");
-  return ::capnp::_::PointerHelpers< ::cereal::EpControlsState>::get(_builder.getPointerField(
+  return ::capnp::_::PointerHelpers< ::cereal::EopControlsState>::get(_builder.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS));
 }
-inline void Event::Builder::setEpControlsState( ::cereal::EpControlsState::Reader value) {
+inline void Event::Builder::setEpControlsState( ::cereal::EopControlsState::Reader value) {
   _builder.setDataField<Event::Which>(
       ::capnp::bounded<4>() * ::capnp::ELEMENTS, Event::EP_CONTROLS_STATE);
-  ::capnp::_::PointerHelpers< ::cereal::EpControlsState>::set(_builder.getPointerField(
+  ::capnp::_::PointerHelpers< ::cereal::EopControlsState>::set(_builder.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS), value);
 }
-inline  ::cereal::EpControlsState::Builder Event::Builder::initEpControlsState() {
+inline  ::cereal::EopControlsState::Builder Event::Builder::initEpControlsState() {
   _builder.setDataField<Event::Which>(
       ::capnp::bounded<4>() * ::capnp::ELEMENTS, Event::EP_CONTROLS_STATE);
-  return ::capnp::_::PointerHelpers< ::cereal::EpControlsState>::init(_builder.getPointerField(
+  return ::capnp::_::PointerHelpers< ::cereal::EopControlsState>::init(_builder.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS));
 }
 inline void Event::Builder::adoptEpControlsState(
-    ::capnp::Orphan< ::cereal::EpControlsState>&& value) {
+    ::capnp::Orphan< ::cereal::EopControlsState>&& value) {
   _builder.setDataField<Event::Which>(
       ::capnp::bounded<4>() * ::capnp::ELEMENTS, Event::EP_CONTROLS_STATE);
-  ::capnp::_::PointerHelpers< ::cereal::EpControlsState>::adopt(_builder.getPointerField(
+  ::capnp::_::PointerHelpers< ::cereal::EopControlsState>::adopt(_builder.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS), kj::mv(value));
 }
-inline ::capnp::Orphan< ::cereal::EpControlsState> Event::Builder::disownEpControlsState() {
+inline ::capnp::Orphan< ::cereal::EopControlsState> Event::Builder::disownEpControlsState() {
   KJ_IREQUIRE((which() == Event::EP_CONTROLS_STATE),
               "Must check which() before get()ing a union member.");
-  return ::capnp::_::PointerHelpers< ::cereal::EpControlsState>::disown(_builder.getPointerField(
+  return ::capnp::_::PointerHelpers< ::cereal::EopControlsState>::disown(_builder.getPointerField(
       ::capnp::bounded<0>() * ::capnp::POINTERS));
 }
 

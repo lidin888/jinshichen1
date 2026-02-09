@@ -7,7 +7,7 @@
 
 ## What Was Removed
 
-Navigation On Openpilot (NOO) has been permanently removed from EnhancedPilot.
+Navigation On Openpilot (NOO) has been permanently removed from EnhancedOpenPilot.
 
 ### Deleted Files
 - ✅ `selfdrive/navd/` - Entire navigation daemon directory
@@ -65,7 +65,7 @@ from selfdrive.pathd.lane_change import evaluate_lane_change_gate
 **Status**: Fully operational, **NO CHANGES NEEDED**
 
 **Files**:
-- `selfdrive/controls/lib/ep_mtsc_controller.py` - Unchanged
+- `selfdrive/controls/lib/eop_mtsc_controller.py` - Unchanged
 - `selfdrive/controls/tests/test_ep_mtsc_controller.py` - Unchanged
 
 **Data Flow**:

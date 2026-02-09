@@ -66,13 +66,13 @@ def __init__(self):
 
 | Controller | Parameter | Check Location | Pattern | Status |
 |------------|-----------|----------------|---------|--------|
-| **ep_tsc_controller** | EPTSCEnabled | Line 168-169 | Early return | ✅ Verified |
-| **ep_lqr_adjuster** | EPLQREnabled | Line 274-277 | Passthrough | ✅ Verified |
-| **ep_tja_controller** | EPTJAEnabled | Line 114-124 | Inactive status | ✅ Verified |
+| **eop_tsc_controller** | EPTSCEnabled | Line 168-169 | Early return | ✅ Verified |
+| **eop_lqr_adjuster** | EPLQREnabled | Line 274-277 | Passthrough | ✅ Verified |
+| **eop_tja_controller** | EPTJAEnabled | Line 114-124 | Inactive status | ✅ Verified |
 
 ### Example: TSC Controller Runtime Check
 ```python
-# ep_tsc_controller.py:137-169
+# eop_tsc_controller.py:137-169
 def update(self, v_ego, a_ego, v_cruise, long_enabled, long_override,
            t_since_boot, model_v2, gps_location) -> Optional[float]:
     # Refresh parameters periodically
@@ -89,7 +89,7 @@ def update(self, v_ego, a_ego, v_cruise, long_enabled, long_override,
 
 ### Example: LQR Adjuster Passthrough Pattern
 ```python
-# ep_lqr_adjuster.py:271-277
+# eop_lqr_adjuster.py:271-277
 def _refresh_params(self):
     self.enabled = self.params.get_bool("EPLQREnabled")
 
@@ -172,7 +172,7 @@ $ grep -c "SystemExit(0)" selfdrive/groundd/groundd.py
 
 **Verified Code**:
 ```python
-# ep_tsc_controller.py:162-169
+# eop_tsc_controller.py:162-169
 def update(...):
     # Refresh parameters periodically
     if t_since_boot - self.last_param_refresh > self.PARAM_REFRESH_S:
@@ -209,7 +209,7 @@ groundd: 1   ✅
 
 ### 2. TSC Runtime Check
 ```bash
-$ grep -A5 "def update" selfdrive/controls/lib/ep_tsc_controller.py | grep "if not self.enabled"
+$ grep -A5 "def update" selfdrive/controls/lib/eop_tsc_controller.py | grep "if not self.enabled"
     if not self.enabled:  ✅
 ```
 
@@ -237,9 +237,9 @@ $ grep "EPGroundEnabled parameter" selfdrive/groundd/groundd.py
 | EPPredictEnabled | predictd | ✅ | ✅ Exit | N/A | ✅ Works |
 | EPGridEnabled | gridd | ✅ | ✅ Exit | N/A | ✅ Works |
 | EPGroundEnabled | groundd | ✅ | ✅ Exit | ✅ Skip | ✅ Fixed |
-| EPTSCEnabled | ep_tsc | N/A | N/A | ✅ Early return | ✅ Works |
-| EPLQREnabled | ep_lqr | N/A | N/A | ✅ Passthrough | ✅ Works |
-| EPTJAEnabled | ep_tja | N/A | N/A | ✅ Inactive | ✅ Works |
+| EPTSCEnabled | eop_tsc | N/A | N/A | ✅ Early return | ✅ Works |
+| EPLQREnabled | eop_lqr | N/A | N/A | ✅ Passthrough | ✅ Works |
+| EPTJAEnabled | eop_tja | N/A | N/A | ✅ Inactive | ✅ Works |
 
 **Legend**:
 - ✅ Exit = Process exits with SystemExit(0) if disabled

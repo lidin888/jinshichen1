@@ -23,7 +23,7 @@ def _candidate_paths(user_override: str | None = None) -> Iterable[Path]:
   Generate likely mount points for removable storage that should be used by loopd/crashd.
   Order of precedence:
     1. Explicit override (`user_override` or env record root)
-    2. Paths.external_record_root() (defaults to /media/<user>/ep_recorder)
+    2. Paths.external_record_root() (defaults to /media/<user>/eop_recorder)
     3. Common mount roots under /media and /run/media
   """
   checked: set[Path] = set()

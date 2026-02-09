@@ -183,7 +183,7 @@ User plugs ethernet cable
 ## Integration with TSC
 
 ```python
-# ep_tsc_controller.py
+# eop_tsc_controller.py
 def _get_map_target_velocities(self):
     """Get target velocities from mapd"""
     mapd_bytes = self.mem_params.get("MapTargetVelocities")
@@ -332,7 +332,7 @@ Internet: False
 ### Test MapD Integration
 ```bash
 # Start mapd manually (for testing)
-PYTHONPATH=/home/vcar/EnhancedPilot python selfdrive/mapd/mapd.py
+PYTHONPATH=/home/vcar/EnhancedOpenPilot python selfdrive/mapd/mapd.py
 
 # Check logs
 # Should see:
@@ -418,7 +418,7 @@ print(data if data else "No map data")
 
 - **FrogPilot mapd**: `/home/vcar/FrogPilot/frogpilot/navigation/mapd.py`
 - **pfeiferj mapd binary**: https://github.com/pfeiferj/openpilot-mapd
-- **TSC Controller**: `selfdrive/controls/lib/ep_tsc_controller.py`
+- **TSC Controller**: `selfdrive/controls/lib/eop_tsc_controller.py`
 - **Process Config**: `system/manager/process_config.py`
 
 ---

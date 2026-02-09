@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-EnhancedPilot Clean Restructure Implementation
+EnhancedOpenPilot Clean Restructure Implementation
 
 Clean restructure following proven hardware/software separation patterns:
 - Hardware layer: webcamd (like camerad/stereod) - pure USB camera management

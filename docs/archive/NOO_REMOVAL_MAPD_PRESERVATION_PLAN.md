@@ -163,10 +163,10 @@ def update_location(self) -> None:
 - Complements VTSC (Vision Turn Speed Control)
 
 **Files**:
-- `selfdrive/controls/lib/ep_mtsc_controller.py` - ✅ **NO CHANGES NEEDED**
+- `selfdrive/controls/lib/eop_mtsc_controller.py` - ✅ **NO CHANGES NEEDED**
 - `selfdrive/controls/tests/test_ep_mtsc_controller.py` - Tests
 
-**Key Data Flow** (`ep_mtsc_controller.py:206-248`):
+**Key Data Flow** (`eop_mtsc_controller.py:206-248`):
 ```python
 def _get_target_velocities(self) -> List[Dict]:
     """
@@ -249,9 +249,9 @@ def update_calculations(self):
 - `sunnypilot/mapd/live_map_data/osm_map_data.py` - OSM data handling
 - `map_controller.py` - Curve speed control (equivalent to our MTSC)
 
-**Differences from EnhancedPilot**:
+**Differences from EnhancedOpenPilot**:
 - Sunnypilot: Calls it "SmartCruiseControlMap"
-- EnhancedPilot: Calls it "MTSC" (Map Turn Speed Controller)
+- EnhancedOpenPilot: Calls it "MTSC" (Map Turn Speed Controller)
 - **FUNCTIONALLY IDENTICAL**
 
 ---
@@ -283,7 +283,7 @@ grep -n "PythonProcess.*mapd" system/manager/process_config.py
 # Expected: Lines 150-151 COMMENTED (need to uncomment)
 
 # 3. Check MTSC data sources
-grep -n "MapTargetVelocities\|LastGPSPosition" selfdrive/controls/lib/ep_mtsc_controller.py
+grep -n "MapTargetVelocities\|LastGPSPosition" selfdrive/controls/lib/eop_mtsc_controller.py
 # Expected: Lines 214, 183 (data consumption, no navd dependency)
 
 # 4. Verify sunnypilot reference
@@ -439,16 +439,16 @@ ARCHITECTURE:
 GPS → mapd_manager → LastGPSPosition → mapd binary → MapTargetVelocities → MTSC
 
 This daemon manages the external mapd binary that provides OSM road geometry.
-Based on FrogPilot's mapd wrapper, adapted for EnhancedPilot.
+Based on FrogPilot's mapd wrapper, adapted for EnhancedOpenPilot.
 Original: https://github.com/FrogAi/FrogPilot
 mapd binary: https://github.com/pfeiferj/openpilot-mapd
 """
 ```
 
-2. **`selfdrive/controls/lib/ep_mtsc_controller.py`** (Header Comment):
+2. **`selfdrive/controls/lib/eop_mtsc_controller.py`** (Header Comment):
 ```python
 """
-EnhancedPilot Map Turn Speed Controller (MTSC)
+EnhancedOpenPilot Map Turn Speed Controller (MTSC)
 
 Provides map-based curve speed management using GPS position and OSM road data
 to safely reduce speed before entering mapped curves.
@@ -547,7 +547,7 @@ watch -n 1 'cat /dev/shm/params/d/MapTargetVelocities | python3 -m json.tool'
 
 4. **MTSC Speed Control**:
 ```python
-# Add debug logging to ep_mtsc_controller.py
+# Add debug logging to eop_mtsc_controller.py
 # In update() method after line 172:
 if self.is_active and self.v_target > 0.0:
     cloudlog.info(f"MTSC: Active speed limit {self.v_target:.1f} m/s ({self.v_target*3.6:.1f} km/h)")

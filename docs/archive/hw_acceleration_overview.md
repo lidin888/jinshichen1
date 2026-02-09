@@ -1,6 +1,6 @@
 # Hardware Acceleration Overview
 
-EnhancedPilot now uses a consistent pattern for every accelerator class
+EnhancedOpenPilot now uses a consistent pattern for every accelerator class
 — RK3588’s on-SoC helpers, the AXCL PCIe device, Hailo HEF targets, and the
 RK3588 media engines (RGA/MPP). This document explains the directory layout
 and the shared APIs so future additions follow the same structure.

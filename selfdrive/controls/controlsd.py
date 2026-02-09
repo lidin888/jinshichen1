@@ -20,11 +20,11 @@ from openpilot.selfdrive.controls.lib.latcontrol_pid import LatControlPID
 from openpilot.selfdrive.controls.lib.latcontrol_angle import LatControlAngle, STEER_ANGLE_SATURATION_THRESHOLD
 from openpilot.selfdrive.controls.lib.latcontrol_torque import LatControlTorque
 from openpilot.selfdrive.controls.lib.longcontrol import LongControl
-from openpilot.selfdrive.controls.lib.ep_lqr_adjuster import EpLqrAdjuster
-from openpilot.selfdrive.controls.lib.ep_alcc_controller import AlccStatus, EpAlccController
-from openpilot.selfdrive.controls.lib.ep_dlp_controller import DlpStatus, EpDlpController
-from openpilot.selfdrive.controls.lib.ep_lca_controller import LcaStatus, EpLcaController
-from openpilot.selfdrive.controls.lib.ep_tja_controller import EpTjaController
+from openpilot.selfdrive.controls.lib.eop_lqr_adjuster import EopLqrAdjuster
+from openpilot.selfdrive.controls.lib.eop_alcc_controller import AlccStatus, EopAlccController
+from openpilot.selfdrive.controls.lib.eop_dlp_controller import DlpStatus, EopDlpController
+from openpilot.selfdrive.controls.lib.eop_lca_controller import LcaStatus, EopLcaController
+from openpilot.selfdrive.controls.lib.eop_tja_controller import EopTjaController
 from openpilot.selfdrive.locationd.helpers import PoseCalibrator, Pose
 
 State = log.SelfdriveState.OpenpilotState
@@ -193,17 +193,17 @@ class Controls:
       self.LaC = LatControlTorque(self.CP, self.CI)
 
     # EP LQR Adjuster - lateral control enhancement
-    self.LQR_adj = EpLqrAdjuster(self.CP)
+    self.LQR_adj = EopLqrAdjuster(self.CP)
 
-    self.alcc = EpAlccController(self.CP, self.params)
+    self.alcc = EopAlccController(self.CP, self.params)
     self.alcc_status = AlccStatus(lat_active=False, assist_active=False, paused=False, available=False)
-    self.lca = EpLcaController(self.CP, self.params)
+    self.lca = EopLcaController(self.CP, self.params)
     self.lca_status = LcaStatus()
-    self.dlp = EpDlpController(self.params)
+    self.dlp = EopDlpController(self.params)
     self.dlp_status = DlpStatus(mode=self.dlp.mode, desired_laneless=self.params.get_bool("ExperimentalMode"),
                                 active_laneless=self.params.get_bool("ExperimentalMode"), reason="init")
     self.remote_override = RemoteDriveOverride(self.params, self.CP)
-    self.tja = EpTjaController(self.CP, self.params)
+    self.tja = EopTjaController(self.CP, self.params)
     self.tja_status = self.tja.status
 
   def update(self):

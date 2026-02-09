@@ -1,14 +1,14 @@
 # DLP / TSC / DEM Parity Plan
 
-NagasPilot ships a family of `np_*_controller.py` modules (Dynamic Lane Profile, Turn Speed Controller, Delay/Energy Management, ALCC, etc.) that provide a richer, mode-based experience. This document tracks how we bring EnhancedPilot toward the same feature level while keeping our wake-free `voice_ok` confirmation and lighter architecture.
+NagasPilot ships a family of `np_*_controller.py` modules (Dynamic Lane Profile, Turn Speed Controller, Delay/Energy Management, ALCC, etc.) that provide a richer, mode-based experience. This document tracks how we bring EnhancedOpenPilot toward the same feature level while keeping our wake-free `voice_ok` confirmation and lighter architecture.
 
 ## DLP (Dynamic Lane Profile)
 
 | Milestone | Status | Notes |
 |-----------|--------|-------|
-| **D1 – Mode parity**: port NP's laneful/laneless/LCA mode selection (user override + AUTO curves) into `EpDlpController`. | 🔄 | Extend DLP mode param, add skip logic, align thresholds with NP defaults. |
+| **D1 – Mode parity**: port NP's laneful/laneless/LCA mode selection (user override + AUTO curves) into `EopDlpController`. | 🔄 | Extend DLP mode param, add skip logic, align thresholds with NP defaults. |
 | **D2 – User intention hooks**: expose left/right intention state (NP's `LCUserIntention`) so `modeld`/pathd know when LCA is pending. | ⬜ | Feed signals from blinkers/LCA controller into DLP status, log to UI. |
-| **D3 – ALCC integration**: allow DLP to drive standalone steering-only/full-control modes (like `np_alcc_controller`). | ⬜ | Define `EPALCCMode`, brake response modes, tie into existing `EpAlccController`. |
+| **D3 – ALCC integration**: allow DLP to drive standalone steering-only/full-control modes (like `np_alcc_controller`). | ⬜ | Define `EPALCCMode`, brake response modes, tie into existing `EopAlccController`. |
 
 ## TSC (Turn Speed Controller)
 
@@ -33,5 +33,5 @@ NagasPilot ships a family of `np_*_controller.py` modules (Dynamic Lane Profile,
 ## Next Steps
 
 1. Finish LCA parity (see `docs/LCA_PARITY_PLAN.md`) to stabilize the state machine.
-2. Start **D1** by extending `EpDlpController` with explicit LANEFUL/LANELESS/AUTO modes and NP-style AUTO heuristics.
+2. Start **D1** by extending `EopDlpController` with explicit LANEFUL/LANELESS/AUTO modes and NP-style AUTO heuristics.
 3. Implement TSC fusion (**T1**) once DLP enhancements are in review; add DEM/trip planning afterward.

@@ -15,8 +15,8 @@ from openpilot.selfdrive.controls.lib.longitudinal_mpc_lib.long_mpc import T_IDX
 from openpilot.selfdrive.controls.lib.drive_helpers import CONTROL_N, get_accel_from_plan
 from openpilot.selfdrive.car.cruise import V_CRUISE_MAX, V_CRUISE_UNSET
 from openpilot.common.swaglog import cloudlog
-from openpilot.selfdrive.controls.lib.ep_tsc_controller import EpTscController
-from openpilot.selfdrive.controls.lib.ep_tlsc_controller import EpTlscController
+from openpilot.selfdrive.controls.lib.eop_tsc_controller import EopTscController
+from openpilot.selfdrive.controls.lib.eop_tlsc_controller import EopTlscController
 
 LON_MPC_STEP = 0.2  # first step is 0.2s
 A_CRUISE_MAX_VALS = [1.6, 1.2, 0.8, 0.6]
@@ -71,11 +71,11 @@ class LongitudinalPlanner:
     self.j_desired_trajectory = np.zeros(CONTROL_N)
     self.solverExecutionTime = 0.0
 
-    # EnhancedPilot: Unified Turn Speed Controller (map + vision + self-calibration)
-    self.tsc = EpTscController()
+    # EnhancedOpenPilot: Unified Turn Speed Controller (map + vision + self-calibration)
+    self.tsc = EopTscController()
 
-    # EnhancedPilot: Traffic Light Speed Controller (red/yellow light braking)
-    self.tlsc = EpTlscController()
+    # EnhancedOpenPilot: Traffic Light Speed Controller (red/yellow light braking)
+    self.tlsc = EopTlscController()
 
 
   @staticmethod
@@ -209,7 +209,7 @@ class LongitudinalPlanner:
         if speed_reduction < 0:
           v_cruise_adjusted = max(v_cruise_adjusted + float(speed_reduction), 0.0)
 
-    # EnhancedPilot: Apply TSC (Turn Speed Controller) curve speed limiting
+    # EnhancedOpenPilot: Apply TSC (Turn Speed Controller) curve speed limiting
     # Unified controller combining:
     # - Vision-based curve detection (modelV2)
     # - Map-based curve detection (GPS + OSM, optional)
@@ -247,7 +247,7 @@ class LongitudinalPlanner:
       # Safety: never crash on TSC error, just log and continue
       cloudlog.warning(f"TSC error: {e}")
 
-    # EnhancedPilot: Traffic Light Speed Controller (TLSC) - red/yellow light braking
+    # EnhancedOpenPilot: Traffic Light Speed Controller (TLSC) - red/yellow light braking
     # SAFETY: Only engages when NO lead vehicle present (avoids rear-ending)
     try:
       tlsc_speed_limit = self.tlsc.update(
@@ -266,7 +266,7 @@ class LongitudinalPlanner:
       # Safety: never crash on TLSC error, just log and continue
       cloudlog.warning(f"TLSC error: {e}")
 
-    # EnhancedPilot: Apply object-based speed adjustment using trackedObjects
+    # EnhancedOpenPilot: Apply object-based speed adjustment using trackedObjects
     # Follows dragonpilot pattern: enhances existing control with vision data
     # Uses TTC and collision threat data from trackd for speed reduction
     try:

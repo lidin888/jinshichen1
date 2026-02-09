@@ -1,6 +1,6 @@
 # Object-Based Speed Control Integration
 
-This document describes the integration of trackedObjects-based speed control into EnhancedPilot's longitudinal control system, following the established dragonpilot pattern of vision data influencing control parameters.
+This document describes the integration of trackedObjects-based speed control into EnhancedOpenPilot's longitudinal control system, following the established dragonpilot pattern of vision data influencing control parameters.
 
 ## Overview
 

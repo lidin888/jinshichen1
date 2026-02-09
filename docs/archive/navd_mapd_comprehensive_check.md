@@ -1,6 +1,6 @@
 # Navigation & Mapd Comprehensive Check Plan
 
-This plan tracks the remaining work needed to take the FrogPilot‑derived navigation (`navd`) and map daemon (`mapd`) all the way to production readiness in EnhancedPilot. Every item below maps directly to a proven FrogPilot pattern so we stay aligned with upstream behaviour and avoid inventing new plumbing.
+This plan tracks the remaining work needed to take the FrogPilot‑derived navigation (`navd`) and map daemon (`mapd`) all the way to production readiness in EnhancedOpenPilot. Every item below maps directly to a proven FrogPilot pattern so we stay aligned with upstream behaviour and avoid inventing new plumbing.
 
 ## Proven Baseline
 
@@ -37,7 +37,7 @@ Legend: 🟢 done, 🟡 in progress, ▶️ planned, ⭕ blocked, ❌ n/a
 
 3. **Validation**
    - [ ] Replay logs compare nav prompts & offsets vs. FrogPilot baseline. (Follow `docs/how-to/navd_mapd_validation.md`.)
-   - [ ] HIL run on EnhancedPilot device with mapd online (same doc, HIL section).
+   - [ ] HIL run on EnhancedOpenPilot device with mapd online (same doc, HIL section).
    - [ ] Tracking docs updated with “production ready” status once all tests pass.
 
 Keep this file updated as each subtask lands; it is the single source of truth for the navd/mapd comprehensive readiness check.

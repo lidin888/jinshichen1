@@ -126,7 +126,7 @@ class ELM327SocketCANBridge:
     elif cmd == 'ATI':  # Version
       return 'ELM327 v1.5'
     elif cmd == 'AT@1':  # Device description
-      return 'EnhancedPilot ELM327'
+      return 'EnhancedOpenPilot ELM327'
     elif cmd.startswith('ATST'):  # Set timeout
       return 'OK'
     elif cmd.startswith('ATAT'):  # Adaptive timing

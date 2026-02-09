@@ -40,7 +40,7 @@ This document provides a comprehensive strategy for achieving seamless integrati
 ```python
 # Enhanced TeslaCAN harmonization
 def harmonize_tesla_protocols():
-    # Align message timing between EnhancedPilot and TC275
+    # Align message timing between EnhancedOpenPilot and TC275
     align_message_periods()
     
     # Harmonize signal scaling and encoding

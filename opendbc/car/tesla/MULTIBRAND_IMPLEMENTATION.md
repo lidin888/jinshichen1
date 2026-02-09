@@ -12,7 +12,7 @@ Let me implement the complete multi-brand support following the exact NagasPilot
 
 ```python
 # Complete BrownPanda multi-brand implementation following NagasPilot patterns exactly
-# File: /home/vcar/EnhancedPilot/opendbc/car/tesla/values_enhanced.py
+# File: /home/vcar/EnhancedOpenPilot/opendbc/car/tesla/values_enhanced.py
 
 # Complete BrownPanda brand markers following NagasPilot patterns exactly
 BROWNPANDA_BRAND_MARKERS = {
@@ -104,7 +104,7 @@ BROWNPANDA_REGEN_PARAMS = {
 
 ```python
 # Complete BrownPanda controller implementation following NagasPilot patterns exactly
-# File: /home/vcar/EnhancedPilot/opendbc/car/tesla/carcontroller_enhanced.py
+# File: /home/vcar/EnhancedOpenPilot/opendbc/car/tesla/carcontroller_enhanced.py
 
 class BrownPandaDTSAController:
     """BrownPanda DTSA controller following NagasPilot physics-based patterns exactly"""

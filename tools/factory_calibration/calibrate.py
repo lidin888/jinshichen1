@@ -10,7 +10,7 @@ Interactive tool that guides you through the complete camera calibration process
 Usage:
   python calibrate.py
 
-Author: EnhancedPilot
+Author: EnhancedOpenPilot
 Date: 2025-12-06
 """
 

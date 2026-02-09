@@ -34,7 +34,7 @@
 4. ✅ **Alert system** - Warn driver when approaching safety boundaries
 5. ✅ **Side camera availability** - Check leftd/rightd availability (USB cameras can be unplugged)
    - **WITH side cameras**: Only turn signal required (can verify blind spots)
-   - **WITHOUT side cameras**: Turn signal + steering nudge required (like ep_lca_controller.py)
+   - **WITHOUT side cameras**: Turn signal + steering nudge required (like eop_lca_controller.py)
    - Adaptive gating based on hardware availability
 
 **Implementation Tasks**:
@@ -410,8 +410,8 @@ gridd → occupancyGrid → Collision Checking ──────┘
 
 ## References
 
-- Design Plan: `/home/vcar/EnhancedPilot/docs/CONVOY_STEREOD_REFACTOR_PLAN.md`
-- Convoy Design: `/home/vcar/EnhancedPilot/selfdrive/pathd/CONVOY_DESIGN.md`
-- Safety Audit: `/home/vcar/EnhancedPilot/docs/CONVOY_SAFETY_FINAL_STATUS.md`
-- Code: `/home/vcar/EnhancedPilot/selfdrive/pathd/pathd.py`
-- Code: `/home/vcar/EnhancedPilot/selfdrive/pathd/convoy.py`
+- Design Plan: `/home/vcar/EnhancedOpenPilot/docs/CONVOY_STEREOD_REFACTOR_PLAN.md`
+- Convoy Design: `/home/vcar/EnhancedOpenPilot/selfdrive/pathd/CONVOY_DESIGN.md`
+- Safety Audit: `/home/vcar/EnhancedOpenPilot/docs/CONVOY_SAFETY_FINAL_STATUS.md`
+- Code: `/home/vcar/EnhancedOpenPilot/selfdrive/pathd/pathd.py`
+- Code: `/home/vcar/EnhancedOpenPilot/selfdrive/pathd/convoy.py`

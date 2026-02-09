@@ -18,7 +18,7 @@ Complete toolkit for converting ONNX models to RKNN format for RK3588 NPU accele
 
 ```bash
 # 1. Clone or copy this toolkit
-cd ~/EnhancedPilot/tools/rknn_converter
+cd ~/EnhancedOpenPilot/tools/rknn_converter
 
 # 2. Run setup (installs all dependencies)
 bash setup.sh
@@ -51,7 +51,7 @@ python3 scripts/convert_all.py model.onnx output.rknn --type vision
 ### Automated Setup
 
 ```bash
-cd ~/EnhancedPilot/tools/rknn_converter
+cd ~/EnhancedOpenPilot/tools/rknn_converter
 bash setup.sh
 ```
 
@@ -256,7 +256,7 @@ python3 scripts/4_convert_to_rknn.py model.onnx output.rknn --no-quantize
 ### Example 1: OpenPilot Vision Model
 
 ```bash
-cd ~/EnhancedPilot/tools/rknn_converter
+cd ~/EnhancedOpenPilot/tools/rknn_converter
 
 # Full pipeline with quantization
 python3 scripts/convert_all.py \

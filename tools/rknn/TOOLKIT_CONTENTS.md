@@ -108,7 +108,7 @@ rknn_converter/
 ### Workflow 1: Complete Beginner (Fresh System)
 
 ```bash
-1. cd ~/EnhancedPilot/tools/rknn_converter
+1. cd ~/EnhancedOpenPilot/tools/rknn_converter
 2. bash setup.sh                    # Install everything
 3. Read QUICKSTART.md               # 5-minute guide
 4. python3 scripts/convert_all.py   # Convert your model
@@ -117,7 +117,7 @@ rknn_converter/
 ### Workflow 2: Experienced User (System Ready)
 
 ```bash
-1. cd ~/EnhancedPilot/tools/rknn_converter
+1. cd ~/EnhancedOpenPilot/tools/rknn_converter
 2. python3 scripts/convert_all.py model.onnx output.rknn --type vision
 ```
 
@@ -353,7 +353,7 @@ rknn.release()
 ### Updating Toolkit
 ```bash
 # Pull latest toolkit version
-cd ~/EnhancedPilot/tools/rknn_converter
+cd ~/EnhancedOpenPilot/tools/rknn_converter
 git pull  # if using git
 ```
 

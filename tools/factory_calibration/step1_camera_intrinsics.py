@@ -14,7 +14,7 @@ Requirements:
   - Checkerboard pattern (9x6 inner corners, 25mm squares)
   - Well-lit environment with minimal glare
 
-Author: EnhancedPilot
+Author: EnhancedOpenPilot
 Date: 2025-12-06
 """
 

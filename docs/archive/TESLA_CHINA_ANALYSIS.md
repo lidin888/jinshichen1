@@ -200,4 +200,4 @@ def detect_tesla_china_model(can_recv):
 4. **Compatibility**: Maintains existing Tesla support
 5. **Extensibility**: Easy addition of future models
 
-This analysis provides a comprehensive roadmap for implementing Chinese Tesla support following the proven BrownPanda patterns while leveraging existing EnhancedPilot infrastructure.
+This analysis provides a comprehensive roadmap for implementing Chinese Tesla support following the proven BrownPanda patterns while leveraging existing EnhancedOpenPilot infrastructure.

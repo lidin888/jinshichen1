@@ -11,7 +11,7 @@ class RK3588_Temp(Sensor):
   def __init__(self, bus: int = 0):
     # Temperature sensor doesn't use I2C, but inherit for consistency
     super().__init__(bus, polling_mode=True)
-    self.min_read_interval = 1.0 / 2.0  # 2Hz - matching EnhancedPilot temperatureSensor service rate
+    self.min_read_interval = 1.0 / 2.0  # 2Hz - matching EnhancedOpenPilot temperatureSensor service rate
     self.source = log.SensorEventData.SensorSource.velodyne
     self.thermal_zones = []
 

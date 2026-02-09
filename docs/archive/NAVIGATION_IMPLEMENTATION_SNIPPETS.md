@@ -1004,7 +1004,7 @@ import cereal.messaging as messaging
 from position_service import GPSPosition
 
 def get_gps_from_eop():
-    """Get GPS data from EnhancedPilot messages"""
+    """Get GPS data from EnhancedOpenPilot messages"""
     sm = messaging.SubMaster(['gpsLocationExternal'])
     sm.update()
     
@@ -1035,4 +1035,4 @@ def publish_to_eop(position: GPSPosition):
     pm.send('navigationState', msg)
 ```
 
-This comprehensive code collection provides production-ready navigation components that can be immediately adapted for EnhancedPilot backyard development and Grafana dashboard implementation!
+This comprehensive code collection provides production-ready navigation components that can be immediately adapted for EnhancedOpenPilot backyard development and Grafana dashboard implementation!

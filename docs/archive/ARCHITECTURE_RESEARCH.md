@@ -41,7 +41,7 @@ Detects **stationary objects on/below the ground surface**: potholes, speedbumps
 
 ### Key Files
 ```
-/home/vcar/EnhancedPilot/selfdrive/groundd/
+/home/vcar/EnhancedOpenPilot/selfdrive/groundd/
 ├── groundd.py                      # Main daemon (20 FPS loop)
 ├── controller.py                   # Ground controller with RKNN model integration
 ├── ground_geometry.py              # Road edge extraction from seg mask + depth
@@ -244,7 +244,7 @@ Maintains a **2D occupancy grid** of dynamic objects above ground: vehicles, ped
 
 ### Key Files
 ```
-/home/vcar/EnhancedPilot/selfdrive/gridd/
+/home/vcar/EnhancedOpenPilot/selfdrive/gridd/
 ├── gridd.py                # Main daemon (20 Hz loop)
 ├── grid/
 │   ├── __init__.py
@@ -433,7 +433,7 @@ class GroundProjector:
 ## 3. VOXEL TRACKING - Current Implementation
 
 ### Location & Purpose
-**File:** `/home/vcar/EnhancedPilot/selfdrive/stereod/voxel.py`
+**File:** `/home/vcar/EnhancedOpenPilot/selfdrive/stereod/voxel.py`
 
 **Purpose:** Cluster unknown depth points into obstacle bounding boxes when YOLO detections are unavailable or insufficient. Used ONLY in stereod as fallback detection.
 
@@ -608,7 +608,7 @@ Captures stereo camera pair, computes depth maps, runs YOLO inference, clusters 
 
 ### Key Files
 ```
-/home/vcar/EnhancedPilot/selfdrive/stereod/
+/home/vcar/EnhancedOpenPilot/selfdrive/stereod/
 ├── stereod.py              # Main daemon (process loop)
 ├── voxel.py                # Voxel clustering (used by stereod only)
 ├── README.md
@@ -686,7 +686,7 @@ Fuses multiple camera sources (stereo, rear-left, rear-right) into globally cons
 
 ### Key Files
 ```
-/home/vcar/EnhancedPilot/selfdrive/trackd/
+/home/vcar/EnhancedOpenPilot/selfdrive/trackd/
 ├── trackd.py               # Main daemon
 ├── README.md
 ├── TRACKD_OVERLAP_OCCLUSION.md
@@ -960,31 +960,31 @@ EP_GROUND_PATH = "EPGroundModelPath"        # Model configuration
 ## 12. FILE MANIFEST - Complete Path Reference
 
 ### groundd Subsystem
-- `/home/vcar/EnhancedPilot/selfdrive/groundd/groundd.py`
-- `/home/vcar/EnhancedPilot/selfdrive/groundd/controller.py`
-- `/home/vcar/EnhancedPilot/selfdrive/groundd/ground_geometry.py`
-- `/home/vcar/EnhancedPilot/selfdrive/groundd/DESIGN_CONCEPT.md`
-- `/home/vcar/EnhancedPilot/selfdrive/groundd/README.md`
+- `/home/vcar/EnhancedOpenPilot/selfdrive/groundd/groundd.py`
+- `/home/vcar/EnhancedOpenPilot/selfdrive/groundd/controller.py`
+- `/home/vcar/EnhancedOpenPilot/selfdrive/groundd/ground_geometry.py`
+- `/home/vcar/EnhancedOpenPilot/selfdrive/groundd/DESIGN_CONCEPT.md`
+- `/home/vcar/EnhancedOpenPilot/selfdrive/groundd/README.md`
 
 ### gridd Subsystem
-- `/home/vcar/EnhancedPilot/selfdrive/gridd/gridd.py`
-- `/home/vcar/EnhancedPilot/selfdrive/gridd/ground.py`
-- `/home/vcar/EnhancedPilot/selfdrive/gridd/object_filter.py`
-- `/home/vcar/EnhancedPilot/selfdrive/gridd/grid/grid_map.py`
+- `/home/vcar/EnhancedOpenPilot/selfdrive/gridd/gridd.py`
+- `/home/vcar/EnhancedOpenPilot/selfdrive/gridd/ground.py`
+- `/home/vcar/EnhancedOpenPilot/selfdrive/gridd/object_filter.py`
+- `/home/vcar/EnhancedOpenPilot/selfdrive/gridd/grid/grid_map.py`
 
 ### stereod Subsystem (contains voxel.py)
-- `/home/vcar/EnhancedPilot/selfdrive/stereod/stereod.py`
-- `/home/vcar/EnhancedPilot/selfdrive/stereod/voxel.py` ← Voxel clustering
-- `/home/vcar/EnhancedPilot/selfdrive/stereod/traffic_light_classifier.py`
-- `/home/vcar/EnhancedPilot/selfdrive/stereod/README.md`
-- `/home/vcar/EnhancedPilot/selfdrive/stereod/DESIGN.md`
+- `/home/vcar/EnhancedOpenPilot/selfdrive/stereod/stereod.py`
+- `/home/vcar/EnhancedOpenPilot/selfdrive/stereod/voxel.py` ← Voxel clustering
+- `/home/vcar/EnhancedOpenPilot/selfdrive/stereod/traffic_light_classifier.py`
+- `/home/vcar/EnhancedOpenPilot/selfdrive/stereod/README.md`
+- `/home/vcar/EnhancedOpenPilot/selfdrive/stereod/DESIGN.md`
 
 ### trackd Subsystem
-- `/home/vcar/EnhancedPilot/selfdrive/trackd/trackd.py`
-- `/home/vcar/EnhancedPilot/selfdrive/trackd/README.md`
+- `/home/vcar/EnhancedOpenPilot/selfdrive/trackd/trackd.py`
+- `/home/vcar/EnhancedOpenPilot/selfdrive/trackd/README.md`
 
 ### Cereal Schema
-- `/home/vcar/EnhancedPilot/cereal/log.capnp` ← Contains GroundObjects, OccupancyGrid, CameraObject, etc.
+- `/home/vcar/EnhancedOpenPilot/cereal/log.capnp` ← Contains GroundObjects, OccupancyGrid, CameraObject, etc.
 
 ---
 

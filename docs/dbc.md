@@ -1,11 +1,11 @@
 
-# EnhancedPilot DBC Documentation
+# EnhancedOpenPilot DBC Documentation
 
-This document describes the structure and purpose of the DBC (Database CAN) files used in EnhancedPilot.
+This document describes the structure and purpose of the DBC (Database CAN) files used in EnhancedOpenPilot.
 
 ## Overview
 
-EnhancedPilot uses DBC files to decode signals from the vehicle's CAN bus and to generate messages for vehicle control. These files are located in `opendbc/` and are essential for vehicle integration.
+EnhancedOpenPilot uses DBC files to decode signals from the vehicle's CAN bus and to generate messages for vehicle control. These files are located in `opendbc/` and are essential for vehicle integration.
 
 ## Files Structure
 

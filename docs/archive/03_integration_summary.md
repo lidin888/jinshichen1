@@ -2,7 +2,7 @@
 
 ## 🎯 **Objective Achieved**
 
-Successfully integrated **OpenBLT firmware updates as the first step** in EnhancedPilot's software update process, with comprehensive safety mechanisms and RK3588 (LubanCat) compatibility.
+Successfully integrated **OpenBLT firmware updates as the first step** in EnhancedOpenPilot's software update process, with comprehensive safety mechanisms and RK3588 (LubanCat) compatibility.
 
 ## 🔧 **What Was Implemented**
 
@@ -21,7 +21,7 @@ Successfully integrated **OpenBLT firmware updates as the first step** in Enhanc
 
 ### 3. **Update Sequencing** (`system/updated/updated.py`)
 ```
-EnhancedPilot Update Flow:
+EnhancedOpenPilot Update Flow:
 1. Check for firmware updates (OpenBLT)
 2. If firmware update available → Perform firmware update FIRST
 3. If firmware update fails → BLOCK software update completely
@@ -210,8 +210,8 @@ For technical support:
 2. Review parameters: `params.py | grep -i openblt`
 3. Test USB connectivity: `lsusb | grep -i openblt`
 4. Verify safety flags: `params.py | grep -i disable`
-5. Contact EnhancedPilot development team
+5. Contact EnhancedOpenPilot development team
 
 ---
 
-**✅ Integration Complete** - OpenBLT firmware updates are now fully integrated as the first step in EnhancedPilot's software update process, with comprehensive safety mechanisms and RK3588 compatibility.**
+**✅ Integration Complete** - OpenBLT firmware updates are now fully integrated as the first step in EnhancedOpenPilot's software update process, with comprehensive safety mechanisms and RK3588 compatibility.**

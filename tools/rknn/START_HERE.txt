@@ -9,7 +9,7 @@ QUICK START (5 minutes)
 ================================================================================
 
 1. Setup (first time only):
-   cd ~/EnhancedPilot/tools/rknn_converter
+   cd ~/EnhancedOpenPilot/tools/rknn_converter
    bash setup.sh
 
 2. Convert your model:
@@ -107,7 +107,7 @@ Software (auto-installed by setup.sh):
 TOOLKIT LOCATION
 ================================================================================
 
-Full path: ~/EnhancedPilot/tools/rknn_converter
+Full path: ~/EnhancedOpenPilot/tools/rknn_converter
 Total size: ~119 MB
 Files: ~100+
 
