@@ -3,7 +3,7 @@ import struct
 import json
 import numpy as np
 
-class UDPParser:
+class EopUdpParser:
   def __init__(self):
     pass
 
@@ -27,6 +27,14 @@ class UDPParser:
       # Extract grid
       if 'grid' in obj:
          result['grid'] = obj['grid']
+
+      # Extract pose (cameraOdometry)
+      if 'pose' in obj:
+         result['pose'] = obj['pose']
+
+      # Extract model extensions
+      if 'model_ext' in obj:
+         result['model_ext'] = obj['model_ext']
 
       return result
 

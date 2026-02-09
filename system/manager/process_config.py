@@ -85,10 +85,10 @@ def _param_enabled(params: Params, key: str, default: bool = True) -> bool:
 
 
 def external_perception_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
-  return started and _param_enabled(params, "ExternalPerceptionEnabled", default=False)
+  return started and _param_enabled(params, "EOPExternalPerceptionEnabled", default=False)
 
 def internal_perception_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
-  return started and not _param_enabled(params, "ExternalPerceptionEnabled", default=False)
+  return started and not _param_enabled(params, "EOPExternalPerceptionEnabled", default=False)
 
 def stereo_enabled(started: bool, params: Params, CP: car.CarParams) -> bool:
   return internal_perception_enabled(started, params, CP) and _param_enabled(params, "EOPStereoEnabled")
@@ -134,7 +134,7 @@ procs = [
   PythonProcess("soundd", "selfdrive.ui.soundd", only_onroad, enabled=not os.getenv("LITE")),
   PythonProcess("timed", "system.timed", always_run),
   PythonProcess("modeld", "selfdrive.modeld.modeld", modeld_enabled),
-  PythonProcess("externald", "selfdrive.externald.externald", external_perception_enabled),
+  PythonProcess("externald", "selfdrive.externald.eop_externald", external_perception_enabled),
   PythonProcess("sensord", "selfdrive.sensord.sensord", sensord_enabled),
   # UI processes - C++ UI (keep running for now)
   NativeProcess("ui", "selfdrive/ui", ["./ui"], always_run, watchdog_max_dt=5),
