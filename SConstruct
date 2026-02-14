@@ -314,13 +314,14 @@ Export('common', 'gpucommon')
 env_swaglog = env.Clone()
 env_swaglog['CXXFLAGS'].append('-DSWAGLOG="\\"common/swaglog.h\\""')
 
-# RK3588: Build custom VisionIPC with DMA-BUF backend (maintains msgq_repo upstream sync)
-if arch == "aarch64":
-  # Build visionipc with DMA-BUF backend outside msgq_repo submodule
-  # This allows msgq_repo to stay in sync with upstream
-  SConscript(['common/hardware/rk3588/SConscript'], exports={'env': env_swaglog, 'envCython': envCython, 'arch': arch, 'common': common})
+# Build msgq (message queue + visionipc)
+msgq_exports = {'env': env_swaglog, 'envCython': envCython, 'arch': arch, 'common': common}
+SConscript(['msgq_repo/SConscript'], exports=msgq_exports)
 
-SConscript(['msgq_repo/SConscript'], exports={'env': env_swaglog})
+# RK3588: Override visionipc with DMA-BUF backend (keeps msgq_repo as upstream submodule)
+if arch == "aarch64":
+  SConscript(['common/hardware/rk3588/SConscript'], exports=msgq_exports)
+
 SConscript(['opendbc/dbc/SConscript'], exports={'env': env_swaglog})
 
 SConscript(['cereal/SConscript'])
