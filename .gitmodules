@@ -1,0 +1,6 @@
+[submodule "msgq_repo"]
+	path = msgq_repo
+	url = https://github.com/commaai/msgq.git
+[submodule "rednose_repo"]
+	path = rednose_repo
+	url = https://github.com/commaai/rednose.git
