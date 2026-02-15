@@ -1,6 +1,7 @@
 
 Import('env', 'envCython', 'arch', 'cereal', 'messaging', 'common', 'gpucommon', 'visionipc', 'transformations')
 lenv = env.Clone()
+lenv.Append(CPPPATH=['#common'])
 lenvCython = envCython.Clone()
 
 libs = [cereal, messaging, visionipc, gpucommon, common, 'capnp', 'kj', 'pthread']
@@ -22,6 +23,9 @@ else:
 for pathdef, fn in {'TRANSFORM': 'transforms/transform.cl', 'LOADYUV': 'transforms/loadyuv.cl'}.items():
   for xenv in (lenv, lenvCython):
     xenv['CXXFLAGS'].append(f'-D{pathdef}_PATH=\\"{File(fn).abspath}\\"')
+
+# Add OpenCL include path for Cython
+lenvCython.Append(CPPPATH=['/usr/include'])
 
 # Compile cython
 cython_libs = envCython["LIBS"] + libs
