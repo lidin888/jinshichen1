@@ -4,3 +4,6 @@
 [submodule "rednose_repo"]
 	path = rednose_repo
 	url = https://github.com/commaai/rednose.git
+[submodule "third_party/openpilot"]
+	path = third_party/openpilot
+	url = https://github.com/commaai/openpilot.git
