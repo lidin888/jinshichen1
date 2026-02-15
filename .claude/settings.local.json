@@ -149,7 +149,13 @@
       "Bash(git -C /home/vcar/enhancedopenpilot log --oneline -5)",
       "Bash(git -C /home/vcar/enhancedopenpilot push origin dev/main)",
       "Bash(for file in selfdrive/controls/lib/eop_lqr_controller.py tools/lqr_balanced_test.py tools/lqr_test_simple.py)",
-      "Bash(do sed -i 's/EPLQRController/EopLqrController/g' \"$file\")"
+      "Bash(do sed -i 's/EPLQRController/EopLqrController/g' \"$file\")",
+      "Bash(for d in msgq_repo rednose_repo cereal panda opendbc teleoprtc tinygrad_repo body laika_repo)",
+      "Bash(do)",
+      "Bash(if [ -d \"/home/vcar/EXO/enhancedopenpilot/$d\" ])",
+      "Bash(then)",
+      "Bash(# Check the upstream openpilot v0.10.0 submodule pinned commits curl -s \"\"https://api.github.com/repos/commaai/openpilot/contents?ref=v0.10.0\"\")",
+      "Bash(test:*)"
     ],
     "deny": [],
     "ask": []
