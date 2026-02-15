@@ -7,57 +7,53 @@ import platform
 import numpy as np
 
 import SCons.Errors
+from glob import glob
+
+
+def update_submodules():
+  """
+  Updates git submodules recursively.
+  """
+  if shutil.which('git'):
+    print("Updating submodules...")
+    subprocess.run(["git", "submodule", "update", "--init", "--recursive"])
+
+
+# Call the function to update submodules
+update_submodules()
 
 SCons.Warnings.warningAsException(True)
 
 # pending upstream fix - https://github.com/SCons/scons/issues/4461
-#SetOption('warn', 'all')
+# SetOption('warn', 'all')
 
 Decider('MD5-timestamp')
 
-SetOption('num_jobs', max(1, int(os.cpu_count()/2)))
+SetOption('num_jobs', max(1, int(os.cpu_count() / 2)))
 
-AddOption('--kaitai',
-          action='store_true',
-          help='Regenerate kaitai struct parsers')
+AddOption('--kaitai', action='store_true', help='Regenerate kaitai struct parsers')
 
-AddOption('--asan',
-          action='store_true',
-          help='turn on ASAN')
+AddOption('--asan', action='store_true', help='turn on ASAN')
 
-AddOption('--ubsan',
-          action='store_true',
-          help='turn on UBSan')
+AddOption('--ubsan', action='store_true', help='turn on UBSan')
 
-AddOption('--coverage',
-          action='store_true',
-          help='build with test coverage options')
+AddOption('--coverage', action='store_true', help='build with test coverage options')
 
-AddOption('--clazy',
-          action='store_true',
-          help='build with clazy')
+AddOption('--clazy', action='store_true', help='build with clazy')
 
-AddOption('--ccflags',
-          action='store',
-          type='string',
-          default='',
-          help='pass arbitrary flags over the command line')
+AddOption('--ccflags', action='store', type='string', default='', help='pass arbitrary flags over the command line')
 
-AddOption('--external-sconscript',
-          action='store',
-          metavar='FILE',
-          dest='external_sconscript',
-          help='add an external SConscript to the build')
+AddOption('--external-sconscript', action='store', metavar='FILE', dest='external_sconscript', help='add an external SConscript to the build')
 
-AddOption('--mutation',
-          action='store_true',
-          help='generate mutation-ready code')
+AddOption('--mutation', action='store_true', help='generate mutation-ready code')
 
-AddOption('--minimal',
-          action='store_false',
-          dest='extras',
-          default=os.path.exists(File('#.lfsconfig').abspath), # minimal by default on release branch (where there's no LFS)
-          help='the minimum build to run openpilot. no tests, tools, etc.')
+AddOption(
+  '--minimal',
+  action='store_false',
+  dest='extras',
+  default=os.path.exists(File('#.lfsconfig').abspath),  # minimal by default on release branch (where there's no LFS)
+  help='the minimum build to run openpilot. no tests, tools, etc.',
+)
 
 ## Architecture name breakdown (arch)
 ## - aarch64: native Linux builds (RK3588)
@@ -72,10 +68,9 @@ assert arch in ["aarch64", "x86_64", "Darwin"]
 lenv = {
   "PATH": os.environ['PATH'],
   "PYTHONPATH": Dir("#").abspath + ':' + Dir(f"#third_party/acados").abspath,
-
   "ACADOS_SOURCE_DIR": Dir("#third_party/acados").abspath,
   "ACADOS_PYTHON_INTERFACE_PATH": Dir("#third_party/acados/acados_template").abspath,
-  "TERA_PATH": Dir("#").abspath + f"/third_party/acados/{arch}/t_renderer"
+  "TERA_PATH": Dir("#").abspath + f"/third_party/acados/{arch}/t_renderer",
 }
 
 rpath = []
@@ -156,10 +151,17 @@ env = Environment(
     "-Wno-c99-designator",
     "-Wno-reorder-init-list",
     "-Wno-vla-cxx-extension",
-  ] + cflags + ccflags,
-
-  CPPPATH=cpppath + [
+  ]
+  + cflags
+  + ccflags,
+  CPPPATH=cpppath
+  + [
     "#",
+    "common",
+    "common/transformations",
+    "selfdrive",
+    "selfdrive/controls",
+    "selfdrive/controls/lib/lateral_mpc_lib",
     "#third_party/acados/include",
     "#third_party/acados/include/blasfeo/include",
     "#third_party/acados/include/hpipm/include",
@@ -168,14 +170,12 @@ env = Environment(
     "#third_party/json11",
     "#third_party/linux/include",
     "#third_party",
-  ],
-
+  ]
+  + [f"#{p}" for p in glob("selfdrive/**/", recursive=True) if "lib" not in p],
   CC=cc_bin,
   CXX=cxx_bin,
   LINKFLAGS=ldflags,
-
   RPATH=rpath,
-
   CFLAGS=["-std=gnu11"] + cflags,
   CXXFLAGS=["-std=c++1z"] + cxxflags,
   LIBPATH=libpath + libpath_extra,
@@ -208,18 +208,26 @@ Clean(["."], cache_dir)
 
 node_interval = 5
 node_count = 0
+
+
 def progress_function(node):
   global node_count
   node_count += node_interval
   sys.stderr.write("progress: %d\n" % node_count)
+
 
 if os.environ.get('SCONS_PROGRESS'):
   Progress(progress_function, interval=node_interval)
 
 # Cython build environment
 py_include = sysconfig.get_paths()['include']
-envCython = env.Clone()
-envCython["CPPPATH"] += [py_include, np.get_include()]
+envCython = env.Clone(
+  CPPPATH=env.get("CPPPATH")
+  + [
+    py_include,
+    np.get_include(),
+  ]
+)
 envCython["CCFLAGS"] += ["-Wno-#warnings", "-Wno-shadow", "-Wno-deprecated-declarations"]
 envCython["CCFLAGS"].remove("-Werror")
 
@@ -284,7 +292,9 @@ qt_flags = [
   "-DQT_MESSAGELOGCONTEXT",
 ]
 qt_env['CXXFLAGS'] += qt_flags
-qt_env['LIBPATH'] += ['#selfdrive/ui', ]
+qt_env['LIBPATH'] += [
+  '#selfdrive/ui',
+]
 qt_env['LIBS'] = qt_libs
 
 if GetOption("clazy"):
@@ -327,7 +337,12 @@ SConscript(['opendbc/dbc/SConscript'], exports={'env': env_swaglog})
 SConscript(['cereal/SConscript'])
 
 Import('socketmaster', 'msgq')
-messaging = [socketmaster, msgq, 'capnp', 'kj',]
+messaging = [
+  socketmaster,
+  msgq,
+  'capnp',
+  'kj',
+]
 Export('messaging')
 
 # Placeholder rednose handle for builds that don't include the full library.
@@ -344,16 +359,20 @@ else:
   print("Skipping rednose build: path is not a directory")
 
 # Build system services
-SConscript([
-  'system/ubloxd/SConscript',
-  'system/loggerd/SConscript',
-  'system/openblt/SConscript',
-])
+SConscript(
+  [
+    'system/ubloxd/SConscript',
+    'system/loggerd/SConscript',
+    'system/openblt/SConscript',
+  ]
+)
 if arch != "Darwin":
-  SConscript([
-    'system/logcatd/SConscript',
-    'system/proclogd/SConscript',
-  ])
+  SConscript(
+    [
+      'system/logcatd/SConscript',
+      'system/proclogd/SConscript',
+    ]
+  )
 
 if arch == "aarch64":
   SConscript(['system/camerad/SConscript'])
